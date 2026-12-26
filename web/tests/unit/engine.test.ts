@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { createApp, createManualClock, Model, type ModelAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
-import { standBack } from '../../src/engine/block-scene'
+import { standBack, swing } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
 
 const GAMES = join(import.meta.dirname, '../../src/games')
@@ -103,6 +103,12 @@ describe('openBlockScene', () => {
     group.turn(90)
     expect(ball.entity.transform.position.z).toBeCloseTo(-1)
     expect(ball.entity.transform.position.x).toBeCloseTo(5)
+    // Whichever way it faces, leaning right back points its front at the sky.
+    ball.place(0, 0, 1)
+    for (const way of [0, 90, 180, 250]) {
+      group.turn(way, -90)
+      expect(ball.entity.transform.position.y).toBeCloseTo(1)
+    }
     await app.start()
     clock.advance(16)
     app.step(1 / 60)
@@ -112,6 +118,16 @@ describe('openBlockScene', () => {
     app.step(1 / 60)
     expect(blocks()).toBe(0)
     app.dispose()
+  })
+
+  it('swings a part about its joint, once there is one', () => {
+    const [position, rotationQuaternion] = [{ set: vi.fn() }, { set: vi.fn() }]
+    swing({ position, rotationQuaternion } as never, 2, 1, 90)
+    // A quarter turn puts the point (3, 1), a metre right of the joint, a metre above it instead.
+    const [x, y] = position.set.mock.lastCall as number[]
+    expect([x! - 1, y! + 3]).toEqual([expect.closeTo(2), expect.closeTo(2)])
+    expect(rotationQuaternion.set).toHaveBeenCalledWith(0, 0, expect.closeTo(Math.SQRT1_2), expect.closeTo(Math.SQRT1_2))
+    expect(() => swing(undefined, 2, 1, 90)).not.toThrow()
   })
 
   it('shows a model when it has loaded, and plain shapes if it cannot be', async () => {
@@ -128,9 +144,10 @@ describe('openBlockScene', () => {
     expect(asked.map(({ url }) => url)).toEqual(['http://game/app/models/1.glb', 'http://game/models/2.glb'])
     asked[0]!.done(null as never)
     asked[1]!.fail(new Error('gone'))
-    await vi.waitFor(() => expect(instead).toHaveBeenCalledExactlyOnceWith(missing))
+    await vi.waitFor(() => expect(instead).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ entity: missing.entity })))
     const body = app.world.findByName('body')!
     expect(body.getComponent(Model)).not.toBeNull()
+    expect(() => there.swing('left arm', [0, 0], 30)).not.toThrow() // an empty model has no parts
     expect(body.transform.localScale.x).toBe(2)
     expect(there.entity.transform.position.x).toBe(1)
 

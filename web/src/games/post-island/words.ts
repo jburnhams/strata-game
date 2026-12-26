@@ -17,7 +17,7 @@ const BUMPED: Record<Solid, string> = {
   H: 'A house was in the way.',
   L: 'A log was in the way.',
   X: 'The gate was shut.',
-  edge: 'That is the edge of the island.',
+  edge: 'She fell off the edge of the island.',
 }
 
 /** What happened, and after a miss, what was in the way and where the parcel goes. */

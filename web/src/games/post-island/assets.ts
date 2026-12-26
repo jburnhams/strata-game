@@ -18,7 +18,20 @@ export type ModelName = keyof typeof MODELS
 
 export const modelUrl = (name: ModelName) => etchInstanceUrl(MODELS[name].id)
 
-const SOUNDS = { tap: 66, whir: 67, bump: 68, splash: 69, bell: 70, cheer: 71, puzzled: 72 } as const
+const SOUNDS = {
+  tap: 66,
+  whir: 67,
+  bump: 68,
+  splash: 69,
+  bell: 70,
+  cheer: 71,
+  puzzled: 72,
+  scream: 95,
+  huff: 96,
+  grumble: 97,
+  stuck: 98,
+  dance: 99,
+} as const
 export type SoundName = keyof typeof SOUNDS
 
 export const soundUrls = () =>
