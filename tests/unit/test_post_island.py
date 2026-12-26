@@ -1,6 +1,5 @@
 import post_island_runs
 import pytest
-from fastapi.testclient import TestClient
 
 from strata_game import post_island
 from strata_game.post_island import (
@@ -12,7 +11,6 @@ from strata_game.post_island import (
     Recipe,
     deck_of,
     make,
-    make_run,
     run,
     solve,
     step,
@@ -87,13 +85,6 @@ def test_maps_are_fresh_and_can_be_made_again():
     assert make(3, 0) == first
 
 
-def test_a_run_ends_with_an_easier_map():
-    bag = make_run(8, 4)
-    assert [m.name for m in bag.maps] == ["Over the log"] * 4 + ["Two turns"]
-    assert len({m.id for m in bag.maps}) == 5
-    assert {m.name for m in make_run(1, 0).maps} == {"Next door"}
-
-
 def test_a_map_far_from_its_recipe_scores_worse():
     recipe = Recipe("t", 3, 1, "turn", (2, 2), jump=True, clutter=0.3)
     unreachable = post_island.fault(recipe, post_island.Draft(("STG",), 1))
@@ -107,11 +98,6 @@ def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
     )
 
 
-def test_run_endpoint(client: TestClient):
-    got = client.get("/api/post-island/runs/2", params={"seed": 7})
-    assert got.status_code == 200
-    assert got.json() == make_run(2, 7).model_dump(mode="json")
-    refused = client.get("/api/post-island/runs/13")
-    assert refused.status_code == 400
-    assert refused.json()["detail"] == "Post Island has levels 1 to 12, not 13."
-    assert client.get("/api/post-island/runs/2", params={"seed": -1}).status_code in (400, 422)
+def test_there_are_twelve_levels():
+    with pytest.raises(ValueError, match="levels 1 to 12, not 13"):
+        make(13, 0)

@@ -11,6 +11,7 @@ class AppNumbers(ApiModel):
 
     profiles: int
     scores: int
+    runs: int
     storage_entries: int
     home_bytes: int
 

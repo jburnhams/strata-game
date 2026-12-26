@@ -1,11 +1,11 @@
-"""Post Island's map maker: a level and a seed in, fresh maps out, each one proved and measured before it is served.
+"""Post Island's map maker: a level and a seed in, a fresh map out, proved and measured before it is served.
 
 A level is a recipe: the size of the island, which cards there are, how long the shortest plan is and what stands in the
 way. Simulated annealing (`strata_python.search.anneal_state`) starts from a scattering of trees and water and changes one
 thing at a time until the map fits the recipe. Every step is scored by a solver that finds all the shortest plans, so a map
 that cannot be done, or that can be done some easier way, never gets out.
 
-The rules are those of `web/src/games/post-island/rules.ts`. `tests/fixtures/post-island-runs.json` holds the two to the
+The rules are those of `web/src/games/post-island/rules.ts`. `web/src/mocks/post-island-runs.json` holds the two to the
 same answers.
 """
 
@@ -28,7 +28,6 @@ Grid = tuple[str, ...]
 HEADINGS: tuple[Heading, ...] = ("up", "right", "down", "left")
 STEPS = ((0, -1), (1, 0), (0, 1), (-1, 0))
 MAX_CARDS = 8  # what the strip holds
-RUN = 5  # maps in a run
 DECKS: dict[Cards, tuple[Card, ...]] = {
     "point": ("up", "right", "down", "left"),
     "turn": ("forward", "turn_left", "turn_right"),
@@ -91,16 +90,6 @@ class MapOut(ApiModel):
     map: list[str]
     given: list[Card]
     kind: Literal["deliver"]
-
-
-class RunOut(ApiModel):
-    """A run of fresh maps at one level."""
-
-    level: int
-    levels: int
-    name: str
-    seed: int
-    maps: list[MapOut]
 
 
 def tile(grid: Grid, x: int, y: int) -> str:
@@ -313,10 +302,3 @@ def make(level: int, seed: int) -> MapOut:
         given=[],
         kind="deliver",
     )
-
-
-def make_run(level: int, seed: int) -> RunOut:
-    """Fresh maps at a level. The last is from the level below, so a run ends with one that should go well."""
-    maps = [make(level, seed * RUN + n) for n in range(RUN - 1)]
-    maps.append(make(max(1, level - 1), seed * RUN + RUN - 1))
-    return RunOut(level=level, levels=len(LADDER), name=LADDER[level - 1].name, seed=seed, maps=maps)

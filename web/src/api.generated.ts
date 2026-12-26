@@ -190,6 +190,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/{game_slug}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Run */
+        post: operations["post_run_api_games__game_slug__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/{game_slug}/scores": {
         parameters: {
             query?: never;
@@ -216,23 +233,6 @@ export interface paths {
         };
         /** Get Health */
         get: operations["get_health_api_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/post-island/runs/{level}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Post Island Run */
-        get: operations["get_post_island_run_api_post_island_runs__level__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -310,6 +310,57 @@ export interface paths {
         post?: never;
         /** Delete Storage Value */
         delete: operations["delete_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profiles/{profile_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Progress */
+        get: operations["get_progress_api_profiles__profile_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/puzzles/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Run Puzzle */
+        put: operations["put_run_puzzle_api_runs__run_id__puzzles__position__put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -548,20 +599,90 @@ export interface components {
             name?: string | null;
         };
         /**
-         * RunOut
-         * @description A run of fresh maps at one level.
+         * ProgressOut
+         * @description Where a player is in one game.
          */
-        RunOut: {
+        ProgressOut: {
+            /** Game Slug */
+            game_slug: string;
+            /** Last Score */
+            last_score: number | null;
             /** Level */
             level: number;
             /** Levels */
             levels: number;
-            /** Maps */
-            maps: components["schemas"]["MapOut"][];
             /** Name */
             name: string;
+            /** Runs */
+            runs: number;
+        };
+        /** PuzzleReportIn */
+        PuzzleReportIn: {
+            /** Done */
+            done: boolean;
+            /**
+             * Helped
+             * @default false
+             */
+            helped: boolean;
+            /** Tries */
+            tries: number;
+        };
+        /**
+         * RunOut
+         * @description A run, with the level to play after it as things stand.
+         */
+        RunOut: {
+            /** Game Slug */
+            game_slug: string;
+            /** Id */
+            id: number;
+            /** Level */
+            level: number;
+            /** Levels */
+            levels: number;
+            /** Name */
+            name: string;
+            /** Next Level */
+            next_level: number;
+            /** Profile Id */
+            profile_id: number | null;
+            /** Puzzles */
+            puzzles: components["schemas"]["RunPuzzleOut"][];
+            /** Score */
+            score: number | null;
+        };
+        /**
+         * RunPuzzleOut
+         * @description One puzzle of a run, and how it has gone so far.
+         */
+        RunPuzzleOut: {
+            /** Back */
+            back: boolean;
+            /** Done */
+            done: boolean;
+            /** Helped */
+            helped: boolean;
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            puzzle: components["schemas"]["MapOut"];
+            /** Score */
+            score: number | null;
+            /** Tries */
+            tries: number;
+        };
+        /** RunStartIn */
+        RunStartIn: {
+            /** Level */
+            level?: number | null;
+            /** Profile Id */
+            profile_id?: number | null;
             /** Seed */
-            seed: number;
+            seed?: number | null;
         };
         /** ScoreCreateIn */
         ScoreCreateIn: {
@@ -685,6 +806,8 @@ export interface components {
             profiles: number;
             /** Python */
             python: string;
+            /** Runs */
+            runs: number;
             /** Scores */
             scores: number;
             /** Services */
@@ -1100,6 +1223,41 @@ export interface operations {
             };
         };
     };
+    post_run_api_games__game_slug__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_game_scores_api_games__game_slug__scores_get: {
         parameters: {
             query?: {
@@ -1154,39 +1312,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    get_post_island_run_api_post_island_runs__level__get: {
-        parameters: {
-            query?: {
-                seed?: number;
-            };
-            header?: never;
-            path: {
-                level: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1497,6 +1622,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_progress_api_profiles__profile_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_run_puzzle_api_runs__run_id__puzzles__position__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PuzzleReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
             };
             /** @description Validation Error */
             422: {
