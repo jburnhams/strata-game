@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (3D rigged Silly Theatre, full Etch sounds, and stitched phrase speech)
+
+**Upgraded The Silly Theatre to 3D WebGPU rigged animals, an opening curtain, MST3K silhouette audience, thrown tomatoes on wrong answers, full Etch sound effects, and stitched `strata-models` narration.**
+
+- `src/strata_game/speech.py`, `src/strata_game/server/app.py`, `web/src/speech/Narration.tsx`, `web/src/mocks/handlers.ts`, `web/openapi.json`, `web/src/api.generated.ts`: extended existing `speech.py` and `Narration` with `parts` (`edge=0.02`) and `split` for stitched phrase playback; forwarded `colour` and `colour.<part>` on Etch model GLB proxy routes.
+- `web/src/engine/block-scene.ts`, `web/src/engine/EngineStage.tsx`, `web/src/engine/index.ts`, `web/package.json`: added `@babylonjs/lite` skeletal pose driver (`pose`), bone attachment (`attach`), `unique` instances, `onLoad`, `visible`, `turn` roll, and `BlockSceneOptions` (`sky`, `camera`, `sunAt`, `skyIntensity`, `setSky`).
+- `web/src/api.ts`, `web/src/games/world.ts`, `web/src/games/silly-theatre/`: replaced 2D `PuppetStage` with `TheatreStage3D`, added `words.ts` (`PROMPT_LINES`, `PHRASE_LINES`, `splitTheatreSpeech`), updated cast to 8 rigged standing animals (`bear`, `frog`, `duck`, `cat`, `elephant`, `fox`, `penguin`, `dragon`), guarded `?colour=` strictly on `meta.hasParts`, wired applause+bow (right) and boos+thrown tomatoes (wrong) verdicts, and wired full Etch sound slots (`stage/boo`, `stage/snore`, `tomato/squish`, `apple/crunch`, `apple/thud`, `crown/clink`, `glasses/clink`, `top hat/thud`, `bicycle/clatter`).
+- `tests/unit/test_speech.py`, `tests/unit/test_server.py`, `web/tests/unit/engine.test.ts`, `web/tests/unit/silly-theatre.test.ts`, `web/tests/integration/SillyTheatre.test.tsx`, `web/stories/play.stories.tsx`.
+
 ## 2026-12-26 (on to the next puzzle by itself)
 
 **A finished puzzle goes on to the next after a moment** (branch `claude/go-on-to-the-next`).

@@ -1,26 +1,16 @@
-// Loads live `strata-taxonomy` world facts/colouring and `strata-etch` picture metadata (`regions`, `parts`)
-// for The Silly Theatre, falling back gracefully to built-in records when upstream services are unreachable.
-import { etchBestSoundUrl, etchPictureMetaUrl, taxonomyColouringUrl } from '../../api'
+// Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre,
+// falling back gracefully to built-in records when upstream services are unreachable.
+import { etchBestSoundUrl, etchModelMetaUrl, taxonomyColouringUrl } from '../../api'
 import { loadWorldCatalog, type WorldConcept } from '../world'
 
-export type PictureRegion = {
-  readonly id: string
-  readonly label: string
-  readonly shape: 'rect' | 'circle' | 'polygon'
-  readonly x0?: number
-  readonly y0?: number
-  readonly x1?: number
-  readonly y1?: number
-  readonly x?: number
-  readonly y?: number
-  readonly r?: number
-}
-
-export type PictureMetaSummary = {
+export type ModelMetaSummary = {
   readonly name: string
+  readonly variant: string
   readonly conceptId: number
-  readonly regions: readonly PictureRegion[]
   readonly hasParts: boolean
+  readonly width: number
+  readonly height: number
+  readonly depth: number
 }
 
 export type ColouringInfo = {
@@ -31,169 +21,109 @@ export type ColouringInfo = {
 
 export type TheatreAssets = {
   readonly world: readonly WorldConcept[]
-  readonly metaByName: Readonly<Record<string, PictureMetaSummary>>
+  readonly metaByName: Readonly<Record<string, ModelMetaSummary>>
   readonly colouringById: Readonly<Record<number, ColouringInfo>>
   readonly live: boolean
 }
 
-const CAST_CONCEPTS = [
-  'bear',
-  'frog',
-  'duck',
-  'cat',
-  'elephant',
-  'robot',
-  'pirate',
-  'queen',
-  'top hat',
-  'crown',
-  'glasses',
-  'umbrella',
-  'shortcake',
-  'apple',
-  'balloon',
-  'chair',
-  'bicycle',
-  'drum',
-] as const
-
-const ANIMAL_REGIONS: readonly PictureRegion[] = [
-  { id: 'head', label: 'head', shape: 'rect', x0: 0.28, y0: 0.16, x1: 0.72, y1: 0.39 },
-  { id: 'eyes', label: 'eyes', shape: 'rect', x0: 0.38, y0: 0.28, x1: 0.62, y1: 0.36 },
-  { id: 'mouth', label: 'mouth', shape: 'rect', x0: 0.43, y0: 0.39, x1: 0.57, y1: 0.46 },
-  { id: 'hand', label: 'hand', shape: 'circle', x: 0.74, y: 0.72, r: 0.07 },
-  { id: 'feet', label: 'feet', shape: 'rect', x0: 0.3, y0: 0.85, x1: 0.7, y1: 0.94 },
+export const THEATRE_MODELS: readonly { readonly name: string; readonly variant: string }[] = [
+  { name: 'bear', variant: 'standing' },
+  { name: 'frog', variant: 'standing' },
+  { name: 'duck', variant: 'standing' },
+  { name: 'cat', variant: 'standing' },
+  { name: 'elephant', variant: 'standing' },
+  { name: 'fox', variant: 'standing' },
+  { name: 'penguin', variant: 'standing' },
+  { name: 'dragon', variant: 'standing' },
+  { name: 'top hat', variant: '' },
+  { name: 'crown', variant: '' },
+  { name: 'glasses', variant: '' },
+  { name: 'umbrella', variant: '' },
+  { name: 'shortcake', variant: '' },
+  { name: 'apple', variant: '' },
+  { name: 'balloon', variant: '' },
+  { name: 'chair', variant: 'theatre' },
+  { name: 'bicycle', variant: '' },
+  { name: 'drum', variant: '' },
+  { name: 'theatre stage', variant: '' },
+  { name: 'theatre audience', variant: '' },
+  { name: 'tomato', variant: 'theatre' },
 ]
 
-export const FALLBACK_META: Readonly<Record<string, PictureMetaSummary>> = {
-  bear: { name: 'bear', conceptId: -10, regions: ANIMAL_REGIONS, hasParts: false },
-  frog: { name: 'frog', conceptId: -2, regions: ANIMAL_REGIONS, hasParts: false },
-  duck: { name: 'duck', conceptId: -3, regions: ANIMAL_REGIONS, hasParts: false },
-  cat: { name: 'cat', conceptId: -4, regions: ANIMAL_REGIONS, hasParts: false },
-  elephant: { name: 'elephant', conceptId: -11, regions: ANIMAL_REGIONS, hasParts: false },
-  robot: { name: 'robot', conceptId: -25, regions: ANIMAL_REGIONS, hasParts: false },
-  pirate: { name: 'pirate', conceptId: -26, regions: ANIMAL_REGIONS, hasParts: false },
-  queen: { name: 'queen', conceptId: -27, regions: ANIMAL_REGIONS, hasParts: false },
-  'top hat': {
-    name: 'top hat',
-    conceptId: -28,
-    regions: [{ id: 'anchor', label: 'brim', shape: 'circle', x: 0.5, y: 0.78, r: 0.08 }],
-    hasParts: true,
-  },
-  crown: {
-    name: 'crown',
-    conceptId: -29,
-    regions: [{ id: 'anchor', label: 'band', shape: 'circle', x: 0.5, y: 0.72, r: 0.08 }],
-    hasParts: false,
-  },
-  glasses: {
-    name: 'glasses',
-    conceptId: -30,
-    regions: [{ id: 'anchor', label: 'bridge', shape: 'circle', x: 0.5, y: 0.5, r: 0.08 }],
-    hasParts: true,
-  },
-  umbrella: {
-    name: 'umbrella',
-    conceptId: -31,
-    regions: [{ id: 'anchor', label: 'handle', shape: 'circle', x: 0.47, y: 0.88, r: 0.08 }],
-    hasParts: false,
-  },
-  shortcake: {
-    name: 'shortcake',
-    conceptId: -32,
-    regions: [{ id: 'anchor', label: 'base', shape: 'circle', x: 0.5, y: 0.78, r: 0.08 }],
-    hasParts: false,
-  },
-  apple: {
-    name: 'apple',
-    conceptId: -12,
-    regions: [{ id: 'anchor', label: 'core', shape: 'circle', x: 0.5, y: 0.62, r: 0.08 }],
-    hasParts: false,
-  },
-  balloon: {
-    name: 'balloon',
-    conceptId: -16,
-    regions: [{ id: 'anchor', label: 'string', shape: 'circle', x: 0.5, y: 0.9, r: 0.06 }],
-    hasParts: true,
-  },
-  chair: {
-    name: 'chair',
-    conceptId: -19,
-    regions: [
-      { id: 'seat', label: 'seat', shape: 'rect', x0: 0.22, y0: 0.52, x1: 0.78, y1: 0.64 },
-      { id: 'anchor', label: 'floor', shape: 'circle', x: 0.5, y: 0.9, r: 0.06 },
-    ],
-    hasParts: true,
-  },
-  bicycle: {
-    name: 'bicycle',
-    conceptId: -24,
-    regions: [
-      { id: 'seat', label: 'saddle', shape: 'rect', x0: 0.3, y0: 0.36, x1: 0.48, y1: 0.46 },
-      { id: 'anchor', label: 'wheels', shape: 'circle', x: 0.5, y: 0.88, r: 0.06 },
-    ],
-    hasParts: true,
-  },
-  drum: {
-    name: 'drum',
-    conceptId: -33,
-    regions: [{ id: 'anchor', label: 'base', shape: 'circle', x: 0.5, y: 0.78, r: 0.08 }],
-    hasParts: true,
-  },
+export const modelVariantOf = (name: string): string => THEATRE_MODELS.find(m => m.name === name)?.variant ?? ''
+
+const fallback = (name: string, variant: string, conceptId: number, height = 1.0): ModelMetaSummary => ({
+  name,
+  variant,
+  conceptId,
+  hasParts: false,
+  width: height * 0.6,
+  height,
+  depth: height * 0.6,
+})
+
+export const FALLBACK_META: Readonly<Record<string, ModelMetaSummary>> = {
+  bear: fallback('bear', 'standing', -10, 1.65),
+  frog: fallback('frog', 'standing', -2, 1.15),
+  duck: fallback('duck', 'standing', -3, 1.1),
+  cat: fallback('cat', 'standing', -4, 1.25),
+  elephant: fallback('elephant', 'standing', -11, 1.7),
+  fox: fallback('fox', 'standing', -34, 1.5),
+  penguin: fallback('penguin', 'standing', -35, 1.2),
+  dragon: fallback('dragon', 'standing', -36, 1.55),
+  'top hat': fallback('top hat', '', -28, 0.25),
+  crown: fallback('crown', '', -29, 0.2),
+  glasses: fallback('glasses', '', -30, 0.12),
+  umbrella: fallback('umbrella', '', -31, 0.9),
+  shortcake: fallback('shortcake', '', -32, 0.2),
+  apple: fallback('apple', '', -12, 0.15),
+  balloon: fallback('balloon', '', -16, 0.45),
+  chair: fallback('chair', 'theatre', -19, 0.9),
+  bicycle: fallback('bicycle', '', -24, 1.0),
+  drum: fallback('drum', '', -33, 0.45),
+  'theatre stage': fallback('theatre stage', '', -100, 3.6),
+  'theatre audience': fallback('theatre audience', '', -101, 1.1),
+  tomato: fallback('tomato', 'theatre', -102, 0.18),
 }
 
-export function regionPoint(
-  regions: readonly PictureRegion[],
-  id: string,
-  fallback: readonly [number, number],
-  edge: 'top' | 'center' | 'bottom' = 'center',
-): readonly [number, number] {
-  const found = regions.find(r => r.id === id)
-  if (!found) return fallback
-  if (found.shape === 'circle' && found.x !== undefined && found.y !== undefined) {
-    return [found.x, found.y]
-  }
-  if (found.shape === 'rect' && found.x0 !== undefined && found.y0 !== undefined && found.x1 !== undefined && found.y1 !== undefined) {
-    const cx = (found.x0 + found.x1) / 2
-    const cy = edge === 'top' ? found.y0 : edge === 'bottom' ? found.y1 : (found.y0 + found.y1) / 2
-    return [cx, cy]
-  }
-  return fallback
-}
-
-export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-vivid', signal?: AbortSignal): Promise<TheatreAssets> {
+export async function loadTheatreAssets(taxonomyBaseUrl: string, _look = 'child-vivid', signal?: AbortSignal): Promise<TheatreAssets> {
   const world = await loadWorldCatalog(taxonomyBaseUrl)
-  const metaByName: Record<string, PictureMetaSummary> = { ...FALLBACK_META }
+  const metaByName: Record<string, ModelMetaSummary> = { ...FALLBACK_META }
   let live = world.some(c => c.id > 0)
 
   await Promise.all(
-    CAST_CONCEPTS.map(async name => {
+    THEATRE_MODELS.map(async ({ name, variant }) => {
       try {
-        const res = await fetch(etchPictureMetaUrl(name, look), { signal })
+        const res = await fetch(etchModelMetaUrl(name, variant), { signal })
         if (!res.ok) return
         const data = (await res.json()) as {
           concept_id?: number
-          regions?: PictureRegion[] | null
           parts?: unknown[] | null
+          width?: number
+          height?: number
+          depth?: number
         }
-        if (Array.isArray(data.regions) && data.regions.length > 0) {
+        if (typeof data.concept_id === 'number') {
+          const prev = metaByName[name]!
           metaByName[name] = {
             name,
-            conceptId: data.concept_id ?? metaByName[name]!.conceptId,
-            regions: data.regions,
+            variant,
+            conceptId: data.concept_id,
             hasParts: Array.isArray(data.parts) && data.parts.length > 0,
+            width: data.width ?? prev.width,
+            height: data.height ?? prev.height,
+            depth: data.depth ?? prev.depth,
           }
           live = true
         }
       } catch {
-        // Keep built-in fallback metadata for this concept.
+        // Keep built-in fallback metadata for this model.
       }
     }),
   )
 
-  const realIds = [
-    ...new Set(world.filter(c => c.id > 0 && CAST_CONCEPTS.includes(c.name as (typeof CAST_CONCEPTS)[number])).map(c => c.id)),
-  ]
+  const castNames = new Set(THEATRE_MODELS.map(m => m.name))
+  const realIds = [...new Set(world.filter(c => c.id > 0 && castNames.has(c.name)).map(c => c.id))]
   const colouringById: Record<number, ColouringInfo> = {}
   if (realIds.length > 0) {
     try {
@@ -203,7 +133,7 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-v
         for (const row of rows) colouringById[row.concept_id] = row
       }
     } catch {
-      // Leave colouring map empty; director falls back to asset parts and category rules.
+      // Leave colouring map empty; director guards `?colour=` strictly on `meta.hasParts`.
     }
   }
 
@@ -213,24 +143,32 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-v
 const SOUND_SLOTS = {
   curtain: ['curtain', 'whoosh'],
   applause: ['stage', 'applause'],
+  stage_boo: ['stage', 'boo'],
+  snore: ['stage', 'snore'],
   rain: ['cloud with rain', 'rain'],
   bear_growl: ['bear', 'growl'],
   frog_croak: ['frog', 'croak'],
   duck_quack: ['duck', 'quack'],
   cat_meow: ['cat', 'meow'],
   elephant_call: ['elephant', 'call'],
-  pirate_laugh: ['pirate', 'laugh'],
-  queen_sing: ['queen', 'sing'],
-  robot_beep: ['robot', 'beep'],
-  robot_whir: ['robot', 'whir'],
-  robot_thud: ['robot', 'thud'],
+  fox_bark: ['fox', 'bark'],
+  penguin_honk: ['penguin', 'honk'],
+  dragon_roar: ['dragon', 'roar'],
   drum: ['drum', 'drum'],
   pop: ['balloon', 'pop'],
   break: ['chair', 'break'],
   squish: ['shortcake', 'squish'],
   chew: ['shortcake', 'chew'],
+  tomato_splat: ['tomato', 'squish'],
+  apple_crunch: ['apple', 'crunch'],
+  apple_thud: ['apple', 'thud'],
+  crown_clink: ['crown', 'clink'],
+  glasses_clink: ['glasses', 'clink'],
+  hat_thud: ['top hat', 'thud'],
+  bicycle_clatter: ['bicycle', 'clatter'],
   umbrella_open: ['umbrella', 'open'],
   bell: ['bicycle', 'bell'],
+  thud: ['chair', 'thud'],
 } as const
 
 export type TheatreSoundName = keyof typeof SOUND_SLOTS

@@ -81,7 +81,7 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
                 self.send_header("X-Etch-Sound-Id", "42")
                 self.end_headers()
                 self.wfile.write(b"RIFF")
-            elif self.path in ("/api/v1/sounds/7.wav", "/api/v1/instances/7/model.glb"):
+            elif self.path == "/api/v1/sounds/7.wav" or self.path.startswith("/api/v1/instances/7/model.glb"):
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/wav" if self.path.endswith("wav") else "model/gltf-binary")
                 self.send_header("Cache-Control", "public, max-age=31536000, immutable")
@@ -166,8 +166,19 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         assert any(path.startswith("/api/models?") and "status=approved" in path for path in seen)
         assert client.get("/api/etch/v1/models/chair/meta", params={"variant": "oak"}).json() == {"name": "chair"}
         assert (
-            client.get("/api/etch/v1/models/chair/model.glb", params={"variant": "oak", "detail": "low"}).content
+            client.get(
+                "/api/etch/v1/models/chair/model.glb",
+                params={"variant": "oak", "detail": "low", "colour": "blue", "colour.cushion": "red"},
+            ).content
             == b"GLB"
+        )
+        assert any(
+            p.startswith("/api/v1/models/chair/model.glb?")
+            and "variant=oak" in p
+            and "detail=low" in p
+            and "colour=blue" in p
+            and "colour.cushion=red" in p
+            for p in seen
         )
         assert (
             client.get("/api/etch/v1/models/chair/still.png", params={"variant": "oak", "size": 128}).content
@@ -177,6 +188,14 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
             by_number = client.get(path)
             assert (by_number.status_code, by_number.content) == (200, b"BY-NUMBER")
             assert "immutable" in by_number.headers["cache-control"]
+        assert (
+            client.get("/api/etch/v1/instances/7/model.glb", params={"colour": "red", "colour.hat": "blue"}).status_code
+            == 200
+        )
+        assert any(
+            p.startswith("/api/v1/instances/7/model.glb?") and "colour=red" in p and "colour.hat=blue" in p
+            for p in seen
+        )
         assert client.get("/api/etch/v1/instances/8/model.glb").status_code == 404
         assert client.get("/api/etch/v1/instances/chair/model.glb").status_code == 422
         assert client.get("/api/etch/v1/models/..bad/meta").status_code == 400

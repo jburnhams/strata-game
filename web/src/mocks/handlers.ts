@@ -45,6 +45,7 @@ export const paths = {
   runPuzzle: '/api/runs/:id/puzzles/:position',
   progress: '/api/profiles/:id/progress',
   speech: '/api/speech',
+  speechClip: '/api/speech/:clip.wav',
   etchPictureMeta: '/api/etch/v1/pictures/:name/meta',
   etchPicture: '/api/etch/v1/pictures/:name',
   etchPictures: '/api/etch/v1/pictures',
@@ -200,9 +201,11 @@ export const handlers = [
   }),
   http.get(at(paths.progress), () => HttpResponse.json(mock.progress)),
   http.post(at(paths.speech), async ({ request }) => {
-    const { lines } = (await request.json()) as { lines: string[] }
-    return HttpResponse.json({ clips: Object.fromEntries(lines.map((line, i) => [line, `/api/speech/${i}.wav`])), making: 0 })
+    const { lines = [], parts = [] } = (await request.json()) as { lines?: string[]; parts?: string[] }
+    const all = [...new Set([...lines, ...parts])]
+    return HttpResponse.json({ clips: Object.fromEntries(all.map((line, i) => [line, `/api/speech/${i}.wav`])), making: 0 })
   }),
+  http.get(at(paths.speechClip), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
   http.get(at(paths.etchPictureMeta), ({ params }) =>
     HttpResponse.json({
       name: decodeURIComponent(String(params.name)),

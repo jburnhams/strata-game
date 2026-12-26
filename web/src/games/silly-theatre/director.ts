@@ -1,19 +1,43 @@
-// Pure, deterministic stage director for The Silly Theatre.
-// Turns a parsed sentence + live Taxonomy world facts/colouring + Etch metadata into a rewindable `Sequence<StagePose>`.
+// Pure, deterministic 3D stage director for The Silly Theatre.
+// Turns a parsed sentence + live Taxonomy world facts/colouring + Etch 3D model metadata into a rewindable `Sequence<StagePose>`.
 import { sequence, type Sequence, type SequenceClip } from '../../engine'
 import { formatMass, formatSize, type WorldConcept } from '../world'
-import type { ColouringInfo, PictureMetaSummary, TheatreAssets, TheatreSoundName } from './assets'
+import type { ColouringInfo, ModelMetaSummary, TheatreAssets, TheatreSoundName } from './assets'
 import type { Clause, Script } from './parser'
 import type { VerbTense } from './vocab'
 
 export type Mood = 'neutral' | 'happy' | 'sad' | 'angry' | 'surprised' | 'sleep'
+export type Verdict = 'free' | 'right' | 'wrong'
+export type AudienceClip = 'idle' | 'applause' | 'boo'
+
+export type RigClip =
+  | 'idle'
+  | 'walk'
+  | 'talk'
+  | 'laugh'
+  | 'startled'
+  | 'drink'
+  | 'pleased'
+  | 'grumpy'
+  | 'shiver'
+  | 'float'
+  | 'jump'
+  | 'dance'
+  | 'sleep'
+  | 'sit'
+  | 'eat'
+  | 'sad'
+  | 'bow'
+  | 'shrug'
+  | 'drop'
+  | 'wear'
 
 export type AttachedProp = {
   readonly concept: string
   readonly colour?: 'red' | 'blue'
-  readonly slot: 'head' | 'eyes' | 'hands' | 'silly'
+  readonly bone: 'head' | 'hand.R'
   readonly tilt: number
-  readonly scale?: number
+  readonly scale: number
 }
 
 export type StageProp = {
@@ -21,11 +45,20 @@ export type StageProp = {
   readonly colour?: 'red' | 'blue'
   readonly x: number
   readonly y: number
+  readonly z: number
   readonly scale: number
   readonly scaleY: number
   readonly rotate: number
-  readonly opacity: number
+  readonly visible: boolean
   readonly broken: boolean
+}
+
+export type TomatoFlight = {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly spin: number
+  readonly visible: boolean
 }
 
 export type StageActor = {
@@ -34,9 +67,12 @@ export type StageActor = {
   readonly label: string
   readonly x: number
   readonly y: number
+  readonly z: number
+  readonly turn: number
+  readonly tilt: number
   readonly scale: number
-  readonly rotate: number
-  readonly squashY: number
+  readonly clip: RigClip
+  readonly clipT: number
   readonly mood: Mood
   readonly colour?: 'red' | 'blue'
   readonly tint: 'red' | 'blue' | null
@@ -47,6 +83,9 @@ export type StageActor = {
 
 export type StagePose = {
   readonly curtain: number
+  readonly audienceClip: AudienceClip
+  readonly audienceT: number
+  readonly tomatoes: readonly TomatoFlight[]
   readonly spotlight: boolean
   readonly rain: boolean
   readonly sepia: boolean
@@ -61,23 +100,27 @@ export type Performance = {
   readonly outcomes: readonly string[]
   readonly notes: readonly string[]
   readonly factsUsed: readonly string[]
-  readonly metaByName: Readonly<Record<string, PictureMetaSummary>>
+  readonly metaByName: Readonly<Record<string, ModelMetaSummary>>
 }
-
-const FLOOR_Y = 368
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 const ease = (t: number) => t * t * (3 - 2 * t)
 const arc = (t: number) => Math.sin(Math.PI * t)
+
+const HIDDEN_TOMATOES: readonly TomatoFlight[] = [
+  { x: 0, y: -2, z: 3, spin: 0, visible: false },
+  { x: 0, y: -2, z: 3, spin: 0, visible: false },
+  { x: 0, y: -2, z: 3, spin: 0, visible: false },
+]
 
 function findConcept(world: readonly WorldConcept[], name: string): WorldConcept | undefined {
   return world.find(c => c.name.toLowerCase() === name.toLowerCase())
 }
 
 function sizeToScale(sizeM: number | null | undefined, mod?: 'big' | 'tiny'): number {
-  const base = sizeM ? clamp(0.76 + Math.log10(Math.max(0.05, sizeM) * 10 + 1) * 0.28, 0.72, 1.38) : 1
+  const base = sizeM ? clamp(0.75 + Math.log10(Math.max(0.05, sizeM) * 10 + 1) * 0.24, 0.72, 1.32) : 1
   if (mod === 'big') return clamp(base * 1.28, 0.9, 1.62)
-  if (mod === 'tiny') return clamp(base * 0.62, 0.45, 0.92)
+  if (mod === 'tiny') return clamp(base * 0.62, 0.45, 0.9)
   return base
 }
 
@@ -88,20 +131,55 @@ function vocalSound(conceptName: string): TheatreSoundName | null {
     duck: 'duck_quack',
     cat: 'cat_meow',
     elephant: 'elephant_call',
-    pirate: 'pirate_laugh',
-    queen: 'queen_sing',
-    robot: 'robot_beep',
+    fox: 'fox_bark',
+    penguin: 'penguin_honk',
+    dragon: 'dragon_roar',
   }
   return map[conceptName] ?? null
 }
 
-function canRepaint(
-  concept: WorldConcept | undefined,
-  meta: PictureMetaSummary | undefined,
-  colouring: ColouringInfo | undefined,
-): boolean {
-  if (colouring) return colouring.any_colour && Boolean(meta?.hasParts)
-  return Boolean(meta?.hasParts) && concept?.category !== 'animals' && concept?.category !== 'food'
+function propImpactSound(objName: string): TheatreSoundName {
+  const map: Partial<Record<string, TheatreSoundName>> = {
+    shortcake: 'squish',
+    apple: 'apple_thud',
+    crown: 'crown_clink',
+    glasses: 'glasses_clink',
+    'top hat': 'hat_thud',
+    bicycle: 'bicycle_clatter',
+    drum: 'drum',
+  }
+  return map[objName] ?? 'thud'
+}
+
+function isAnyColour(concept: WorldConcept | undefined, colouring: ColouringInfo | undefined): boolean {
+  if (colouring) return colouring.any_colour
+  return concept?.category !== 'animals' && concept?.category !== 'food'
+}
+
+function moodToClip(mood: Mood): RigClip {
+  if (mood === 'happy') return 'pleased'
+  if (mood === 'sad') return 'sad'
+  if (mood === 'angry') return 'grumpy'
+  if (mood === 'surprised') return 'startled'
+  if (mood === 'sleep') return 'sleep'
+  return 'idle'
+}
+
+function tomatoArcs(t: number, targets: readonly number[]): readonly TomatoFlight[] {
+  const starts = [-1.4, 0.1, 1.4]
+  const delays = [0, 0.18, 0.34]
+  return starts.map((sx, i) => {
+    const local = (t - delays[i]!) / 0.62
+    if (local <= 0 || local >= 1) return { x: sx, y: -0.4, z: 3.1, spin: 0, visible: false }
+    const tx = targets[i % targets.length]!
+    return {
+      x: sx + (tx - sx) * local,
+      y: -0.35 + 1.2 * local + arc(local) * 1.15,
+      z: 3.1 * (1 - local),
+      spin: local * 720,
+      visible: true,
+    }
+  })
 }
 
 type Plan = {
@@ -123,49 +201,45 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   const actorMeta = assets.metaByName[actorName]
   const actorCol = actorConcept && actorConcept.id > 0 ? assets.colouringById[actorConcept.id] : undefined
 
-  const baseX = total === 1 ? 400 : total === 2 ? (idx === 0 ? 255 : 545) : 185 + (idx * 430) / (total - 1)
+  const baseX = total === 1 ? 0 : total === 2 ? (idx === 0 ? -1.15 : 1.15) : -1.55 + (idx * 3.1) / (total - 1)
   const scale = sizeToScale(actorWorld?.size_m, clause.subject.size)
   const outcomes: string[] = []
   const facts: string[] = []
   const cues: { at: number; name: TheatreSoundName }[] = []
 
-  if (actorWorld) {
-    facts.push(`${actorName}: ${formatSize(actorWorld)}, ${formatMass(actorWorld.mass_kg)}`)
-  }
+  if (actorWorld) facts.push(`${actorName}: ${formatSize(actorWorld)}, ${formatMass(actorWorld.mass_kg)}`)
 
   let tint: 'red' | 'blue' | null = null
   let actorColour: 'red' | 'blue' | undefined
   if (clause.subject.colour) {
-    if (!canRepaint(actorConcept, actorMeta, actorCol)) {
+    if (actorMeta?.hasParts) actorColour = clause.subject.colour
+    if (!isAnyColour(actorConcept, actorCol)) {
       tint = clause.subject.colour
       outcomes.push('silly-paint')
       facts.push(`${actorName}: natural colour (${clause.subject.colour} is silly!)`)
-    } else {
-      actorColour = clause.subject.colour
     }
   }
 
   const mood: Mood = clause.verb?.id === 'sleep' ? 'sleep' : (clause.mood ?? 'neutral')
   const adverb = clause.adverb
   const speed = adverb === 'slowly' ? 1.65 : adverb === 'quickly' ? 0.55 : 1
-  const amp = adverb === 'loudly' ? 1.35 : adverb === 'quietly' ? 0.6 : 1
-  const duration = 1.6 * speed
+  const amp = adverb === 'loudly' ? 1.3 : adverb === 'quietly' ? 0.65 : 1
+  const duration = 1.65 * speed
 
   const objWord = clause.object?.word
   const objName = objWord?.concept ?? objWord?.id
   const objConcept = objName ? findConcept(assets.world, objName) : undefined
   const objWorld = objConcept?.world
   const objMeta = objName ? assets.metaByName[objName] : undefined
-  const objCol = objConcept && objConcept.id > 0 ? assets.colouringById[objConcept.id] : undefined
-  const objColour = clause.object?.colour
-  const objSizeScale = clause.object?.size === 'big' ? 1.32 : clause.object?.size === 'tiny' ? 0.68 : 1
-  const repaintable = Boolean(objColour && canRepaint(objConcept, objMeta, objCol))
+  const rawObjColour = clause.object?.colour
+  const objColour = rawObjColour && objMeta?.hasParts ? rawObjColour : undefined
+  const objSizeScale = clause.object?.size === 'big' ? 1.3 : clause.object?.size === 'tiny' ? 0.68 : 1
 
   if (objName && objWorld) {
     const aff = objWorld.affordances.length > 0 ? objWorld.affordances.join(', ') : 'none'
     facts.push(`${objName}: ${formatMass(objWorld.mass_kg)}, ${aff}`)
-    if (objColour) {
-      facts.push(repaintable ? `${objName}: repainted ${objColour} by Etch` : `${objName}: keeps natural colour`)
+    if (rawObjColour) {
+      facts.push(objColour ? `${objName}: repainted ${rawObjColour} by Etch` : `${objName}: keeps natural colour`)
     }
   }
 
@@ -173,6 +247,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   let attached: AttachedProp | null = null
   let prop: StageProp | null = null
   let sillyMark: StageActor['sillyMark'] = 'none'
+  let clip: RigClip = moodToClip(mood)
   let note = `${clause.subject.word.label} takes the stage.`
 
   if (mood === 'sad') note = `${clause.subject.word.label} looks very sad.`
@@ -183,63 +258,68 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   if (verbId === 'wear' && objName) {
     const wearable = Boolean(objWorld?.affordances.includes('wearable'))
     const slot = objWorld?.wear_slot
+    clip = 'wear'
     if (objName === 'umbrella') {
-      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot: 'hands', tilt: 0, scale: objSizeScale }
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'hand.R', tilt: 0, scale: objSizeScale }
       cues.push({ at: 0.15, name: 'umbrella_open' })
       note = rain
         ? `${clause.subject.word.label} stays dry under the umbrella!`
         : `${clause.subject.word.label} holds the umbrella up ready.`
       if (rain) outcomes.push('dry')
     } else if (wearable && (slot === 'head' || slot === 'eyes')) {
-      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot, tilt: 0, scale: objSizeScale }
-      note = `${clause.subject.word.label} wears the ${objColour ? `${objColour} ` : ''}${objWord!.label}.`
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'head', tilt: 0, scale: objSizeScale }
+      note = `${clause.subject.word.label} wears the ${rawObjColour ? `${rawObjColour} ` : ''}${objWord!.label}.`
     } else {
-      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot: 'silly', tilt: 18, scale: objSizeScale }
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'head', tilt: 22, scale: objSizeScale }
       sillyMark = objWorld?.affordances.includes('edible') ? 'splat' : 'none'
-      cues.push({ at: 0.35, name: objWorld?.affordances.includes('edible') ? 'squish' : 'robot_thud' })
+      cues.push({ at: 0.35, name: propImpactSound(objName) })
       outcomes.push('silly-hat')
       note = `Silly! A ${objWord!.label} is not a hat!`
     }
   } else if (verbId === 'eat' && objName) {
     const actorCanEat = Boolean(actorWorld?.actions?.includes('eat'))
     const edible = Boolean(objWorld?.affordances.includes('edible'))
+    clip = actorCanEat && edible ? 'eat' : 'shrug'
     prop = {
       concept: objName,
       ...(objColour ? { colour: objColour } : {}),
-      x: baseX + 68,
-      y: FLOOR_Y - 24,
-      scale: 0.75 * objSizeScale,
+      x: baseX + 0.52,
+      y: 0.12,
+      z: 0.2,
+      scale: 0.9 * objSizeScale,
       scaleY: 1,
       rotate: 0,
-      opacity: 1,
+      visible: true,
       broken: false,
     }
     if (!actorCanEat) {
       sillyMark = 'spark'
       outcomes.push('cannot-eat')
-      cues.push({ at: 0.3, name: 'robot_beep' })
+      cues.push({ at: 0.3, name: 'thud' })
       note = `Oops! A ${clause.subject.word.label} cannot eat!`
     } else if (!edible) {
       sillyMark = 'clank'
       outcomes.push('cannot-eat')
-      cues.push({ at: 0.3, name: 'robot_thud' })
+      cues.push({ at: 0.3, name: propImpactSound(objName) })
       note = `Clank! You cannot eat a ${objWord!.label}!`
     } else {
-      cues.push({ at: 0.35, name: 'chew' })
+      cues.push({ at: 0.35, name: objName === 'apple' ? 'apple_crunch' : 'chew' })
       note = `Yum! ${clause.subject.word.label} munches the ${objWord!.label}.`
     }
   } else if ((verbId === 'sit' || verbId === 'ride') && objName) {
     const actorMass = actorWorld?.mass_kg ?? 10
     const heavy = actorMass >= 200
+    clip = heavy ? 'startled' : 'sit'
     prop = {
       concept: objName,
       ...(objColour ? { colour: objColour } : {}),
       x: baseX,
-      y: FLOOR_Y,
-      scale: (verbId === 'ride' ? 1.15 : 0.95) * objSizeScale,
+      y: 0,
+      z: 0,
+      scale: (verbId === 'ride' ? 1.05 : 0.95) * objSizeScale,
       scaleY: 1,
       rotate: 0,
-      opacity: 1,
+      visible: true,
       broken: false,
     }
     if (heavy) {
@@ -254,15 +334,17 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   } else if (verbId === 'drop' && objName) {
     const mass = objWorld?.mass_kg
     const floats = mass !== null && mass !== undefined && mass <= 0.02
+    clip = 'drop'
     prop = {
       concept: objName,
       ...(objColour ? { colour: objColour } : {}),
-      x: baseX + 58,
-      y: FLOOR_Y - 125,
-      scale: 0.8 * objSizeScale,
+      x: baseX + 0.55,
+      y: 1.05,
+      z: 0.25,
+      scale: 0.9 * objSizeScale,
       scaleY: 1,
       rotate: 0,
-      opacity: 1,
+      visible: true,
       broken: false,
     }
     if (floats) {
@@ -270,21 +352,24 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
       cues.push({ at: 0.3, name: 'pop' })
       note = `Wheee! Only ${formatMass(mass)}, so the ${objWord!.label} floats up!`
     } else {
-      cues.push({ at: 0.55, name: objName === 'shortcake' ? 'squish' : objName === 'drum' ? 'drum' : 'robot_thud' })
+      cues.push({ at: 0.55, name: propImpactSound(objName) })
       if (objName === 'shortcake') sillyMark = 'splat'
       note = `Plop! ${clause.subject.word.label} drops the ${objWord!.label}.`
     }
   } else if (verbId === 'sing') {
+    clip = 'talk'
     sillyMark = 'notes'
     const v = vocalSound(actorName)
     if (v) cues.push({ at: 0.25, name: v })
     note = `${clause.subject.word.label} sings ${adverb ?? 'sweetly'}!`
   } else if (verbId === 'jump' || verbId === 'walk' || verbId === 'dance') {
+    clip = verbId
     const v = verbId === 'jump' ? vocalSound(actorName) : objName === 'drum' ? 'drum' : null
     if (v) cues.push({ at: 0.25, name: v })
-    else if (actorName === 'robot') cues.push({ at: 0.2, name: 'robot_whir' })
     note = `${clause.subject.word.label} ${clause.verb!.label}${adverb ? ` ${adverb}` : ''}!`
   } else if (verbId === 'sleep') {
+    clip = 'sleep'
+    cues.push({ at: 0.25, name: 'snore' })
     note = `${clause.subject.word.label} snoozes peacefully.`
   } else {
     const v = vocalSound(actorName)
@@ -296,10 +381,13 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
     concept: actorName,
     label: clause.subject.word.label,
     x: baseX,
-    y: FLOOR_Y,
+    y: 0,
+    z: 0,
+    turn: 0,
+    tilt: 0,
     scale,
-    rotate: 0,
-    squashY: 1,
+    clip,
+    clipT: 0,
     mood,
     ...(actorColour ? { colour: actorColour } : {}),
     tint,
@@ -313,65 +401,62 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
     const cycle = tense === 'progressive' ? 2 : 1
     const ph = (p * cycle) % 1
     let x = baseX
-    let y = FLOOR_Y
-    let rotate = 0
-    let squashY = 1
+    let y = 0
+    let turn = 0
+    let tilt = 0
     let currentProp = prop
 
     if (verbId === 'jump') {
-      y = FLOOR_Y - arc(ph) * 95 * amp
-      squashY = ph < 0.15 || ph > 0.85 ? 0.9 : 1.06
+      y = arc(ph) * 0.72 * amp
     } else if (verbId === 'walk') {
-      x = baseX + Math.sin(p * Math.PI * 2 * cycle) * 85 * amp
-      y = FLOOR_Y - Math.abs(Math.sin(p * Math.PI * 4 * cycle)) * 14
-      rotate = Math.sin(p * Math.PI * 4 * cycle) * 5
+      x = baseX + Math.sin(p * Math.PI * 2 * cycle) * 0.75 * amp
+      turn = Math.cos(p * Math.PI * 2 * cycle) >= 0 ? 55 : -55
     } else if (verbId === 'dance') {
-      x = baseX + Math.sin(p * Math.PI * 4 * cycle) * 28 * amp
-      y = FLOOR_Y - Math.abs(Math.sin(p * Math.PI * 4 * cycle)) * 22 * amp
-      rotate = Math.sin(p * Math.PI * 4 * cycle) * 14 * amp
+      x = baseX + Math.sin(p * Math.PI * 4 * cycle) * 0.28 * amp
+      turn = Math.sin(p * Math.PI * 4 * cycle) * 24 * amp
     } else if (verbId === 'sleep') {
-      rotate = 10
-      squashY = 0.94 + Math.sin(p * Math.PI * 2) * 0.03
+      tilt = 6
     } else if (verbId === 'sing') {
-      y = FLOOR_Y - Math.abs(Math.sin(p * Math.PI * 2)) * 12 * amp
-      rotate = Math.sin(p * Math.PI * 2) * 7
+      y = Math.abs(Math.sin(p * Math.PI * 2)) * 0.08 * amp
     } else if (verbId === 'eat' && prop && objWorld?.affordances.includes('edible') && actorWorld?.actions?.includes('eat')) {
-      currentProp = { ...prop, opacity: 1 - ease(p), scale: prop.scale * (1 - p * 0.65) }
-      squashY = 1 + Math.sin(p * Math.PI * 6) * 0.06
+      const shrink = 1 - ease(p) * 0.85
+      currentProp = { ...prop, scale: prop.scale * shrink, visible: p < 0.92 }
     } else if ((verbId === 'sit' || verbId === 'ride') && prop) {
       const heavy = (actorWorld?.mass_kg ?? 10) >= 200
       const drop = ease(Math.min(1, p / 0.5))
-      y = FLOOR_Y - (heavy ? 58 * (1 - drop) : 52)
-      x = verbId === 'ride' ? baseX + Math.sin(p * Math.PI * 2) * (heavy ? 8 : 65) : baseX
+      y = heavy ? 0.36 * (1 - drop) : 0.34
+      x = verbId === 'ride' ? baseX + Math.sin(p * Math.PI * 2) * (heavy ? 0.08 : 0.55) : baseX
       currentProp = {
         ...prop,
         x,
         scaleY: heavy ? 1 - 0.68 * drop : 1,
-        rotate: heavy ? drop * 16 : 0,
+        rotate: heavy ? drop * 18 : 0,
         broken: heavy && p > 0.45,
       }
     } else if (verbId === 'drop' && prop) {
       const floats = objWorld?.mass_kg !== null && objWorld?.mass_kg !== undefined && objWorld.mass_kg <= 0.02
       const prog = ease(p)
       currentProp = floats
-        ? { ...prop, y: prop.y - prog * 175, x: prop.x + Math.sin(p * Math.PI * 3) * 18 }
-        : { ...prop, y: prop.y + prog * 112, rotate: prog * 28, scaleY: p > 0.8 ? 0.72 : 1 }
-    } else if (mood === 'happy') {
-      y = FLOOR_Y - arc(p) * 28
+        ? { ...prop, y: prop.y + prog * 1.45, x: prop.x + Math.sin(p * Math.PI * 3) * 0.16 }
+        : { ...prop, y: prop.y - prog * 0.95, rotate: prog * 28, scaleY: p > 0.8 ? 0.72 : 1 }
     } else if (mood === 'angry') {
-      x = baseX + Math.sin(p * Math.PI * 8) * 6 * amp
-    } else if (mood === 'surprised') {
-      y = FLOOR_Y - arc(Math.min(1, p * 2)) * 38
+      x = baseX + Math.sin(p * Math.PI * 8) * 0.05 * amp
     }
 
-    return { ...baseActor, x, y, rotate, squashY, prop: currentProp }
+    return { ...baseActor, x, y, turn, tilt, clipT: ph, prop: currentProp }
   }
 
   return { clause, baseX, actor: baseActor, duration, cues, note, outcomes, facts, poseAt }
 }
 
-/** Directs a parsed script into a deterministic, rewindable stage sequence driven by Taxonomy and Etch facts. */
-export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sunny' | 'rainy', tense: VerbTense = 'present'): Performance {
+/** Directs a parsed script into a deterministic, rewindable 3D stage sequence driven by Taxonomy, Etch, and verdict. */
+export function direct(
+  script: Script,
+  assets: TheatreAssets,
+  stageWeather: 'sunny' | 'rainy',
+  tense: VerbTense = 'present',
+  verdict: Verdict = 'free',
+): Performance {
   const sepia = tense === 'past'
   const rain = stageWeather === 'rainy' || script.clauses.some(c => c.rainCondition)
   const visibleClauses = script.clauses.filter(c => !c.rainCondition)
@@ -381,8 +466,8 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
       : [{ subject: { word: { id: 'bear', label: 'bear', kind: 'actor' as const, concept: 'bear' } } }]
 
   const plans = activeClauses.map((clause, i) => buildPlan(clause, i, activeClauses.length, assets, rain, tense))
+  const targets = plans.map(p => p.baseX)
 
-  // Group clauses into sequential beats: `but` / `because` start a new beat; `and` (or other) merges into the current beat.
   type Beat = { readonly via?: Clause['via']; readonly plans: { readonly index: number; readonly plan: Plan }[] }
   const beats: Beat[] = []
   for (const [index, plan] of plans.entries()) {
@@ -394,7 +479,6 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
     }
   }
   const hasBecause = beats.some(b => b.via === 'because')
-  // `because` flips playback so the cause beat plays before its effect beat.
   for (let i = 1; i < beats.length; i += 1) {
     if (beats[i]!.via === 'because') {
       const [cause] = beats.splice(i, 1)
@@ -422,13 +506,20 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
   const spotlight = script.ending === '!'
   const clips: SequenceClip<StagePose>[] = []
 
-  // Opening curtain beat
   const firstActors = plans.map(p => p.poseAt(0))
   clips.push({
-    seconds: 0.45,
-    cues: [{ at: 0, name: 'curtain' }],
+    seconds: 0.65,
+    cues: rain
+      ? [
+          { at: 0, name: 'curtain' },
+          { at: 0.2, name: 'rain' },
+        ]
+      : [{ at: 0, name: 'curtain' }],
     pose: t => ({
       curtain: ease(t),
+      audienceClip: 'idle',
+      audienceT: t,
+      tomatoes: HIDDEN_TOMATOES,
       spotlight: false,
       rain,
       sepia,
@@ -437,15 +528,6 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
       caption: 'Curtain up…',
     }),
   })
-  if (rain) {
-    clips[0] = {
-      ...clips[0]!,
-      cues: [
-        { at: 0, name: 'curtain' },
-        { at: 0.2, name: 'rain' },
-      ],
-    }
-  }
 
   const finished = new Set<number>()
   for (const beat of beats) {
@@ -462,14 +544,17 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
       cues: mergedCues,
       pose: t => ({
         curtain: 1,
+        audienceClip: 'idle',
+        audienceT: t,
+        tomatoes: HIDDEN_TOMATOES,
         spotlight,
         rain,
         sepia,
-        shakeX: hasLoud ? Math.sin(t * Math.PI * 10) * (isBut ? 6 : 5) : 0,
+        shakeX: hasLoud ? Math.sin(t * Math.PI * 10) * 0.08 : 0,
         actors: plans.map((p, i) => {
           const running = activeMap.get(i)
           if (running) return running.poseAt(Math.min(1, (t * longest) / running.duration))
-          if (prevDone.has(i)) return isBut ? { ...p.poseAt(1), mood: 'surprised' } : p.poseAt(1)
+          if (prevDone.has(i)) return isBut ? { ...p.poseAt(1), mood: 'surprised', clip: 'startled', clipT: t } : p.poseAt(1)
           return p.poseAt(0)
         }),
         caption,
@@ -478,61 +563,117 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
     for (const entry of beat.plans) finished.add(entry.index)
   }
 
-  // Ending beat driven by punctuation!
   const endActors = plans.map(p => p.poseAt(1))
-  if (script.ending === '.') {
+  if (verdict === 'right') {
     clips.push({
-      seconds: 0.9,
-      cues: [{ at: 0.1, name: 'applause' }],
+      seconds: 1.35,
+      cues: [{ at: 0.05, name: 'applause' }],
       pose: t => ({
         curtain: 1,
+        audienceClip: 'applause',
+        audienceT: t,
+        tomatoes: HIDDEN_TOMATOES,
+        spotlight: true,
+        rain,
+        sepia,
+        shakeX: 0,
+        actors: endActors.map(a => ({ ...a, clip: 'bow', clipT: t })),
+        caption: `${notes[0]!} You did it!`,
+      }),
+    })
+  } else if (verdict === 'wrong') {
+    clips.push({
+      seconds: 1.45,
+      cues: [
+        { at: 0.05, name: 'stage_boo' },
+        { at: 0.58, name: 'tomato_splat' },
+        { at: 0.76, name: 'tomato_splat' },
+        { at: 0.92, name: 'tomato_splat' },
+      ],
+      pose: t => ({
+        curtain: 1,
+        audienceClip: 'boo',
+        audienceT: t,
+        tomatoes: tomatoArcs(t, targets),
+        spotlight: false,
+        rain,
+        sepia,
+        shakeX: Math.sin(t * Math.PI * 12) * 0.05,
+        actors: endActors.map(a => ({ ...a, clip: 'shrug', clipT: t, sillyMark: 'splat' })),
+        caption: 'Boo! Not quite — try again!',
+      }),
+    })
+  } else if (script.ending === '.') {
+    clips.push({
+      seconds: 1.1,
+      cues: [{ at: 0.08, name: 'applause' }],
+      pose: t => ({
+        curtain: 1,
+        audienceClip: 'applause',
+        audienceT: t,
+        tomatoes: HIDDEN_TOMATOES,
         spotlight: false,
         rain,
         sepia,
         shakeX: 0,
-        actors: endActors.map(a => ({ ...a, squashY: 1 - 0.14 * arc(t), rotate: 8 * arc(t) })),
+        actors: endActors.map(a => ({ ...a, clip: 'bow', clipT: t })),
         caption: notes[0]!,
       }),
     })
   } else if (script.ending === '!') {
     clips.push({
-      seconds: 0.9,
-      cues: [{ at: 0.1, name: 'applause' }],
+      seconds: 1.1,
+      cues: [{ at: 0.08, name: 'applause' }],
       pose: t => ({
         curtain: 1,
+        audienceClip: 'applause',
+        audienceT: t,
+        tomatoes: HIDDEN_TOMATOES,
         spotlight: true,
         rain,
         sepia,
-        shakeX: Math.sin(t * Math.PI * 8) * 3,
-        actors: endActors.map(a => ({ ...a, y: a.y - 20 * arc(t), mood: a.mood === 'neutral' ? 'surprised' : a.mood })),
+        shakeX: Math.sin(t * Math.PI * 8) * 0.04,
+        actors: endActors.map(a => ({
+          ...a,
+          y: a.y + 0.14 * arc(t),
+          clip: 'pleased',
+          clipT: t,
+          mood: a.mood === 'neutral' ? 'surprised' : a.mood,
+        })),
         caption: notes[0]!,
       }),
     })
   } else if (script.ending === '?') {
     clips.push({
-      seconds: 0.9,
+      seconds: 1.0,
       cues: [],
       pose: t => ({
         curtain: 1,
+        audienceClip: 'idle',
+        audienceT: t,
+        tomatoes: HIDDEN_TOMATOES,
         spotlight: false,
         rain,
         sepia,
         shakeX: 0,
-        actors: endActors.map(a => ({ ...a, rotate: Math.sin(t * Math.PI * 2) * 14, sillyMark: 'question' })),
+        actors: endActors.map(a => ({ ...a, clip: 'shrug', clipT: t, sillyMark: 'question' })),
         caption: 'Hmm… is that a question?',
       }),
     })
   } else {
     clips.push({
-      seconds: 0.7,
+      seconds: 0.8,
       cues: [],
       pose: t => ({
         curtain: 1,
+        audienceClip: 'idle',
+        audienceT: t,
+        tomatoes: HIDDEN_TOMATOES,
         spotlight: false,
         rain,
         sepia,
         shakeX: 0,
-        actors: endActors.map(a => ({ ...a, y: a.y - 12 * arc(t), sillyMark: 'stop' })),
+        actors: endActors.map(a => ({ ...a, clip: 'idle', clipT: t, sillyMark: 'stop' })),
         caption: 'No full stop! Where does the sentence end?',
       }),
     })

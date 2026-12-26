@@ -5,6 +5,7 @@ export {
   type Block,
   type BlockOptions,
   type BlockScene,
+  type BlockSceneOptions,
   type BlockShape,
   type ModelBlock,
   type ModelOptions,

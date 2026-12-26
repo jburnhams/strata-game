@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, Query, Response
+from fastapi import FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -178,7 +178,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/speech")
     def post_speech(b: speech.SpeechIn) -> speech.SpeechOut:
-        return spoken.clips(b.lines)
+        return spoken.clips(b.lines, b.parts)
 
     @app.get(
         "/api/speech/{clip}.wav",
@@ -333,17 +333,29 @@ def create_app() -> FastAPI:
         params = [("variant", variant)] if variant else []
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/meta", params)
 
+    def _colour_params(http: Request, colour: str | None) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        if colour:
+            out.append(("colour", colour))
+        for key, value in http.query_params.items():
+            if key.startswith("colour.") and value:
+                out.append((key, value))
+        return out
+
     @app.get(
         "/api/etch/v1/models/{name}/model.glb",
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
-    def proxy_etch_model_glb(name: str, variant: str = "", detail: str = "") -> Response:
+    def proxy_etch_model_glb(
+        name: str, http: Request, variant: str = "", detail: str = "", colour: str | None = None
+    ) -> Response:
         clean = etch_proxy.validate_segment(name, "model name")
         params: list[tuple[str, str]] = []
         if variant:
             params.append(("variant", variant))
         if detail:
             params.append(("detail", detail))
+        params.extend(_colour_params(http, colour))
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/model.glb", params)
 
     # By number: the same bytes for good, so a finished game keeps the look it was tested with.
@@ -351,8 +363,8 @@ def create_app() -> FastAPI:
         "/api/etch/v1/instances/{model_id}/model.glb",
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
-    def proxy_etch_instance_glb(model_id: int) -> Response:
-        return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", [])
+    def proxy_etch_instance_glb(model_id: int, http: Request, colour: str | None = None) -> Response:
+        return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", _colour_params(http, colour))
 
     @app.get(
         "/api/etch/v1/models/{name}/still.png",

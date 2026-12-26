@@ -1,4 +1,4 @@
-import { type BlockScene, openBlockScene } from './block-scene'
+import { type BlockScene, type BlockSceneOptions, openBlockScene } from './block-scene'
 import { IgnifxStage } from 'strata-react/game'
 import { useRef } from 'react'
 
@@ -12,12 +12,14 @@ export type EngineStageProps = {
   onOpen: (scene: BlockScene) => void
   /** Called every frame with the seconds since the last. */
   onFrame: (dt: number) => void
+  /** Optional sky, fixed camera, and lighting overrides. */
+  sceneOptions?: BlockSceneOptions
   webgpuAvailable?: boolean
   className?: string
 }
 
 /** The engine's canvas in a page. It shows a notice where the browser has no WebGPU. */
-export function EngineStage({ label, onOpen, onFrame, webgpuAvailable, className }: EngineStageProps) {
+export function EngineStage({ label, onOpen, onFrame, sceneOptions, webgpuAvailable, className }: EngineStageProps) {
   const frame = useRef(onFrame)
   frame.current = onFrame
   return (
@@ -26,7 +28,7 @@ export function EngineStage({ label, onOpen, onFrame, webgpuAvailable, className
       settings={SETTINGS}
       webgpuAvailable={webgpuAvailable}
       className={className}
-      setup={app => onOpen(openBlockScene(app, dt => frame.current(dt)))}
+      setup={app => onOpen(openBlockScene(app, dt => frame.current(dt), sceneOptions))}
     />
   )
 }

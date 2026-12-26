@@ -28,10 +28,12 @@ export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 }),
   render: () => postIsland('/?run=1'),
 }
-export const SillyTheatreRequests: Story = { render: () => <SillyTheatreView onExit={() => undefined} /> }
+export const SillyTheatreRequests: Story = {
+  render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
+}
 export const SillyTheatrePhone: Story = {
   tags: ['visual-phone'],
-  render: () => <SillyTheatreView onExit={() => undefined} />,
+  render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
 }
 export const Playground3DFallback: Story = {
   render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,

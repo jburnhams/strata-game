@@ -77,3 +77,41 @@ def test_a_full_folder_makes_no_more(tmp_path: Path, monkeypatch: pytest.MonkeyP
     said.clips(["a", "b"])
     said.wait(10)
     assert len(list(tmp_path.glob("*.wav"))) == 1
+
+
+def test_parts_use_tight_edge_and_distinct_hashes(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    asked: list[tuple[str, dict[str, object]]] = []
+
+    def role(text: str, app: str, **params: object) -> dict[str, str]:
+        asked.append((text, params))
+        wav = tmp_path / f"{len(asked)}.wav"
+        wav.write_bytes(b"RIFF" + text.encode())
+        return {"path": str(wav)}
+
+    monkeypatch.setattr(models, "speak", role)
+    said = Speech(lambda: tmp_path / "speech")
+    first = said.clips(["the bear"], ["the bear", "jumps"])
+    assert first.making == 2
+    said.wait(10)
+    again = said.clips(["the bear"], ["the bear", "jumps"])
+    assert again.making == 0
+    assert set(again.clips) == {"the bear", "jumps"}
+    assert asked == [
+        ("the bear", {"voice": "bf_emma", "language": "en-gb", "seed": 0}),
+        ("jumps", {"voice": "bf_emma", "language": "en-gb", "seed": 0, "edge": speech.PART_EDGE}),
+    ]
+    # A part with the same text stored under PART_EDGE gets a distinct file from the whole line.
+    assert said._file("the bear", None) != said._file("the bear", speech.PART_EDGE)
+
+    # HTTP route forwards parts as well.
+    res = client.post("/api/speech", json={"lines": ["Hi!"], "parts": ["blue hat"]})
+    assert res.status_code == 200
+    assert res.json()["making"] == 2
+    # Wait briefly for background thread or ensure invalid long part is refused.
+    assert client.post("/api/speech", json={"parts": ["x" * 201]}).status_code == 422
+
+    # Custom single-arg speak still handles parts without calling models.speak.
+    custom = Speech(lambda: tmp_path / "custom", str.encode)
+    assert custom.clips([], ["frog"]).making == 1
+    custom.wait(10)
+    assert list(custom.clips([], ["frog"]).clips) == ["frog"]

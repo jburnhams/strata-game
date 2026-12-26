@@ -627,19 +627,28 @@
    "SpeechIn": {
     "properties": {
      "lines": {
+      "default": [],
       "items": {
        "maxLength": 200,
        "minLength": 1,
        "type": "string"
       },
-      "maxItems": 200,
+      "maxItems": 500,
       "title": "Lines",
+      "type": "array"
+     },
+     "parts": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 500,
+      "title": "Parts",
       "type": "array"
      }
     },
-    "required": [
-     "lines"
-    ],
     "title": "SpeechIn",
     "type": "object"
    },
@@ -906,6 +915,22 @@
        "title": "Model Id",
        "type": "integer"
       }
+     },
+     {
+      "in": "query",
+      "name": "colour",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Colour"
+      }
      }
     ],
     "responses": {
@@ -1101,6 +1126,22 @@
        "default": "",
        "title": "Detail",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "colour",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Colour"
       }
      }
     ],

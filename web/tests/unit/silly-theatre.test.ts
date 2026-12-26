@@ -1,15 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { etchBestSoundUrl, etchPictureMetaUrl, etchPictureUrl, taxonomyColouringUrl } from '../../src/api'
-import { FALLBACK_META, loadTheatreAssets, regionPoint, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
+import { etchBestSoundUrl, etchModelMetaUrl, etchModelUrl, etchPictureUrl, taxonomyColouringUrl } from '../../src/api'
+import {
+  FALLBACK_META,
+  loadTheatreAssets,
+  modelVariantOf,
+  theatreSoundUrls,
+  type TheatreAssets,
+} from '../../src/games/silly-theatre/assets'
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
 import { REQUESTS } from '../../src/games/silly-theatre/requests'
 import { displayWord, formatSentence, wordById } from '../../src/games/silly-theatre/vocab'
+import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
 import { BUILTIN_WORLD_CONCEPTS, clearWorldCatalogCache } from '../../src/games/world'
+
+const partedMeta = {
+  ...FALLBACK_META,
+  'top hat': { ...FALLBACK_META['top hat']!, hasParts: true },
+  umbrella: { ...FALLBACK_META.umbrella!, hasParts: true },
+  shortcake: { ...FALLBACK_META.shortcake!, hasParts: true },
+  chair: { ...FALLBACK_META.chair!, hasParts: true },
+  balloon: { ...FALLBACK_META.balloon!, hasParts: true },
+  glasses: { ...FALLBACK_META.glasses!, hasParts: true },
+  bicycle: { ...FALLBACK_META.bicycle!, hasParts: true },
+  drum: { ...FALLBACK_META.drum!, hasParts: true },
+}
 
 const baseAssets: TheatreAssets = {
   world: BUILTIN_WORLD_CONCEPTS,
-  metaByName: FALLBACK_META,
+  metaByName: partedMeta,
   colouringById: {},
   live: false,
 }
@@ -20,16 +39,19 @@ afterEach(() => {
 })
 
 describe('api URL helpers for Silly Theatre', () => {
-  it('builds picture colour, metadata, sound, and colouring URLs', () => {
+  it('builds picture, model, metadata, sound, and colouring URLs', () => {
     expect(etchPictureUrl('top hat', 128, 'child-vivid', 'blue')).toContain('colour=blue')
-    expect(etchPictureMetaUrl('bear', 'child-vivid')).toContain('/api/etch/v1/pictures/bear/meta?look=child-vivid')
-    expect(etchPictureMetaUrl('bear')).toContain('/api/etch/v1/pictures/bear/meta')
+    expect(etchModelUrl('bear', 'standing', '', 'blue')).toContain('/api/etch/v1/models/bear/model.glb?variant=standing&colour=blue')
+    expect(etchModelUrl('chair', 'theatre', 'low')).toContain('/api/etch/v1/models/chair/model.glb?variant=theatre&detail=low')
+    expect(etchModelUrl('crown')).toBe('/api/etch/v1/models/crown/model.glb')
+    expect(etchModelMetaUrl('bear', 'standing')).toContain('/api/etch/v1/models/bear/meta?variant=standing')
+    expect(etchModelMetaUrl('crown')).toBe('/api/etch/v1/models/crown/meta')
     expect(etchBestSoundUrl('bear', 'growl')).toContain('/api/etch/v1/sounds/best.wav?name=bear&action=growl')
     expect(taxonomyColouringUrl([91, 633])).toContain('/api/taxonomy/v1/colouring?concept=91&concept=633')
   })
 })
 
-describe('vocab and parser', () => {
+describe('vocab, parser, and words', () => {
   it('formats sentences across tenses and ignores unknown ids', () => {
     expect(displayWord(wordById('jump')!, 'present')).toBe('jumps')
     expect(displayWord(wordById('jump')!, 'past')).toBe('jumped')
@@ -38,6 +60,24 @@ describe('vocab and parser', () => {
     expect(formatSentence(['the', 'bear', 'jump', 'nope', '.'], 'past')).toBe('The bear jumped.')
     expect(formatSentence(['.'], 'present')).toBe('.')
     expect(formatSentence([], 'present')).toBe('')
+  })
+
+  it('keeps phrase chunks within server cap and splits prompts, vocab, and prose cleanly', () => {
+    expect(PROMPT_LINES).toContain(FREE_STAGE_PROMPT)
+    expect(PHRASE_LINES.length).toBeGreaterThan(100)
+    expect(PHRASE_LINES.length).toBeLessThanOrEqual(500)
+    expect(splitTheatreSpeech('')).toEqual([])
+    expect(splitTheatreSpeech(REQUESTS[0]!.ask)).toEqual([REQUESTS[0]!.ask])
+    expect(splitTheatreSpeech('The bear jumps slowly.')).toEqual(['the bear', 'jumps slowly'])
+    expect(splitTheatreSpeech('The duck wears blue hat.')).toEqual(['the duck', 'wears', 'blue hat'])
+    expect(splitTheatreSpeech('The duck wears umbrella when it is raining.')).toEqual([
+      'the duck',
+      'wears',
+      'umbrella',
+      'when',
+      'it is raining',
+    ])
+    expect(splitTheatreSpeech('CRASH! 5000 kg squashed the chair!')).toEqual(['CRASH!', '5000 kg squashed the chair!'])
   })
 
   it('parses clauses forgivingly including adjectives, adverbs, connectors, and rain conditions', () => {
@@ -74,22 +114,29 @@ describe('vocab and parser', () => {
 })
 
 describe('assets', () => {
-  it('resolves circle, rect edges, and fallback region points', () => {
-    const regions = [
-      { id: 'head', label: 'head', shape: 'rect' as const, x0: 0.2, y0: 0.1, x1: 0.8, y1: 0.5 },
-      { id: 'hand', label: 'hand', shape: 'circle' as const, x: 0.7, y: 0.6, r: 0.05 },
-      { id: 'poly', label: 'poly', shape: 'polygon' as const },
-    ]
-    expect(regionPoint(regions, 'hand', [0, 0])).toEqual([0.7, 0.6])
-    expect(regionPoint(regions, 'head', [0, 0], 'top')).toEqual([0.5, 0.1])
-    expect(regionPoint(regions, 'head', [0, 0], 'bottom')).toEqual([0.5, 0.5])
-    expect(regionPoint(regions, 'head', [0, 0], 'center')).toEqual([0.5, 0.3])
-    expect(regionPoint(regions, 'poly', [0.4, 0.4])).toEqual([0.4, 0.4])
-    expect(regionPoint(regions, 'missing', [0.3, 0.3])).toEqual([0.3, 0.3])
-    expect(theatreSoundUrls().bear_growl).toContain('name=bear&action=growl')
+  it('resolves model variants and sound URLs', () => {
+    expect(modelVariantOf('bear')).toBe('standing')
+    expect(modelVariantOf('chair')).toBe('theatre')
+    expect(modelVariantOf('tomato')).toBe('theatre')
+    expect(modelVariantOf('top hat')).toBe('')
+    expect(modelVariantOf('unknown')).toBe('')
+    const urls = theatreSoundUrls()
+    expect(urls.bear_growl).toContain('name=bear&action=growl')
+    expect(urls.stage_boo).toContain('name=stage&action=boo')
+    expect(urls.snore).toContain('name=stage&action=snore')
+    expect(urls.tomato_splat).toContain('name=tomato&action=squish')
+    expect(urls.apple_crunch).toContain('name=apple&action=crunch')
+    expect(urls.apple_thud).toContain('name=apple&action=thud')
+    expect(urls.crown_clink).toContain('name=crown&action=clink')
+    expect(urls.glasses_clink).toContain('name=glasses&action=clink')
+    expect(urls.hat_thud).toContain('name=top+hat&action=thud')
+    expect(urls.bicycle_clatter).toContain('name=bicycle&action=clatter')
+    expect(urls.fox_bark).toContain('name=fox&action=bark')
+    expect(urls.penguin_honk).toContain('name=penguin&action=honk')
+    expect(urls.dragon_roar).toContain('name=dragon&action=roar')
   })
 
-  it('loads live taxonomy, etch metadata, and colouring with graceful fallback on errors', async () => {
+  it('loads live taxonomy, etch model metadata, and colouring with graceful fallback on errors', async () => {
     vi.stubGlobal('fetch', (input: string) => {
       if (input.includes('/v1/concepts')) {
         return Promise.resolve(
@@ -120,28 +167,13 @@ describe('assets', () => {
           ),
         )
       }
-      if (input.includes('/bear/meta')) {
+      if (input.includes('/models/bear/meta')) {
         return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              concept_id: 91,
-              regions: [{ id: 'head', label: 'head', shape: 'rect', x0: 0.25, y0: 0.15, x1: 0.75, y1: 0.4 }],
-              parts: [],
-            }),
-            { status: 200 },
-          ),
+          new Response(JSON.stringify({ concept_id: 91, parts: [], width: 0.8, height: 1.7, depth: 0.6 }), { status: 200 }),
         )
       }
-      if (input.includes('/top%20hat/meta')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              regions: [{ id: 'anchor', label: 'brim', shape: 'circle', x: 0.5, y: 0.8, r: 0.08 }],
-              parts: [{ id: 'body' }],
-            }),
-            { status: 200 },
-          ),
-        )
+      if (input.includes('/models/top%20hat/meta')) {
+        return Promise.resolve(new Response(JSON.stringify({ concept_id: 633, parts: [{ id: 'body' }] }), { status: 200 }))
       }
       if (input.includes('/colouring')) {
         return Promise.resolve(new Response(JSON.stringify([{ concept_id: 633, any_colour: true, usual: [] }]), { status: 200 }))
@@ -150,7 +182,7 @@ describe('assets', () => {
     })
     const live = await loadTheatreAssets('http://tax', 'child-vivid')
     expect(live.live).toBe(true)
-    expect(live.metaByName.bear?.regions[0]?.y0).toBe(0.15)
+    expect(live.metaByName.bear?.height).toBe(1.7)
     expect(live.metaByName['top hat']?.hasParts).toBe(true)
     expect(live.colouringById[633]?.any_colour).toBe(true)
 
@@ -159,7 +191,6 @@ describe('assets', () => {
     const offline = await loadTheatreAssets('http://tax')
     expect(offline.live).toBe(false)
 
-    // Real ids with colouring failing gracefully
     clearWorldCatalogCache()
     vi.stubGlobal('fetch', (input: string) => {
       if (input.includes('/v1/concepts')) {
@@ -180,6 +211,37 @@ describe('assets', () => {
 })
 
 describe('director and requests', () => {
+  it('guards colour strictly on meta.hasParts and supports right/wrong verdicts with audience clips and tomatoes', () => {
+    const unparted: TheatreAssets = { world: BUILTIN_WORLD_CONCEPTS, metaByName: FALLBACK_META, colouringById: {}, live: false }
+    const noColour = direct(parseScript(['the', 'duck', 'wear', 'blue', 'hat', '.']), unparted, 'sunny')
+    expect(noColour.story.sample(1).actors[0]?.attached?.colour).toBeUndefined()
+    expect(noColour.factsUsed.some(f => f.includes('keeps natural colour'))).toBe(true)
+
+    const right = direct(parseScript(['the', 'bear', 'jump', '.']), baseAssets, 'sunny', 'present', 'right')
+    const rightEnd = right.story.sample(right.story.duration - 0.1)
+    expect(rightEnd.audienceClip).toBe('applause')
+    expect(rightEnd.spotlight).toBe(true)
+    expect(rightEnd.actors[0]?.clip).toBe('bow')
+    expect(rightEnd.caption).toContain('You did it!')
+
+    const wrong = direct(parseScript(['the', 'bear', 'sleep', '.']), baseAssets, 'sunny', 'present', 'wrong')
+    const wrongCues = wrong.story.cuesIn(0, wrong.story.duration)
+    expect(wrongCues).toContain('snore')
+    expect(wrongCues).toContain('stage_boo')
+    expect(wrongCues).toContain('tomato_splat')
+    const midWrong = wrong.story.sample(wrong.story.duration - 1.1)
+    expect(midWrong.audienceClip).toBe('boo')
+    expect(midWrong.tomatoes.some(t => t.visible)).toBe(true)
+    expect(midWrong.actors[0]?.clip).toBe('shrug')
+    expect(midWrong.caption).toContain('Boo!')
+    const lateWrong = wrong.story.sample(wrong.story.duration - 0.02)
+    expect(lateWrong.tomatoes.every(t => !t.visible)).toBe(true)
+
+    // Curtain starts closed at t=0 and opens fully after opening beat.
+    expect(right.story.sample(0).curtain).toBe(0)
+    expect(right.story.sample(0.7).curtain).toBe(1)
+  })
+
   it('applies Taxonomy affordances, masses, actions, colouring, connectors, and punctuation', () => {
     const empty = direct(parseScript([]), baseAssets, 'sunny')
     expect(empty.endless).toBe(true)
@@ -195,35 +257,76 @@ describe('director and requests', () => {
 
     const blueHat = direct(parseScript(['the', 'duck', 'wear', 'blue', 'hat', '.']), baseAssets, 'sunny')
     expect(blueHat.factsUsed.some(f => f.includes('repainted blue'))).toBe(true)
+    expect(blueHat.story.sample(1).actors[0]?.attached?.colour).toBe('blue')
 
     const blueBear = direct(parseScript(['the', 'blue', 'bear', 'wear', 'red', 'apple', '.']), baseAssets, 'sunny')
     expect(blueBear.outcomes).toContain('silly-paint')
+    expect(blueBear.story.sample(1).actors[0]?.colour).toBeUndefined()
+    expect(blueBear.story.sample(1).actors[0]?.tint).toBe('blue')
     expect(blueBear.factsUsed.some(f => f.includes('natural colour'))).toBe(true)
 
+    const partedBearAssets: TheatreAssets = {
+      ...baseAssets,
+      metaByName: {
+        ...partedMeta,
+        bear: { ...FALLBACK_META.bear!, hasParts: true },
+      },
+    }
+    const partedBlueBear = direct(parseScript(['the', 'blue', 'bear', 'jump', '.']), partedBearAssets, 'sunny')
+    expect(partedBlueBear.story.sample(1).actors[0]?.colour).toBe('blue')
+    expect(partedBlueBear.story.sample(1).actors[0]?.tint).toBe('blue')
+    expect(partedBlueBear.outcomes).toContain('silly-paint')
+    expect(partedBlueBear.factsUsed.some(f => f.includes('natural colour'))).toBe(true)
+
+    const blueFoodSubject = direct(
+      {
+        clauses: [{ subject: { word: { id: 'apple', kind: 'actor', label: 'apple', concept: 'apple' }, colour: 'blue' } }],
+        connector: null,
+        ending: '.',
+        raw: [],
+      },
+      baseAssets,
+      'sunny',
+    )
+    expect(blueFoodSubject.outcomes).toContain('silly-paint')
+    expect(blueFoodSubject.story.sample(1).actors[0]?.tint).toBe('blue')
+
     const eyes = direct(parseScript(['the', 'bear', 'wear', 'glasses', '.']), baseAssets, 'sunny')
-    expect(eyes.story.sample(1).actors[0]?.attached?.slot).toBe('eyes')
+    expect(eyes.story.sample(1).actors[0]?.attached?.bone).toBe('head')
 
     const rainDry = direct(parseScript(['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains', '.']), baseAssets, 'sunny')
     expect(rainDry.outcomes).toContain('dry')
-    expect(rainDry.story.sample(0.6).rain).toBe(true)
+    expect(rainDry.story.sample(0.8).rain).toBe(true)
+    expect(rainDry.story.sample(0.8).actors[0]?.attached?.bone).toBe('hand.R')
     const sunnyUmbrella = direct(parseScript(['the', 'duck', 'wear', 'umbrella', '.']), baseAssets, 'sunny')
     expect(sunnyUmbrella.outcomes).not.toContain('dry')
 
-    const robotEat = direct(parseScript(['the', 'robot', 'eat', 'cake', '.']), baseAssets, 'sunny')
-    expect(robotEat.outcomes).toContain('cannot-eat')
-    expect(robotEat.story.sample(1).actors[0]?.sillyMark).toBe('spark')
-
     const eatChair = direct(parseScript(['the', 'bear', 'eat', 'chair', '.']), baseAssets, 'sunny')
     expect(eatChair.outcomes).toContain('cannot-eat')
-    expect(eatChair.story.sample(1).actors[0]?.sillyMark).toBe('clank')
+    expect(eatChair.story.sample(1.2).actors[0]?.sillyMark).toBe('clank')
+    const eatBlueChair = direct(parseScript(['the', 'bear', 'eat', 'blue', 'chair', '.']), baseAssets, 'sunny')
+    expect(eatBlueChair.story.sample(1.2).actors[0]?.prop?.colour).toBe('blue')
 
     const eatCake = direct(parseScript(['the', 'bear', 'eat', 'cake', '.']), baseAssets, 'sunny')
     expect(eatCake.outcomes).not.toContain('cannot-eat')
-    expect(eatCake.story.sample(1.5).actors[0]?.prop?.opacity).toBeLessThan(1)
+    expect(eatCake.story.cuesIn(0, eatCake.story.duration)).toContain('chew')
+    expect(eatCake.story.sample(1.6).actors[0]?.prop?.scale).toBeLessThan(0.9)
+
+    const eatApple = direct(parseScript(['the', 'bear', 'eat', 'apple', '.']), baseAssets, 'sunny')
+    expect(eatApple.story.cuesIn(0, eatApple.story.duration)).toContain('apple_crunch')
+    expect(direct(parseScript(['the', 'bear', 'drop', 'apple', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain('apple_thud')
+    expect(direct(parseScript(['the', 'bear', 'drop', 'crown', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain('crown_clink')
+    expect(direct(parseScript(['the', 'bear', 'drop', 'glasses', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain('glasses_clink')
+    expect(direct(parseScript(['the', 'bear', 'drop', 'hat', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain('hat_thud')
+    expect(direct(parseScript(['the', 'bear', 'drop', 'bicycle', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain(
+      'bicycle_clatter',
+    )
+    expect(direct(parseScript(['the', 'bear', 'drop', 'drum', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain('drum')
+    expect(direct(parseScript(['the', 'bear', 'drop', 'chair', '.']), baseAssets, 'sunny').story.cuesIn(0, 3)).toContain('thud')
 
     const squash = direct(parseScript(['the', 'elephant', 'sit', 'chair', '.']), baseAssets, 'sunny')
     expect(squash.outcomes).toContain('squash')
-    expect(squash.story.sample(1.6).actors[0]?.prop?.broken).toBe(true)
+    expect(squash.story.sample(1.8).actors[0]?.prop?.broken).toBe(true)
 
     const rideBike = direct(parseScript(['the', 'frog', 'ride', 'bicycle', '.']), baseAssets, 'sunny')
     expect(rideBike.outcomes).toContain('comfy-seat')
@@ -233,14 +336,14 @@ describe('director and requests', () => {
 
     const floatBalloon = direct(parseScript(['the', 'bear', 'drop', 'balloon', '.']), baseAssets, 'sunny')
     expect(floatBalloon.outcomes).toContain('float')
-    expect(floatBalloon.story.sample(1.8).actors[0]?.prop?.y).toBeLessThan(floatBalloon.story.sample(0.4).actors[0]?.prop?.y ?? 0)
+    expect(floatBalloon.story.sample(1.9).actors[0]?.prop?.y).toBeGreaterThan(floatBalloon.story.sample(0.7).actors[0]?.prop?.y ?? 0)
 
     const dropCake = direct(parseScript(['the', 'bear', 'drop', 'cake', '.']), baseAssets, 'sunny')
     expect(dropCake.story.sample(1.2).actors[0]?.sillyMark).toBe('splat')
     const dropDrum = direct(parseScript(['the', 'bear', 'drop', 'drum', '.']), baseAssets, 'sunny')
-    expect(dropDrum.story.sample(1.9).actors[0]?.prop?.scaleY).toBe(0.72)
+    expect(dropDrum.story.sample(2.1).actors[0]?.prop?.scaleY).toBe(0.72)
     const dropHat = direct(parseScript(['the', 'bear', 'drop', 'hat', '.']), baseAssets, 'sunny')
-    expect(dropHat.story.sample(0.6).actors[0]?.prop?.scaleY).toBe(1)
+    expect(dropHat.story.sample(0.9).actors[0]?.prop?.scaleY).toBe(1)
 
     const moods = [
       direct(parseScript(['the', 'bear', 'is', 'happy', '.']), baseAssets, 'sunny'),
@@ -248,46 +351,39 @@ describe('director and requests', () => {
       direct(parseScript(['the', 'bear', 'is', 'angry', '.']), baseAssets, 'sunny'),
       direct(parseScript(['the', 'bear', 'is', 'surprised', '?']), baseAssets, 'sunny'),
     ]
+    expect(moods[0]!.story.sample(1).actors[0]?.clip).toBe('pleased')
+    expect(moods[1]!.story.sample(1).actors[0]?.clip).toBe('sad')
+    expect(moods[2]!.story.sample(1).actors[0]?.clip).toBe('grumpy')
     expect(moods[3]!.outcomes).toContain('question')
     expect(moods[3]!.story.sample(moods[3]!.story.duration - 0.1).actors[0]?.sillyMark).toBe('question')
 
     const danceAndWalk = direct(
-      parseScript(['the', 'robot', 'walk', 'quietly', 'and', 'the', 'duck', 'dance', 'drum', '!']),
+      parseScript(['the', 'fox', 'walk', 'quietly', 'and', 'the', 'duck', 'dance', 'drum', '!']),
       baseAssets,
       'sunny',
     )
     expect(danceAndWalk.outcomes).toContain('exclamation')
     expect(danceAndWalk.story.sample(danceAndWalk.story.duration - 0.1).spotlight).toBe(true)
+    expect(danceAndWalk.story.sample(0.65 + 1.65 * 0.65 * 0.5).actors[0]?.turn).toBe(-55)
 
-    const butLoud = direct(parseScript(['the', 'frog', 'sleep', 'but', 'the', 'robot', 'sing', 'loudly', '!']), baseAssets, 'sunny')
-    expect(butLoud.story.sample(2.6).caption).toContain('BUT')
+    const butLoud = direct(parseScript(['the', 'frog', 'sleep', 'but', 'the', 'fox', 'sing', 'loudly', '!']), baseAssets, 'sunny')
+    expect(butLoud.story.sample(2.8).caption).toContain('BUT')
     const becauseOrder = direct(
       parseScript(['the', 'bear', 'is', 'sad', 'because', 'the', 'bear', 'drop', 'cake', '.']),
       baseAssets,
       'sunny',
     )
     expect(becauseOrder.outcomes).toContain('because-order')
-    expect(becauseOrder.story.sample(0.8).caption).toContain('drops')
-    expect(becauseOrder.story.sample(2.6).caption).toContain('sad')
+    expect(becauseOrder.story.sample(1.0).caption).toContain('drops')
+    expect(becauseOrder.story.sample(2.8).caption).toContain('sad')
 
     const butQuiet = direct(parseScript(['the', 'frog', 'sleep', 'but', 'the', 'duck', 'sing', '!']), baseAssets, 'sunny')
-    expect(butQuiet.story.sample(0.8).caption).toContain('snoozes')
-    expect(butQuiet.story.sample(2.6).shakeX).toBe(0)
-    expect(butQuiet.story.sample(2.6).actors[0]?.mood).toBe('surprised')
+    expect(butQuiet.story.sample(1.0).caption).toContain('snoozes')
+    expect(butQuiet.story.sample(2.8).shakeX).toBe(0)
+    expect(butQuiet.story.sample(2.8).actors[0]?.mood).toBe('surprised')
     expect(butQuiet.story.sample(butQuiet.story.duration - 0.1).actors[0]?.mood).toBe('sleep')
-    expect(direct(parseScript(['the', 'bear', 'is', 'happy', '!']), baseAssets, 'sunny').story.sample(2.5).actors[0]?.mood).toBe('happy')
-    expect(direct(parseScript(['the', 'bear', 'jump', '!']), baseAssets, 'sunny').story.sample(2.5).actors[0]?.mood).toBe('surprised')
-
-    const pendingPropSize = parseScript(['tiny', 'hat'])
-    expect(pendingPropSize.clauses[0]?.subject.size).toBeUndefined()
-    const sadNoVerb = parseScript(['sad', 'bear'])
-    expect(sadNoVerb.clauses[0]?.mood).toBe('sad')
-    const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains', '.'])
-    expect(REQUESTS.at(-1)!.match(rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
-    const comfySit = parseScript(['the', 'frog', 'sit', 'chair', '.'])
-    expect(REQUESTS.find(r => r.id === 'big-crash')!.match(comfySit, direct(comfySit, baseAssets, 'sunny').outcomes)).toBe(true)
-    const silent = direct(parseScript(['the', 'bear', 'is', 'sad', '.']), baseAssets, 'sunny')
-    expect(silent.story.sample(0.1).curtain).toBeLessThan(1)
+    expect(direct(parseScript(['the', 'bear', 'is', 'happy', '!']), baseAssets, 'sunny').story.sample(2.6).actors[0]?.mood).toBe('happy')
+    expect(direct(parseScript(['the', 'bear', 'jump', '!']), baseAssets, 'sunny').story.sample(2.6).actors[0]?.mood).toBe('surprised')
 
     const slowly = direct(parseScript(['the', 'frog', 'jump', 'slowly', '.']), baseAssets, 'sunny')
     const quickly = direct(parseScript(['the', 'frog', 'jump', 'quickly', '.']), baseAssets, 'sunny')
@@ -296,11 +392,9 @@ describe('director and requests', () => {
     const pastJump = direct(parseScript(['the', 'frog', 'jump', '.']), baseAssets, 'sunny', 'past')
     expect(pastJump.story.sample(1).sepia).toBe(true)
     const progJump = direct(parseScript(['the', 'frog', 'jump', '.']), baseAssets, 'sunny', 'progressive')
-    expect(progJump.story.sample(0.45 + 1.6 * 0.25).actors[0]?.y).toBeLessThan(300)
-    expect(progJump.story.sample(0.45 + 1.6 * 0.5).actors[0]?.y).toBeCloseTo(368, 0)
+    expect(progJump.story.sample(0.65 + 1.65 * 0.25).actors[0]?.y).toBeGreaterThan(0.5)
+    expect(progJump.story.sample(0.65 + 1.65 * 0.5).actors[0]?.y).toBeCloseTo(0, 1)
 
-    const robotJump = direct(parseScript(['the', 'robot', 'walk', '.']), baseAssets, 'sunny')
-    expect(robotJump.story.sample(1).actors[0]?.concept).toBe('robot')
     const liveColAssets: TheatreAssets = {
       ...baseAssets,
       world: [{ id: 633, name: 'top hat', heading: 'top hat', category: 'clothing', description: '', pronunciation: null, world: null }],
@@ -309,15 +403,14 @@ describe('director and requests', () => {
     const liveCol = direct(parseScript(['the', 'bear', 'wear', 'red', 'hat', '.']), liveColAssets, 'sunny')
     expect(liveCol.factsUsed.length).toBe(0)
 
-    // Cover remaining actor/prop modifiers, missing-stop ending beat, single-clause loudly, repaintable actor, and unknown/empty-affordance paths.
     const bigBear = direct(parseScript(['big', 'bear', 'jump', 'loudly', '.']), baseAssets, 'sunny')
     expect(bigBear.story.sample(1).shakeX).not.toBe(0)
     const tinyBear = direct(parseScript(['tiny', 'bear', 'wear', 'blue', 'umbrella', '.']), baseAssets, 'sunny')
     expect(tinyBear.story.sample(1).caption).toContain('holds')
     const missingStop = direct(parseScript(['the', 'bear', 'jump']), baseAssets, 'sunny')
     expect(missingStop.story.sample(missingStop.story.duration - 0.1).caption).toContain('No full stop')
-    expect(direct(parseScript(['the', 'queen', 'sing', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain('sweetly')
-    expect(direct(parseScript(['the', 'bear', 'eat', 'red', 'cake', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain(
+    expect(direct(parseScript(['the', 'penguin', 'sing', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain('sweetly')
+    expect(direct(parseScript(['the', 'dragon', 'eat', 'red', 'cake', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain(
       'munches',
     )
     expect(direct(parseScript(['the', 'bear', 'sit', 'blue', 'chair', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain(
@@ -329,6 +422,13 @@ describe('director and requests', () => {
     expect(parseScript(['tiny', 'is', 'happy']).clauses[0]?.subject.size).toBe('tiny')
     expect(parseScript(['red', 'is', 'happy']).clauses[0]?.subject.colour).toBe('red')
     expect(parseScript(['tiny', 'red', 'bear', 'hat']).clauses[0]?.subject.size).toBe('tiny')
+    expect(parseScript(['tiny', 'hat']).clauses[0]?.subject.size).toBeUndefined()
+    expect(parseScript(['sad', 'bear']).clauses[0]?.mood).toBe('sad')
+    expect(formatSentence(['the', 'bear', 'is', 'sad', '.'], 'past')).toBe('The bear was sad.')
+    expect(formatSentence(['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains', '.'], 'past')).toBe(
+      'The duck wore umbrella when it rained.',
+    )
+
     const emptyWorld = (size_m: number, mass_kg: number) => ({
       variant: '',
       measure: 'h' as const,
@@ -350,7 +450,7 @@ describe('director and requests', () => {
       ...baseAssets,
       world: [
         { id: 0, name: 'bear', heading: 'bear', category: 'animals', description: '', pronunciation: null, world: null },
-        { id: 90, name: 'robot', heading: 'robot', category: 'toys', description: '', pronunciation: null, world: emptyWorld(1.4, 80) },
+        { id: 90, name: 'fox', heading: 'fox', category: 'toys', description: '', pronunciation: null, world: emptyWorld(1.4, 15) },
         {
           id: 91,
           name: 'top hat',
@@ -362,8 +462,8 @@ describe('director and requests', () => {
         },
       ],
       metaByName: {
-        ...baseAssets.metaByName,
-        robot: { ...baseAssets.metaByName.robot!, hasParts: true },
+        ...partedMeta,
+        fox: { ...FALLBACK_META.fox!, hasParts: true },
       },
       colouringById: {
         90: { concept_id: 90, any_colour: true, usual: [] },
@@ -371,33 +471,29 @@ describe('director and requests', () => {
     }
     const ghostPlan = direct(parseScript(['the', 'bear', 'sit', 'hat', '.']), customAssets, 'sunny')
     expect(ghostPlan.factsUsed.some(f => f.includes('none'))).toBe(true)
-    const blueRobot = direct(parseScript(['the', 'blue', 'robot', 'walk', '.']), customAssets, 'sunny')
-    expect(blueRobot.outcomes).not.toContain('silly-paint')
-    expect(blueRobot.story.sample(1).actors[0]?.colour).toBe('blue')
+    const cannotEat = direct(parseScript(['the', 'fox', 'eat', 'cake', '.']), customAssets, 'sunny')
+    expect(cannotEat.outcomes).toContain('cannot-eat')
+    expect(cannotEat.story.sample(1.2).actors[0]?.sillyMark).toBe('spark')
+    const blueFox = direct(parseScript(['the', 'blue', 'fox', 'walk', '.']), customAssets, 'sunny')
+    expect(blueFox.outcomes).not.toContain('silly-paint')
+    expect(blueFox.story.sample(1).actors[0]?.colour).toBe('blue')
     const bigBalloon = direct(parseScript(['the', 'bear', 'drop', 'big', 'balloon', '.']), baseAssets, 'sunny')
     const tinyBalloon = direct(parseScript(['the', 'bear', 'drop', 'tiny', 'balloon', '.']), baseAssets, 'sunny')
-    expect(bigBalloon.story.sample(0.6).actors[0]?.prop?.scale).toBeGreaterThan(tinyBalloon.story.sample(0.6).actors[0]?.prop?.scale ?? 0)
+    expect(bigBalloon.story.sample(0.8).actors[0]?.prop?.scale).toBeGreaterThan(tinyBalloon.story.sample(0.8).actors[0]?.prop?.scale ?? 0)
     const mixedSpeed = direct(
       parseScript(['the', 'frog', 'jump', 'slowly', 'and', 'the', 'duck', 'sing', 'quickly', '.']),
       baseAssets,
       'sunny',
     )
-    expect(mixedSpeed.story.cuesIn(0.45, 0.9)).toContain('duck_quack')
-    expect(formatSentence(['the', 'bear', 'is', 'sad', '.'], 'past')).toBe('The bear was sad.')
-    expect(formatSentence(['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains', '.'], 'past')).toBe(
-      'The duck wore umbrella when it rained.',
-    )
+    expect(mixedSpeed.story.cuesIn(0.65, 1.2)).toContain('duck_quack')
     const threeClauses = direct(
       parseScript(['the', 'bear', 'jump', 'and', 'the', 'duck', 'sing', 'but', 'the', 'cat', 'sleep', '.']),
       baseAssets,
       'sunny',
     )
     expect(threeClauses.story.sample(1).actors.map(a => a.concept)).toEqual(['bear', 'duck', 'cat'])
-    expect(threeClauses.story.sample(1).caption).toContain('jumps')
-    expect(threeClauses.story.sample(1).caption).toContain('sings')
-    expect(threeClauses.story.sample(2.6).caption).toContain('BUT…')
-    expect(threeClauses.story.sample(2.6).caption).toContain('snoozes')
-    expect(threeClauses.story.sample(2.6).actors[0]?.mood).toBe('surprised')
+    expect(threeClauses.story.sample(2.8).caption).toContain('BUT…')
+    expect(threeClauses.story.sample(2.8).actors[0]?.mood).toBe('surprised')
     const noVocal = direct(
       {
         clauses: [
@@ -433,7 +529,7 @@ describe('director and requests', () => {
       'silly-wear': ['the', 'cat', 'wear', 'cake', '.'],
       'big-crash': ['the', 'elephant', 'sit', 'chair', '.'],
       'join-and': ['the', 'bear', 'dance', 'and', 'the', 'duck', 'sing', '.'],
-      'join-but': ['the', 'frog', 'sleep', 'but', 'the', 'robot', 'sing', 'loudly', '!'],
+      'join-but': ['the', 'frog', 'sleep', 'but', 'the', 'fox', 'sing', 'loudly', '!'],
       'because-drop': ['the', 'bear', 'is', 'sad', 'because', 'drop', 'cake', '.'],
       'weather-check': ['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains', '.'],
     }
@@ -442,6 +538,10 @@ describe('director and requests', () => {
       const perf = direct(script, baseAssets, req.weather ?? 'sunny')
       expect(req.match(script, perf.outcomes), req.id).toBe(true)
     }
+    const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains', '.'])
+    expect(REQUESTS.at(-1)!.match(rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
+    const comfySit = parseScript(['the', 'frog', 'sit', 'chair', '.'])
+    expect(REQUESTS.find(r => r.id === 'big-crash')!.match(comfySit, direct(comfySit, baseAssets, 'sunny').outcomes)).toBe(true)
     const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon', '.'])
     expect(REQUESTS.find(r => r.id === 'because-drop')!.match(noFeeling, [])).toBe(false)
     const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when', '.'])

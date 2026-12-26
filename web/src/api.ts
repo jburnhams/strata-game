@@ -39,12 +39,6 @@ export const etchPictureUrl = (name: string, _size = 128, look?: string, colour?
   if (colour) params.set('colour', colour)
   return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}?${params.toString()}`)
 }
-export const etchPictureMetaUrl = (name: string, look?: string) => {
-  const params = new URLSearchParams()
-  if (look) params.set('look', look)
-  const qs = params.toString()
-  return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
-}
 export const etchBestSoundUrl = (name: string, action: string) => {
   const params = new URLSearchParams({ name, action })
   return api.url(`/api/etch/v1/sounds/best.wav?${params.toString()}`)
@@ -54,12 +48,19 @@ export const taxonomyColouringUrl = (conceptIds: readonly number[]) => {
   for (const id of conceptIds) params.append('concept', String(id))
   return api.url(`/api/taxonomy/v1/colouring?${params.toString()}`)
 }
-export const etchModelUrl = (name: string, variant = '', detail = '') => {
+export const etchModelUrl = (name: string, variant = '', detail = '', colour = '') => {
   const params = new URLSearchParams()
   if (variant) params.set('variant', variant)
   if (detail) params.set('detail', detail)
+  if (colour) params.set('colour', colour)
   const qs = params.toString()
   return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
+}
+export const etchModelMetaUrl = (name: string, variant = '') => {
+  const params = new URLSearchParams()
+  if (variant) params.set('variant', variant)
+  const qs = params.toString()
+  return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
 }
 /** One model or sound by its number in Etch, which always means the same bytes. */
 export const etchInstanceUrl = (id: number) => api.url(`/api/etch/v1/instances/${id}/model.glb`)

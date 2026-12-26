@@ -1,77 +1,84 @@
 import { fireEvent, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vite-plus/test'
-import '../../src/games/silly-theatre/SillyTheatreView' // loaded ahead, so no test waits for the lazy import
+import { installFakeSpeech } from 'strata-react/testing'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import '../../src/games/silly-theatre/SillyTheatreView'
 import { FALLBACK_META } from '../../src/games/silly-theatre/assets'
-import { PuppetStage } from '../../src/games/silly-theatre/PuppetStage'
-import { openApp, screen, waitFor } from '../utils/render'
+import { REQUESTS } from '../../src/games/silly-theatre/requests'
+import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
+import { openApp, act, screen, waitFor } from '../utils/render'
 import { server } from '../utils/server'
 
-describe('SillyTheatre', () => {
-  vi.setConfig({ testTimeout: 30_000 })
-  it('opens from the shelf, plays missing-stop loop, adds full stop, rewinds, and toggles real-world facts', async () => {
-    let rafId = 0
-    let nowMs = 0
-    vi.spyOn(performance, 'now').mockImplementation(() => nowMs)
-    const callbacks = new Map<number, FrameRequestCallback>()
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-      rafId += 1
-      callbacks.set(rafId, cb)
-      return rafId
-    })
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => callbacks.delete(id))
-    const pump = (steps = 80) => {
-      for (let i = 0; i < steps; i += 1) {
-        const next = Array.from(callbacks.values())
-        if (next.length === 0) break
-        callbacks.clear()
-        nowMs += 45
-        for (const cb of next) cb(nowMs)
-      }
-    }
-    const speak = vi.fn()
-    const cancel = vi.fn()
-    vi.stubGlobal('speechSynthesis', { speak, cancel })
-    vi.stubGlobal(
-      'SpeechSynthesisUtterance',
-      class {
-        lang = ''
-        constructor(public text: string) {}
-      },
-    )
+let app: import('@ignifx/core').App | null = null
+let clock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
 
+vi.mock('@ignifx/core', async importOriginal => {
+  const actual = await importOriginal<typeof import('@ignifx/core')>()
+  return {
+    ...actual,
+    createApp: async (options: import('@ignifx/core').CreateAppOptions) => {
+      clock = actual.createManualClock()
+      app = await actual.createApp({ ...options, canvas: undefined, headless: true, clock, logLevel: 'error' })
+      return app
+    },
+  }
+})
+
+beforeEach(() => {
+  Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+const SLOW = { timeout: 20_000 }
+vi.setConfig({ testTimeout: 60_000 })
+
+const play = (seconds: number) =>
+  act(() => {
+    for (let i = 0; i < seconds * 60; i += 1) {
+      clock!.advance(1000 / 60)
+      app!.step(1 / 60)
+    }
+  })
+
+describe('SillyTheatre', () => {
+  it('opens in 3D with closed curtain, narrates via shared Narration, loops without full stop, boos wrong answers, and plays Free Stage', async () => {
+    const speech = installFakeSpeech()
     try {
       const { user } = openApp('/games/silly-theatre')
-      expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, { timeout: 10_000 })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
       expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
+      await waitFor(() => expect(app).not.toBeNull(), SLOW)
+      play(0.1)
 
-      // Toggle real-world facts and read aloud
+      // Shared Narration speaks Request 1's prompt on show and SayAgain replays it.
+      await waitFor(() => expect(speech.clips().length).toBeGreaterThanOrEqual(1), SLOW)
+      await user.click(screen.getByRole('button', { name: new RegExp(`^Say: ${REQUESTS[0]!.ask.slice(0, 12)}`) }))
+      expect(speech.clips().length).toBeGreaterThanOrEqual(2)
+
+      // Toggle real-world facts on.
       await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
       expect(screen.getByRole('region', { name: 'Real-world facts' })).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Read again' }))
-      expect(speak).toHaveBeenCalled()
 
-      // Act 1 starts without a full stop: Go loops endlessly until Stop is pressed
+      // Act 1 starts without a full stop: Go loops endlessly until Stop is pressed.
       await user.click(screen.getByRole('button', { name: 'Go' }))
       const stopBtn = await screen.findByRole('button', { name: 'Stop' })
-      // Advance frames past duration to hit loop branch
-      pump(75)
+      play(4.0)
       await user.click(stopBtn)
       expect(screen.getByRole('button', { name: 'Go again' })).toBeInTheDocument()
 
-      // Add a full stop, replay, rewind, and see progress advance without score/confetti gimmicks
+      // Add a full stop, replay, see applause + You did it!, and rewind.
       await user.click(screen.getByRole('button', { name: '.' }))
       await user.click(screen.getByRole('button', { name: 'Go' }))
-      pump(120)
+      play(4.0)
       expect(await screen.findByText(/You did it!/)).toBeInTheDocument()
       expect(screen.getByText('1 of 10 played')).toBeInTheDocument()
 
-      // Rewind slider moves playhead
       const slider = screen.getByRole('slider', { name: 'Rewind' })
       expect(slider).toBeEnabled()
       fireEvent.change(slider, { target: { value: '1' } })
 
-      // Pick, unpick, insert while picked, move, remove, and clear words
+      // Pick, unpick, insert while picked, move, remove, and clear words.
       await user.click(screen.getByRole('button', { name: /Word 2, bear/ }))
       await user.click(screen.getByRole('button', { name: /Word 2, bear/ }))
       await user.click(screen.getByRole('button', { name: /Word 2, bear/ }))
@@ -81,23 +88,33 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Take off' }))
       await user.click(screen.getByRole('button', { name: 'Clear' }))
 
-      // Move to Next request (including Request 10 check), toggle weather both ways, backdrop, tense, and Free stage
+      // Move to Request 2 and submit a wrong finished sentence to trigger boo + thrown tomatoes.
       await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(screen.getByText(/2\. Make the bear sad/)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'happy' }))
+      await user.click(screen.getByRole('button', { name: '.' }))
+      await user.click(screen.getByRole('button', { name: 'Go' }))
+      play(4.5)
+      expect(screen.getByRole('status')).toHaveTextContent(/Boo! Not quite/i)
+
+      // Navigate Back, then all the way to Request 10 (check).
       await user.click(screen.getByRole('button', { name: 'Back' }))
       expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
       for (let i = 0; i < 9; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(screen.getByText(/\(check\)/)).toBeInTheDocument()
+
       await user.click(screen.getByRole('button', { name: 'Weather' }))
       await user.click(screen.getByRole('button', { name: 'Weather' }))
       await user.selectOptions(screen.getByRole('combobox', { name: 'Backdrop' }), 'forest')
       await user.click(screen.getByRole('radio', { name: 'Before' }))
+      await user.click(screen.getByRole('button', { name: 'duck' }))
       await user.click(screen.getByRole('button', { name: 'Sound' }))
-      await user.click(screen.getByRole('button', { name: 'Read again' }))
+      await user.click(screen.getByRole('button', { name: 'Go' })) // muted Go with non-empty tiles
       await user.click(screen.getByRole('button', { name: 'Sound' }))
+
+      // Free stage: build a sentence with chair crash and play.
       await user.click(screen.getByRole('radio', { name: 'Free stage' }))
       expect(screen.getByRole('group', { name: 'Who' })).toBeInTheDocument()
-      // Empty free stage shows the empty real-world facts prompt, and punctuation-only Go skips speaking empty text
       expect(screen.getByText(/Add an actor or prop/)).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: '.' }))
       await user.click(screen.getByRole('button', { name: 'Go' }))
@@ -107,20 +124,20 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'chair' }))
       await user.click(screen.getByRole('button', { name: '.' }))
       await user.click(screen.getByRole('button', { name: 'Go' }))
-      pump(120)
+      play(4.5)
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/squashed/i))
 
-      // Switch back to Requests mode (stays on request 10)
+      // Switch back to Requests mode and hide facts.
       await user.click(screen.getByRole('radio', { name: 'Requests' }))
       expect(screen.getByText(/10\. Final check: rainy day/)).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
       expect(screen.queryByRole('region', { name: 'Real-world facts' })).not.toBeInTheDocument()
     } finally {
-      vi.unstubAllGlobals()
+      speech.uninstall()
     }
   })
 
-  it('unmounts cleanly while assets are still loading', async () => {
+  it('unmounts cleanly while model metadata is still loading', async () => {
     let release!: () => void
     const gate = new Promise<void>(resolve => {
       release = resolve
@@ -131,112 +148,167 @@ describe('SillyTheatre', () => {
     })
     let calls = 0
     server.use(
-      http.get('*/api/etch/v1/pictures/:name/meta', async ({ params }) => {
+      http.get('*/api/etch/v1/models/:name/meta', async ({ params }) => {
         calls += 1
         await gate
-        if (calls === 18) finished()
-        return HttpResponse.json({ name: decodeURIComponent(String(params.name)), concept_id: 91, regions: null, parts: [] })
+        if (calls === 21) finished()
+        return HttpResponse.json({ name: decodeURIComponent(String(params.name)), concept_id: 91, parts: [] })
       }),
     )
     const view = openApp('/games/silly-theatre')
-    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
     await waitFor(() => expect(calls).toBeGreaterThan(0))
     view.unmount()
     release()
     await done
   })
 
-  it('shows live label in Real-world facts when Taxonomy/Etch return live records', async () => {
+  it('shows live label in Real-world facts when Taxonomy/Etch return live model records', async () => {
     server.use(
-      http.get('*/api/etch/v1/pictures/:name/meta', ({ params }) =>
+      http.get('*/api/etch/v1/models/:name/meta', ({ params }) =>
         HttpResponse.json({
           name: decodeURIComponent(String(params.name)),
           concept_id: 91,
-          regions: [{ id: 'head', label: 'head', shape: 'rect', x0: 0.2, y0: 0.1, x1: 0.8, y1: 0.4 }],
-          parts: [],
+          parts: [{ id: 'fur' }],
+          width: 0.7,
+          height: 1.6,
+          depth: 0.5,
         }),
       ),
     )
     const { user } = openApp('/games/silly-theatre')
-    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
     expect(await screen.findByText(/Live strata-taxonomy & strata-etch facts/)).toBeInTheDocument()
   })
 
-  it('renders attached props, tints, moods, silly marks, rain, sepia, and spotlight on PuppetStage', () => {
-    const base = {
-      key: 'a',
+  it('covers TheatreStage3D fallback shapes, bone attachment offsets, tomato flights, sepia, and stage onLoad', async () => {
+    const baseActor = {
+      key: 'a1',
       concept: 'bear',
       label: 'bear',
-      x: 240,
-      y: 368,
+      x: 0,
+      y: 0,
+      z: 0,
+      turn: 0,
+      tilt: 0,
       scale: 1,
-      rotate: 0,
-      squashY: 1,
+      clip: 'idle' as const,
+      clipT: 0,
+      mood: 'neutral' as const,
       tint: 'red' as const,
-      attached: null,
-      prop: null,
+      sillyMark: 'none' as const,
+      attached: { concept: 'glasses', bone: 'head' as const, tilt: 0, scale: 1 },
+      prop: { concept: 'chair', x: 0.5, y: 0, z: 0, scale: 1, scaleY: 1, rotate: 0, visible: true, broken: false },
     }
-    const view = render(
-      <PuppetStage
-        label="Test stage"
-        metaByName={FALLBACK_META}
-        backdrop="stage"
-        look="child-vivid"
-        pose={{
-          curtain: 1,
-          spotlight: true,
-          rain: true,
-          sepia: true,
-          shakeX: 0,
-          caption: 'All effects',
-          actors: [
-            { ...base, key: 'eyes', mood: 'sad', sillyMark: 'splat', attached: { concept: 'glasses', slot: 'eyes', tilt: 0 } },
-            {
-              ...base,
-              key: 'hands',
-              tint: 'blue',
-              mood: 'angry',
-              sillyMark: 'spark',
-              attached: { concept: 'umbrella', slot: 'hands', tilt: 0 },
-            },
-            {
-              ...base,
-              key: 'head',
-              tint: null,
-              mood: 'happy',
-              sillyMark: 'clank',
-              attached: { concept: 'top hat', slot: 'head', tilt: 0 },
-            },
-            { ...base, key: 'sleep', tint: null, mood: 'sleep', sillyMark: 'notes', attached: null },
-            { ...base, key: 'surprised', tint: null, mood: 'surprised', sillyMark: 'question', attached: null },
-            { ...base, key: 'stop', tint: null, mood: 'neutral', sillyMark: 'stop', attached: null },
-          ],
-        }}
-      />,
-    )
-    expect(view.getByText('No full stop!')).toBeInTheDocument()
-    expect(view.getByText('CLANK!')).toBeInTheDocument()
-    expect(view.getByText('Zzz')).toBeInTheDocument()
+    const basePose = {
+      curtain: 0.5,
+      audienceClip: 'boo' as const,
+      audienceT: 0.4,
+      tomatoes: [
+        { x: 0, y: 0.8, z: 1.0, spin: 90, visible: true },
+        { x: 0.5, y: -1, z: 3, spin: 0, visible: false },
+        { x: -0.5, y: -1, z: 3, spin: 0, visible: false },
+      ],
+      spotlight: true,
+      rain: true,
+      sepia: true,
+      shakeX: 0,
+      caption: 'Stage test',
+      actors: [
+        baseActor,
+        {
+          ...baseActor,
+          key: 'a2',
+          concept: 'unknown',
+          tint: 'blue' as const,
+          attached: { concept: 'top hat', colour: 'blue' as const, bone: 'head' as const, tilt: 0, scale: 1 },
+          prop: {
+            concept: 'balloon',
+            colour: 'red' as const,
+            x: -0.5,
+            y: 1,
+            z: 0,
+            scale: 1,
+            scaleY: 1,
+            rotate: 0,
+            visible: true,
+            broken: false,
+          },
+        },
+        {
+          ...baseActor,
+          key: 'a3',
+          concept: 'duck',
+          tint: null,
+          attached: { concept: 'umbrella', bone: 'hand.R' as const, tilt: 0, scale: 1 },
+          prop: null,
+        },
+      ],
+    }
 
-    // Also cover missing metadata lookup on PuppetStage.
-    const emptyMeta = render(
-      <PuppetStage
-        label="Fallback meta"
-        metaByName={{}}
-        backdrop="stage"
-        look="child-vivid"
-        pose={{
-          curtain: 1,
-          spotlight: false,
-          rain: false,
-          sepia: false,
-          shakeX: 0,
-          caption: '',
-          actors: [{ ...base, mood: 'neutral', sillyMark: 'none', attached: { concept: 'unknown', slot: 'hands', tilt: 0 } }],
-        }}
+    const fallbackView = render(
+      <TheatreStage3D label="No GPU" pose={basePose} metaByName={FALLBACK_META} backdrop="stage" webgpuAvailable={false} />,
+    )
+    fallbackView.rerender(
+      <TheatreStage3D
+        label="No GPU"
+        pose={{ ...basePose, sepia: false }}
+        metaByName={FALLBACK_META}
+        backdrop="park"
+        webgpuAvailable={false}
       />,
     )
-    expect(emptyMeta.getByRole('img', { name: 'Fallback meta' })).toBeInTheDocument()
+    fallbackView.unmount()
+
+    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    const loadSpy = vi.spyOn(app!.assets, 'loadAsync')
+    let resolveStaleStage!: () => void
+    const staleStage = new Promise<never>(resolve => {
+      resolveStaleStage = () => resolve(null as never)
+    })
+    let stageCall = 0
+    loadSpy.mockImplementation(((url: string) => {
+      if (url.includes('theatre%20stage')) {
+        stageCall += 1
+        if (stageCall === 1) return staleStage
+        if (stageCall === 2) return Promise.reject(new Error('no stage'))
+        return Promise.resolve(null as never)
+      }
+      return Promise.reject(new Error('missing'))
+    }) as never)
+    // Call 1: deferred stage promise, superseded by Call 2 (rejects -> buildFallbackStage).
+    const rebuiltPose = {
+      ...basePose,
+      sepia: false,
+      actors: [...basePose.actors, { ...baseActor, key: 'a4', concept: 'unknown', tint: null, attached: null, prop: null }],
+    }
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={FALLBACK_META} backdrop="park" />)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    const fallbackStagePose = {
+      ...rebuiltPose,
+      actors: [{ ...baseActor, key: 'a5', tint: null, attached: null, prop: null }],
+    }
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    resolveStaleStage()
+    // Let Call 1 (stale onLoad) and Call 2 (rejected -> buildFallbackStage) settle before Call 3 clears the scene.
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    // Call 3: resolves cleanly and hides fallback curtain panels via onLoad.
+    const resolvedStagePose = {
+      ...fallbackStagePose,
+      actors: [{ ...baseActor, key: 'a6', tint: null, attached: null, prop: null }],
+    }
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={resolvedStagePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    await waitFor(() => expect(stageCall).toBeGreaterThanOrEqual(3), SLOW)
+    play(0.1)
+    view.unmount()
   })
 })

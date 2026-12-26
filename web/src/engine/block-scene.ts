@@ -1,4 +1,16 @@
 import {
+  addAnimationGroup,
+  type AnimationGroup,
+  type AnimationManager,
+  createAnimationManager,
+  enableAnimationBlending,
+  playAnimation,
+  removeAnimationGroup,
+  setAnimationWeight,
+  stopAnimation,
+  updateAnimationManager,
+} from '@babylonjs/lite'
+import {
   type App,
   type AssetHandle,
   Camera,
@@ -17,9 +29,24 @@ import {
 } from '@ignifx/core'
 
 // A 3D scene of plain coloured shapes and of models from Etch, where a shape can stand in for a model that is missing.
-// Units are metres, y is up, and a turn of 0 faces away from the camera with 90 to the right.
+// Units are metres, y is up, and a turn of 0 faces away from the camera with 90 to the right (unless `options.camera` moves it).
 
 export type BlockShape = 'box' | 'ball' | 'post' | 'cone'
+
+export type BlockSceneOptions = {
+  /** Sky / clear colour hex (`#rrggbb`). */
+  readonly sky?: string
+  /** Fixed camera placement; disables `frame()` auto-repositioning when set. */
+  readonly camera?: {
+    readonly position: readonly [x: number, y: number, z: number]
+    readonly lookAt: readonly [x: number, y: number, z: number]
+    readonly fov?: number
+  }
+  /** Main directional light position. */
+  readonly sunAt?: readonly [x: number, y: number, z: number]
+  /** Hemispheric fill light intensity. */
+  readonly skyIntensity?: number
+}
 
 export type BlockOptions = {
   readonly colour: string
@@ -36,6 +63,10 @@ export type ModelOptions = {
   /** Degrees, as in `Block.turn`. */
   readonly turn?: number
   readonly on?: Block
+  /** Load an independent `ModelAsset` skeleton and animation groups for this instance (`#inst=<n>`). */
+  readonly unique?: boolean
+  /** Optional callback once the GLB model has finished loading into the scene. */
+  readonly onLoad?: () => void
   /** Draws plain shapes on this block if the model cannot be loaded, so a game never has a hole in it. */
   readonly instead: (on: Block) => void
 }
@@ -43,9 +74,14 @@ export type ModelOptions = {
 export type Block = {
   readonly entity: Entity
   readonly place: (x: number, y: number, z: number) => void
-  /** Faces it this way, then leans it forwards by `tilt` the way it faces. */
-  readonly turn: (degrees: number, tilt?: number) => void
+  /** Faces it this way, then leans it forwards by `tilt` the way it faces, and optionally rolls by `roll`. */
+  readonly turn: (degrees: number, tilt?: number, roll?: number) => void
   readonly scale: (x: number, y: number, z: number) => void
+  readonly visible: (shown: boolean) => void
+  /** Poses a loaded skeletal model's named clip at normalized time `t` in `[0, 1]`. */
+  readonly pose: (clip: string, t: number) => void
+  /** Attaches another block to a named bone/node on a loaded model; returns whether it bound immediately. */
+  readonly attach: (bone: string, child: Block) => boolean
 }
 
 export type ModelBlock = Block & {
@@ -61,6 +97,8 @@ export type BlockScene = {
   readonly group: () => Block
   /** Points the camera at a floor of this size, and keeps all of it in view as the canvas changes shape. */
   readonly frame: (width: number, depth: number) => void
+  /** Updates the camera clear colour (`#rrggbb`). */
+  readonly setSky: (colour: string) => void
   /** Removes every block. */
   readonly clear: () => void
 }
@@ -79,8 +117,20 @@ function channel(hex: string, from: number): number {
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4 // materials take linear light
 }
 
+function hexColor(hex: string) {
+  return { r: channel(hex, 1), g: channel(hex, 3), b: channel(hex, 5), a: 1 }
+}
+
 const VIEW = 32 // degrees from the top of the picture to the bottom
 const SLOPE = Math.PI / 4 // how far down the camera looks
+const DEFAULT_SKY = { r: 0.5, g: 0.78, b: 0.88, a: 1 }
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+
+type MixerState = {
+  readonly manager: AnimationManager
+  readonly groups: ReadonlyMap<string, AnimationGroup>
+  readonly claimed: readonly AnimationGroup[]
+}
 
 /** How far back the camera stands for a floor, with things up to `height` on it, to fill a picture of this shape. */
 export function standBack(width: number, depth: number, aspect: number, height = 1.6): number {
@@ -104,13 +154,23 @@ export function swing(part: Part | undefined, x: number, y: number, degrees: num
   part.position.set(x - (x * cos - y * sin), y - (x * sin + y * cos), 0)
 }
 
-export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockScene {
+export function openBlockScene(app: App, onFrame: (dt: number) => void, options: BlockSceneOptions = {}): BlockScene {
   app.registerComponents([FrameDriver])
   const eye = app.world.createEntity('camera')
-  eye.addComponent(Camera, { fov: VIEW, far: 200, clearColor: { r: 0.5, g: 0.78, b: 0.88, a: 1 } })
+  const fixedCamera = options.camera
+  const camera = eye.addComponent(Camera, {
+    fov: fixedCamera?.fov ?? VIEW,
+    far: 200,
+    clearColor: options.sky ? hexColor(options.sky) : DEFAULT_SKY,
+  })
+  if (fixedCamera) {
+    eye.transform.localPosition.set(...fixedCamera.position)
+    eye.transform.lookAt({ x: fixedCamera.lookAt[0], y: fixedCamera.lookAt[1], z: fixedCamera.lookAt[2] })
+  }
   let floor = [1, 1] as readonly [width: number, depth: number]
   let shape = 0
   const fit = () => {
+    if (fixedCamera) return
     const canvas = app.renderer.surface
     const next = canvas ? canvas.width / canvas.height : 1
     if (next === shape) return
@@ -124,10 +184,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
     onFrame(dt)
   }
   const sun = app.world.createEntity('sun')
-  sun.transform.localPosition.set(-6, 12, -5)
+  const sunAt = options.sunAt ?? [-6, 12, -5]
+  sun.transform.localPosition.set(...sunAt)
   sun.transform.lookAt({ x: 0, y: 0, z: 0 })
   sun.addComponent(Light, { type: 'directional', intensity: 2.6 }).shadows.enabled = true
-  app.world.createEntity('sky light').addComponent(Light, { type: 'hemispheric', intensity: 0.9 })
+  app.world.createEntity('sky light').addComponent(Light, { type: 'hemispheric', intensity: options.skyIntensity ?? 0.9 })
 
   const meshes: Record<BlockShape, AssetHandle<MeshAsset>> = {
     box: MeshAsset.box(app, { size: 1 }),
@@ -139,29 +200,120 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
   const paint = (colour: string) => {
     let found = paints.get(colour)
     if (!found) {
-      const baseColor = { r: channel(colour, 1), g: channel(colour, 3), b: channel(colour, 5), a: 1 }
-      found = createMaterialAsset(app, pbrMaterialDefinition({ name: colour, baseColor, metallic: 0, roughness: 0.8 }), [])
+      found = createMaterialAsset(
+        app,
+        pbrMaterialDefinition({ name: colour, baseColor: hexColor(colour), metallic: 0, roughness: 0.8 }),
+        [],
+      )
       paints.set(colour, found)
     }
     return found
   }
 
   let roots: Entity[] = []
-  const wrap = (entity: Entity): Block => ({
+  let uniqueSeq = 0
+  let mixers: MixerState[] = []
+
+  const disposeMixer = (mixer: MixerState) => {
+    for (const group of mixer.claimed) {
+      group.weight = 0
+      stopAnimation(group)
+      removeAnimationGroup(mixer.manager, group)
+    }
+  }
+
+  type ModelState = {
+    model: Model | null
+    mixer: MixerState | null
+    pendingPose: { clip: string; t: number } | null
+    pendingAttachments: Map<string, Block>
+    attached: Map<string, Block>
+  }
+
+  const ensureMixer = (state: ModelState): MixerState | null => {
+    if (state.mixer) return state.mixer
+    const comp = state.model
+    const engine = app.lite.engine
+    if (!comp || !engine || comp.animations.length === 0) return null
+    const manager = createAnimationManager({ engine })
+    enableAnimationBlending(manager)
+    const groups = new Map<string, AnimationGroup>()
+    const claimed: AnimationGroup[] = []
+    for (const group of comp.animations) {
+      addAnimationGroup(manager, group)
+      playAnimation(group)
+      group.loopAnimation = false
+      group.weight = 0
+      groups.set(group.name, group)
+      claimed.push(group)
+    }
+    state.mixer = { manager, groups, claimed }
+    mixers.push(state.mixer)
+    return state.mixer
+  }
+
+  const applyPose = (state: ModelState, clip: string, t: number) => {
+    state.pendingPose = { clip, t }
+    const mixer = ensureMixer(state)
+    if (!mixer) return
+    const target = mixer.groups.get(clip)
+    if (!target) return
+    for (const group of mixer.claimed) {
+      setAnimationWeight(group, group === target ? 1 : 0)
+    }
+    target.currentTime = clamp01(t) * target.duration
+    updateAnimationManager(mixer.manager, 0)
+  }
+
+  const flushAttachments = (state: ModelState) => {
+    const comp = state.model
+    if (!comp || comp.nodes.size === 0 || state.pendingAttachments.size === 0) return
+    for (const [bone, child] of state.pendingAttachments.entries()) {
+      if (child.entity.isDestroyed) {
+        state.pendingAttachments.delete(bone)
+        continue
+      }
+      if (comp.attachToNode(bone, child.entity)) {
+        state.attached.set(bone, child)
+        state.pendingAttachments.delete(bone)
+      }
+    }
+  }
+
+  const wrap = (entity: Entity, state?: ModelState): Block => ({
     entity,
     place: (x, y, z) => entity.transform.localPosition.set(x, y, z),
-    turn: (degrees, tilt = 0) => {
+    turn: (degrees, tilt = 0, roll = 0) => {
+      if (roll !== 0) {
+        entity.transform.localEulerAngles = { x: tilt, y: degrees, z: roll } // reading it gives a copy, so it has to be assigned
+        return
+      }
       // Not as Euler angles: the engine would turn a tilted block about its tilted upright.
       const [yaw, pitch] = [(degrees * Math.PI) / 360, (tilt * Math.PI) / 360]
       const [sy, cy, sx, cx] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)]
       entity.transform.localRotation.set(cy * sx, sy * cx, -sy * sx, cy * cx)
     },
     scale: (x, y, z) => entity.transform.localScale.set(x, y, z),
+    visible: shown => {
+      entity.active = shown
+    },
+    pose: (clip, t) => {
+      if (!state) return
+      flushAttachments(state)
+      applyPose(state, clip, t)
+    },
+    attach: (bone, child) => {
+      if (!state || child.entity.isDestroyed) return false
+      if (state.attached.get(bone) === child) return true
+      state.pendingAttachments.set(bone, child)
+      flushAttachments(state)
+      return state.attached.get(bone) === child
+    },
   })
-  const make = (name: string, parent?: Block) => {
+  const make = (name: string, parent?: Block, state?: ModelState) => {
     const entity = app.world.createEntity(name, parent ? { parent: parent.entity } : {})
     if (!parent) roots.push(entity)
-    return wrap(entity)
+    return wrap(entity, state)
   }
 
   return {
@@ -172,18 +324,29 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
       block.entity.addComponent(MeshRenderer, { mesh: meshes[shape], materials: [paint(colour)] })
       return block
     },
-    model: (url, { scale = 1, at = [0, 0, 0], turn = 0, on, instead }) => {
-      const block = make('model', on)
+    model: (url, { scale = 1, at = [0, 0, 0], turn = 0, on, unique = false, onLoad, instead }) => {
+      const state: ModelState = {
+        model: null,
+        mixer: null,
+        pendingPose: null,
+        pendingAttachments: new Map(),
+        attached: new Map(),
+      }
+      const block = make('model', on, state)
       block.place(...at)
       block.turn(turn)
-      let loaded: Model | undefined
       // The asset service would look for a relative address in its own folder, not beside the page.
-      app.assets.loadAsync<ModelAsset>(new URL(url, document.baseURI).href).then(
+      const resolved = new URL(url, document.baseURI)
+      if (unique) resolved.hash = `inst=${++uniqueSeq}`
+      app.assets.loadAsync<ModelAsset>(resolved.href).then(
         model => {
           if (block.entity.isDestroyed) return // the level changed while it loaded
           const body = make('body', block)
           body.scale(scale, scale, scale)
-          loaded = body.entity.addComponent(Model, { model, castShadows: true, receiveShadows: true })
+          state.model = body.entity.addComponent(Model, { model, castShadows: true, receiveShadows: true })
+          flushAttachments(state)
+          if (state.pendingPose) applyPose(state, state.pendingPose.clip, state.pendingPose.t)
+          onLoad?.()
         },
         () => {
           if (!block.entity.isDestroyed) instead(block)
@@ -191,7 +354,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
       )
       return {
         ...block,
-        swing: (part, [x, y], degrees) => swing(loaded?.nodes.get(part), x, y, degrees),
+        swing: (part, [x, y], degrees) => swing(state.model?.nodes.get(part), x, y, degrees),
       }
     },
     group: () => make('group'),
@@ -200,7 +363,12 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
       shape = 0
       fit()
     },
+    setSky: colour => {
+      camera.clearColor = hexColor(colour)
+    },
     clear: () => {
+      for (const mixer of mixers) disposeMixer(mixer)
+      mixers = []
       for (const root of roots) root.destroy()
       roots = []
     },
