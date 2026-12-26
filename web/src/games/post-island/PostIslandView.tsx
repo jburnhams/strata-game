@@ -25,7 +25,7 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { type Card, deckOf, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
 import { buildIsland, type DoorMark, DOORS, type Island, waiting } from './scene'
-import { type Pose, tell } from './story'
+import { ending, type Pose, tell } from './story'
 
 const CARDS: Record<Card, { name: string; icon: LucideIcon }> = {
   up: { name: 'Up', icon: ArrowUp },
@@ -47,22 +47,6 @@ const ASK: Record<Level['kind'], string> = {
   deliver: 'Lay out the cards that take Tuppence to the red doormat, then press Go.',
   fix: 'Somebody muddled this plan. Can you mend it?',
   predict: 'The plan is ready. Which door will Tuppence stop at?',
-}
-
-const BUMPED: Record<string, string> = {
-  T: 'A tree was in the way.',
-  H: 'A house was in the way.',
-  L: 'A log was in the way.',
-  X: 'The gate was shut.',
-  edge: 'That is the edge of the island.',
-}
-
-/** What happened, and after a miss, what was in the way and where the parcel goes. */
-function ending({ end, moves }: Run): string {
-  if (end === 'delivered') return 'Delivered!'
-  if (end === 'stopped short') return 'The cards ran out, and she is not on the red doormat yet.'
-  const what = end === 'splash' ? 'Splash! She went in the water.' : `Bump! ${BUMPED[moves.at(-1)!.hit!]}`
-  return `${what} The parcel goes to the red doormat.`
 }
 
 type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: Playhead }

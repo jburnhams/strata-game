@@ -23,7 +23,7 @@ export type Level = {
 /** Where the robot is: column, row from the far side, the way it faces, and whether it has stepped on the button. */
 export type Place = { readonly x: number; readonly y: number; readonly heading: Heading; readonly open: boolean }
 /** `hit` is the tile that a bump was against. */
-export type Move = { readonly card: Card; readonly from: Place; readonly to: Place; readonly what: What; readonly hit?: string }
+export type Move = { readonly card: Card; readonly from: Place; readonly to: Place; readonly what: What; readonly hit?: Solid }
 export type Run = { readonly start: Place; readonly moves: readonly Move[]; readonly place: Place; readonly end: End }
 
 export const HEADINGS: readonly Heading[] = ['up', 'right', 'down', 'left']
@@ -43,8 +43,11 @@ export function startOf(level: Level): Place {
   return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false }
 }
 
+const SOLID = ['H', 'T', 'L', 'X', 'edge'] as const
+export type Solid = (typeof SOLID)[number]
+
 /** The button opens every gate, and they stay open. */
-const blocks = (tile: string, open: boolean) => ['H', 'T', 'L', 'edge'].includes(tile) || (tile === 'X' && !open)
+const blocks = (tile: string, open: boolean): tile is Solid => (SOLID as readonly string[]).includes(tile) && !(tile === 'X' && open)
 
 export function step(level: Level, from: Place, card: Card): Move {
   if (card === 'turn_left' || card === 'turn_right') {
@@ -58,7 +61,7 @@ export function step(level: Level, from: Place, card: Card): Move {
   const [x, y] = [from.x + dx * far, from.y + dy * far]
   const there = tileAt(level, x, y)
   // A jump clears anything low: water, a log or open ground.
-  const hit = [ahead, there].find((tile, i) => blocks(tile, from.open) && !(far === 2 && i === 0 && tile === 'L'))
+  const hit = [far === 2 && ahead === 'L' ? '.' : ahead, there].find(tile => blocks(tile, from.open))
   if (hit) return { card, from, to: { ...from, heading }, what: 'bump', hit }
   return { card, from, to: { x, y, heading, open: from.open || there === 'o' }, what: there === '~' ? 'splash' : 'ok' }
 }

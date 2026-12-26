@@ -138,8 +138,12 @@ describe('Post Island', () => {
     const reached = button('Card 1, Up').getAttribute('aria-current')
     await user.click(button('Card 8, Up'))
     expect(button('Card 1, Up').getAttribute('aria-current')).toBe(reached)
-    fireEvent.keyDown(window, { key: 'Backspace' })
+    fireEvent.keyDown(window, { key: 'Backspace' }) // like Take off: card 8 is picked, so it goes
     expect(plan()).toHaveLength(7)
+    key('ArrowRight')
+    await user.click(button('Card 1, Up'))
+    key('Backspace') // the picked one, not the last
+    expect(plan().at(-1)).toBe('Right')
   })
 
   it('says what went wrong', async () => {
