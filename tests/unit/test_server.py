@@ -81,6 +81,12 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
                 self.send_header("X-Etch-Sound-Id", "42")
                 self.end_headers()
                 self.wfile.write(b"RIFF")
+            elif self.path in ("/api/v1/sounds/7.wav", "/api/v1/instances/7/model.glb"):
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav" if self.path.endswith("wav") else "model/gltf-binary")
+                self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+                self.end_headers()
+                self.wfile.write(b"BY-NUMBER")
             elif self.path.startswith(("/api/v1/sounds", "/api/v1/sound-actions", "/api/pictures", "/api/models")):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -167,6 +173,12 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
             client.get("/api/etch/v1/models/chair/still.png", params={"variant": "oak", "size": 128}).content
             == b"STILL"
         )
+        for path in ("/api/etch/v1/sounds/7.wav", "/api/etch/v1/instances/7/model.glb"):
+            by_number = client.get(path)
+            assert (by_number.status_code, by_number.content) == (200, b"BY-NUMBER")
+            assert "immutable" in by_number.headers["cache-control"]
+        assert client.get("/api/etch/v1/instances/8/model.glb").status_code == 404
+        assert client.get("/api/etch/v1/instances/chair/model.glb").status_code == 422
         assert client.get("/api/etch/v1/models/..bad/meta").status_code == 400
         assert client.get("/api/taxonomy/v1/concepts").json() == {"version": 1, "concepts": [], "called": {}}
         assert client.get("/api/taxonomy/v1/concepts/version").status_code == 200

@@ -8,12 +8,14 @@ import {
   type MaterialAsset,
   MeshAsset,
   MeshRenderer,
+  Model,
+  ModelAsset,
   pbrMaterialDefinition,
   Script,
   type ScriptCallbacks,
 } from '@ignifx/core'
 
-// A 3D scene of plain coloured shapes: enough to find out whether a game is fun before it has any art.
+// A 3D scene of plain coloured shapes and of models from Etch, where a shape can stand in for a model that is missing.
 // Units are metres, y is up, and a turn of 0 faces away from the camera with 90 to the right.
 
 export type BlockShape = 'box' | 'ball' | 'post' | 'cone'
@@ -26,6 +28,17 @@ export type BlockOptions = {
   readonly on?: Block
 }
 
+export type ModelOptions = {
+  /** Metres in the scene for each metre of the model. */
+  readonly scale?: number
+  readonly at?: readonly [x: number, y: number, z: number]
+  /** Degrees, as in `Block.turn`. */
+  readonly turn?: number
+  readonly on?: Block
+  /** Draws plain shapes on this block if the model cannot be loaded, so a game never has a hole in it. */
+  readonly instead: (on: Block) => void
+}
+
 export type Block = {
   readonly entity: Entity
   readonly place: (x: number, y: number, z: number) => void
@@ -35,6 +48,8 @@ export type Block = {
 
 export type BlockScene = {
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
+  /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
+  readonly model: (url: string, options: ModelOptions) => Block
   /** An unseen point that other blocks can sit on. */
   readonly group: () => Block
   /** Points the camera at a floor of this size, and keeps all of it in view as the canvas changes shape. */
@@ -134,6 +149,24 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
       block.place(...at)
       block.scale(...size)
       block.entity.addComponent(MeshRenderer, { mesh: meshes[shape], materials: [paint(colour)] })
+      return block
+    },
+    model: (url, { scale = 1, at = [0, 0, 0], turn = 0, on, instead }) => {
+      const block = make('model', on)
+      block.place(...at)
+      block.turn(turn)
+      // The asset service would look for a relative address in its own folder, not beside the page.
+      app.assets.loadAsync<ModelAsset>(new URL(url, document.baseURI).href).then(
+        model => {
+          if (block.entity.isDestroyed) return // the level changed while it loaded
+          const body = make('body', block)
+          body.scale(scale, scale, scale)
+          body.entity.addComponent(Model, { model, castShadows: true, receiveShadows: true })
+        },
+        () => {
+          if (!block.entity.isDestroyed) instead(block)
+        },
+      )
       return block
     },
     group: () => make('group'),

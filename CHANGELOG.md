@@ -2,6 +2,19 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Post Island gets Etch's models and sounds)
+
+**Post Island uses Etch's houses, trees, duck and parcel, its own robot Tuppence, and seven sounds** (branch `claude/post-island-assets`).
+Asked: see whether Etch has suitable models, or add some, and the same with sounds.
+
+- **new** `web/src/games/post-island/assets.ts`: what the game uses, by Etch number, so it keeps the look it was tested with. Tuppence (5336) and the sounds (66 to 72) were made or found for this game.
+- `web/src/engine/block-scene.ts`: `scene.model(url, { instead })` shows a `.glb` when it has loaded. If it cannot be had (Etch is down, or nobody has approved it yet) the plain shapes stand in, so the game always works.
+- **new** `web/src/engine/sounds.ts`: `useSounds` loads short sounds ahead and plays them; one that is missing is silence. Browsers allow sound only after a tap, and laying a card is one.
+- `web/src/engine/timeline.ts`: a clip can carry `cues`, passed once as it plays. Rewinding passes none, so it is silent.
+- `web/src/games/post-island/{scene.ts,story.ts,PostIslandView.tsx}`: houses face their doormats, a parcel is left on the mat, a sound for each move and ending, a button that turns sound off.
+- `src/strata_game/server/app.py`: `/api/etch/v1/instances/{id}/model.glb` and `/api/etch/v1/sounds/{id}.wav`; `web/openapi.json`, `web/src/api.generated.ts` and `web/src/api.ts` to match.
+- Tests for each, with **new** `web/tests/utils/audio.ts`; the mocks serve no models, so stories show the stand-ins.
+
 ## 2026-12-26 (Post Island trial and the engine doorway)
 
 **Added Game #3, Post Island, as an early trial in plain blocks, and `web/src/engine/`, the one way new games reach the engine** (branch `claude/post-island-trial`).

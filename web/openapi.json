@@ -532,6 +532,49 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/etch/v1/instances/{model_id}/model.glb": {
+   "get": {
+    "operationId": "proxy_etch_instance_glb_api_etch_v1_instances__model_id__model_glb_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "title": "Model Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       },
+       "model/gltf-binary": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Instance Glb"
+   }
+  },
   "/api/etch/v1/models": {
    "get": {
     "operationId": "proxy_etch_models_api_etch_v1_models_get",
@@ -1202,6 +1245,49 @@
      }
     },
     "summary": "Proxy Etch Best Sound"
+   }
+  },
+  "/api/etch/v1/sounds/{sound_id}.wav": {
+   "get": {
+    "operationId": "proxy_etch_sound_api_etch_v1_sounds__sound_id__wav_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sound_id",
+      "required": true,
+      "schema": {
+       "title": "Sound Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       },
+       "audio/wav": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Sound"
    }
   },
   "/api/games/{game_slug}/scores": {

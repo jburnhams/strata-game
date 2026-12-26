@@ -177,6 +177,13 @@ def create_app() -> FastAPI:
             params.append(("tag", item))
         return etch_proxy.fetch_upstream("/api/v1/sounds/best.wav", params)
 
+    @app.get(
+        "/api/etch/v1/sounds/{sound_id}.wav",
+        responses={200: {"content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def proxy_etch_sound(sound_id: int) -> Response:
+        return etch_proxy.fetch_upstream(f"/api/v1/sounds/{sound_id}.wav", [])
+
     @app.get("/api/etch/v1/sounds")
     def proxy_etch_sounds(
         name: str,
@@ -257,6 +264,14 @@ def create_app() -> FastAPI:
         if detail:
             params.append(("detail", detail))
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/model.glb", params)
+
+    # By number: the same bytes for good, so a finished game keeps the look it was tested with.
+    @app.get(
+        "/api/etch/v1/instances/{model_id}/model.glb",
+        responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def proxy_etch_instance_glb(model_id: int) -> Response:
+        return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", [])
 
     @app.get(
         "/api/etch/v1/models/{name}/still.png",

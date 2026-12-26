@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createApp, createManualClock } from '@ignifx/core'
-import { describe, expect, it, vi } from 'vite-plus/test'
-import { createPlayhead, openBlockScene, sequence } from '../../src/engine'
+import { createApp, createManualClock, Model, type ModelAsset } from '@ignifx/core'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
 import { standBack } from '../../src/engine/block-scene'
+import { fakeAudio } from '../utils/audio'
 
 const GAMES = join(import.meta.dirname, '../../src/games')
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('the engine doorway', () => {
   it('is the only way a new game reaches ignifx', () => {
@@ -38,6 +41,17 @@ describe('sequence', () => {
   it('holds its first and last moments outside its length', () => {
     expect([-5, 99].map(story.sample)).toEqual(['a0', 'b1'])
     expect(story.clipAt(-5)).toBe(0)
+  })
+
+  it('gives each cue once as play passes it', () => {
+    const { cuesIn } = sequence([
+      { seconds: 1, pose: () => 0, cues: [{ at: 0, name: 'go' }] },
+      { seconds: 2, pose: () => 0, cues: [{ at: 0.5, name: 'bump' }] },
+    ])
+    expect(cuesIn(0, 0.1)).toEqual(['go'])
+    expect(cuesIn(0.1, 2)).toEqual([])
+    expect(cuesIn(2, 2.1)).toEqual(['bump'])
+    expect(cuesIn(3, 0)).toEqual([])
   })
 
   it('refuses to be empty or to hold a clip of no length', () => {
@@ -102,6 +116,40 @@ describe('openBlockScene', () => {
     app.dispose()
   })
 
+  it('shows a model when it has loaded, and plain shapes if it cannot be', async () => {
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined)
+    vi.stubGlobal('document', { baseURI: 'http://game/app/' })
+    const asked: { url: string; done: (model: ModelAsset) => void; fail: (why: Error) => void }[] = []
+    vi.spyOn(app.assets, 'loadAsync').mockImplementation(
+      ((url: string) => new Promise<ModelAsset>((done, fail) => asked.push({ url, done, fail }))) as never,
+    )
+    const instead = vi.fn((on: Block) => void scene.add('box', { colour: '#ff0000', on }))
+    const there = scene.model('models/1.glb', { scale: 2, at: [1, 0, 0], turn: 90, instead })
+    const missing = scene.model('/models/2.glb', { instead })
+    expect(asked.map(({ url }) => url)).toEqual(['http://game/app/models/1.glb', 'http://game/models/2.glb'])
+    asked[0]!.done(null as never)
+    asked[1]!.fail(new Error('gone'))
+    await vi.waitFor(() => expect(instead).toHaveBeenCalledExactlyOnceWith(missing))
+    const body = app.world.findByName('body')!
+    expect(body.getComponent(Model)).not.toBeNull()
+    expect(body.transform.localScale.x).toBe(2)
+    expect(there.entity.transform.position.x).toBe(1)
+
+    // Clearing the level first leaves nothing to put them on.
+    scene.model('3.glb', { instead })
+    scene.model('4.glb', { instead })
+    scene.clear()
+    app.step(1 / 60)
+    asked[2]!.done(null as never)
+    asked[3]!.fail(new Error('gone'))
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(app.world.findByName('body')).toBeNull()
+    expect(instead).toHaveBeenCalledOnce()
+    app.dispose()
+  })
+
   it('keeps the floor in view when the canvas changes shape', async () => {
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openBlockScene(app, () => undefined)
@@ -125,5 +173,33 @@ describe('standBack', () => {
     expect(standBack(4, 4, 2)).toBe(standBack(5, 4, 2))
     expect(standBack(5, 4, 0.5)).toBeGreaterThan(standBack(4, 4, 0.5))
     expect(standBack(5, 8, 2)).toBeGreaterThan(standBack(5, 4, 2))
+  })
+})
+
+describe('openSounds', () => {
+  it('plays what loaded, and is silent for the rest', async () => {
+    const { started, contexts } = fakeAudio()
+    vi.stubGlobal('fetch', (url: string) => {
+      if (url === 'broken') return Promise.reject(new Error('offline'))
+      return Promise.resolve(url === 'missing' ? new Response(null, { status: 404 }) : new Response('RIFF'))
+    })
+    const sounds = openSounds({ bell: 'bell', gone: 'missing', down: 'broken' })
+    await vi.waitFor(() => expect(contexts[0]!.decodeAudioData).toHaveBeenCalledOnce())
+    await Promise.resolve()
+    sounds.play('gone')
+    sounds.play('down')
+    expect(started()).toBe(0)
+    sounds.play('bell')
+    sounds.play('bell')
+    expect(started()).toBe(2)
+    expect(contexts[0]!.resume).toHaveBeenCalledTimes(4)
+    sounds.close()
+    expect(contexts[0]!.close).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing where the browser has no sound', () => {
+    const sounds = openSounds({ bell: 'bell' })
+    sounds.play('bell')
+    sounds.close()
   })
 })

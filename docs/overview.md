@@ -6,7 +6,7 @@
   - `/api/profiles*` — privacy-safe nickname + Etch `child-vivid` avatar slots (no personal identifiers stored).
   - `/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}[/{key}]` — server-backed persistence for ignifx's `app.storage` (`createHttpStorageBackend` in `strata-react/game`).
   - `/api/scores` and `/api/games/{game_slug}/scores` — personal bests and family leaderboards.
-  - `/api/etch/v1/*` — read-only reverse proxy to `strata-etch` pictures (including approved browse), 3D models (`meta`, `model.glb`, `still.png`), sounds, and sound actions.
+  - `/api/etch/v1/*` — read-only reverse proxy to `strata-etch` pictures (including approved browse), 3D models (`meta`, `model.glb`, `still.png`), sounds, and sound actions; `instances/{id}/model.glb` and `sounds/{id}.wav` ask by number.
   - `/api/taxonomy/v1/*` — read-only reverse proxy to `strata-taxonomy` concepts, world facts, finds, and pronunciations.
 - **Shared game plumbing (`strata-react/game`)**: `IgnifxStage` (WebGPU canvas host + fallback notice), `etchAssets` / `createEtchFetch` (Etch sprites and WAV sounds with WebAudio fallback), `createHttpStorageBackend`, and `HoldToConfirmButton` (child-proof exit control).
 - **Our own engine (`web/src/engine/`)**: the one doorway between a new game and the engine underneath. New games import from here and never from `@ignifx/*` (a unit test holds the line), so pieces can move from ignifx to our own code without any game changing. It holds `EngineStage` (the canvas), `openBlockScene` (a 3D scene of plain shapes with shadows and a camera that fits the floor to the canvas) and `sequence` / `createPlayhead` (time that can be played, paused and rewound to any moment). It grows as games need it.
