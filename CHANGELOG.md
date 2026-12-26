@@ -9,6 +9,18 @@ Asked: why a move to the right was already there on opening the game, which was 
 
 - `web/src/games/post-island/levels.json`: deliveries 1 and 8 no longer come with their first cards laid. Only the plan to mend (6) and the plan to predict (7) do, and both say so.
 
+## 2026-12-26 (The Silly Theatre vertical slice)
+
+**Added The Silly Theatre (`silly-theatre`), a quick 2D SVG puppet theatre driven by live `strata-taxonomy` world facts and `strata-etch` SVGs, regions, recolouring, and sounds** (branch `feat/silly-theatre`).
+Aligned with `learning-research/games/` principles: quick 1–2 min goes, thin audience requests, spoken British instructions, no gimmicky rewards/confetti/leaderboards, fading word decks, and honest real-world facts inspection.
+
+- `src/strata_game/server/app.py`, `tests/unit/test_server.py`, `web/openapi.json`, `web/src/api.generated.ts`: added `GET /api/etch/v1/pictures/{name}/meta`, forwarded optional `colour=` on `GET /api/etch/v1/pictures/{name}`, and added `GET /api/taxonomy/v1/colouring`.
+- `web/src/api.ts`: added `colour` param on `etchPictureUrl`, plus `etchPictureMetaUrl`, `etchBestSoundUrl`, and `taxonomyColouringUrl`.
+- `web/src/games/world.ts`: extended `WorldFacts` with optional `wear_slot`, `actions`, `usual_colours`, `material_family`, and `density_kg_m3`, and enriched built-in fallback concepts for offline/test play.
+- **new** `web/src/games/silly-theatre/{vocab,parser,requests,assets,director,PuppetStage,SillyTheatreView,index}`: ~44-word starter cast, forgiving clause parser, 10 progressive audience requests (Act 1 starts without `.` to demonstrate looping; Act 10 is an unpractised rainy-day check), live Etch `regions` anchor rendering + `?colour=` repaint, Taxonomy-driven scale/mass/affordance/action/colouring/punctuation/connector rules (`because` plays cause before effect, `but` interrupts, missing `.` loops with `"No full stop!"`), rewindable `sequence()`/`createPlayhead` stage timeline, Web Speech `en-GB` read-aloud, and optional Real-world facts drawer.
+- `web/src/games/registry.ts`, `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`: registered `silly-theatre`, added MSW handlers for picture meta and colouring, and added `SillyTheatreRequests` / `SillyTheatrePhone` stories.
+- **new** `web/tests/unit/silly-theatre.test.ts`, **new** `web/tests/integration/SillyTheatre.test.tsx`; updated `README.md`, `AGENTS.md`, `docs/overview.md`, and visual baselines.
+
 ## 2026-12-26 (Post Island's houses are whole)
 
 **A house in front of its doormat is a see-through frame, not a squashed house** (branch `claude/whole-houses`).

@@ -122,6 +122,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/etch/v1/pictures/{name}/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Etch Picture Meta */
+        get: operations["proxy_etch_picture_meta_api_etch_v1_pictures__name__meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/etch/v1/sound-actions": {
         parameters: {
             query?: never;
@@ -410,6 +427,23 @@ export interface paths {
         };
         /** Get System */
         get: operations["get_system_api_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxonomy/v1/colouring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Taxonomy Colouring */
+        get: operations["proxy_taxonomy_colouring_api_taxonomy_v1_colouring_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1060,6 +1094,41 @@ export interface operations {
                 format?: "png" | "svg";
                 size?: number;
                 background?: "white" | "transparent";
+                tag?: string;
+                colour?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_etch_picture_meta_api_etch_v1_pictures__name__meta_get: {
+        parameters: {
+            query?: {
+                look?: string | null;
                 tag?: string;
             };
             header?: never;
@@ -1836,6 +1905,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StrataGameSystemInfo"];
+                };
+            };
+        };
+    };
+    proxy_taxonomy_colouring_api_taxonomy_v1_colouring_get: {
+        parameters: {
+            query?: {
+                concept?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

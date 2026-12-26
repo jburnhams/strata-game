@@ -44,6 +44,7 @@ export const paths = {
   run: '/api/runs/:id',
   runPuzzle: '/api/runs/:id/puzzles/:position',
   progress: '/api/profiles/:id/progress',
+  etchPictureMeta: '/api/etch/v1/pictures/:name/meta',
   etchPicture: '/api/etch/v1/pictures/:name',
   etchPictures: '/api/etch/v1/pictures',
   etchModels: '/api/etch/v1/models',
@@ -55,6 +56,7 @@ export const paths = {
   etchInstanceGlb: '/api/etch/v1/instances/:id/model.glb',
   taxonomyConcepts: '/api/taxonomy/v1/concepts',
   taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
+  taxonomyColouring: '/api/taxonomy/v1/colouring',
 } as const
 
 async function startRun(request: Request) {
@@ -196,6 +198,14 @@ export const handlers = [
     return HttpResponse.json(after)
   }),
   http.get(at(paths.progress), () => HttpResponse.json(mock.progress)),
+  http.get(at(paths.etchPictureMeta), ({ params }) =>
+    HttpResponse.json({
+      name: decodeURIComponent(String(params.name)),
+      concept_id: 91,
+      regions: null,
+      parts: [],
+    }),
+  ),
   http.get(at(paths.etchPicture), ({ request }) => {
     const format = new URL(request.url).searchParams.get('format')
     if (format === 'svg') {
@@ -220,6 +230,10 @@ export const handlers = [
   http.get(at(paths.etchInstanceGlb), () => HttpResponse.json({ detail: 'No model has this number.' }, { status: 404 })),
   http.get(at(paths.taxonomyConceptsVersion), () => HttpResponse.json({ version: 1 })),
   http.get(at(paths.taxonomyConcepts), () => HttpResponse.json({ version: 1, concepts: [], called: {} })),
+  http.get(at(paths.taxonomyColouring), ({ request }) => {
+    const ids = new URL(request.url).searchParams.getAll('concept').map(Number)
+    return HttpResponse.json(ids.map(id => ({ concept_id: id, any_colour: id === 633, usual: [] })))
+  }),
 ]
 
 export const profilesLoading = http.get(at(paths.profiles), () => delay('infinite'))

@@ -51,8 +51,8 @@ describe('world facts client and physics helpers', () => {
     }
     const brandNew: WorldConcept = {
       id: 100,
-      name: 'robot',
-      heading: 'Robot',
+      name: 'telescope',
+      heading: 'Telescope',
       category: '',
       description: '',
       pronunciation: null,
@@ -90,7 +90,7 @@ describe('world facts client and physics helpers', () => {
     expect(loaded.find(c => c.name === 'cow')?.world?.size_m).toBe(1.55)
     expect(loaded.find(c => c.name === 'cow')?.category).toBe('animals')
     expect(loaded.find(c => c.name === 'apple')?.world?.size_m).toBe(0.08)
-    expect(loaded.find(c => c.name === 'robot')?.category).toBe('other')
+    expect(loaded.find(c => c.name === 'telescope')?.category).toBe('other')
     expect(loaded.some(c => c.name === 'unfacted')).toBe(false)
 
     // Non-ok response, invalid JSON shape, and network errors return built-ins and evict cache so retries succeed.

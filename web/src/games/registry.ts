@@ -51,6 +51,16 @@ export const GAMES: readonly GameDefinition[] = [
     launchActions: [{ label: 'Play Post Island', mode: 'trial', pack: 'blocks' }],
     load: () => import('./post-island'),
   },
+  {
+    slug: 'silly-theatre',
+    title: 'The Silly Theatre',
+    summary: 'Build a sentence from word tiles and watch the puppets act it out literally.',
+    coverName: 'stage',
+    modes: [{ id: 'requests', title: 'Audience requests' }],
+    packs: [{ id: 'cast', title: 'Starter cast' }],
+    launchActions: [{ label: 'Play Silly Theatre', mode: 'requests', pack: 'cast' }],
+    load: () => import('./silly-theatre'),
+  },
 ]
 
 export const findGame = (slug: string | undefined) => GAMES.find(g => g.slug === slug)

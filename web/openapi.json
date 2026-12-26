@@ -1348,6 +1348,16 @@
        "title": "Tag",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "colour",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Colour",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -1371,6 +1381,69 @@
      }
     },
     "summary": "Proxy Etch Picture"
+   }
+  },
+  "/api/etch/v1/pictures/{name}/meta": {
+   "get": {
+    "operationId": "proxy_etch_picture_meta_api_etch_v1_pictures__name__meta_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "look",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Look"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tag",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Tag",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Picture Meta"
    }
   },
   "/api/etch/v1/sound-actions": {
@@ -2549,6 +2622,47 @@
      }
     },
     "summary": "Get System"
+   }
+  },
+  "/api/taxonomy/v1/colouring": {
+   "get": {
+    "operationId": "proxy_taxonomy_colouring_api_taxonomy_v1_colouring_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "concept",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "integer"
+       },
+       "title": "Concept",
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy Colouring"
    }
   },
   "/api/taxonomy/v1/concepts": {
