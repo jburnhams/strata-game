@@ -1,0 +1,3 @@
+app = "strata-game"
+models = "strata_game.models:Base"
+migrations = "migrations"

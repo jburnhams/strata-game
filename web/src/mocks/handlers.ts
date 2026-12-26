@@ -1,113 +1,167 @@
-// The mock server: MSW handlers for every endpoint the app calls, answering like a healthy server.
-// One set serves the jsdom tests (Node, tests/utils/server.ts), Storybook (a service worker,
-// .storybook/preview.tsx) and the visual suite (Node, strata-visual.config.ts), so the app's real
-// fetch, query and DataView code runs in all three and nothing is a module mock.
-//
-// The named handlers below each replace one route to put a test, story or screenshot into another
-// state: `server.use(messagesError)` in a test, `msw.use(messagesError)` in a story's beforeEach,
-// `states: { error: [messagesError] }` in the visual config.
 import { delay, HttpResponse, http } from 'msw'
-import type { Sent, SentPage, Settings } from '../api'
-import { defaultSettings, initialMessages, longLog, systemNearlyFull as nearlyFull, systemStatus } from './fixtures'
+import type { ProfileOut, ScoreOut, Settings } from '../api'
+import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 
-/** What the mock server holds. Writes change it, so a test can add a greeting and see it listed. */
+type StoredRecord = { kind: 'json'; json: string; bytes_base64: null } | { kind: 'bytes'; json: null; bytes_base64: string }
+
 export const mock = {
   settings: { ...defaultSettings } as Settings,
-  messages: [...initialMessages] as Sent[],
+  profiles: initialProfiles.map(p => ({ ...p })) as ProfileOut[],
+  scores: initialScores.map(s => ({ ...s })) as ScoreOut[],
+  storage: new Map<string, StoredRecord>(),
 }
 
-/** Back to the healthy state: call between tests and stories. */
 export function resetMock() {
   mock.settings = { ...defaultSettings }
-  mock.messages = [...initialMessages]
+  mock.profiles = initialProfiles.map(p => ({ ...p }))
+  mock.scores = initialScores.map(s => ({ ...s }))
+  mock.storage.clear()
 }
 
-// Matched as paths, so they answer whatever origin and base the app runs under.
 const at = (path: string) => `*${path}`
+const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
+const down = () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' })
+const decodeSegment = (value: string) => (value === '~.' || value === '~..' || value.startsWith('~~') ? value.slice(1) : value)
+const storageKey = (profileId: string, slug: string, ns: string, key = '') =>
+  `${profileId}\0${slug}\0${decodeSegment(ns)}\0${decodeSegment(key)}`
 
-/** The endpoints, as the server's paths (src/app/server/app.py; the same keys as api.generated.ts). */
 export const paths = {
   health: '/api/health',
   system: '/api/system',
   settings: '/api/settings',
-  messages: '/api/messages',
-  messagesPage: '/api/messages/page',
-  message: '/api/messages/:id',
+  profiles: '/api/profiles',
+  profile: '/api/profiles/:id',
+  scores: '/api/scores',
+  gameScores: '/api/games/:slug/scores',
+  storageNs: '/api/profiles/:id/games/:slug/storage/:ns',
+  storageKey: '/api/profiles/:id/games/:slug/storage/:ns/:key',
+  etchPicture: '/api/etch/v1/pictures/:name',
+  etchBestSound: '/api/etch/v1/sounds/best.wav',
 } as const
-
-/** Serves `GET /api/messages/page?after=<id>&limit=<n>` from a list, as greet.page does: a Page with the server's own `next` cursor. */
-export function messagePage(url: string, list: Sent[]): SentPage {
-  const params = new URL(url).searchParams
-  const after = params.get('after')
-  const limit = Number(params.get('limit') ?? 20)
-  const rest = after === null ? list : list.filter(m => m.id < Number(after))
-  const items = rest.slice(0, limit)
-  return { items, next: rest.length > limit ? String(items[items.length - 1].id) : null, total: null }
-}
-
-const refused = (detail: string, status = 400) => HttpResponse.json({ detail }, { status })
 
 export const handlers = [
   http.get(at(paths.health), () => HttpResponse.json({ ok: true, version: systemStatus.version, commit: systemStatus.commit })),
-  http.get(at(paths.system), () => HttpResponse.json({ ...systemStatus, greetings: mock.messages.length })),
+  http.get(at(paths.system), () =>
+    HttpResponse.json({
+      ...systemStatus,
+      profiles: mock.profiles.length,
+      scores: mock.scores.length,
+      storage_entries: mock.storage.size,
+    }),
+  ),
   http.get(at(paths.settings), () => HttpResponse.json(mock.settings)),
   http.put(at(paths.settings), async ({ request }) => {
     const body = (await request.json()) as Partial<Settings>
-    if (body.style !== undefined && !['excited', 'calm'].includes(body.style)) return refused('style: must be one of excited, calm')
+    if (!(body.etch_url ?? mock.settings.etch_url).trim()) return refused('etch_url: must not be empty')
+    if (!(body.default_look ?? mock.settings.default_look).trim()) return refused('default_look: must not be empty')
     mock.settings = { ...mock.settings, ...body }
     return HttpResponse.json(mock.settings)
   }),
-  http.get(at(paths.messages), () => HttpResponse.json(mock.messages)),
-  http.get(at(paths.messagesPage), ({ request }) => HttpResponse.json(messagePage(request.url, mock.messages))),
-  http.post(at(paths.messages), async ({ request }) => {
-    const b = (await request.json()) as { name?: string; greeting?: string | null }
-    const name = (b.name ?? '').trim() || 'World'
-    const greeting = (b.greeting ?? '').trim() || mock.settings.greeting
-    if (name.length > 120) return refused(`Use at most 120 characters for the name; this is ${name.length}.`)
-    const id = Math.max(0, ...mock.messages.map(m => m.id)) + 1
-    const ending = mock.settings.style === 'calm' ? '.' : '!'
-    const entry: Sent = { id, name, greeting, message: `${greeting}, ${name}${ending}`, created: '2026-11-09T09:30:00Z' }
-    mock.messages = [entry, ...mock.messages]
+  http.get(at(paths.profiles), () => HttpResponse.json(mock.profiles)),
+  http.post(at(paths.profiles), async ({ request }) => {
+    const body = (await request.json()) as { name?: string; avatar?: string }
+    const name = (body.name ?? '').trim()
+    if (!name) return refused('Enter a nickname for this player.')
+    if (name.length > 40) return refused(`Use at most 40 characters for the nickname; this is ${name.length}.`)
+    const entry: ProfileOut = {
+      id: Math.max(0, ...mock.profiles.map(p => p.id)) + 1,
+      name,
+      avatar: body.avatar ?? 'fox',
+      created: '2026-12-20T12:00:00Z',
+    }
+    mock.profiles = [...mock.profiles, entry]
     return HttpResponse.json(entry)
   }),
-  http.delete(at(paths.message), ({ params }) => {
-    const found = mock.messages.find(m => m.id === Number(params.id))
-    if (!found) return refused(`There is no greeting ${String(params.id)}.`, 404)
-    mock.messages = mock.messages.filter(m => m !== found)
+  http.delete(at(paths.profile), ({ params }) => {
+    const found = mock.profiles.find(p => p.id === Number(params.id))
+    if (!found) return refused(`There is no profile ${String(params.id)}.`, 404)
+    mock.profiles = mock.profiles.filter(p => p !== found)
+    mock.scores = mock.scores.filter(s => s.profile_id !== found.id)
     return HttpResponse.json(found)
   }),
+  http.get(at(paths.gameScores), ({ params, request }) => {
+    const url = new URL(request.url)
+    const mode = url.searchParams.get('mode') ?? ''
+    const pack = url.searchParams.get('pack') ?? ''
+    const items = mock.scores
+      .filter(s => s.game_slug === String(params.slug) && (!mode || s.mode === mode) && (!pack || s.pack === pack))
+      .sort((a, b) => b.score - a.score || a.created.localeCompare(b.created))
+    return HttpResponse.json(items)
+  }),
+  http.post(at(paths.scores), async ({ request }) => {
+    const b = (await request.json()) as {
+      profile_id: number
+      game_slug: string
+      mode: string
+      pack: string
+      score: number
+      highest_tier?: number
+      duration_s?: number
+    }
+    const profile = mock.profiles.find(p => p.id === b.profile_id)
+    if (!profile) return refused(`There is no profile ${b.profile_id}.`, 404)
+    const entry: ScoreOut = {
+      id: Math.max(0, ...mock.scores.map(s => s.id)) + 1,
+      profile_id: profile.id,
+      profile_name: profile.name,
+      profile_avatar: profile.avatar,
+      game_slug: b.game_slug,
+      mode: b.mode,
+      pack: b.pack,
+      score: b.score,
+      highest_tier: b.highest_tier ?? 0,
+      duration_s: b.duration_s ?? 0,
+      created: '2026-12-20T12:00:00Z',
+    }
+    mock.scores = [entry, ...mock.scores]
+    return HttpResponse.json(entry)
+  }),
+  http.get(at(paths.storageKey), ({ params }) => {
+    const item = mock.storage.get(storageKey(String(params.id), String(params.slug), String(params.ns), String(params.key)))
+    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 })
+  }),
+  http.put(at(paths.storageKey), async ({ params, request }) => {
+    const body = (await request.json()) as { kind: 'json'; json: string } | { kind: 'bytes'; bytes_base64: string }
+    const value: StoredRecord =
+      body.kind === 'json'
+        ? { kind: 'json', json: body.json, bytes_base64: null }
+        : { kind: 'bytes', json: null, bytes_base64: body.bytes_base64 }
+    mock.storage.set(storageKey(String(params.id), String(params.slug), String(params.ns), String(params.key)), value)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.delete(at(paths.storageKey), ({ params }) => {
+    mock.storage.delete(storageKey(String(params.id), String(params.slug), String(params.ns), String(params.key)))
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(at(paths.storageNs), ({ params, request }) => {
+    const scope = storageKey(String(params.id), String(params.slug), String(params.ns))
+    const prefix = new URL(request.url).searchParams.get('prefix') ?? ''
+    const keys = [...mock.storage.keys()]
+      .filter(k => k.startsWith(scope))
+      .map(k => k.slice(scope.length))
+      .filter(k => k.startsWith(prefix))
+      .sort()
+    return HttpResponse.json({ keys })
+  }),
+  http.delete(at(paths.storageNs), ({ params }) => {
+    const scope = storageKey(String(params.id), String(params.slug), String(params.ns))
+    for (const k of mock.storage.keys()) if (k.startsWith(scope)) mock.storage.delete(k)
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.get(at(paths.etchPicture), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
+  http.get(at(paths.etchBestSound), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
 ]
 
-// States. A request that never answers is "loading"; 503 is a server that is down. The app's query
-// client retries once, so an error shows after about a second (tests turn retries off).
-
-export const messagesLoading = http.get(at(paths.messages), () => delay('infinite'))
-export const messagesEmpty = http.get(at(paths.messages), () => HttpResponse.json([]))
-export const messagesError = http.get(at(paths.messages), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const addFails = http.post(at(paths.messages), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const removeFails = http.delete(at(paths.message), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-
-export const logLoading = http.get(at(paths.messagesPage), () => delay('infinite'))
-export const logEmpty = http.get(at(paths.messagesPage), () => HttpResponse.json({ items: [], next: null, total: null }))
-export const logError = http.get(at(paths.messagesPage), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-/** 75 greetings, four pages of 20. */
-export const logLong = http.get(at(paths.messagesPage), ({ request }) => HttpResponse.json(messagePage(request.url, longLog)))
-/** The first page arrives; every page after it fails, so the list shows its Try again row. */
-export const logLaterPageError = http.get(at(paths.messagesPage), ({ request }) =>
-  new URL(request.url).searchParams.has('after')
-    ? new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' })
-    : HttpResponse.json(messagePage(request.url, longLog)),
-)
-
+export const profilesLoading = http.get(at(paths.profiles), () => delay('infinite'))
+export const profilesError = http.get(at(paths.profiles), down)
+export const profilesEmpty = http.get(at(paths.profiles), () => HttpResponse.json([]))
+export const scoresEmpty = http.get(at(paths.gameScores), () => HttpResponse.json([]))
 export const systemLoading = http.get(at(paths.system), () => delay('infinite'))
-export const systemError = http.get(at(paths.system), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const systemNearlyFull = http.get(at(paths.system), () => HttpResponse.json(nearlyFull))
-
-export const settingsLoading = http.get(at(paths.settings), () => delay('infinite'))
-export const settingsError = http.get(at(paths.settings), () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }))
-export const saveSettingsFails = http.put(
-  at(paths.settings),
-  () => new HttpResponse(null, { status: 503, statusText: 'Service Unavailable' }),
-)
-/** A server installed from a wheel (no source commit) whose home folder's disk could not be read. */
+export const systemError = http.get(at(paths.system), down)
+export const systemNearlyFullHandler = http.get(at(paths.system), () => HttpResponse.json(systemNearlyFull))
 export const systemUnread = http.get(at(paths.system), () => HttpResponse.json({ ...systemStatus, commit: null, folders: [] }))
+export const settingsLoading = http.get(at(paths.settings), () => delay('infinite'))
+export const settingsError = http.get(at(paths.settings), down)
+export const saveSettingsFails = http.put(at(paths.settings), down)
+export const addProfileFails = http.post(at(paths.profiles), down)
+export const removeProfileFails = http.delete(at(paths.profile), down)

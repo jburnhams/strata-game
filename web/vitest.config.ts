@@ -21,6 +21,7 @@ export default mergeConfig(
             include: ['tests/integration/**/*.test.{ts,tsx}'],
             environment: 'jsdom',
             setupFiles: ['tests/utils/setup.ts'],
+            server: { deps: { inline: ['strata-react'] } },
           },
         },
       ],

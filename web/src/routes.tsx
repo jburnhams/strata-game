@@ -1,24 +1,18 @@
-// The app's route tree, in its own module so the app (main.tsx), the jsdom tests (renderRoutes from
-// strata-react/testing) and the stories build their routers from the same objects: a test that
-// hand-copied the tree would keep passing after the app's routes changed.
-//
-// Routes are real paths (/log, /settings?tab=appearance), not #hashes: the server answers every
-// page path with the app (src/app/server/app.py), so a reload or a shared link opens that screen,
-// and anything a person would link to (sort, tab, page) lives in the URL's search.
 import type { RouteObject } from 'react-router'
-import { GreetingsScreen } from './screens/GreetingsScreen'
 import { Layout } from './screens/Layout'
-import { LogScreen } from './screens/LogScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen'
+import { PlayScreen } from './screens/PlayScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { ShelfScreen } from './screens/ShelfScreen'
 import { SystemScreen } from './screens/SystemScreen'
 
+// Game play renders full-bleed outside AppShell so young players cannot accidentally tap side-nav links.
 export const routes: RouteObject[] = [
+  { path: '/games/:slug', element: <PlayScreen /> },
   {
     element: <Layout />,
     children: [
-      { index: true, element: <GreetingsScreen /> },
-      { path: 'log', element: <LogScreen /> },
+      { index: true, element: <ShelfScreen /> },
       { path: 'system', element: <SystemScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: '*', element: <NotFoundScreen /> },

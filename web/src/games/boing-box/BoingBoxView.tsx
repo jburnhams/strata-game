@@ -1,0 +1,225 @@
+import { twoD } from '@ignifx/2d'
+import { audio } from '@ignifx/audio'
+import type { App } from '@ignifx/core'
+import { input } from '@ignifx/input'
+import { particles } from '@ignifx/particles'
+import { particles2D } from '@ignifx/particles-2d'
+import { physics2d } from '@ignifx/physics-2d'
+import { RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Button, format, IconButton, ToggleGroup } from 'strata-react'
+import { createEtchFetch, etchAssets, HoldToConfirmButton, IgnifxStage } from 'strata-react/game'
+import { etchBaseUrl, etchPictureUrl } from '../../api'
+import type { GameComponentProps, RunResult } from '../registry'
+import { MODE_LIST, MODES, type ModeId } from './modes'
+import { PACK_LIST, PACKS, type PackId } from './packs'
+import { type BoingBoxController, type BoingBoxSnapshot, BOX_HALF_WIDTH, createBoingBoxGame } from './simulation'
+
+export type BindBoingBoxOptions = {
+  mode: ModeId
+  pack: PackId
+  onChange: (snapshot: BoingBoxSnapshot) => void
+  onFinishRun?: (run: RunResult) => void
+  setController: (controller: BoingBoxController | null) => void
+}
+
+/** Wires a BoingBox simulation onto an ignifx app and returns its unmount cleanup. */
+export function bindBoingBoxStage(app: App, opts: BindBoingBoxOptions): () => void {
+  const activeMode = MODES[opts.mode]
+  const controller = createBoingBoxGame(app, {
+    mode: opts.mode,
+    pack: opts.pack,
+    onChange: opts.onChange,
+    onGameOver: snap => {
+      if (activeMode.leaderboard && opts.onFinishRun) {
+        opts.onFinishRun({
+          mode: snap.mode,
+          pack: snap.pack,
+          score: snap.score,
+          highestTier: snap.highestTier,
+          durationS: controller.elapsedSeconds,
+        })
+      }
+    },
+  })
+  opts.setController(controller)
+  return () => {
+    controller.dispose()
+    opts.setController(null)
+  }
+}
+
+export function BoingBoxView({
+  initialMode = 'little',
+  initialPack = 'animals',
+  storage,
+  onExit,
+  onFinishRun,
+  webgpuAvailable,
+}: GameComponentProps) {
+  const [mode, setMode] = useState<ModeId>((initialMode in MODES ? initialMode : 'little') as ModeId)
+  const [pack, setPack] = useState<PackId>((initialPack in PACKS ? initialPack : 'animals') as PackId)
+  const [muted, setMuted] = useState(false)
+  const [snapshot, setSnapshot] = useState<BoingBoxSnapshot | null>(null)
+  const [showGrownUp, setShowGrownUp] = useState(false)
+  const controllerRef = useRef<BoingBoxController | null>(null)
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
+
+  const activeMode = MODES[mode]
+  const activePack = PACKS[pack]
+  const extensions = useMemo(
+    () => [
+      twoD({ pixelsPerUnit: 128 }),
+      physics2d(),
+      particles(),
+      particles2D(),
+      audio(),
+      input(),
+      etchAssets({ baseUrl: etchBaseUrl(), defaultLook: 'child-vivid', isMuted: () => mutedRef.current }),
+    ],
+    [activeMode.gravity],
+  )
+  const etchFetch = useMemo(() => createEtchFetch({ baseUrl: etchBaseUrl() }), [])
+
+  const currentTier = activePack.tiers[snapshot?.currentTier ?? 0]!
+  const nextTier = activePack.tiers[snapshot?.nextTier ?? 0]!
+
+  const mapPointerToWorldX = (clientX: number, rect: DOMRect) => {
+    const share = (clientX - rect.left) / Math.max(1, rect.width)
+    return (share - 0.5) * BOX_HALF_WIDTH * 2.4
+  }
+
+  return (
+    <div className="grid min-h-screen grid-rows-[auto_1fr_auto] gap-3 bg-background p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+          <div>
+            <h1 className="type-heading">BoingBox</h1>
+            <p className="type-caption text-muted-foreground">
+              {activeMode.title} · {activePack.title}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 rounded-surface border border-border bg-card px-3 py-1.5">
+            <img src={etchPictureUrl(currentTier.id, 64)} alt={currentTier.name} width={28} height={28} className="size-7 object-contain" />
+            <span className="type-caption text-muted-foreground">Next</span>
+            <img src={etchPictureUrl(nextTier.id, 64)} alt={nextTier.name} width={24} height={24} className="size-6 object-contain" />
+          </div>
+          <div className="rounded-surface border border-border bg-card px-3 py-1.5 text-right tabular-nums">
+            <span className="block type-caption text-muted-foreground">Score</span>
+            <span className="type-label">{format.integer(snapshot?.score ?? 0)}</span>
+          </div>
+          <IconButton label={muted ? 'Turn sound on' : 'Mute sound'} icon={muted ? VolumeX : Volume2} onClick={() => setMuted(m => !m)} />
+          <Button size="sm" variant="outline" onClick={() => setShowGrownUp(v => !v)}>
+            Grown-ups
+          </Button>
+        </div>
+      </header>
+
+      <div
+        className="relative min-h-96"
+        onPointerMove={e => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          controllerRef.current?.aimAt(mapPointerToWorldX(e.clientX, rect))
+        }}
+        onPointerDown={e => {
+          if (e.target instanceof HTMLButtonElement) return
+          const rect = e.currentTarget.getBoundingClientRect()
+          const controller = controllerRef.current
+          if (!controller) return
+          if (!controller.tapAt(e.clientX - rect.left, e.clientY - rect.top)) {
+            controller.aimAt(mapPointerToWorldX(e.clientX, rect))
+            controller.drop()
+          }
+        }}
+      >
+        <IgnifxStage
+          key={`${mode}-${pack}`}
+          label="BoingBox"
+          extensions={extensions}
+          settings={{ physics2d: { gravity: { x: 0, y: activeMode.gravity } } }}
+          storage={storage}
+          fetch={etchFetch}
+          muted={muted}
+          webgpuAvailable={webgpuAvailable}
+          className="h-full min-h-96"
+          setup={app =>
+            bindBoingBoxStage(app, {
+              mode,
+              pack,
+              onChange: setSnapshot,
+              onFinishRun,
+              setController: c => {
+                controllerRef.current = c
+              },
+            })
+          }
+          overlay={
+            snapshot?.gameOver ? (
+              <div className="pointer-events-auto grid size-full place-items-center bg-background/80 p-6">
+                <div className="grid justify-items-center gap-3 rounded-overlay border border-border bg-card p-6 text-center">
+                  <h2 className="type-title">Nice playing!</h2>
+                  <p className="type-body text-muted-foreground">Score: {format.integer(snapshot.score)}</p>
+                  <Button variant="default" onClick={() => controllerRef.current?.reset()}>
+                    <RotateCcw aria-hidden />
+                    Play again
+                  </Button>
+                </div>
+              </div>
+            ) : undefined
+          }
+        />
+      </div>
+
+      <footer className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2" aria-label="Evolution order">
+            {activePack.tiers.slice(0, activeMode.maxTiers).map((tier, index) => (
+              <button
+                key={tier.id}
+                type="button"
+                aria-label={activeMode.freePick ? `Pick ${tier.name}` : tier.name}
+                disabled={!activeMode.freePick}
+                onClick={() => controllerRef.current?.setChosenTier(index)}
+                className="rounded-surface border border-border bg-card p-1 disabled:cursor-default"
+              >
+                <img src={etchPictureUrl(tier.id, 64)} alt={tier.name} width={28} height={28} className="size-7 object-contain" />
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => controllerRef.current?.shakeBox()}>
+              <Sparkles aria-hidden />
+              Bounce box
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => controllerRef.current?.reset()}>
+              <RotateCcw aria-hidden />
+              Start over
+            </Button>
+          </div>
+        </div>
+        {showGrownUp && (
+          <section aria-label="Grown-up controls" className="grid gap-3 rounded-surface border border-border bg-card p-4 sm:grid-cols-2">
+            <ToggleGroup
+              label="Mode"
+              value={mode}
+              onChange={v => setMode(v as ModeId)}
+              options={MODE_LIST.map(m => ({ value: m.id, label: m.title }))}
+              className="justify-self-start"
+            />
+            <ToggleGroup
+              label="Pack"
+              value={pack}
+              onChange={v => setPack(v as PackId)}
+              options={PACK_LIST.map(p => ({ value: p.id, label: p.title }))}
+              className="justify-self-start"
+            />
+          </section>
+        )}
+      </footer>
+    </div>
+  )
+}

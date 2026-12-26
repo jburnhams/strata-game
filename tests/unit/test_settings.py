@@ -1,25 +1,12 @@
-import os
-
 import pytest
 
-from app import settings
+from strata_game import settings
 
 
-def test_defaults_and_environment_overrides(monkeypatch: pytest.MonkeyPatch):
-    assert settings.greeting() == "Hello"
-    assert settings.ending() == "!"
-    monkeypatch.setenv("APP_GREETING", "  Hi  ")
-    monkeypatch.setenv("APP_STYLE", "calm")
-    assert (settings.greeting(), settings.ending()) == ("Hi", ".")
-
-
-def test_save_and_reset_in_the_settings_file():
-    assert settings.SETTINGS.load() == {}
-    assert settings.SETTINGS.save({"greeting": "Welcome"}) == {"greeting": "Welcome"}
-    assert settings.greeting() == "Welcome"
-    assert os.path.isfile(os.path.join(settings.SETTINGS.home(), "settings.json"))
-    assert "greeting" not in settings.SETTINGS.save({"greeting": None})
-    assert settings.greeting() == "Hello"
-    with pytest.raises(ValueError, match="greeting"):
-        settings.SETTINGS.save({"greeting": "   "})
-    assert settings.SETTINGS.allowed("style") == settings.STYLES
+def test_defaults_and_env_overrides(monkeypatch: pytest.MonkeyPatch):
+    assert settings.etch_url() == "http://127.0.0.1:8376"
+    assert settings.default_look() == "child-vivid"
+    monkeypatch.setenv("GAME_ETCH_URL", "http://127.0.0.1:9000/")
+    monkeypatch.setenv("GAME_DEFAULT_LOOK", "noto")
+    assert settings.etch_url() == "http://127.0.0.1:9000"
+    assert settings.default_look() == "noto"

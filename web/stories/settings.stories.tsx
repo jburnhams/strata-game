@@ -14,6 +14,5 @@ export const General: Story = {}
 export const Appearance: Story = { render: () => <AppAt route="/settings?tab=appearance" /> }
 export const Loading: Story = { beforeEach: ({ msw }) => msw.use(settingsLoading) }
 export const ServerError: Story = { beforeEach: ({ msw }) => msw.use(settingsError) }
-/** Saving fails; press Save settings to see it. */
-export const SavingFails: Story = { beforeEach: ({ msw }) => msw.use(saveSettingsFails), tags: ['no-visual'] }
+export const SaveFails: Story = { beforeEach: ({ msw }) => msw.use(saveSettingsFails), tags: ['no-visual'] }
 export const Phone: Story = { tags: ['visual-phone'] }
