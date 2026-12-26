@@ -10,7 +10,7 @@ Asked: all games live in `strata-game` so they can share code, and it gradually 
 - **new** `web/src/engine/`: `EngineStage`, `openBlockScene` (plain 3D shapes, shadows, a camera that keeps the floor in view at any canvas shape) and `sequence` / `createPlayhead` (each moment is worked out from the time alone, so rewinding shows an earlier time and undoes nothing).
 - **new** `web/src/games/post-island/`: ten maps (seven with pointing cards, three with turning cards; one plan to mend and one to predict), the card strip, Go, a rewind bar, and jumping to a card's own moment.
 - **new** `web/tests/unit/{engine,post-island}.test.ts`, `web/tests/integration/PostIsland.test.tsx`, two stories. The engine test fails if a new game imports `@ignifx/*`.
-- `AGENTS.md`: every asset lives in strata-etch, and a game commits none.
+- `AGENTS.md`: every asset lives in strata-etch, a game commits none, and facts about things come from strata-taxonomy's world model.
 - Not in the trial: a voice, help steps, saved progress, real models.
 - Known: in `npm run dev`, 3D and 2D games can fail to start with "context is not configured". React's development double mount opens two apps on one canvas inside `IgnifxStage` (`strata-react`), and closing the first breaks the second. A built app is not affected.
 
