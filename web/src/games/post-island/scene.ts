@@ -16,8 +16,8 @@ export function waiting(level: Level): Pose {
   return { x, y, turn: degrees(heading), lift: 0, squash: 1, door: 0, splash: 0, open: 0 }
 }
 
-/** A house that stands in front of its doormat is low, so the mat can be seen over it. */
-const isLow = (level: Level, x: number, y: number) => tileAt(level, x, y - 1) in DOOR_COLOURS
+/** A house that stands in front of its doormat is a small one, so the mat can be seen over it. */
+const isSmall = (level: Level, x: number, y: number) => tileAt(level, x, y - 1) in DOOR_COLOURS
 
 const SIDES = [
   [0, -1],
@@ -58,7 +58,6 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         })
       }
       if (tile === 'H') {
-        const tall = isLow(level, x, y) ? 0.25 : 0.8
         // Every house has a doormat, and faces it.
         const side = SIDES.findIndex(([dx, dy]) => tileAt(level, x + dx, y + dy) in DOOR_COLOURS)
         const kind = (['house', 'cottage', 'cabin'] as const)[(x + y) % 3]!
@@ -66,7 +65,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
           scene.add('box', { colour: '#f6e7c8', at: [0, 0.4, 0], size: [0.8, 0.8, 0.8], on })
           scene.add('box', { colour: '#b5533c', at: [0, 0.87, 0], size: [0.92, 0.16, 0.92], on })
         })
-        house.scale(1, tall / 0.8, 1)
+        if (isSmall(level, x, y)) house.scale(0.6, 0.6, 0.6)
       }
       if (tile === 'L') {
         put('log', px, 0, pz, 90, on => {
@@ -106,8 +105,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         const beside = SIDES.find(([dx, dy]) => tileAt(level, x + dx, y + dy) === 'H')!
         // A flag over the house, so the way in can be seen from any side; it goes up when the door is answered.
         const [hx, hz] = at(x + beside[0], y + beside[1])
+        const small = isSmall(level, x + beside[0], y + beside[1])
         const flag = scene.group()
-        flag.place(hx, isLow(level, x + beside[0], y + beside[1]) ? 0.4 : 0.95, hz)
+        // Beside a small house it stands on the ground at the front, where it does not cover the mat.
+        if (small) flag.place(hx + 0.28, 0, hz - 0.4)
+        else flag.place(hx, 0.7, hz)
         scene.add('post', { colour: '#6b5b4a', at: [0, 0.3, 0], size: [0.05, 0.6, 0.05], on: flag })
         scene.add('box', { colour: door, at: [0.2, 0.48, 0], size: [0.38, 0.24, 0.04], on: flag })
         if (tile === (level.answer ?? 'G')) {
