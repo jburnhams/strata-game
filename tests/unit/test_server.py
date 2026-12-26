@@ -429,6 +429,25 @@ def test_etch_picture_proxy_background_and_svg_stripping(client: TestClient, mon
         assert 'data-bg="1"' in sheep_white.text
         assert any(p.startswith("/api/v1/pictures/sheep?") and "background=white" in p for p in seen)
 
+        # colour parameter forwards to Etch on picture requests.
+        blue_hat = client.get("/api/etch/v1/pictures/top%20hat", params={"format": "svg", "colour": "blue"})
+        assert blue_hat.status_code == 200
+        assert any(p.startswith("/api/v1/pictures/top%20hat?") and "colour=blue" in p for p in seen)
+
+        # /meta forwards look and tag to Etch picture metadata route.
+        meta = client.get("/api/etch/v1/pictures/bear/meta", params={"look": "child-vivid", "tag": "full-body"})
+        assert meta.status_code == 200
+        assert any(
+            p.startswith("/api/v1/pictures/bear/meta?") and "look=child-vivid" in p and "tag=full-body" in p
+            for p in seen
+        )
+
+        # Taxonomy colouring proxy forwards repeated concept ids.
+        monkeypatch.setenv("GAME_TAXONOMY_URL", f"http://127.0.0.1:{httpd.server_address[1]}")
+        col = client.get("/api/taxonomy/v1/colouring", params=[("concept", "91"), ("concept", "633")])
+        assert col.status_code == 200
+        assert any(p == "/api/v1/colouring?concept=91&concept=633" for p in seen)
+
         # Non-200 SVG responses and PNG responses pass through untouched, with size forwarded for PNG.
         missing = client.get("/api/etch/v1/pictures/missing", params={"format": "svg"})
         assert missing.status_code == 404

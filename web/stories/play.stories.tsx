@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
 import type { RunOut } from '../src/api'
+import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
 import { mock } from '../src/mocks/handlers'
 import made from '../src/mocks/post-island-runs.json'
 import { AppAt } from './app-at'
@@ -26,6 +27,11 @@ export const PostIslandPhone: Story = { tags: ['visual-phone'] }
 export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 }),
   render: () => postIsland('/?run=1'),
+}
+export const SillyTheatreRequests: Story = { render: () => <SillyTheatreView onExit={() => undefined} /> }
+export const SillyTheatrePhone: Story = {
+  tags: ['visual-phone'],
+  render: () => <SillyTheatreView onExit={() => undefined} />,
 }
 export const Playground3DFallback: Story = {
   render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
