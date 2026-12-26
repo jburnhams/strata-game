@@ -10,7 +10,8 @@ import { createEtchFetch, etchAssets } from 'strata-react/game'
 import { bindBoingBoxStage } from '../../src/games/boing-box/BoingBoxView'
 import { MODES } from '../../src/games/boing-box/modes'
 import { PACKS } from '../../src/games/boing-box/packs'
-import { createBoingBoxGame, DropPiece, FLOOR_Y, OVERFLOW_Y } from '../../src/games/boing-box/simulation'
+import { createBoingBoxGame, DropPiece, FLOOR_Y, OVERFLOW_Y, tierSpriteSize } from '../../src/games/boing-box/simulation'
+import { wrapShapesFetch } from '../../src/games/shapes-atlas'
 
 async function makeHeadlessApp(gravity: number, opts?: { storage?: StorageBackend; withEtch?: boolean; isMuted?: () => boolean }) {
   const clock = createManualClock()
@@ -23,7 +24,7 @@ async function makeHeadlessApp(gravity: number, opts?: { storage?: StorageBacken
     clock,
     logLevel: 'error',
     storage: opts?.storage,
-    fetch: opts?.withEtch ? createEtchFetch({ baseUrl: '/api/etch' }) : undefined,
+    fetch: wrapShapesFetch(opts?.withEtch ? createEtchFetch({ baseUrl: '/api/etch' }) : () => Promise.reject(new Error('unused'))),
     settings: { physics2d: { gravity: { x: 0, y: gravity } } },
     extensions,
   })
@@ -41,10 +42,18 @@ describe('BoingBox headless physics simulation', () => {
   it('drops a piece onto the floor, aims within walls, and resets cleanly', async () => {
     const { app, clock } = await makeHeadlessApp(MODES.little.gravity)
     const game = createBoingBoxGame(app, { mode: 'little', pack: 'animals', random: () => 0.1 })
+    await game.ready
     await app.start()
 
     game.aimAt(99)
     expect(game.getSnapshot().aimX).toBeLessThan(3.2)
+    game.nudgeAim(-0.5)
+    expect(game.getSnapshot().currentTier).toBe(0)
+    expect(game.getSnapshot().nextTier).toBe(0)
+    expect(tierSpriteSize(PACKS.animals.tiers[0]!)).toBe(256)
+    expect(tierSpriteSize(PACKS.animals.tiers[7]!)).toBe(512)
+    game.setDarkTheme(false)
+    game.setDarkTheme(true)
     const dropped = game.drop(0)
     expect(dropped).not.toBeNull()
     expect(game.drop(0)).toBeNull() // cooldown prevents accidental double drop
@@ -78,6 +87,7 @@ describe('BoingBox headless physics simulation', () => {
     expect(snap.pieceCount).toBe(1)
     expect(snap.score).toBe(PACKS.animals.tiers[1].score)
     expect(snap.highestTier).toBe(1)
+    expect(snap.lastEvent?.kind).toBe('merge')
     game.dispose()
     app.dispose()
   })
@@ -94,6 +104,7 @@ describe('BoingBox headless physics simulation', () => {
     const snap = game.getSnapshot()
     expect(snap.gameOver).toBe(false)
     expect(snap.rescues).toBeGreaterThanOrEqual(1)
+    expect(snap.lastEvent?.kind).toBe('rescue')
     expect(snap.pieceCount).toBe(0)
     game.dispose()
     app.dispose()
@@ -171,6 +182,7 @@ describe('BoingBox headless physics simulation', () => {
     expect(game.getSnapshot().merges).toBe(2)
     expect(game.getSnapshot().score).toBe(PACKS.animals.tiers[1]!.score + PACKS.animals.tiers[top]!.score * 2)
     expect(game.getSnapshot().bestScore).toBe(game.getSnapshot().score)
+    expect(game.getSnapshot().lastEvent?.kind).toBe('top-merge')
 
     // Null collision other is ignored safely.
     const alive = game.spawnPiece(0, 0, -1)
@@ -231,8 +243,23 @@ describe('BoingBox headless physics simulation', () => {
     stepFrames(app, clock, 2)
     expect(nonMatching.isDestroyed).toBe(false)
 
-    // Calling drop/shake/tick after dispose is a safe no-op.
+    // Destroy a glow ring externally on a Little-mode game (pairGlow=true) to cover both `isDestroyed` guards.
+    const littleGlow = await makeHeadlessApp(0)
+    const littleGlowGame = createBoingBoxGame(littleGlow.app, { mode: 'little', pack: 'animals', random: () => 0 })
+    await littleGlow.app.start()
+    littleGlowGame.spawnPiece(0, -1, -1)
+    stepFrames(littleGlow.app, littleGlow.clock, 2)
+    littleGlow.app.world.findByName(`Glow-${PACKS.animals.tiers[0]!.id}`)!.destroy()
+    littleGlowGame.reset()
+    littleGlowGame.spawnPiece(0, -1, -1)
+    stepFrames(littleGlow.app, littleGlow.clock, 2)
+    littleGlow.app.world.findByName(`Glow-${PACKS.animals.tiers[0]!.id}`)!.destroy()
+    littleGlowGame.dispose()
+    littleGlow.app.dispose()
+
+    // Calling drop/shake/tick/setDarkTheme after dispose is a safe no-op.
     game.dispose()
+    game.setDarkTheme(true)
     expect(game.drop()).toBeNull()
     game.shakeBox()
     game.tick(0.016)

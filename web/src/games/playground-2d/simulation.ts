@@ -1,10 +1,12 @@
-import { Camera2D, SpriteRenderer, type SpriteAtlasAsset } from '@ignifx/2d'
+import { Camera2D, SpriteRenderer, SpriteAtlasAsset } from '@ignifx/2d'
 import { type App, type AssetHandle, type Entity, f32, Script, type ScriptCallbacks, Vec2 } from '@ignifx/core'
 import { BoxCollider2D, CircleCollider2D, Rigidbody2D } from '@ignifx/physics-2d'
 import type { EtchService } from 'strata-react/game'
+import { isDarkTheme, type RgbaColor, SHAPES_ATLAS_ADDRESS, shapeScale, stageClearColor } from '../shapes-atlas'
 import { computeBodySpec, type DerivedBodySpec, soundActionFor, type WorldConcept } from '../world'
 import { GRAVITIES, type GravityId, type PresetId, type PropKind, type ScaleMode } from './modes'
 
+export const PLAYGROUND_SORTING_LAYERS = ['Background', 'Arena', 'Pieces'] as const
 export const CAMERA_ORTHOGRAPHIC_SIZE = 4.6
 export const CAMERA_Y = 0.2
 export const ARENA_HALF_WIDTH = 5.4
@@ -47,6 +49,7 @@ export type PlaygroundOptions = {
   readonly scaleMode?: ScaleMode
   readonly gravity?: GravityId
   readonly preset?: PresetId
+  readonly dark?: boolean
   readonly onChange?: (snapshot: PlaygroundSnapshot) => void
 }
 
@@ -80,6 +83,7 @@ type PropRecord =
       readonly kind: 'seesaw'
       readonly entities: readonly Entity[]
       readonly plank: Entity
+      readonly plankVisual: Entity
       readonly fulcrum: { readonly x: number; readonly y: number }
     }
 
@@ -113,13 +117,40 @@ function overlaps1D(a0: number, a1: number, b0: number, b1: number): boolean {
   return Math.min(a1, b1) - Math.max(a0, b0) > 0.05
 }
 
+function playgroundPalette(dark: boolean): {
+  backdrop: RgbaColor
+  wood: RgbaColor
+  ramp: RgbaColor
+  seesaw: RgbaColor
+} {
+  return dark
+    ? {
+        backdrop: stageClearColor(true),
+        wood: { r: 0.56, g: 0.4, b: 0.27, a: 1 },
+        ramp: { r: 0.43, g: 0.55, b: 0.72, a: 1 },
+        seesaw: { r: 0.78, g: 0.58, b: 0.32, a: 1 },
+      }
+    : {
+        backdrop: stageClearColor(false),
+        wood: { r: 0.75, g: 0.53, b: 0.34, a: 1 },
+        ramp: { r: 0.36, g: 0.5, b: 0.67, a: 1 },
+        seesaw: { r: 0.84, g: 0.6, b: 0.26, a: 1 },
+      }
+}
+
 export class Playground2DController {
   readonly app: App
+  readonly ready: Promise<void>
   readonly #catalog: Map<string, WorldConcept>
   readonly #onChange?: (snapshot: PlaygroundSnapshot) => void
+  readonly #shapesAtlas: AssetHandle<SpriteAtlasAsset>
   readonly #spriteHandles = new Map<string, AssetHandle<SpriteAtlasAsset>>()
   readonly #items = new Map<string, ItemRecord>()
   readonly #props: PropRecord[] = []
+  readonly #arenaSprites: SpriteRenderer[] = []
+  readonly #propSprites: Array<{ readonly sprite: SpriteRenderer; readonly tone: 'wood' | 'ramp' | 'seesaw' }> = []
+  #backdropSprite!: SpriteRenderer
+  #dark: boolean
   #scaleMode: ScaleMode
   #gravity: GravityId
   #preset: PresetId
@@ -135,11 +166,28 @@ export class Playground2DController {
     this.#scaleMode = options.scaleMode ?? 'toybox'
     this.#gravity = options.gravity ?? 'earth'
     this.#preset = options.preset ?? 'desk'
+    this.#dark = options.dark ?? isDarkTheme()
     this.#onChange = options.onChange
+    this.#shapesAtlas = app.assets.load<SpriteAtlasAsset>(SHAPES_ATLAS_ADDRESS, { type: SpriteAtlasAsset.assetType })
+    const ignore = () => undefined
+    this.ready = this.#shapesAtlas.promise.then(ignore, ignore)
     controllers.set(app, this)
     app.registerComponents([PlaygroundItem, PlaygroundLoop])
     this.#buildArena()
     this.loadPreset(this.#preset)
+  }
+
+  setDarkTheme(dark: boolean): void {
+    if (this.#disposed || this.#dark === dark) return
+    this.#dark = dark
+    const pal = playgroundPalette(dark)
+    this.#backdropSprite.color = pal.backdrop
+    for (const s of this.#arenaSprites) {
+      s.color = pal.wood
+    }
+    for (const entry of this.#propSprites) {
+      if (!entry.sprite.isDestroyed) entry.sprite.color = pal[entry.tone]
+    }
   }
 
   get scaleMode(): ScaleMode {
@@ -240,7 +288,7 @@ export class Playground2DController {
     }
 
     const sprite = entity.addComponent(SpriteRenderer)
-    sprite.sortingLayer = 'Default'
+    sprite.sortingLayer = 'Pieces'
     sprite.orderInLayer = 10 + (this.#nextId % 50)
     const tag = entity.addComponent(PlaygroundItem)
     tag.itemId = id
@@ -260,30 +308,55 @@ export class Playground2DController {
   spawnProp(kind: PropKind, at?: { readonly x: number; readonly y: number }): string | null {
     if (this.#disposed) return null
     const id = `prop-${this.#nextId++}`
+    const pal = playgroundPalette(this.#dark)
     if (kind === 'box') {
       const x = at?.x ?? 2.3
       const y = at?.y ?? FLOOR_Y + 0.08
       const width = 2.0
       const height = 1.25
       const wall = 0.14
-      const bottom = this.#makeBar(`${id}-bottom`, x, y + wall / 2, width, wall, 0)
-      const left = this.#makeBar(`${id}-left`, x - width / 2 + wall / 2, y + height / 2, wall, height, 0)
-      const right = this.#makeBar(`${id}-right`, x + width / 2 - wall / 2, y + height / 2, wall, height, 0)
-      this.#props.push({ id, name: 'box', entities: [bottom, left, right], x, y: y + wall, width: width - wall * 2, height: height - wall })
+      const bottom = this.#makeBar(`${id}-bottom`, x, y + wall / 2, width, wall, 0, pal.wood)
+      const left = this.#makeBar(`${id}-left`, x - width / 2 + wall / 2, y + height / 2, wall, height, 0, pal.wood)
+      const right = this.#makeBar(`${id}-right`, x + width / 2 - wall / 2, y + height / 2, wall, height, 0, pal.wood)
+      for (const pair of [bottom, left, right]) {
+        this.#propSprites.push({ sprite: pair[1].getComponent(SpriteRenderer)!, tone: 'wood' })
+      }
+      this.#props.push({
+        id,
+        name: 'box',
+        entities: [...bottom, ...left, ...right],
+        x,
+        y: y + wall,
+        width: width - wall * 2,
+        height: height - wall,
+      })
     } else if (kind === 'ramp') {
       const x = at?.x ?? -2.8
       const y = at?.y ?? FLOOR_Y + 0.8
-      const ramp = this.#makeBar(`${id}-ramp`, x, y, 2.4, 0.2, -18)
-      this.#props.push({ id, kind: 'ramp', entities: [ramp] })
+      const ramp = this.#makeBar(`${id}-ramp`, x, y, 2.4, 0.2, -18, pal.ramp)
+      this.#propSprites.push({ sprite: ramp[1].getComponent(SpriteRenderer)!, tone: 'ramp' })
+      this.#props.push({ id, kind: 'ramp', entities: ramp })
     } else {
       const fx = at?.x ?? 0.2
       const fy = at?.y ?? FLOOR_Y + 0.8
-      const base = this.#makeBar(`${id}-base`, fx, FLOOR_Y + 0.35, 0.36, 0.7, 0)
+      const base = this.#makeBar(`${id}-base`, fx, FLOOR_Y + 0.35, 0.36, 0.7, 0, pal.wood)
       const plank = this.app.world.createEntity(`${id}-plank`)
       plank.transform.position2D = new Vec2(fx, fy)
       plank.addComponent(Rigidbody2D, { bodyType: 'dynamic', mass: 4, linearDamping: 0.4, angularDamping: 0.4 })
       plank.addComponent(BoxCollider2D, { size: { x: 3.0, y: 0.18 }, inlineMaterial: { friction: 0.85, restitution: 0.1 } })
-      this.#props.push({ id, kind: 'seesaw', entities: [base, plank], plank, fulcrum: { x: fx, y: fy } })
+      const plankVisual = this.#makeShape(`${id}-plank-vis`, fx, fy, 3.0, 0.18, 0, pal.seesaw)
+      this.#propSprites.push(
+        { sprite: base[1].getComponent(SpriteRenderer)!, tone: 'wood' },
+        { sprite: plankVisual.sprite, tone: 'seesaw' },
+      )
+      this.#props.push({
+        id,
+        kind: 'seesaw',
+        entities: [...base, plank, plankVisual.entity],
+        plank,
+        plankVisual: plankVisual.entity,
+        fulcrum: { x: fx, y: fy },
+      })
     }
     this.#emit()
     return id
@@ -294,9 +367,17 @@ export class Playground2DController {
     this.#emit()
   }
 
-  pointerDown(xPx: number, yPx: number, widthPx: number, heightPx: number, armedConcept?: WorldConcept | null): string | null {
+  pointerDown(
+    xPx: number,
+    yPx: number,
+    widthPx: number,
+    heightPx: number,
+    armedConcept?: WorldConcept | null,
+    pickX = xPx,
+    pickY = yPx,
+  ): string | null {
     if (this.#disposed) return null
-    const hit = this.app.twoD.pickAt(xPx, yPx)
+    const hit = this.app.twoD.pickAt(pickX, pickY)
     const itemTag = hit?.entity.getComponent(PlaygroundItem)
     if (itemTag && this.#items.has(itemTag.itemId)) {
       const rec = this.#items.get(itemTag.itemId)!
@@ -392,6 +473,8 @@ export class Playground2DController {
         const rb = prop.plank.getComponent(Rigidbody2D)!
         rb.teleport(prop.fulcrum)
         rb.linearVelocity = { x: 0, y: 0 }
+        prop.plankVisual.transform.position2D = new Vec2(prop.fulcrum.x, prop.fulcrum.y)
+        prop.plankVisual.transform.rotation2D = prop.plank.transform.rotation2D
       }
     }
     this.#emitTimer += dt
@@ -520,27 +603,70 @@ export class Playground2DController {
     this.#clearAll()
     for (const handle of this.#spriteHandles.values()) handle.release()
     this.#spriteHandles.clear()
+    this.#shapesAtlas.release()
     controllers.delete(this.app)
   }
 
+  #makeShape(
+    name: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    rotZ: number,
+    color: RgbaColor,
+    sortingLayer: (typeof PLAYGROUND_SORTING_LAYERS)[number] = 'Arena',
+    frameName: 'solid' | 'rounded' = 'rounded',
+  ): { entity: Entity; sprite: SpriteRenderer } {
+    const e = this.app.world.createEntity(name)
+    const sc = shapeScale(w, h)
+    e.transform.position2D = new Vec2(x, y)
+    e.transform.localScale2D = new Vec2(sc.x, sc.y)
+    if (rotZ !== 0) e.transform.rotation2D = rotZ
+    const sprite = e.addComponent(SpriteRenderer)
+    sprite.sprite = this.#shapesAtlas
+    sprite.frameName = frameName
+    sprite.sortingLayer = sortingLayer
+    sprite.color = color
+    sprite.pickable = false
+    return { entity: e, sprite }
+  }
+
   #buildArena(): void {
+    const pal = playgroundPalette(this.#dark)
     const cam = this.app.world.createEntity('camera')
     cam.transform.position2D = new Vec2(0, CAMERA_Y)
     cam.addComponent(Camera2D).orthographicSize = CAMERA_ORTHOGRAPHIC_SIZE
-    this.#makeBar('floor', 0, FLOOR_Y - WALL_THICKNESS / 2, ARENA_HALF_WIDTH * 2 + WALL_THICKNESS * 2, WALL_THICKNESS, 0)
-    this.#makeBar('wall-left', -ARENA_HALF_WIDTH - WALL_THICKNESS / 2, 0.4, WALL_THICKNESS, 10, 0)
-    this.#makeBar('wall-right', ARENA_HALF_WIDTH + WALL_THICKNESS / 2, 0.4, WALL_THICKNESS, 10, 0)
+    this.#backdropSprite = this.#makeShape('backdrop', 0, CAMERA_Y, 28, 16, 0, pal.backdrop, 'Background', 'solid').sprite
+    const floor = this.#makeBar(
+      'floor',
+      0,
+      FLOOR_Y - WALL_THICKNESS / 2,
+      ARENA_HALF_WIDTH * 2 + WALL_THICKNESS * 2,
+      WALL_THICKNESS,
+      0,
+      pal.wood,
+    )
+    const left = this.#makeBar('wall-left', -ARENA_HALF_WIDTH - WALL_THICKNESS / 2, 0.4, WALL_THICKNESS, 10, 0, pal.wood)
+    const right = this.#makeBar('wall-right', ARENA_HALF_WIDTH + WALL_THICKNESS / 2, 0.4, WALL_THICKNESS, 10, 0, pal.wood)
+    this.#arenaSprites.push(
+      floor[1]!.getComponent(SpriteRenderer)!,
+      left[1]!.getComponent(SpriteRenderer)!,
+      right[1]!.getComponent(SpriteRenderer)!,
+    )
     const loop = this.app.world.createEntity('playground-loop')
     loop.addComponent(PlaygroundLoop)
   }
 
-  #makeBar(name: string, x: number, y: number, w: number, h: number, rotZ: number): Entity {
+  #makeBar(name: string, x: number, y: number, w: number, h: number, rotZ: number, color: RgbaColor): [Entity, Entity] {
     const e = this.app.world.createEntity(name)
     e.transform.position2D = new Vec2(x, y)
     if (rotZ !== 0) e.transform.rotation2D = rotZ
     e.addComponent(Rigidbody2D, { bodyType: 'static', mass: 0 })
     e.addComponent(BoxCollider2D, { size: { x: w, y: h }, inlineMaterial: { friction: 0.72, restitution: 0.15 } })
-    return e
+    // Separate visual entity keeps `BoxCollider2D` unscaled.
+    const vis = this.#makeShape(`${name}-vis`, x, y, w, h, rotZ, color).entity
+    return [e, vis]
   }
 
   #spawnByName(name: string, x: number, y: number): void {
@@ -585,6 +711,7 @@ export class Playground2DController {
       }
     }
     this.#props.length = 0
+    this.#propSprites.length = 0
   }
 
   #emit(): void {
