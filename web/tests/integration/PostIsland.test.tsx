@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
 import { fakeAudio } from '../utils/audio'
 import { postIslandRunError } from '../../src/mocks/handlers'
+import made from '../../src/mocks/post-island-runs.json'
+import { type Level, solve } from '../../src/games/post-island/rules'
 import { server } from '../utils/server'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
@@ -183,7 +185,7 @@ describe('Post Island', () => {
   })
 
   it('opens a bag of fresh maps, harder or easier', async () => {
-    const { user } = openApp('/games/post-island')
+    const { user, router } = openApp('/games/post-island')
     await stage('Delivery 1, Next door')
     await user.click(screen.getByRole('radio', { name: 'Postbag' }))
     expect(await screen.findByText('Level 1 of 12: Next door')).toBeInTheDocument()
@@ -192,7 +194,10 @@ describe('Post Island', () => {
     await user.click(button('Harder'))
     expect(await screen.findByText('Level 2 of 12: Round the corner')).toBeInTheDocument()
     await user.click(button('Next'))
+    const { search } = router.state.location
     await user.click(button('New bag'))
+    expect(router.state.location.search).toMatch(/^\?bag=2-\d+$/)
+    expect(router.state.location.search).not.toBe(search)
     expect(await screen.findByRole('heading', { name: '1. Round the corner' })).toBeInTheDocument()
     await user.click(button('Easier'))
     expect(await screen.findByText('Level 1 of 12: Next door')).toBeInTheDocument()
@@ -204,12 +209,17 @@ describe('Post Island', () => {
     const { user } = openApp('/games/post-island?bag=12-1')
     await stage('Delivery 1, Everything at once')
     expect(button('Harder')).toBeDisabled()
-    await user.click(button('Jump'))
-    key('j')
-    expect(plan()).toEqual(['Jump', 'Jump'])
+    const names = { forward: 'Forward', turn_left: 'Turn left', turn_right: 'Turn right' } as Record<string, string>
+    const cards = solve(made.runs[11]!.maps[0] as Level)!
+    expect(cards).toContain('jump')
+    for (const card of cards) {
+      if (card === 'jump') key('j')
+      else await user.click(button(names[card]!))
+    }
+    expect(plan()).toContain('Jump')
     await user.click(button('Go'))
-    play(4)
-    expect(button('Go again')).toBeInTheDocument()
+    play(8)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
   })
 
   it('says so when the bag cannot be had', async () => {

@@ -5,8 +5,8 @@ way. Simulated annealing (`strata_python.search.anneal_state`) starts from a sca
 thing at a time until the map fits the recipe. Every step is scored by a solver that finds all the shortest plans, so a map
 that cannot be done, or that can be done some easier way, never gets out.
 
-The rules are those of `web/src/games/post-island/rules.ts`. `tests/fixtures/post-island-runs.json` holds the two to the
-same answers.
+The rules are those of `web/src/games/post-island/rules.ts`. `web/src/mocks/post-island-runs.json`, written by
+`tests/utils/post_island_runs.py`, holds the two to the same answers.
 """
 
 import itertools
@@ -28,6 +28,7 @@ Grid = tuple[str, ...]
 HEADINGS: tuple[Heading, ...] = ("up", "right", "down", "left")
 STEPS = ((0, -1), (1, 0), (0, 1), (-1, 0))
 MAX_CARDS = 8  # what the strip holds
+WALKS = 200  # searches before giving up on a map; a handful is usual
 RUN = 5  # maps in a run
 DECKS: dict[Cards, tuple[Card, ...]] = {
     "point": ("up", "right", "down", "left"),
@@ -279,7 +280,7 @@ def _changed(recipe: Recipe, draft: Draft, rng: random.Random) -> Draft | None:
 
 def drafts(recipe: Recipe, rng: random.Random, iters: int = 1500) -> Iterator[Draft]:
     """Maps that fit, one from each walk that finds one. A walk stops as soon as it has."""
-    while True:
+    for _ in range(WALKS):
         fits: list[Draft] = []
 
         def score(draft: Draft, found: list[Draft] = fits) -> float:
@@ -302,7 +303,9 @@ def make(level: int, seed: int) -> MapOut:
     if not 1 <= level <= len(LADDER):
         raise ValueError(f"Post Island has levels 1 to {len(LADDER)}, not {level}.")
     recipe = LADDER[level - 1]
-    draft = next(drafts(recipe, random.Random(f"{level}:{seed}")))  # noqa: S311  (a repeatable map, not security)
+    draft = next(drafts(recipe, random.Random(f"{level}:{seed}")), None)  # noqa: S311  (a repeatable map, not security)
+    if draft is None:
+        raise RuntimeError(f"No map for {recipe.name}, seed {seed}, in {WALKS} searches.")
     return MapOut(
         id=f"made-{level}-{seed}",
         name=recipe.name,

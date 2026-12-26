@@ -87,6 +87,13 @@ def test_maps_are_fresh_and_can_be_made_again():
     assert make(3, 0) == first
 
 
+def test_gives_up_on_a_level_that_cannot_be_made(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(post_island, "LADDER", (Recipe("Too far", 2, 2, "point", (8, 8)),))
+    monkeypatch.setattr(post_island, "WALKS", 1)
+    with pytest.raises(RuntimeError, match="No map for Too far, seed 99, in 1 searches"):
+        make(1, 99)
+
+
 def test_a_run_ends_with_an_easier_map():
     bag = make_run(8, 4)
     assert [m.name for m in bag.maps] == ["Over the log"] * 4 + ["Two turns"]
