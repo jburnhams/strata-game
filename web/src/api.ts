@@ -41,5 +41,8 @@ export const etchModelUrl = (name: string, variant = '', detail = '') => {
   const qs = params.toString()
   return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }
+/** One model or sound by its number in Etch, which always means the same bytes. */
+export const etchInstanceUrl = (id: number) => api.url(`/api/etch/v1/instances/${id}/model.glb`)
+export const etchSoundUrl = (id: number) => api.url(`/api/etch/v1/sounds/${id}.wav`)
 export const storageBaseUrl = (profileId: number, gameSlug: string) =>
   api.url(`/api/profiles/${profileId}/games/${encodeURIComponent(gameSlug)}/storage`)
