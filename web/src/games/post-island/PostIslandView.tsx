@@ -149,7 +149,8 @@ function Delivery({ level, number, webgpuAvailable, onDelivered }: DeliveryProps
       if (show.head.playing || ended) setTime(show.head.time)
       if (ended) {
         setFinished(true)
-        if (show.run.end === 'delivered') onDelivered()
+        // The plan to predict always arrives, so there it is the answer that counts.
+        if (locked ? guess === level.answer : show.run.end === 'delivered') onDelivered()
       }
     }
     island.current?.show(show ? show.story.sample(show.head.time) : rest)

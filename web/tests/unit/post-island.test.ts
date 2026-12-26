@@ -2,6 +2,7 @@ import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
+import data from '../../src/games/post-island/levels.json'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { tell } from '../../src/games/post-island/story'
 
@@ -32,8 +33,13 @@ describe('the rules', () => {
     expect(solve(level(id))).toEqual(cards(plan))
   })
 
-  it('green-5 needs five cards', () => {
+  it('green-5 needs five cards and can be done two ways round', () => {
+    const { routes_at_least: routes } = data.levels.find(found => found.id === 'green-5')!
     expect(solve(level('green-5'))).toHaveLength(5)
+    const ways = ['up right right right down', 'down right right right up'].filter(
+      way => run(level('green-5'), cards(way)).end === 'delivered',
+    )
+    expect(ways).toHaveLength(routes!)
   })
 
   it('green-6 splashes as given and is mended by swapping the last two', () => {
