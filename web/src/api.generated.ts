@@ -88,7 +88,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/etch/v1/pictures/{name}.png": {
+    "/api/etch/v1/pictures/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -96,7 +96,7 @@ export interface paths {
             cookie?: never;
         };
         /** Proxy Etch Picture */
-        get: operations["proxy_etch_picture_api_etch_v1_pictures__name__png_get"];
+        get: operations["proxy_etch_picture_api_etch_v1_pictures__name__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -800,10 +800,11 @@ export interface operations {
             };
         };
     };
-    proxy_etch_picture_api_etch_v1_pictures__name__png_get: {
+    proxy_etch_picture_api_etch_v1_pictures__name__get: {
         parameters: {
             query?: {
                 look?: string | null;
+                format?: "png" | "svg";
                 size?: number;
                 tag?: string;
             };

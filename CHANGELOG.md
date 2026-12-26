@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Etch picture proxy URL and Postgres schema)
+
+**Fix Etch picture proxy URL and Postgres schema identifier** (branch `fix/etch-picture-proxy-and-db-schema`).
+Asked: fix sprite loading against live `strata-etch` and align database schema config so `strata-db new-app` can provision Postgres.
+
+- `src/strata_game/server/app.py`, `tests/unit/test_server.py`, `web/openapi.json`, `web/src/api.generated.ts`: changed `/api/etch/v1/pictures/{name}.png` to `/api/etch/v1/pictures/{name}` with `format: Literal["png", "svg"] = "png"`, stripping an optional legacy `.png` suffix so both `strata-react@3.15.0` and newer callers resolve cleanly against live Etch's `/api/v1/pictures/{name}?format=png`.
+- `web/src/api.ts`, `web/tests/unit/logic.test.ts`: `etchPictureUrl` now requests `/api/etch/v1/pictures/{name}?format=png&size=...`.
+- `src/strata_game/strata-db.toml`, `src/strata_game/db.py`, `AGENTS.md`, `docs/deploying.md`, `deploy/app.service`: changed `app = "strata-game"` to `app = "game"` (hyphens are disallowed by `strata-db new-app`) and aligned database env var docs to `GAME_DATABASE_URL`.
+
 ## 2026-12-26 (port 8381, Taxonomy/Etch proxies, and Physics Playground 2D)
 
 **Allocated port `8381`, added live `strata-taxonomy` and Etch browse/model proxies, and added Game #2: Physics Playground 2D** (branch `feat/playground-2d`).

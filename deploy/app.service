@@ -14,7 +14,7 @@ ExecStart=%h/.local/bin/uv run --locked --no-dev game serve --host 127.0.0.1 --p
 # Where profiles, storage values and scores are kept (see docs/deploying.md). Without it they go to a SQLite file in
 # the app's home (~/.game/game.db, moved with GAME_HOME), which is outside the checkout. For the shared Postgres,
 # set the URL's name here and keep the URL itself (it holds a password) in a file only you can read:
-# EnvironmentFile=%h/.config/<name>/env      # STRATA_GAME_DATABASE_URL=postgresql+psycopg://..., STRATA_DB_LIVE=1, GAME_ETCH_URL=http://127.0.0.1:8376, GAME_TAXONOMY_URL=http://127.0.0.1:8378
+# EnvironmentFile=%h/.config/<name>/env      # GAME_DATABASE_URL=postgresql+psycopg://..., STRATA_DB_LIVE=1, GAME_ETCH_URL=http://127.0.0.1:8376, GAME_TAXONOMY_URL=http://127.0.0.1:8378
 Restart=on-failure
 RestartSec=3
 

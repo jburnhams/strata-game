@@ -30,9 +30,9 @@ export const etchBaseUrl = () => api.url('/api/etch')
 export const taxonomyBaseUrl = () => api.url('/api/taxonomy')
 export const taxonomyConceptsUrl = () => api.url('/api/taxonomy/v1/concepts')
 export const etchPictureUrl = (name: string, size = 128, look?: string) => {
-  const params = new URLSearchParams({ size: String(size) })
+  const params = new URLSearchParams({ format: 'png', size: String(size) })
   if (look) params.set('look', look)
-  return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}.png?${params.toString()}`)
+  return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}?${params.toString()}`)
 }
 export const etchModelUrl = (name: string, variant = '', detail = '') => {
   const params = new URLSearchParams()
