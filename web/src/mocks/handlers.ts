@@ -42,6 +42,8 @@ export const paths = {
   etchModelGlb: '/api/etch/v1/models/:name/model.glb',
   etchModelStill: '/api/etch/v1/models/:name/still.png',
   etchBestSound: '/api/etch/v1/sounds/best.wav',
+  etchSound: '/api/etch/v1/sounds/:id',
+  etchInstanceGlb: '/api/etch/v1/instances/:id/model.glb',
   taxonomyConcepts: '/api/taxonomy/v1/concepts',
   taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
 } as const
@@ -166,6 +168,9 @@ export const handlers = [
   ),
   http.get(at(paths.etchModelStill), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
   http.get(at(paths.etchBestSound), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
+  http.get(at(paths.etchSound), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
+  // No models here, so stories and tests show the stand-in shapes and never depend on another service's files.
+  http.get(at(paths.etchInstanceGlb), () => HttpResponse.json({ detail: 'No model has this number.' }, { status: 404 })),
   http.get(at(paths.taxonomyConceptsVersion), () => HttpResponse.json({ version: 1 })),
   http.get(at(paths.taxonomyConcepts), () => HttpResponse.json({ version: 1, concepts: [], called: {} })),
 ]

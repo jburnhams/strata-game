@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { colorSchemeScript, format } from 'strata-react'
 import { describe, expect, it } from 'vite-plus/test'
-import { etchModelUrl, etchPictureUrl, profileProblem, storageBaseUrl, taxonomyBaseUrl, taxonomyConceptsUrl } from '../../src/api'
+import {
+  etchInstanceUrl,
+  etchModelUrl,
+  etchSoundUrl,
+  etchPictureUrl,
+  profileProblem,
+  storageBaseUrl,
+  taxonomyBaseUrl,
+  taxonomyConceptsUrl,
+} from '../../src/api'
 import { systemNearlyFull, systemStatus } from '../../src/mocks/fixtures'
 import { describeDisk, homeDisk } from '../../src/screens/SystemScreen'
 
@@ -13,6 +22,8 @@ describe('api helpers', () => {
     expect(storageBaseUrl(1, 'boing-box')).toBe('/api/profiles/1/games/boing-box/storage')
     expect(etchPictureUrl('cat', 64)).toBe('/api/etch/v1/pictures/cat?format=png&size=64')
     expect(etchPictureUrl('cat', 64, 'noto')).toBe('/api/etch/v1/pictures/cat?format=png&size=64&look=noto')
+    expect(etchInstanceUrl(7)).toBe('/api/etch/v1/instances/7/model.glb')
+    expect(etchSoundUrl(7)).toBe('/api/etch/v1/sounds/7.wav')
     expect(etchModelUrl('chair')).toBe('/api/etch/v1/models/chair/model.glb')
     expect(etchModelUrl('chair', 'oak', 'low')).toBe('/api/etch/v1/models/chair/model.glb?variant=oak&detail=low')
     expect(taxonomyBaseUrl()).toBe('/api/taxonomy')

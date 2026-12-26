@@ -1,5 +1,5 @@
 import { createApp, createManualClock } from '@ignifx/core'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
@@ -100,6 +100,16 @@ describe('the story', () => {
     expect(story.sample(0.7).x).toBe(0)
   })
 
+  it('has a sound for each thing that happens', () => {
+    const heard = (map: string[], ...plan: Card[]) => {
+      const story = tell(run(small(map), plan))
+      return story.cuesIn(0, story.duration)
+    }
+    expect(heard(['SG'], 'right')).toEqual(['whir', 'bell', 'cheer'])
+    expect(heard(['STG'], 'right')).toEqual(['whir', 'bump', 'puzzled'])
+    expect(heard(['S~G'], 'right')).toEqual(['whir', 'splash'])
+  })
+
   it('goes under the water, and opens the door at the end', () => {
     const wet = tell(run(small(['S~G']), cards('right')))
     expect(wet.sample(0.9).lift).toBeLessThan(-0.4)
@@ -111,8 +121,10 @@ describe('the story', () => {
 })
 
 describe('the island', () => {
-  it('builds every level and shows a pose', async () => {
+  it('builds every level and shows a pose, even with no models to be had', async () => {
+    vi.stubGlobal('document', { baseURI: 'http://game/', querySelector: () => null })
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('Etch is not reachable.'))
     const scene = openBlockScene(app, () => undefined)
     for (const one of LEVELS) {
       const island = buildIsland(scene, one)
@@ -120,8 +132,11 @@ describe('the island', () => {
       // Each door has one flag: a box on a group. Building the next level clears the last.
       const doors = one.map.join('').match(/[ABCDG]/g)!.length
       app.step(1 / 60)
-      expect(app.world.findAllByName('group')).toHaveLength(doors + 1)
+      expect(app.world.findAllByName('group')).toHaveLength(doors)
+      // A plain tree has the only cone.
+      await vi.waitFor(() => expect(app.world.findAllByName('cone')).toHaveLength((one.map.join('').match(/T/g) ?? []).length))
     }
     app.dispose()
+    vi.unstubAllGlobals()
   })
 })

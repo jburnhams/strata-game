@@ -1,5 +1,6 @@
 // Turns a run into something to watch. Every pose is worked out from the time alone, which is what makes rewind exact.
 import { sequence, type Sequence, type SequenceClip } from '../../engine'
+import type { SoundName } from './assets'
 import { HEADINGS, type Heading, type Run } from './rules'
 
 export type Pose = {
@@ -18,6 +19,8 @@ export type Pose = {
 
 export const degrees = (heading: Heading) => HEADINGS.indexOf(heading) * 90
 
+const cue = (at: number, name: SoundName) => ({ at, name })
+
 const ease = (t: number) => t * t * (3 - 2 * t)
 const arc = (t: number) => Math.sin(Math.PI * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -35,6 +38,7 @@ export function tell(run: Run): Sequence<Pose> {
     const [towardsX, towardsY] = [Math.sin((after * Math.PI) / 180), -Math.cos((after * Math.PI) / 180)]
     clips.push({
       seconds: what === 'splash' ? 0.9 : 0.7,
+      cues: [cue(0, 'whir'), ...(what === 'bump' ? [cue(0.7, 'bump')] : what === 'splash' ? [cue(0.7, 'splash')] : [])],
       pose: t => {
         const goes = from.x !== to.x || from.y !== to.y
         // Facing comes first, so a turn is seen to be finished before any step begins.
@@ -59,6 +63,7 @@ export function tell(run: Run): Sequence<Pose> {
   const end = { ...still, x: run.place.x, y: run.place.y, turn }
   clips.push({
     seconds: 1.3,
+    cues: run.end === 'delivered' ? [cue(0, 'bell'), cue(0.35, 'cheer')] : run.end === 'splash' ? [] : [cue(0.1, 'puzzled')],
     pose: t => {
       if (run.end === 'delivered') return { ...end, door: ease(Math.min(1, t * 2)), lift: 0.3 * Math.abs(Math.sin(2 * Math.PI * t)) }
       if (run.end === 'splash') return { ...end, lift: -0.45 + 0.06 * Math.sin(4 * Math.PI * t) }

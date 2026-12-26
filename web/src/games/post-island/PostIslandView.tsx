@@ -11,12 +11,15 @@ import {
   RotateCcw,
   RotateCw,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, Slider, ToggleGroup } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
-import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence } from '../../engine'
+import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import type { GameComponentProps } from '../registry'
+import { type SoundName, soundUrls } from './assets'
 import { type Card, DECKS, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
 import { buildIsland, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
@@ -58,6 +61,8 @@ const keepsKey = (target: EventTarget | null, key: string) =>
 export function PostIslandView({ onExit, webgpuAvailable }: GameComponentProps) {
   const [number, setNumber] = useState(0)
   const [done, setDone] = useState<ReadonlySet<string>>(new Set())
+  const [muted, setMuted] = useState(false)
+  const play = useSounds(soundUrls, muted)
   const level = LEVELS[number]!
   return (
     <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
@@ -68,6 +73,9 @@ export function PostIslandView({ onExit, webgpuAvailable }: GameComponentProps) 
           {done.size} of {LEVELS.length} delivered
         </p>
         <nav aria-label="Deliveries" className="ms-auto flex items-center gap-2">
+          <Button size="sm" variant="ghost" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+          </Button>
           <Button size="sm" variant="outline" disabled={number === 0} onClick={() => setNumber(number - 1)}>
             <ChevronLeft aria-hidden />
             Back
@@ -83,15 +91,16 @@ export function PostIslandView({ onExit, webgpuAvailable }: GameComponentProps) 
         level={level}
         number={number + 1}
         webgpuAvailable={webgpuAvailable}
+        play={play}
         onDelivered={() => setDone(before => new Set(before).add(level.id))}
       />
     </div>
   )
 }
 
-type DeliveryProps = { level: Level; number: number; webgpuAvailable?: boolean; onDelivered: () => void }
+type DeliveryProps = { level: Level; number: number; webgpuAvailable?: boolean; play: (name: SoundName) => void; onDelivered: () => void }
 
-function Delivery({ level, number, webgpuAvailable, onDelivered }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, onDelivered }: DeliveryProps) {
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
   const [guess, setGuess] = useState<DoorMark | null>(null)
@@ -104,6 +113,7 @@ function Delivery({ level, number, webgpuAvailable, onDelivered }: DeliveryProps
   const clip = show ? show.story.clipAt(time) : -1
 
   const change = (next: readonly Card[], pick: number | null) => {
+    play('tap')
     setPlan(next)
     setPicked(pick)
     setTime(0)
@@ -145,8 +155,12 @@ function Delivery({ level, number, webgpuAvailable, onDelivered }: DeliveryProps
 
   const onFrame = (dt: number) => {
     if (show) {
+      const before = show.head.time
       const ended = show.head.tick(dt)
-      if (show.head.playing || ended) setTime(show.head.time)
+      if (show.head.playing || ended) {
+        setTime(show.head.time)
+        for (const name of show.story.cuesIn(before, show.head.time)) play(name as SoundName)
+      }
       if (ended) {
         setFinished(true)
         // The plan to predict always arrives, so there it is the answer that counts.

@@ -1,6 +1,7 @@
 import { fireEvent } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
+import { fakeAudio } from '../utils/audio'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
 let app: import('@ignifx/core').App | null = null
@@ -21,6 +22,8 @@ vi.mock('@ignifx/core', async importOriginal => {
 beforeEach(() => {
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
 })
+
+afterEach(() => vi.unstubAllGlobals())
 
 // A whole engine starts for each test, which takes seconds on a busy machine.
 const SLOW = { timeout: 20_000 }
@@ -154,6 +157,27 @@ describe('Post Island', () => {
     expect(screen.getByText('1 of 10 delivered')).toBeInTheDocument()
     await user.click(button('Back'))
     expect(screen.getByRole('status')).toHaveTextContent('Somebody muddled this plan.')
+  })
+
+  it('makes sounds while it plays, and none when rewound or turned off', async () => {
+    const { contexts, started } = fakeAudio()
+    const { user } = openApp('/games/post-island')
+    await stage('Delivery 1, Next door')
+    await waitFor(() => expect(contexts[0]!.decodeAudioData).toHaveBeenCalledTimes(7))
+    await user.click(button('Right'))
+    expect(started()).toBe(1) // the tap of the card
+    await user.click(button('Go'))
+    play(4)
+    expect(started()).toBe(5) // two moves, the bell and the cheer
+    act(() => screen.getByRole('slider', { name: 'Rewind' }).focus())
+    await user.keyboard('{Home}')
+    play(1)
+    expect(started()).toBe(5)
+    await user.click(button('Sound'))
+    expect(button('Sound')).toHaveAttribute('aria-pressed', 'false')
+    await user.click(button('Go again'))
+    play(4)
+    expect(started()).toBe(5)
   })
 
   it('goes back to the shelf', async () => {
