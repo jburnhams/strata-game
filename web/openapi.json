@@ -75,6 +75,82 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "MapOut": {
+    "description": "One map, in the shape of the game's own `levels.json`.",
+    "properties": {
+     "cards": {
+      "enum": [
+       "point",
+       "turn"
+      ],
+      "title": "Cards",
+      "type": "string"
+     },
+     "facing": {
+      "enum": [
+       "up",
+       "right",
+       "down",
+       "left"
+      ],
+      "title": "Facing",
+      "type": "string"
+     },
+     "given": {
+      "items": {
+       "enum": [
+        "up",
+        "right",
+        "down",
+        "left",
+        "forward",
+        "turn_left",
+        "turn_right",
+        "jump"
+       ],
+       "type": "string"
+      },
+      "title": "Given",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "jump": {
+      "title": "Jump",
+      "type": "boolean"
+     },
+     "kind": {
+      "const": "deliver",
+      "title": "Kind",
+      "type": "string"
+     },
+     "map": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Map",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "cards",
+     "jump",
+     "facing",
+     "map",
+     "given",
+     "kind"
+    ],
+    "title": "MapOut",
+    "type": "object"
+   },
    "ProfileCreateIn": {
     "properties": {
      "avatar": {
@@ -149,6 +225,43 @@
      }
     },
     "title": "ProfileUpdateIn",
+    "type": "object"
+   },
+   "RunOut": {
+    "description": "A run of fresh maps at one level.",
+    "properties": {
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "levels": {
+      "title": "Levels",
+      "type": "integer"
+     },
+     "maps": {
+      "items": {
+       "$ref": "#/components/schemas/MapOut"
+      },
+      "title": "Maps",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "level",
+     "levels",
+     "name",
+     "seed",
+     "maps"
+    ],
+    "title": "RunOut",
     "type": "object"
    },
    "ScoreCreateIn": {
@@ -1413,6 +1526,57 @@
      }
     },
     "summary": "Get Health"
+   }
+  },
+  "/api/post-island/runs/{level}": {
+   "get": {
+    "operationId": "get_post_island_run_api_post_island_runs__level__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "level",
+      "required": true,
+      "schema": {
+       "title": "Level",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seed",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 2147483648,
+       "minimum": 0,
+       "title": "Seed",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Post Island Run"
    }
   },
   "/api/profiles": {

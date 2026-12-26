@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { MemoryRouter } from 'react-router'
 import { BoingBoxView } from '../src/games/boing-box/BoingBoxView'
 import { Playground2DView } from '../src/games/playground-2d/Playground2DView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
@@ -16,9 +17,13 @@ export const WebGpuFallback: Story = {}
 export const Playground2DFallback: Story = {
   render: () => <Playground2DView webgpuAvailable={false} onExit={() => undefined} />,
 }
-export const PostIslandFallback: Story = {
-  render: () => <PostIslandView webgpuAvailable={false} onExit={() => undefined} />,
-}
+const postIsland = (route: string) => (
+  <MemoryRouter initialEntries={[route]}>
+    <PostIslandView webgpuAvailable={false} onExit={() => undefined} />
+  </MemoryRouter>
+)
+export const PostIslandFallback: Story = { render: () => postIsland('/') }
 export const PostIslandPhone: Story = { ...PostIslandFallback, tags: ['visual-phone'] }
+export const PostIslandBag: Story = { render: () => postIsland('/?bag=12-1') }
 export const MissingGame: Story = { render: () => <AppAt route="/games/missing" /> }
 export const Phone: Story = { tags: ['visual-phone'] }
