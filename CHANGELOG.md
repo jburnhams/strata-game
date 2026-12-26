@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (games speak, in Flashtap's voice)
+
+**Post Island says what to do and what happened, and any game can do the same** (branch `claude/spoken-messages`).
+Asked: read the messages aloud for children who cannot read them yet, with the same strata-models speech as Flashtap.
+
+- **new** `src/strata_game/speech.py`, `server/app.py`: `POST /api/speech` takes the lines a game can say and answers with their clips; missing ones are made in the background by strata-models' `speak` role in Flashtap's voice and kept in the app's folder. `GET /api/speech/{clip}.wav` serves one.
+- **new** `web/src/speech/`: `Narration` goes around a game with its lines; inside it strata-react's `useSayOnShow`, `useClips` and `SayAgain` play the clips, and the browser's voice says a line that has none yet.
+- `web/src/games/post-island/words.ts` (**new**): everything the game says, in one place. What to do is said on opening, what happened after each go, and a button says it again. The Sound button turns it off.
+
 ## 2026-12-26 (Post Island says what was in the way)
 
 **After a miss, the message names what she hit and says where the parcel goes** (branch `claude/what-was-in-the-way`).
