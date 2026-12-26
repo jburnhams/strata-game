@@ -6,13 +6,13 @@ from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from strata_python import web
 from strata_python.db.web import DbSession, add_database
 from strata_python.svg import strip_svg_background
 
-from strata_game import __version__, db, etch_proxy, post_island, profiles, scores, settings, storage, system
+from strata_game import __version__, db, etch_proxy, profiles, runs, scores, settings, storage, system
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "server", "static") if os.path.basename(HERE) != "server" else os.path.join(HERE, "static")
@@ -40,6 +40,18 @@ class ScoreCreateIn(BaseModel):
     duration_s: int = 0
 
 
+class RunStartIn(BaseModel):
+    profile_id: int | None = None
+    level: int | None = None
+    seed: Annotated[int, Field(ge=0, lt=2**31)] | None = None
+
+
+class PuzzleReportIn(BaseModel):
+    tries: int
+    helped: bool = False
+    done: bool
+
+
 def create_app() -> FastAPI:
     app = web.base_app("strata-game", __version__, settings.SETTINGS, commit=COMMIT)
     web.add_error_handlers(app)
@@ -50,6 +62,7 @@ def create_app() -> FastAPI:
             return system.AppNumbers(
                 profiles=profiles.count(s),
                 scores=scores.count(s),
+                runs=runs.count(s),
                 storage_entries=storage.count(s),
                 home_bytes=system.folder_bytes(settings.SETTINGS.home()),
             )
@@ -144,9 +157,21 @@ def create_app() -> FastAPI:
     ) -> list[scores.ScoreOut]:
         return scores.list_scores(s, game_slug, mode=mode, pack=pack, profile_id=profile_id, limit=limit)
 
-    @app.get("/api/post-island/runs/{level}")
-    def get_post_island_run(level: int, seed: Annotated[int, Query(ge=0, le=2**31)] = 0) -> post_island.RunOut:
-        return post_island.make_run(level, seed)
+    @app.post("/api/games/{game_slug}/runs")
+    def post_run(game_slug: str, b: RunStartIn, s: DbSession) -> runs.RunOut:
+        return runs.start(s, game_slug, b.profile_id, b.level, b.seed)
+
+    @app.get("/api/runs/{run_id}")
+    def get_run(run_id: int, s: DbSession) -> runs.RunOut:
+        return runs.get(s, run_id)
+
+    @app.put("/api/runs/{run_id}/puzzles/{position}")
+    def put_run_puzzle(run_id: int, position: int, b: PuzzleReportIn, s: DbSession) -> runs.RunOut:
+        return runs.report(s, run_id, position, b.tries, b.helped, b.done)
+
+    @app.get("/api/profiles/{profile_id}/progress")
+    def get_progress(profile_id: int, s: DbSession) -> list[runs.ProgressOut]:
+        return runs.progress(s, profile_id)
 
     @app.get("/api/etch/v1/pictures/{name}")
     def proxy_etch_picture(

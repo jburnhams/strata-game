@@ -231,7 +231,14 @@ export function computeSpatialRelations3D(
       const dx = Math.abs(pa.x - pb.x) - (ahx + bhx)
       const dy = Math.abs(pa.y - pb.y) - (ahy + bhy)
       const dz = Math.abs(pa.z - pb.z) - (ahz + bhz)
-      if (dx <= 0.08 && dy <= 0.08 && dz <= 0.08) {
+      if (
+        dx <= 0.08 &&
+        dy <= 0.08 &&
+        dz <= 0.08 &&
+        (a.spec.shape !== 'sphere' ||
+          b.spec.shape !== 'sphere' ||
+          Math.hypot(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z) - (a.spec.radius + b.spec.radius) <= 0.08)
+      ) {
         out.push({
           subjectId: a.id,
           subject: a.concept.name,

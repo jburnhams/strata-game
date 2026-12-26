@@ -112,6 +112,30 @@ describe('playground-3d pure mode helpers', () => {
     // Reversed pair order (dynamic apple before static table).
     const reversed = computeSpatialRelations3D([items[1]!, items[0]!], [], 0)
     expect(reversed.some(r => r.kind === 'on_top' && r.sentence === 'The apple is on top of the table.')).toBe(true)
+
+    // Real-scale diagonal sphere pair: broad-phase AABB gap <= 0.08 on X/Z, true Euclidean gap ~0.143 > 0.08.
+    const appleReal = computeBodySpec3D(apple, 'real')
+    const diagApples = computeSpatialRelations3D(
+      [
+        { id: 'ra1', concept: apple, spec: appleReal, position: { x: 0, y: 0.07, z: 0 } },
+        { id: 'ra2', concept: apple, spec: appleReal, position: { x: 0.2, y: 0.07, z: 0.2 } },
+      ],
+      [],
+      0,
+    )
+    expect(diagApples.some(r => r.kind === 'touching')).toBe(false)
+
+    // Non-sphere contact checks both pair orders (box-sphere and sphere-box).
+    const pencilReal = computeBodySpec3D(pencil, 'real')
+    const pencilItem: PositionedItem3D = { id: 'p-c', concept: pencil, spec: pencilReal, position: { x: 0, y: 0.07, z: 0 } }
+    const appleItem: PositionedItem3D = {
+      id: 'a-c',
+      concept: apple,
+      spec: appleReal,
+      position: { x: pencilReal.size.x / 2 + appleReal.size.x / 2 + 0.02, y: 0.07, z: 0 },
+    }
+    expect(computeSpatialRelations3D([pencilItem, appleItem], [], 0).some(r => r.kind === 'touching')).toBe(true)
+    expect(computeSpatialRelations3D([appleItem, pencilItem], [], 0).some(r => r.kind === 'touching')).toBe(true)
   })
 })
 
@@ -176,7 +200,9 @@ describe('Playground3D headless Havok simulation', () => {
     asked[1]!.fail(new Error('missing model'))
     await Promise.resolve()
     await Promise.resolve()
-    expect(app.world.findByName('item3d-1-model')?.getComponent(Model)).not.toBeNull()
+    const modelHolder = app.world.findByName('item3d-1-model')
+    expect(modelHolder).toBeTruthy()
+    expect(modelHolder!.getComponent(Model)).toBeTruthy()
 
     // Presets, selection preservation across scale switch, gravity, camera, orbit, boxes, bounce.
     game.loadPreset('desk')
@@ -184,6 +210,17 @@ describe('Playground3D headless Havok simulation', () => {
     expect(game.getDrawerProgress()).toBe(0)
     game.toggleDrawer() // no-op without drawer
     game.setDrawerProgress(0.4) // no-op without drawer
+
+    // Static props spawned without explicit coordinates rest flush on the floor and keep their support height across scale switches.
+    const table = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'table')!
+    game.setScaleMode('real')
+    const spawnedTableId = game.spawnConcept(table)!
+    game.selectItem(spawnedTableId)
+    const spawnedTable = game.getSnapshot().selected!
+    expect(spawnedTable.position.y).toBeCloseTo(scene.floorY + spawnedTable.spec.size.y / 2, 4)
+    game.setScaleMode('toybox')
+    const resizedTable = game.getSnapshot().selected!
+    expect(resizedTable.position.y - resizedTable.spec.size.y / 2).toBeCloseTo(scene.floorY, 4)
 
     game.loadPreset('animals')
     const cat = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'cat')!

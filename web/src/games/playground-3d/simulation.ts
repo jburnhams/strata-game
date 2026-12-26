@@ -118,12 +118,21 @@ export class Playground3DController {
       .map(r => ({
         concept: r.concept,
         position: r.handle.getPosition(),
+        oldSizeY: r.spec.size.y,
         selected: r.id === this.#selectedId,
       }))
     this.#clearItems()
     let nextSelected: string | null = null
     for (const entry of existing) {
-      const id = this.spawnConcept(entry.concept, entry.position, { playSound: false })
+      const nextSpec = computeBodySpec3D(entry.concept, mode)
+      const position: Vec3Pos = nextSpec.isStatic
+        ? {
+            x: entry.position.x,
+            y: entry.position.y - entry.oldSizeY / 2 + nextSpec.size.y / 2,
+            z: entry.position.z,
+          }
+        : entry.position
+      const id = this.spawnConcept(entry.concept, position, { playSound: false })
       if (id && entry.selected) nextSelected = id
     }
     this.#selectedId = nextSelected
@@ -170,7 +179,7 @@ export class Playground3DController {
     const spec = computeBodySpec3D(concept, this.#scaleMode)
     const position: Vec3Pos = at ?? {
       x: ((this.#items.size % 5) - 2) * 0.36,
-      y: this.#scene.floorY + Math.max(0.6, spec.size.y / 2 + 0.15),
+      y: spec.isStatic ? this.#scene.floorY + spec.size.y / 2 : this.#scene.floorY + Math.max(0.6, spec.size.y / 2 + 0.15),
       z: 0.25,
     }
     const id = `item3d-${this.#nextId++}`

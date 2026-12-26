@@ -14,6 +14,8 @@ export type GameComponentProps = {
   initialPack?: string
   defaultLook?: string
   storage?: StorageBackend
+  /** Who is playing, for `useRun`; none for a guest. */
+  playerId?: number
   onExit: () => void
   onFinishRun?: (run: RunResult) => void
   webgpuAvailable?: boolean

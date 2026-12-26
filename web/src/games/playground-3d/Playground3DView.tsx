@@ -1,11 +1,11 @@
 import { Box, Info, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, IconButton, Input, Slider, ToggleGroup } from 'strata-react'
+import { Button, DataView, EmptyState, IconButton, Input, Skeleton, Slider, ToggleGroup, useLoad } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { etchBaseUrl, etchPictureUrl, taxonomyBaseUrl } from '../../api'
 import { PhysicsStage3D } from '../../engine'
 import type { GameComponentProps } from '../registry'
-import { BUILTIN_WORLD_CONCEPTS, formatMass, formatSize, loadWorldCatalog, type WorldConcept } from '../world'
+import { BUILTIN_WORLD_CONCEPTS, formatMass, formatSize, loadWorldCatalog } from '../world'
 import {
   CAMERA_OPTIONS_3D,
   type CameraPreset3D,
@@ -39,7 +39,13 @@ export function Playground3DView({
   const startPreset: PresetId3D =
     initialPack === 'desk' ? 'desk' : initialPack === 'animals' ? 'animals' : initialPack === 'free' ? 'free' : 'drawer'
 
-  const [catalog, setCatalog] = useState<readonly WorldConcept[]>(BUILTIN_WORLD_CONCEPTS)
+  const taxonomyUrl = taxonomyBaseUrl()
+  const catalogLoad = useLoad({
+    queryKey: ['world-catalog', taxonomyUrl],
+    queryFn: () => loadWorldCatalog(taxonomyUrl),
+  })
+  const catalog = catalogLoad.status === 'ready' ? catalogLoad.data : BUILTIN_WORLD_CONCEPTS
+
   const [scaleMode, setScaleMode] = useState<ScaleMode3D>(startScale)
   const [gravity, setGravity] = useState<GravityId3D>(startGravity)
   const [preset, setPreset] = useState<PresetId3D>(startPreset)
@@ -54,16 +60,8 @@ export function Playground3DView({
   const orbitDragRef = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
-    let active = true
-    void loadWorldCatalog(taxonomyBaseUrl()).then(items => {
-      if (!active) return
-      setCatalog(items)
-      controllerRef.current?.setCatalog(items)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
+    controllerRef.current?.setCatalog(catalog)
+  }, [catalog])
 
   // Release any active camera orbit drag even if the pointer exits the stage element.
   useEffect(() => {
@@ -92,7 +90,7 @@ export function Playground3DView({
   const hasDrawer = snapshot ? snapshot.hasDrawer : preset === 'drawer'
 
   return (
-    <div className="grid min-h-screen grid-rows-[auto_1fr_auto] gap-3 bg-background p-4">
+    <div className="flex min-h-screen flex-col gap-3 bg-background p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
@@ -120,9 +118,9 @@ export function Playground3DView({
         </div>
       </header>
 
-      <div className={showInspector ? 'grid min-h-96 gap-3 lg:grid-cols-[1fr_19rem]' : 'grid min-h-96'}>
+      <div className={showInspector ? 'flex min-h-96 flex-1 flex-col gap-3 lg:flex-row' : 'flex min-h-96 flex-1 flex-col'}>
         <div
-          className="relative min-h-96"
+          className="relative min-h-96 flex-1"
           onPointerDown={e => {
             if (e.target instanceof HTMLButtonElement) return
             orbitDragRef.current = { x: e.clientX, y: e.clientY }
@@ -168,7 +166,10 @@ export function Playground3DView({
         </div>
 
         {showInspector && (
-          <aside aria-label="World inspector" className="grid content-start gap-3 rounded-surface border border-border bg-card p-4">
+          <aside
+            aria-label="World inspector"
+            className="grid content-start gap-3 rounded-surface border border-border bg-card p-4 lg:w-80 lg:shrink-0"
+          >
             <h2 className="type-title">World inspector</h2>
             {snapshot?.selected ? (
               <div className="grid gap-2">
@@ -339,19 +340,39 @@ export function Playground3DView({
           />
         </div>
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Concepts">
-          {filtered.slice(0, 18).map(item => (
-            <button
-              key={item.name}
-              type="button"
-              onClick={() => controllerRef.current?.spawnConcept(item)}
-              className="flex items-center gap-2 rounded-surface border border-border bg-background px-2.5 py-1.5 type-body-sm"
-            >
-              <img src={etchPictureUrl(item.name, 64, defaultLook)} alt="" width={24} height={24} className="size-6 object-contain" />
-              <span>{item.name}</span>
-            </button>
-          ))}
-        </div>
+        <DataView
+          state={catalogLoad}
+          isEmpty={items => items.length === 0}
+          skeleton={
+            <div role="status" aria-label="Loading concepts" className="flex flex-wrap gap-2">
+              <Skeleton className="h-9 w-24" />
+              <Skeleton className="h-9 w-24" />
+              <Skeleton className="h-9 w-24" />
+            </div>
+          }
+          empty={<EmptyState title="No concepts available" />}
+        >
+          {() =>
+            filtered.length > 0 ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Concepts">
+                {filtered.slice(0, 18).map(item => (
+                  <Button key={item.name} size="sm" variant="outline" onClick={() => controllerRef.current?.spawnConcept(item)}>
+                    <img
+                      src={etchPictureUrl(item.name, 64, defaultLook)}
+                      alt=""
+                      width={20}
+                      height={20}
+                      className="size-5 shrink-0 object-contain"
+                    />
+                    {item.name}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="No matching things">Try a different search or category.</EmptyState>
+            )
+          }
+        </DataView>
       </footer>
     </div>
   )

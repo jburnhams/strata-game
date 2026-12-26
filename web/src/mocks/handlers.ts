@@ -1,5 +1,5 @@
 import { delay, HttpResponse, http } from 'msw'
-import type { ProfileOut, ScoreOut, Settings } from '../api'
+import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
 
@@ -10,6 +10,8 @@ export const mock = {
   profiles: initialProfiles.map(p => ({ ...p })) as ProfileOut[],
   scores: initialScores.map(s => ({ ...s })) as ScoreOut[],
   storage: new Map<string, StoredRecord>(),
+  runs: new Map<number, RunOut>(),
+  progress: [] as ProgressOut[],
 }
 
 export function resetMock() {
@@ -17,6 +19,8 @@ export function resetMock() {
   mock.profiles = initialProfiles.map(p => ({ ...p }))
   mock.scores = initialScores.map(s => ({ ...s }))
   mock.storage.clear()
+  mock.runs.clear()
+  mock.progress = []
 }
 
 const at = (path: string) => `*${path}`
@@ -36,7 +40,10 @@ export const paths = {
   gameScores: '/api/games/:slug/scores',
   storageNs: '/api/profiles/:id/games/:slug/storage/:ns',
   storageKey: '/api/profiles/:id/games/:slug/storage/:ns/:key',
-  postIslandRun: '/api/post-island/runs/:level',
+  gameRuns: '/api/games/:slug/runs',
+  run: '/api/runs/:id',
+  runPuzzle: '/api/runs/:id/puzzles/:position',
+  progress: '/api/profiles/:id/progress',
   etchPicture: '/api/etch/v1/pictures/:name',
   etchPictures: '/api/etch/v1/pictures',
   etchModels: '/api/etch/v1/models',
@@ -50,6 +57,15 @@ export const paths = {
   taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
 } as const
 
+async function startRun(request: Request) {
+  const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
+  const made = (postIsland.runs as RunOut[]).find(run => run.level === (level ?? 1))
+  if (!made) return refused(`This game has levels 1 to 12, not ${level}.`)
+  const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
+  mock.runs.set(run.id, run)
+  return HttpResponse.json(run)
+}
+
 export const handlers = [
   http.get(at(paths.health), () => HttpResponse.json({ ok: true, version: systemStatus.version, commit: systemStatus.commit })),
   http.get(at(paths.system), () =>
@@ -57,6 +73,7 @@ export const handlers = [
       ...systemStatus,
       profiles: mock.profiles.length,
       scores: mock.scores.length,
+      runs: mock.runs.size,
       storage_entries: mock.storage.size,
     }),
   ),
@@ -160,11 +177,25 @@ export const handlers = [
     for (const k of mock.storage.keys()) if (k.startsWith(scope)) mock.storage.delete(k)
     return new HttpResponse(null, { status: 204 })
   }),
-  // The server's own maps, the same whatever the seed.
-  http.get(at(paths.postIslandRun), ({ params }) => {
-    const run = postIsland.runs.find(found => found.level === Number(params.level))
-    return run ? HttpResponse.json(run) : refused(`Post Island has levels 1 to 12, not ${String(params.level)}.`)
+  // The server's own maps. Choosing the level and scoring are the server's work and tested there (`test_runs.py`): here a run
+  // starts at the level asked for or the first, scores the share done, and three done offer the next level.
+  http.post(at(paths.gameRuns), ({ request }) => startRun(request)),
+  http.get(at(paths.run), ({ params }) => {
+    const run = mock.runs.get(Number(params.id))
+    return run ? HttpResponse.json(run) : refused(`There is no run ${String(params.id)}.`, 404)
   }),
+  http.put(at(paths.runPuzzle), async ({ params, request }) => {
+    const go = (await request.json()) as { tries: number; helped: boolean; done: boolean }
+    const run = mock.runs.get(Number(params.id))!
+    const position = Number(params.position)
+    if (run.puzzles[position]!.done) return HttpResponse.json(run)
+    const puzzles = run.puzzles.with(position, { ...run.puzzles[position]!, ...go, score: Number(go.done) })
+    const done = puzzles.filter(puzzle => puzzle.done).length
+    const after = { ...run, puzzles, score: done / puzzles.length, next_level: Math.min(run.levels, run.level + Number(done >= 3)) }
+    mock.runs.set(run.id, after)
+    return HttpResponse.json(after)
+  }),
+  http.get(at(paths.progress), () => HttpResponse.json(mock.progress)),
   http.get(at(paths.etchPicture), ({ request }) => {
     const format = new URL(request.url).searchParams.get('format')
     if (format === 'svg') {
@@ -195,7 +226,14 @@ export const profilesLoading = http.get(at(paths.profiles), () => delay('infinit
 export const profilesError = http.get(at(paths.profiles), down)
 export const profilesEmpty = http.get(at(paths.profiles), () => HttpResponse.json([]))
 export const scoresEmpty = http.get(at(paths.gameScores), () => HttpResponse.json([]))
-export const postIslandRunError = http.get(at(paths.postIslandRun), down)
+export const startRunAfter = (sent: Promise<void>) =>
+  http.post(at(paths.gameRuns), async ({ request }) => {
+    await sent
+    return startRun(request)
+  })
+export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
+export const startRunFails = http.post(at(paths.gameRuns), down)
+export const reportGoFails = http.put(at(paths.runPuzzle), down)
 export const systemLoading = http.get(at(paths.system), () => delay('infinite'))
 export const systemError = http.get(at(paths.system), down)
 export const systemNearlyFullHandler = http.get(at(paths.system), () => HttpResponse.json(systemNearlyFull))

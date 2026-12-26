@@ -63,6 +63,7 @@ export function SystemScreen() {
               ? [
                   { term: 'Players', value: <span className="tabular-nums">{format.integer(data.profiles)}</span> },
                   { term: 'Scores kept', value: <span className="tabular-nums">{format.integer(data.scores)}</span> },
+                  { term: 'Runs', value: <span className="tabular-nums">{format.integer(data.runs)}</span> },
                   { term: 'Save entries', value: <span className="tabular-nums">{format.integer(data.storage_entries)}</span> },
                 ]
               : []

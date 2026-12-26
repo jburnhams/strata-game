@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
 
-from strata_game.models import GameStorageEntry, Profile, ScoreEntry
+from strata_game.models import GameRun, GameStorageEntry, Profile, RunPuzzle, ScoreEntry
 
 MAX_NAME = 40
 MAX_AVATAR = 60
@@ -92,6 +92,9 @@ def delete_profile(s: Session, profile_id: int) -> ProfileOut:
     # Delete child rows explicitly so SQLite works identically even when foreign_keys pragma is off.
     s.execute(delete(GameStorageEntry).where(GameStorageEntry.profile_id == profile_id))
     s.execute(delete(ScoreEntry).where(ScoreEntry.profile_id == profile_id))
+    mine = select(GameRun.id).where(GameRun.profile_id == profile_id)
+    s.execute(delete(RunPuzzle).where(RunPuzzle.run_id.in_(mine)))
+    s.execute(delete(GameRun).where(GameRun.profile_id == profile_id))
     s.delete(row)
     s.commit()
     return out

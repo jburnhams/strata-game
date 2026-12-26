@@ -285,6 +285,67 @@ def test_etch_proxy_rejects_oversized_responses(monkeypatch: pytest.MonkeyPatch)
     assert closed_flags == ["normal", "http-error"]
 
 
+def test_etch_proxy_rejects_incomplete_responses(monkeypatch: pytest.MonkeyPatch):
+    assert etch_proxy._expected_content_length(None) is None
+    assert etch_proxy._expected_content_length({"Transfer-Encoding": "chunked", "Content-Length": "10"}) is None
+    assert etch_proxy._expected_content_length({"Content-Length": "abc"}) is None
+    assert etch_proxy._expected_content_length({"Content-Length": "-1"}) is None
+    assert etch_proxy._expected_content_length({"Content-Length": "10"}) == 10
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/truncated-ok":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", "10")
+                self.end_headers()
+                self.wfile.write(b"abc")
+            elif self.path == "/truncated-err":
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", "10")
+                self.end_headers()
+                self.wfile.write(b"err")
+            elif self.path == "/complete-404":
+                self.send_response(404)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", "10")
+                self.end_headers()
+                self.wfile.write(b"0123456789")
+            else:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", "100")
+                self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{httpd.server_address[1]}"
+        trunc_ok = etch_proxy.fetch_upstream("/truncated-ok", [], base_url=base, service_name="Etch")
+        assert trunc_ok.status_code == 502
+        assert trunc_ok.body == b'{"detail":"Etch returned an incomplete response."}'
+
+        trunc_err = etch_proxy.fetch_upstream("/truncated-err", [], base_url=base, service_name="Etch")
+        assert trunc_err.status_code == 502
+        assert trunc_err.body == b'{"detail":"Etch returned an incomplete response."}'
+
+        complete_err = etch_proxy.fetch_upstream("/complete-404", [], base_url=base, service_name="Etch")
+        assert (complete_err.status_code, complete_err.body) == (404, b"0123456789")
+
+        monkeypatch.setattr(etch_proxy, "MAX_UPSTREAM_BYTES", 16)
+        declared_big = etch_proxy.fetch_upstream("/declared-big", [], base_url=base, service_name="Etch")
+        assert declared_big.status_code == 502
+        assert declared_big.body == b'{"detail":"Etch response exceeded size limit."}'
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def test_server_main(monkeypatch: pytest.MonkeyPatch):
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))

@@ -66,6 +66,10 @@ describe('Playground3DView', () => {
     await user.click(screen.getByRole('button', { name: 'Mute sound' }))
     expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument()
 
+    await screen.findByRole('button', { name: 'apple' })
+    await user.type(screen.getByRole('textbox', { name: 'Search concepts' }), 'zzzzz')
+    expect(screen.getByText('No matching things')).toBeInTheDocument()
+    await user.clear(screen.getByRole('textbox', { name: 'Search concepts' }))
     await user.type(screen.getByRole('textbox', { name: 'Search concepts' }), 'apple')
     expect(screen.getByRole('button', { name: 'apple' })).toBeInTheDocument()
     await user.clear(screen.getByRole('textbox', { name: 'Search concepts' }))
@@ -160,7 +164,7 @@ describe('Playground3DView', () => {
 
     // Exercise bare concept (no materials/sound), mid-air duck (fallback relations list), then table (with materials).
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'apple' }))
+    await user.click(await screen.findByRole('button', { name: 'apple' }))
     await waitFor(() => expect(inspector).toHaveTextContent('Unknown'))
     await waitFor(() => expect(inspector).toHaveTextContent('None'))
     await user.click(screen.getByRole('button', { name: 'duck' }))
@@ -178,12 +182,17 @@ describe('Playground3DView', () => {
   })
 
   it('handles zero gravity, desk pack, and unmount during catalog load', async () => {
-    let resolveFetch!: (res: { ok: boolean; json: () => Promise<unknown> }) => void
-    const pending = new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => {
-      resolveFetch = resolve
+    let releaseCatalog!: () => void
+    const catalogGate = new Promise<void>(resolve => {
+      releaseCatalog = resolve
     })
     clearWorldCatalogCache()
-    vi.stubGlobal('fetch', vi.fn().mockReturnValue(pending))
+    server.use(
+      http.get('/api/taxonomy/v1/concepts', async () => {
+        await catalogGate
+        return HttpResponse.json({ concepts: [] })
+      }),
+    )
     const { unmount } = renderWithStrata(
       <Playground3DView
         initialMode="zero"
@@ -194,6 +203,7 @@ describe('Playground3DView', () => {
       />,
     )
     expect(screen.getByText(/Float gravity/)).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Loading concepts' })).toBeInTheDocument()
     unmount()
     const desk = renderWithStrata(
       <Playground3DView
@@ -205,7 +215,7 @@ describe('Playground3DView', () => {
       />,
     )
     desk.unmount()
-    resolveFetch({ ok: true, json: () => Promise.resolve({ concepts: [] }) })
+    releaseCatalog()
     await Promise.resolve()
     await Promise.resolve()
   })
