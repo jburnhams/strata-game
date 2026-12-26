@@ -18,7 +18,7 @@ export function openSounds<Name extends string>(urls: Readonly<Record<Name, stri
   for (const [name, url] of Object.entries<string>(urls)) load(name, url).catch(() => undefined)
   return {
     play: name => {
-      void context.resume()
+      context.resume().catch(() => undefined) // refused until the page is touched, and after closing
       const buffer = loaded.get(name)
       if (!buffer) return
       const source = context.createBufferSource()
@@ -26,7 +26,7 @@ export function openSounds<Name extends string>(urls: Readonly<Record<Name, stri
       source.connect(context.destination)
       source.start()
     },
-    close: () => void context.close(),
+    close: () => void context.close().catch(() => undefined),
   }
 }
 
@@ -36,7 +36,10 @@ export function useSounds<Name extends string>(urls: () => Readonly<Record<Name,
   useEffect(() => {
     const opened = openSounds(urls())
     sounds.current = opened
-    return () => opened.close()
+    return () => {
+      sounds.current = null
+      opened.close()
+    }
   }, [urls])
   return useCallback(
     name => {

@@ -5,8 +5,9 @@ export function fakeAudio() {
   let started = 0
   class Context {
     destination = {}
-    resume = vi.fn(() => Promise.resolve())
-    close = vi.fn(() => Promise.resolve())
+    // Both can be refused by a browser, which must never reach the game.
+    resume = vi.fn(() => Promise.reject(new Error('not allowed yet')))
+    close = vi.fn(() => Promise.reject(new Error('already closed')))
     decodeAudioData = vi.fn(() => Promise.resolve({}))
     createBufferSource = () => ({ buffer: null, connect: () => undefined, start: () => (started += 1) })
     constructor() {
