@@ -4,10 +4,10 @@ export const SHAPES_ATLAS_ADDRESS = 'game-shapes/sheet.atlas.json'
 export const SHAPES_FRAME_PX = 64
 export const SHAPES_WORLD_SIZE_AT_128_PPU = SHAPES_FRAME_PX / 128
 
-const TRANSPARENT_PNG_DATA_URL =
+export const TRANSPARENT_PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 
-const FRAMES = [
+export const SHAPE_FRAMES = [
   // Put `star` first so `ParticleSystem2D` emits 4-point sparkle stars by default.
   { name: 'star', x: 0, y: 0, w: 64, h: 64, pivot: [0.5, 0.5] },
   { name: 'solid', x: 64, y: 0, w: 64, h: 64, pivot: [0.5, 0.5] },
@@ -17,7 +17,7 @@ const FRAMES = [
   { name: 'dash', x: 64, y: 64, w: 64, h: 64, pivot: [0.5, 0.5] },
 ] as const
 
-export type ShapeFrameName = (typeof FRAMES)[number]['name']
+export type ShapeFrameName = (typeof SHAPE_FRAMES)[number]['name']
 export type RgbaColor = { readonly r: number; readonly g: number; readonly b: number; readonly a: number }
 
 let cachedSheetUrl: string | null = null
@@ -54,35 +54,32 @@ export function getShapesAtlasDataUrl(): string {
   ctx.fillStyle = '#ffffff'
   ctx.strokeStyle = '#ffffff'
 
-  // (0, 0) star
+  // Derive drawing coordinates from SHAPE_FRAMES so frame rects and artwork stay locked together.
+  const [star, solid, rounded, ring, dot, dash] = SHAPE_FRAMES
+
   ctx.beginPath()
-  ctx.moveTo(32, 4)
-  ctx.quadraticCurveTo(36, 28, 60, 32)
-  ctx.quadraticCurveTo(36, 36, 32, 60)
-  ctx.quadraticCurveTo(28, 36, 4, 32)
-  ctx.quadraticCurveTo(28, 28, 32, 4)
+  ctx.moveTo(star.x + 32, star.y + 4)
+  ctx.quadraticCurveTo(star.x + 36, star.y + 28, star.x + 60, star.y + 32)
+  ctx.quadraticCurveTo(star.x + 36, star.y + 36, star.x + 32, star.y + 60)
+  ctx.quadraticCurveTo(star.x + 28, star.y + 36, star.x + 4, star.y + 32)
+  ctx.quadraticCurveTo(star.x + 28, star.y + 28, star.x + 32, star.y + 4)
   ctx.closePath()
   ctx.fill()
 
-  // (64, 0) solid
-  ctx.fillRect(64, 0, 64, 64)
+  ctx.fillRect(solid.x, solid.y, solid.w, solid.h)
 
-  // (128, 0) rounded
-  drawRoundedRect(ctx, 130, 2, 60, 60, 12)
+  drawRoundedRect(ctx, rounded.x + 2, rounded.y + 2, 60, 60, 12)
 
-  // (192, 0) ring (soft halo)
   ctx.lineWidth = 7
   ctx.beginPath()
-  ctx.arc(224, 32, 24, 0, Math.PI * 2)
+  ctx.arc(ring.x + 32, ring.y + 32, 24, 0, Math.PI * 2)
   ctx.stroke()
 
-  // (0, 64) dot
   ctx.beginPath()
-  ctx.arc(32, 96, 22, 0, Math.PI * 2)
+  ctx.arc(dot.x + 32, dot.y + 32, 22, 0, Math.PI * 2)
   ctx.fill()
 
-  // (64, 64) dash
-  drawRoundedRect(ctx, 68, 86, 56, 20, 10)
+  drawRoundedRect(ctx, dash.x + 4, dash.y + 22, 56, 20, 10)
 
   cachedSheetUrl = canvas.toDataURL('image/png')
   return cachedSheetUrl
@@ -104,7 +101,7 @@ export function wrapShapesFetch(inner: FetchLike): FetchLike {
         image: getShapesAtlasDataUrl(),
         sampling: 'linear',
         premultipliedAlpha: false,
-        frames: FRAMES,
+        frames: SHAPE_FRAMES,
       }
       return Promise.resolve(new Response(JSON.stringify(atlas), { headers: { 'Content-Type': 'application/json' } }))
     }

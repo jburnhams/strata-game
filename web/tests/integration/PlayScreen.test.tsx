@@ -190,18 +190,51 @@ describe('PlayScreen and BoingBoxView', () => {
     expect(pickSpy).toHaveBeenCalled()
 
     // Keyboard aim & drop work when focus is outside form controls; dark-mode class updates live.
-    fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    fireEvent.keyDown(window, { key: 'a' })
+    const { SpriteRenderer } = await import('@ignifx/2d')
+    const aimPreview = lastApp!.world.findByName('Aim Preview')!
+    const aimStart = aimPreview.transform.position2D.x
     fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(aimPreview.transform.position2D.x).toBeCloseTo(aimStart + 0.35)
     fireEvent.keyDown(window, { key: 'd' })
+    expect(aimPreview.transform.position2D.x).toBeCloseTo(aimStart + 0.7)
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(aimPreview.transform.position2D.x).toBeCloseTo(aimStart + 0.35)
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(aimPreview.transform.position2D.x).toBeCloseTo(aimStart)
+    for (let i = 0; i < 20; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+    lastPiece = null
     fireEvent.keyDown(window, { key: ' ' })
+    expect(lastPiece).not.toBeNull()
+    for (let i = 0; i < 20; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+    lastPiece = null
     fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(lastPiece).not.toBeNull()
+    for (let i = 0; i < 20; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+    lastPiece = null
     fireEvent.keyDown(window, { key: 'Enter' })
+    expect(lastPiece).not.toBeNull()
+    lastPiece = null
     fireEvent.keyDown(window, { key: 'Escape' })
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Bounce box' }), { key: 'a', bubbles: true })
+    expect(lastPiece).toBeNull()
+    const aimBeforeBtn = aimPreview.transform.position2D.x
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Bounce box' }), { key: 'd', bubbles: true })
+    expect(aimPreview.transform.position2D.x).toBe(aimBeforeBtn)
+
+    const backdrop = lastApp!.world.findByName('Backdrop')!.getComponent(SpriteRenderer)!
+    const lightBackdrop = { ...backdrop.color }
     document.documentElement.classList.add('dark')
-    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    await waitFor(() => expect(backdrop.color.r).toBeLessThan(lightBackdrop.r))
     document.documentElement.classList.remove('dark')
+    await waitFor(() => expect(backdrop.color).toEqual(lightBackdrop))
 
     await user.click(screen.getByRole('button', { name: 'Bounce box' }))
     await user.click(screen.getByRole('button', { name: 'Start over' }))

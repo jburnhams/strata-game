@@ -174,9 +174,13 @@ describe('Playground2DView', () => {
     await user.click(screen.getByRole('button', { name: 'table' }))
     await waitFor(() => expect(inspector).toHaveTextContent('wood'))
 
+    const { SpriteRenderer } = await import('@ignifx/2d')
+    const backdrop = lastApp!.world.findByName('backdrop')!.getComponent(SpriteRenderer)!
+    const lightColor = { ...backdrop.color }
     document.documentElement.classList.add('dark')
-    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    await waitFor(() => expect(backdrop.color.r).toBeLessThan(lightColor.r))
     document.documentElement.classList.remove('dark')
+    await waitFor(() => expect(backdrop.color).toEqual(lightColor))
 
     fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
     expect(await screen.findByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()

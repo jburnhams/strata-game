@@ -4,9 +4,11 @@ import {
   getShapesAtlasDataUrl,
   isDarkTheme,
   resetShapesAtlasCache,
+  SHAPE_FRAMES,
   SHAPES_ATLAS_ADDRESS,
   shapeScale,
   stageClearColor,
+  TRANSPARENT_PNG_DATA_URL,
   wrapShapesFetch,
 } from '../../src/games/shapes-atlas'
 
@@ -22,7 +24,7 @@ describe('shapes-atlas', () => {
     const fetcher = wrapShapesFetch(inner)
     const res = await fetcher(`http://localhost/${SHAPES_ATLAS_ADDRESS}`)
     const atlas = (await res.json()) as { image: string; frames: { name: string }[] }
-    expect(atlas.image.startsWith('data:image/png;base64,')).toBe(true)
+    expect(atlas.image).toBe(TRANSPARENT_PNG_DATA_URL)
     expect(atlas.frames[0]?.name).toBe('star')
     expect(atlas.frames.map(f => f.name)).toEqual(['star', 'solid', 'rounded', 'ring', 'dot', 'dash'])
     expect(inner).not.toHaveBeenCalled()
@@ -60,8 +62,17 @@ describe('shapes-atlas', () => {
 
     expect(getShapesAtlasDataUrl()).toBe('data:image/png;base64,SHEET')
     expect(getShapesAtlasDataUrl()).toBe('data:image/png;base64,SHEET')
+    const [star, solid, rounded, ring, dot, dash] = SHAPE_FRAMES
+    const inCell = (x: number, y: number, f: (typeof SHAPE_FRAMES)[number]) => x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h
     expect(ops.fillRect).toHaveBeenCalledTimes(1)
+    expect(ops.fillRect).toHaveBeenCalledWith(solid.x, solid.y, solid.w, solid.h)
     expect(ops.stroke).toHaveBeenCalledTimes(1)
+    expect(ops.arc).toHaveBeenNthCalledWith(1, ring.x + 32, ring.y + 32, 24, 0, Math.PI * 2)
+    expect(ops.arc).toHaveBeenNthCalledWith(2, dot.x + 32, dot.y + 32, 22, 0, Math.PI * 2)
+    const moves = ops.moveTo.mock.calls as [number, number][]
+    expect(inCell(moves[0]![0], moves[0]![1], star)).toBe(true)
+    expect(inCell(moves[1]![0], moves[1]![1], rounded)).toBe(true)
+    expect(inCell(moves[2]![0], moves[2]![1], dash)).toBe(true)
   })
 
   it('computes theme clear colours, dark mode detection, and shape scales', () => {

@@ -81,11 +81,18 @@ describe('Playground2D headless Rapier simulation', () => {
     expect(game.gravity).toBe('zero')
 
     // Spawn props and step seesaw fulcrum constraint, including dark theme live recolor.
-    game.spawnProp('ramp')
+    const rampId = game.spawnProp('ramp')!
     const seesawId = game.spawnProp('seesaw')!
-    game.setDarkTheme(false)
+    const { SpriteRenderer } = await import('@ignifx/2d')
+    const backdropSprite = app.world.findByName('backdrop')!.getComponent(SpriteRenderer)!
+    const rampSprite = app.world.findByName(`${rampId}-ramp-vis`)!.getComponent(SpriteRenderer)!
+    const lightBackdrop = { ...backdropSprite.color }
+    const lightRamp = { ...rampSprite.color }
     app.world.findByName(`${seesawId}-plank-vis`)!.destroy()
     game.setDarkTheme(true)
+    expect(backdropSprite.color).not.toEqual(lightBackdrop)
+    expect(backdropSprite.color.r).toBeLessThan(lightBackdrop.r)
+    expect(rampSprite.color).not.toEqual(lightRamp)
     stepFrames(app, clock, 20)
     expect(game.getSnapshot().propCount).toBe(2)
 
