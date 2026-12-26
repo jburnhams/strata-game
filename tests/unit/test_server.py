@@ -69,7 +69,7 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             seen.append(self.path)
-            if self.path.startswith("/api/v1/pictures/cat.png"):
+            if self.path.startswith("/api/v1/pictures/cat?"):
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Cache-Control", "public, max-age=300")
@@ -127,8 +127,10 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         monkeypatch.setenv("GAME_ETCH_URL", base)
         monkeypatch.setenv("GAME_TAXONOMY_URL", base)
-        pic = client.get("/api/etch/v1/pictures/cat.png", params={"size": 128, "tag": "happy"})
+        pic = client.get("/api/etch/v1/pictures/cat", params={"size": 128, "tag": "happy"})
         assert (pic.status_code, pic.content, pic.headers["cache-control"]) == (200, b"PNGDATA", "public, max-age=300")
+        legacy_pic = client.get("/api/etch/v1/pictures/cat.png", params={"size": 128, "tag": "happy"})
+        assert (legacy_pic.status_code, legacy_pic.content) == (200, b"PNGDATA")
         wav = client.get(
             "/api/etch/v1/sounds/best.wav",
             params={"name": "cat", "action": "meow", "asset_id": 2, "clip": "idle", "tag": "soft"},
@@ -178,7 +180,8 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         assert client.get("/api/etch/v1/pictures/..bad.png").status_code == 400
         client.get("/api/etch/v1/pictures/cat.png%3Fsize%3D1024%23.png", params={"size": 16})
         assert any(
-            path.startswith("/api/v1/pictures/cat.png%3Fsize%3D1024%23.png?") and "size=16" in path for path in seen
+            path.startswith("/api/v1/pictures/cat.png%3Fsize%3D1024%23?") and "format=png" in path and "size=16" in path
+            for path in seen
         )
     finally:
         httpd.shutdown()
@@ -186,13 +189,13 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
 
     monkeypatch.setenv("GAME_ETCH_URL", "http://127.0.0.1:1")
     monkeypatch.setenv("GAME_TAXONOMY_URL", "http://127.0.0.1:1")
-    down = client.get("/api/etch/v1/pictures/cat.png")
+    down = client.get("/api/etch/v1/pictures/cat")
     assert down.status_code == 502
     assert down.json() == {"detail": "Etch is not reachable."}
     tax_down = client.get("/api/taxonomy/v1/concepts")
     assert tax_down.status_code == 502
     assert tax_down.json() == {"detail": "Taxonomy is not reachable."}
-    assert any("look=child-vivid" in path for path in seen)
+    assert any("look=child-vivid" in path and "format=png" in path for path in seen)
 
     import io
     import urllib.error

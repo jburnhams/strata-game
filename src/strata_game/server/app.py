@@ -3,7 +3,7 @@
 import os
 import urllib.parse
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Query, Response
 from pydantic import BaseModel
@@ -143,18 +143,20 @@ def create_app() -> FastAPI:
     ) -> list[scores.ScoreOut]:
         return scores.list_scores(s, game_slug, mode=mode, pack=pack, profile_id=profile_id, limit=limit)
 
-    @app.get("/api/etch/v1/pictures/{name}.png")
+    @app.get("/api/etch/v1/pictures/{name}")
     def proxy_etch_picture(
         name: str,
         look: str | None = None,
+        format: Literal["png", "svg"] = "png",
         size: Annotated[int, Query(ge=16, le=1024)] = 256,
         tag: str = "",
     ) -> Response:
-        clean = etch_proxy.validate_segment(name, "picture name")
-        params = [("look", look or settings.default_look()), ("size", str(size))]
+        # Strip optional legacy `.png` suffix so older `strata-react/game` callers still resolve cleanly.
+        clean = etch_proxy.validate_segment(name.removesuffix(".png"), "picture name")
+        params = [("look", look or settings.default_look()), ("format", format), ("size", str(size))]
         if tag:
             params.append(("tag", tag))
-        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}.png", params)
+        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}", params)
 
     @app.get("/api/etch/v1/sounds/best.wav")
     def proxy_etch_best_sound(
