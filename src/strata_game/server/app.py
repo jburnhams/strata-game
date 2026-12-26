@@ -173,6 +173,18 @@ def create_app() -> FastAPI:
     def get_progress(profile_id: int, s: DbSession) -> list[runs.ProgressOut]:
         return runs.progress(s, profile_id)
 
+    @app.get("/api/etch/v1/pictures/{name}/meta")
+    def proxy_etch_picture_meta(
+        name: str,
+        look: str | None = None,
+        tag: str = "",
+    ) -> Response:
+        clean = etch_proxy.validate_segment(name.removesuffix(".png"), "picture name")
+        params = [("look", look or settings.default_look())]
+        if tag:
+            params.append(("tag", tag))
+        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}/meta", params)
+
     @app.get("/api/etch/v1/pictures/{name}")
     def proxy_etch_picture(
         name: str,
@@ -181,6 +193,7 @@ def create_app() -> FastAPI:
         size: Annotated[int, Query(ge=16, le=1024)] = 256,
         background: Literal["white", "transparent"] = "transparent",
         tag: str = "",
+        colour: str = "",
     ) -> Response:
         # Strip optional legacy `.png` suffix so older `strata-react/game` callers still resolve cleanly.
         clean = etch_proxy.validate_segment(name.removesuffix(".png"), "picture name")
@@ -189,6 +202,8 @@ def create_app() -> FastAPI:
             params.append(("size", str(size)))
         if tag:
             params.append(("tag", tag))
+        if colour:
+            params.append(("colour", colour))
         resp = etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}", params)
         if (
             format == "svg"
@@ -361,6 +376,11 @@ def create_app() -> FastAPI:
     @app.get("/api/taxonomy/v1/concepts/{concept_id}")
     def proxy_taxonomy_concept(concept_id: int) -> Response:
         return _taxonomy(f"/api/v1/concepts/{concept_id}")
+
+    @app.get("/api/taxonomy/v1/colouring")
+    def proxy_taxonomy_colouring(concept: Annotated[list[int], Query()] = []) -> Response:  # noqa: B006
+        params = [("concept", str(cid)) for cid in concept]
+        return _taxonomy("/api/v1/colouring", params)
 
     @app.get("/api/taxonomy/v1/find")
     def proxy_taxonomy_find(name: Annotated[str, Query(min_length=1, max_length=200)]) -> Response:

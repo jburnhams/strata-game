@@ -2,9 +2,10 @@
 
 Host app and arcade for internal Strata games built on [ignifx](https://github.com/astrum-forge/ignifx) (WebGPU), [strata-etch](https://github.com/jburnhams/strata-etch), [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy), [strata-python](https://github.com/jburnhams/strata-python), and [strata-react](https://github.com/jburnhams/strata-react) (`strata-react/game`).
 
-## Current game: Post Island
+## Current games
 
-**Post Island** (`post-island`) is an early 3D trial in plain blocks: lay out cards to send a robot postie (Tuppence) to the right door, press Go, and rewind along the strip to see what happened.
+- **Post Island** (`post-island`) — an early 3D trial in plain blocks: lay out cards to send a robot postie (Tuppence) to the right door, press Go, and rewind along the strip to see what happened.
+- **The Silly Theatre** (`silly-theatre`) — a quick 2D SVG puppet theatre: build a sentence from word tiles, raise the curtain, and watch actors obey words, punctuation, and real `strata-taxonomy` / `strata-etch` facts literally.
 
 ## Shared modules
 
