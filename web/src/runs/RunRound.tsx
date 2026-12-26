@@ -14,7 +14,11 @@ type RunRoundProps = {
 }
 
 /** A run from the server: its level, going easier or harder, and each go reported as it ends. */
-export function RunRound({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
+export function RunRound(props: RunRoundProps) {
+  return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
+}
+
+function OneRun({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
   const client = useQueryClient()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
   const report = useMutation({
@@ -56,7 +60,10 @@ export function RunRound({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
           </Button>
           {report.isError && (
             <span role="alert" className="type-body-sm text-danger">
-              That go was not saved.
+              That go was not saved.{' '}
+              <Button size="sm" variant="outline" onClick={() => report.mutate(report.variables)}>
+                Save it again
+              </Button>
             </span>
           )}
         </Round>

@@ -104,7 +104,8 @@ def owed(played: Sequence[Sequence[tuple[int, float]]], level: int) -> list[int]
     """The levels under this one to bring back, longest waiting first. Each run is its tried puzzles, a level and a score.
 
     A miss is owed two good goes. The first is due in the next run and the second a run after that, so it comes back further
-    apart. A missed level at or above this one is not owed: it comes round by itself as the player climbs."""
+    apart. A missed level at or above this one is not owed: it comes round by itself as the player climbs. A run left early counts here: it says little about the level, but a miss in
+    it is still a miss."""
     waits: dict[int, tuple[int, int]] = {}  # level: good goes still owed, the run it is due in
     for number, run in enumerate(played):
         for at, score in run:

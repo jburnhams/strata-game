@@ -57,6 +57,15 @@ export const paths = {
   taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
 } as const
 
+async function startRun(request: Request) {
+  const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
+  const made = (postIsland.runs as RunOut[]).find(run => run.level === (level ?? 1))
+  if (!made) return refused(`This game has levels 1 to 12, not ${level}.`)
+  const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
+  mock.runs.set(run.id, run)
+  return HttpResponse.json(run)
+}
+
 export const handlers = [
   http.get(at(paths.health), () => HttpResponse.json({ ok: true, version: systemStatus.version, commit: systemStatus.commit })),
   http.get(at(paths.system), () =>
@@ -168,15 +177,9 @@ export const handlers = [
     for (const k of mock.storage.keys()) if (k.startsWith(scope)) mock.storage.delete(k)
     return new HttpResponse(null, { status: 204 })
   }),
-  // The server's own maps. A run's score is only as real as the screens need: the share done.
-  http.post(at(paths.gameRuns), async ({ request }) => {
-    const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
-    const made = (postIsland.runs as RunOut[]).find(run => run.level === (level ?? 1))
-    if (!made) return refused(`This game has levels 1 to 12, not ${level}.`)
-    const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
-    mock.runs.set(run.id, run)
-    return HttpResponse.json(run)
-  }),
+  // The server's own maps. Choosing the level and scoring are the server's work and tested there (`test_runs.py`): here a run
+  // starts at the level asked for or the first, scores the share done, and three done offer the next level.
+  http.post(at(paths.gameRuns), ({ request }) => startRun(request)),
   http.get(at(paths.run), ({ params }) => {
     const run = mock.runs.get(Number(params.id))
     return run ? HttpResponse.json(run) : refused(`There is no run ${String(params.id)}.`, 404)
@@ -185,6 +188,7 @@ export const handlers = [
     const go = (await request.json()) as { tries: number; helped: boolean; done: boolean }
     const run = mock.runs.get(Number(params.id))!
     const position = Number(params.position)
+    if (run.puzzles[position]!.done) return HttpResponse.json(run)
     const puzzles = run.puzzles.with(position, { ...run.puzzles[position]!, ...go, score: Number(go.done) })
     const done = puzzles.filter(puzzle => puzzle.done).length
     const after = { ...run, puzzles, score: done / puzzles.length, next_level: Math.min(run.levels, run.level + Number(done >= 3)) }
@@ -222,6 +226,11 @@ export const profilesLoading = http.get(at(paths.profiles), () => delay('infinit
 export const profilesError = http.get(at(paths.profiles), down)
 export const profilesEmpty = http.get(at(paths.profiles), () => HttpResponse.json([]))
 export const scoresEmpty = http.get(at(paths.gameScores), () => HttpResponse.json([]))
+export const startRunAfter = (sent: Promise<void>) =>
+  http.post(at(paths.gameRuns), async ({ request }) => {
+    await sent
+    return startRun(request)
+  })
 export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
 export const startRunFails = http.post(at(paths.gameRuns), down)
 export const reportGoFails = http.put(at(paths.runPuzzle), down)

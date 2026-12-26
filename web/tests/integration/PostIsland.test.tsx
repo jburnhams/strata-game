@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
 import { fakeAudio } from '../utils/audio'
-import { mock, reportGoFails, startRunFails, startRunWaits } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunAfter, startRunFails, startRunWaits } from '../../src/mocks/handlers'
 import made from '../../src/mocks/post-island-runs.json'
 import type { RunOut } from '../../src/api'
 import { type Level, solve } from '../../src/games/post-island/rules'
@@ -265,6 +265,26 @@ describe('Post Island', () => {
     expect(await screen.findByText('Packing the postbag…')).toBeInTheDocument()
   })
 
+  it('does not open a bag that comes after going back to the first ten', async () => {
+    let send = () => {}
+    const sent = new Promise<void>(resolve => (send = resolve))
+    server.use(startRunAfter(sent))
+    mock.runs.set(1, made.runs[0] as RunOut)
+    const { user, router } = openApp('/games/post-island?run=1')
+    await user.click(await screen.findByRole('button', { name: 'Harder' }, SLOW))
+    await user.click(screen.getByRole('radio', { name: 'First ten' }))
+    send()
+    await waitFor(() => expect(mock.runs.size).toBe(2))
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(router.state.location.search).toBe('')
+    expect(screen.getByText('0 of 10 delivered')).toBeInTheDocument()
+  })
+
+  it('takes no run for a number that cannot be one', async () => {
+    openApp('/games/post-island?run=0')
+    expect(await screen.findByText('0 of 10 delivered', undefined, SLOW)).toBeInTheDocument()
+  })
+
   it('says so when a bag does not come', async () => {
     server.use(startRunFails)
     const { user } = openApp('/games/post-island')
@@ -283,6 +303,10 @@ describe('Post Island', () => {
     play(4)
     expect(await screen.findByText('That go was not saved.', undefined, SLOW)).toBeInTheDocument()
     expect(button('Go again')).toBeEnabled()
+    server.resetHandlers()
+    await user.click(button('Save it again'))
+    await waitFor(() => expect(mock.runs.get(1)!.puzzles[0]!.tries).toBe(1))
+    await waitFor(() => expect(screen.queryByText('That go was not saved.')).toBeNull())
   })
 
   it('goes back to the shelf', async () => {

@@ -96,9 +96,14 @@ def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, pl
     assert [(p.level, p.back) for p in harder.puzzles] == [(6, False), (3, True), (6, False), (6, False), (5, False)]
 
 
-def test_a_run_left_early_moves_nothing(db_session: Session, player: int):
+def test_a_run_left_early_does_not_move_the_level(db_session: Session, player: int):
     run = play(db_session, runs.start(db_session, GAME, player, level=5), (1, True), (1, True))
     assert (run.score, run.next_level) == (1.0, 5)
+
+
+def test_a_miss_in_a_run_left_early_still_comes_back(db_session: Session, player: int):
+    play(db_session, runs.start(db_session, GAME, player, level=2), (2, False))
+    assert [p.level for p in runs.start(db_session, GAME, player, level=5).puzzles] == [5, 2, 5, 5, 4]
 
 
 def test_a_puzzle_once_done_stays_as_it_was(db_session: Session):
