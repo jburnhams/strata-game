@@ -12,7 +12,7 @@ from strata_python import web
 from strata_python.db.web import DbSession, add_database
 from strata_python.svg import strip_svg_background
 
-from strata_game import __version__, db, etch_proxy, profiles, scores, settings, storage, system
+from strata_game import __version__, db, etch_proxy, post_island, profiles, scores, settings, storage, system
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "server", "static") if os.path.basename(HERE) != "server" else os.path.join(HERE, "static")
@@ -143,6 +143,10 @@ def create_app() -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
     ) -> list[scores.ScoreOut]:
         return scores.list_scores(s, game_slug, mode=mode, pack=pack, profile_id=profile_id, limit=limit)
+
+    @app.get("/api/post-island/runs/{level}")
+    def get_post_island_run(level: int, seed: Annotated[int, Query(ge=0, le=2**31)] = 0) -> post_island.RunOut:
+        return post_island.make_run(level, seed)
 
     @app.get("/api/etch/v1/pictures/{name}")
     def proxy_etch_picture(

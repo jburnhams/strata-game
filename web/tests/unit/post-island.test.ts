@@ -1,6 +1,7 @@
 import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
+import made from '../../src/mocks/post-island-runs.json'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
@@ -70,6 +71,33 @@ describe('the rules', () => {
   })
 })
 
+describe('jumps, logs and gates', () => {
+  it.each([
+    ['SLG', 'forward', 'bump', 0],
+    ['SLG', 'jump', 'delivered', 2],
+    ['S~G', 'jump', 'delivered', 2],
+    ['S.~G', 'jump', 'splash', 2],
+    ['STG', 'jump', 'bump', 0],
+    ['S.LG', 'jump', 'bump', 0],
+    ['SXG', 'forward', 'bump', 0],
+    ['SXG', 'jump', 'bump', 0],
+    ['SoXG', 'forward forward forward', 'delivered', 3],
+    ['So.XG', 'jump forward', 'bump', 2], // over the button is not on it
+  ])('%s with %s is a %s', (map, plan, end, x) => {
+    const found = run(small([map], { cards: 'turn', jump: true }), cards(plan))
+    expect([found.end, found.place.x]).toEqual([end, x])
+  })
+
+  it('agrees with the map maker about every map it made', () => {
+    for (const { level: number, map, shortest, plan, end, place } of made.played) {
+      const one = made.runs[number - 1]!.maps[map] as Level
+      expect(solve(one)).toHaveLength(shortest)
+      const found = run(one, plan as Card[])
+      expect([one.id, found.end, found.place]).toEqual([one.id, end, place])
+    }
+  })
+})
+
 describe('the story', () => {
   it('starts where the robot waits and never jumps', () => {
     for (const one of LEVELS) {
@@ -110,6 +138,16 @@ describe('the story', () => {
     expect(heard(['S~G'], 'right')).toEqual(['whir', 'splash'])
   })
 
+  it('jumps high over a log, and opens the gate as she lands on the button', () => {
+    const jump = tell(run(small(['SLG'], { cards: 'turn', jump: true }), cards('jump')))
+    expect(jump.sample(0.35)).toMatchObject({ x: 1 })
+    expect(jump.sample(0.35).lift).toBeCloseTo(0.6)
+    const gate = tell(run(small(['SoXG'], { cards: 'turn' }), cards('forward forward forward')))
+    expect(gate.sample(0.3).open).toBe(0)
+    expect(gate.sample(0.75).open).toBe(1)
+    expect(gate.sample(gate.duration).open).toBe(1)
+  })
+
   it('goes under the water, and opens the door at the end', () => {
     const wet = tell(run(small(['S~G']), cards('right')))
     expect(wet.sample(0.9).lift).toBeLessThan(-0.4)
@@ -136,6 +174,17 @@ describe('the island', () => {
       // A plain tree has the only cone.
       await vi.waitFor(() => expect(app.world.findAllByName('cone')).toHaveLength((one.map.join('').match(/T/g) ?? []).length))
     }
+    // A gate goes down into the ground when it opens, and its button goes in.
+    const gated = small(['SoLXHG'], { cards: 'turn' })
+    const island = buildIsland(scene, gated)
+    // A log has the only brown ball as wide as a square.
+    await vi.waitFor(() => expect(app.world.findAllByName('ball').some(found => found.transform.localScale.x === 0.9)).toBe(true))
+    const heights = () => ['group', 'post'].map(name => app.world.findAllByName(name).map(found => found.transform.localScale.y))
+    const shut = heights()
+    island.show({ ...waiting(gated), open: 1 })
+    const [groups, posts] = heights()
+    expect(groups!.filter((height, i) => height < shut[0]![i]! / 10)).toHaveLength(1)
+    expect(posts!.filter((height, i) => height < shut[1]![i]!)).toHaveLength(1)
     app.dispose()
     vi.unstubAllGlobals()
   })

@@ -6,13 +6,14 @@ import { degrees, type Pose } from './story'
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
 const DOOR_COLOURS: Record<string, string> = { A: '#d64545', B: '#3b74d9', C: '#ffdf3d', D: '#8b4fc4', G: '#d64545' }
+const GATE_COLOUR = '#e8792b'
 
 export type Island = { readonly show: (pose: Pose) => void }
 
 /** The robot as it waits at the start. */
 export function waiting(level: Level): Pose {
   const { x, y, heading } = startOf(level)
-  return { x, y, turn: degrees(heading), lift: 0, squash: 1, door: 0, splash: 0 }
+  return { x, y, turn: degrees(heading), lift: 0, squash: 1, door: 0, splash: 0, open: 0 }
 }
 
 /** A house that stands in front of its doormat is low, so the mat can be seen over it. */
@@ -39,6 +40,8 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
 
   const flags: Block[] = []
   const parcels: Block[] = []
+  const bars: Block[] = []
+  const buttons: Block[] = []
   let pond: readonly [x: number, z: number] | null = null
   for (let y = 0; y < depth; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -64,6 +67,38 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
           scene.add('box', { colour: '#b5533c', at: [0, 0.87, 0], size: [0.92, 0.16, 0.92], on })
         })
         house.scale(1, tall / 0.8, 1)
+      }
+      if (tile === 'L') {
+        put('log', px, 0, pz, 90, on => {
+          // Low and wide, so it plainly can be jumped and cannot be walked over.
+          scene.add('ball', { colour: '#8a5a35', at: [0, 0.14, 0], size: [0.9, 0.28, 0.34], on })
+          scene.add('ball', { colour: '#e2c08f', at: [0.36, 0.14, 0], size: [0.2, 0.2, 0.26], on })
+        })
+      }
+      if (tile === 'o') {
+        scene.add('post', { colour: '#6b5b4a', at: [px, 0.02, pz], size: [0.72, 0.06, 0.72] })
+        buttons.push(scene.add('post', { colour: GATE_COLOUR, at: [px, 0.09, pz], size: [0.52, 0.12, 0.52] }))
+      }
+      if (tile === 'X') {
+        // The same colour as the button, which is what says they belong together. It is alike from every side, since she
+        // may come from any.
+        const gate = scene.group()
+        gate.place(px, 0, pz)
+        for (const [dx, dz] of [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ] as const) {
+          scene.add('post', { colour: '#6b5b4a', at: [px + dx * 0.4, 0.35, pz + dz * 0.4], size: [0.12, 0.7, 0.12] })
+        }
+        for (const side of [-0.4, 0.4]) {
+          for (const height of [0.22, 0.48]) {
+            scene.add('box', { colour: GATE_COLOUR, at: [0, height, side], size: [0.7, 0.12, 0.06], on: gate })
+            scene.add('box', { colour: GATE_COLOUR, at: [side, height, 0], size: [0.06, 0.12, 0.7], on: gate })
+          }
+        }
+        bars.push(gate)
       }
       const door = DOOR_COLOURS[tile]
       if (door) {
@@ -109,6 +144,8 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     robot.scale(1, pose.squash, 1)
     for (const flag of flags) flag.scale(1 + pose.door * 0.5, 1 + pose.door, 1 + pose.door * 0.5)
     for (const parcel of parcels) parcel.scale(pose.door, pose.door, pose.door)
+    for (const gate of bars) gate.scale(1, 1 - pose.open * 0.95, 1) // down into the ground
+    for (const button of buttons) button.scale(0.52, 0.12 - pose.open * 0.08, 0.52)
     drops.forEach((drop, i) => {
       const angle = (i / drops.length) * 2 * Math.PI
       const size = pose.splash * 0.18

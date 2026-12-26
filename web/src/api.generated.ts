@@ -224,6 +224,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/post-island/runs/{level}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Post Island Run */
+        get: operations["get_post_island_run_api_post_island_runs__level__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profiles": {
         parameters: {
             query?: never;
@@ -465,6 +482,37 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * MapOut
+         * @description One map, in the shape of the game's own `levels.json`.
+         */
+        MapOut: {
+            /**
+             * Cards
+             * @enum {string}
+             */
+            cards: "point" | "turn";
+            /**
+             * Facing
+             * @enum {string}
+             */
+            facing: "up" | "right" | "down" | "left";
+            /** Given */
+            given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
+            /** Id */
+            id: string;
+            /** Jump */
+            jump: boolean;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "deliver";
+            /** Map */
+            map: string[];
+            /** Name */
+            name: string;
+        };
         /** ProfileCreateIn */
         ProfileCreateIn: {
             /**
@@ -498,6 +546,22 @@ export interface components {
             avatar?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * RunOut
+         * @description A run of fresh maps at one level.
+         */
+        RunOut: {
+            /** Level */
+            level: number;
+            /** Levels */
+            levels: number;
+            /** Maps */
+            maps: components["schemas"]["MapOut"][];
+            /** Name */
+            name: string;
+            /** Seed */
+            seed: number;
         };
         /** ScoreCreateIn */
         ScoreCreateIn: {
@@ -1090,6 +1154,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    get_post_island_run_api_post_island_runs__level__get: {
+        parameters: {
+            query?: {
+                seed?: number;
+            };
+            header?: never;
+            path: {
+                level: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

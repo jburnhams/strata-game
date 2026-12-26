@@ -15,6 +15,8 @@ export type Pose = {
   /** 0 to 1: how far the door has opened, and how high the splash is. */
   readonly door: number
   readonly splash: number
+  /** 0 to 1: how far the gates have opened. */
+  readonly open: number
 }
 
 export const degrees = (heading: Heading) => HEADINGS.indexOf(heading) * 90
@@ -29,12 +31,14 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export function tell(run: Run): Sequence<Pose> {
   const clips: SequenceClip<Pose>[] = []
   let turn = degrees(run.start.heading)
-  const still = { lift: 0, squash: 1, door: 0, splash: 0 }
-  for (const { from, to, what } of run.moves) {
+  const calm = { lift: 0, squash: 1, door: 0, splash: 0 }
+  for (const { card, from, to, what } of run.moves) {
     const before = turn
     const quarter = (degrees(to.heading) - degrees(from.heading) + 360) % 360
     turn += quarter > 180 ? quarter - 360 : quarter
     const after = turn
+    const still = { ...calm, open: Number(from.open) }
+    const hop = card === 'jump' ? 0.6 : 0.08
     const [towardsX, towardsY] = [Math.sin((after * Math.PI) / 180), -Math.cos((after * Math.PI) / 180)]
     clips.push({
       seconds: what === 'splash' ? 0.9 : 0.7,
@@ -45,7 +49,11 @@ export function tell(run: Run): Sequence<Pose> {
         const facing = before === after ? 0 : goes || what === 'bump' ? 0.4 : 0.8
         const spun = facing === 0 ? 1 : ease(Math.min(1, t / facing))
         const moved = facing === 0.8 ? 0 : Math.max(0, (t - facing) / (1 - facing))
-        const pose = { ...still, turn: mix(before, after, spun) }
+        const pose = {
+          ...still,
+          turn: mix(before, after, spun),
+          open: mix(Number(from.open), Number(to.open), Math.max(0, moved - 0.7) / 0.3),
+        }
         if (what === 'bump') {
           const lean = 0.32 * arc(moved)
           return { ...pose, x: from.x + towardsX * lean, y: from.y + towardsY * lean, squash: 1 - 0.3 * arc(moved) }
@@ -56,11 +64,11 @@ export function tell(run: Run): Sequence<Pose> {
           const under = Math.max(0, moved - 0.5) * 2
           return { ...pose, x, y, lift: 0.35 * arc(Math.min(1, moved * 2)) - 0.45 * ease(under), splash: arc(under) }
         }
-        return { ...pose, x, y, lift: goes ? 0.08 * arc(moved) : 0 }
+        return { ...pose, x, y, lift: goes ? hop * arc(moved) : 0 }
       },
     })
   }
-  const end = { ...still, x: run.place.x, y: run.place.y, turn }
+  const end = { ...calm, open: Number(run.place.open), x: run.place.x, y: run.place.y, turn }
   clips.push({
     seconds: 1.3,
     cues: run.end === 'delivered' ? [cue(0, 'bell'), cue(0.35, 'cheer')] : run.end === 'splash' ? [] : [cue(0.1, 'puzzled')],
