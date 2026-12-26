@@ -14,6 +14,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, Slider, ToggleGroup } from 'strata-react'
@@ -136,12 +137,13 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
     setShow(null) // the old run no longer matches the cards, so there is nothing to rewind
     setFinished(false)
   }
+  const full = plan.length >= MAX_CARDS
   const add = (card: Card) => {
-    if (locked || plan.length >= MAX_CARDS) return
-    const index = picked === null ? plan.length : picked + 1
-    change([...plan.slice(0, index), card, ...plan.slice(index)], picked === null ? null : index)
+    if (locked || (picked === null && full)) return
+    // It takes the place of the picked card, which stays picked so another can be tried.
+    change(picked === null ? [...plan, card] : plan.with(picked, card), picked)
   }
-  const remove = (index: number) => change(plan.toSpliced(index, 1), null)
+  const remove = () => change(plan.toSpliced(picked ?? -1, 1), null) // the last one, if none is picked
   const shift = (index: number, by: 1 | -1) => {
     const next = [...plan]
     next.splice(index + by, 0, ...next.splice(index, 1))
@@ -164,6 +166,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
     setTime(show!.head.time)
   }
   const pick = (index: number) => {
+    if (picked === index && !locked) return remove()
     setPicked(picked === index ? null : index)
     // A card shows its own moment, just before it is over. Cards after a splash or a bump were never done.
     if (show && index < show.run.moves.length) look(show.story.starts[index + 1]! - 0.01)
@@ -190,7 +193,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
     if (keepsKey(event.target, event.key)) return
     const card = KEYS[level.cards][event.key]
     if (card && deckOf(level).includes(card)) add(card)
-    else if (event.key === 'Backspace' && !locked && plan.length > 0) remove(plan.length - 1)
+    else if (event.key === 'Backspace' && !locked && plan.length > 0) remove()
     else if (event.key === 'Enter') go()
     else return
     event.preventDefault()
@@ -244,16 +247,33 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
                     type="button"
                     aria-label={`Card ${index + 1}, ${name}`}
                     aria-pressed={picked === index}
+                    aria-description={picked === index && !locked ? 'Press again to take it off' : undefined}
                     aria-current={clip === index ? 'step' : undefined}
                     onClick={() => pick(index)}
-                    className="grid size-14 cursor-pointer place-items-center rounded-control border-2 border-border bg-background outline-offset-2 aria-pressed:border-primary aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7"
+                    className="group relative grid size-14 cursor-pointer place-items-center rounded-control border-2 border-border bg-background outline-offset-2 aria-pressed:border-primary aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7"
                   >
                     <Icon aria-hidden />
+                    {picked === index && !locked && (
+                      // Always shown where there is no pointer to hover with.
+                      <span className="absolute -end-2.5 -top-2.5 grid size-6 place-items-center rounded-full bg-danger text-background group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [&>svg]:size-4">
+                        <X aria-hidden />
+                      </span>
+                    )}
                   </button>
                 </li>
               )
             })}
-            {plan.length === 0 && <li className="type-body-sm text-muted-foreground">No cards yet</li>}
+            {!locked && !full && (
+              <li>
+                <button
+                  type="button"
+                  aria-label="Next card"
+                  aria-pressed={picked === null}
+                  onClick={() => setPicked(null)}
+                  className="block size-14 cursor-pointer rounded-control border-2 border-dashed border-border outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle"
+                />
+              </li>
+            )}
           </ol>
           <Button size="lg" disabled={!ready} onClick={go}>
             <Play aria-hidden />
@@ -285,7 +305,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
                 Later
                 <ChevronRight aria-hidden />
               </Button>
-              <Button variant="outline" disabled={picked === null} onClick={() => remove(picked!)}>
+              <Button variant="outline" disabled={plan.length === 0} onClick={remove}>
                 <Trash2 aria-hidden />
                 Take off
               </Button>
@@ -312,7 +332,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
                   size="lg"
                   variant="outline"
                   className="min-w-fit flex-1 px-4"
-                  disabled={plan.length >= MAX_CARDS}
+                  disabled={full && picked === null}
                   onClick={() => add(card)}
                 >
                   <Icon aria-hidden />

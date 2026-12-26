@@ -48,7 +48,7 @@ const play = (seconds: number) =>
 const button = (name: string) => screen.getByRole('button', { name })
 const plan = () =>
   within(screen.getByRole('list', { name: 'Cards in order' }))
-    .queryAllByRole('button')
+    .queryAllByRole('button', { name: /^Card/ })
     .map(card => card.getAttribute('aria-label')!.replace(/^Card \d, /, ''))
 const key = (name: string) => fireEvent.keyDown(document.body, { key: name })
 
@@ -85,24 +85,34 @@ describe('Post Island', () => {
   it('edits the plan with buttons', async () => {
     const { user } = openApp('/games/post-island')
     await stage('Delivery 1, Next door')
-    await user.click(button('Right'))
-    await user.click(button('Up'))
-    await user.click(button('Card 1, Right'))
-    await user.click(button('Down'))
-    expect(plan()).toEqual(['Right', 'Down', 'Up'])
-    expect(button('Card 2, Down')).toHaveAttribute('aria-pressed', 'true')
-    await user.click(button('Later'))
-    expect(plan()).toEqual(['Right', 'Up', 'Down'])
-    expect(button('Later')).toBeDisabled()
-    await user.click(button('Earlier'))
-    await user.click(button('Earlier'))
-    expect(plan()).toEqual(['Down', 'Right', 'Up'])
-    expect(button('Earlier')).toBeDisabled()
-    await user.click(button('Card 1, Down'))
     expect(button('Take off')).toBeDisabled()
-    await user.click(button('Card 1, Down'))
+    for (const card of ['Right', 'Up', 'Down']) await user.click(button(card))
+    expect(button('Next card')).toHaveAttribute('aria-pressed', 'true')
+    // A direction takes the place of the picked card, until the space at the end is picked again.
+    await user.click(button('Card 2, Up'))
+    expect(button('Next card')).toHaveAttribute('aria-pressed', 'false')
+    await user.click(button('Left'))
+    expect(plan()).toEqual(['Right', 'Left', 'Down'])
+    expect(button('Card 2, Left')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(button('Next card'))
+    await user.click(button('Up'))
+    expect(plan()).toEqual(['Right', 'Left', 'Down', 'Up'])
+
+    await user.click(button('Card 3, Down'))
+    await user.click(button('Later'))
+    expect(plan()).toEqual(['Right', 'Left', 'Up', 'Down'])
+    expect(button('Later')).toBeDisabled()
+    for (let i = 0; i < 3; i += 1) await user.click(button('Earlier'))
+    expect(plan()).toEqual(['Down', 'Right', 'Left', 'Up'])
+    expect(button('Earlier')).toBeDisabled()
+
+    await user.click(button('Card 1, Down')) // it is picked, so this takes it off
+    expect(plan()).toEqual(['Right', 'Left', 'Up'])
+    await user.click(button('Take off')) // none is picked, so the last goes
+    expect(plan()).toEqual(['Right', 'Left'])
+    await user.click(button('Card 1, Right'))
     await user.click(button('Take off'))
-    expect(plan()).toEqual(['Right', 'Up'])
+    expect(plan()).toEqual(['Left'])
   })
 
   it('plays from the keyboard, up to eight cards', async () => {
@@ -110,7 +120,7 @@ describe('Post Island', () => {
     await stage('Delivery 1, Next door')
     key('ArrowUp')
     key('Backspace')
-    expect(screen.getByText('No cards yet')).toBeInTheDocument()
+    expect(plan()).toEqual([])
     key('Backspace')
     key('Enter')
     key('x')
@@ -118,6 +128,7 @@ describe('Post Island', () => {
     for (let i = 0; i < 9; i += 1) key('ArrowUp')
     expect(plan()).toHaveLength(8)
     expect(button('Up')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Next card' })).not.toBeInTheDocument()
     fireEvent.keyDown(button('Card 1, Up'), { key: 'Enter' }) // picks the card, so it must not also press Go
     expect(button('Go')).toBeInTheDocument()
     key('Enter')
@@ -154,6 +165,8 @@ describe('Post Island', () => {
     expect(button('Go')).toBeDisabled()
     key('ArrowUp')
     key('Backspace')
+    await user.click(button('Card 4, Down'))
+    await user.click(button('Card 4, Down')) // a plan to predict cannot be changed
     expect(plan()).toHaveLength(4)
     await user.click(screen.getByRole('radio', { name: 'Blue' }))
     await user.click(button('Go'))
