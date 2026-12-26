@@ -13,7 +13,7 @@ Asked: remove BoingBox and Physics Playground 2D as games (keep useful common co
 - `web/src/games/registry.ts`, `web/src/screens/ShelfScreen.tsx`, `web/src/mocks/fixtures.ts`: moved `AVATAR_CHOICES` to `registry.ts`, left `post-island` as the registered game, made Shelf score queries/labels generic against `GAMES[0]`, and updated mock scores to `post-island`.
 - `web/package.json`, `web/package-lock.json`: removed unused `@ignifx/input`, `@ignifx/particles`, `@ignifx/particles-2d`, and `@ignifx/physics-2d`.
 - `web/tests/unit/engine.test.ts`: removed the legacy allowlist so every game directory must go through `web/src/engine/`.
-- `web/tests/integration/{ShelfScreen,PlayScreen}.test.tsx`, `web/stories/{play.stories.tsx,introduction.mdx}`, `src/strata_game/server/landing.html`, `AGENTS.md`, `README.md`, `docs/overview.md`: updated for Post Island and removed BoingBox/Playground 2D references; rewrote `PlayScreen.test.tsx` with a minimal stub game to keep 100% host coverage.
+- `web/tests/integration/{ShelfScreen,PlayScreen}.test.tsx`, `web/tests/unit/logic.test.ts`, `web/stories/{play.stories.tsx,introduction.mdx}`, `src/strata_game/server/landing.html`, `AGENTS.md`, `README.md`, `docs/overview.md`: updated for Post Island and removed BoingBox/Playground 2D references; rewrote `PlayScreen.test.tsx` to cover real `post-island` lookup/loading alongside deterministic `onFinishRun` score-submission tests, and added an `etchBaseUrl()` assertion in `web/tests/unit/logic.test.ts`.
 
 ## 2026-12-26 (BoingBox & Playground 2D visuals, SVG sprites, and layout)
 

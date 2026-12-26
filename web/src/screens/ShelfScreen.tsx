@@ -173,7 +173,7 @@ export function ShelfScreen() {
           state={scoresLoad}
           isEmpty={rows => rows.length === 0}
           skeleton={<Skeleton className="h-32 w-full" />}
-          empty={<EmptyState title="No scores yet">Finish a game to appear here.</EmptyState>}
+          empty={<EmptyState title="No scores yet">Scores appear here once a game reports them.</EmptyState>}
         >
           {rows => <DataTable caption="Scores" columns={scoreColumns} rows={rows} rowKey={r => String(r.id)} />}
         </DataView>

@@ -105,6 +105,7 @@ describe('shapes-atlas', () => {
         const gapY = Math.max(frame.y - (other.y + other.h), other.y - (frame.y + frame.h))
         expect(gapX).not.toBe(0)
         expect(gapY).not.toBe(0)
+        expect(gapX > 0 || gapY > 0).toBe(true)
       }
     }
   })

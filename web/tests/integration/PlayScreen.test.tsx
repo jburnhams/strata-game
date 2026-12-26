@@ -46,7 +46,17 @@ describe('PlayScreen', () => {
     expect(screen.getByRole('link', { name: 'Back to games' })).toHaveAttribute('href', '/')
   })
 
-  it('loads a registered game, submits scores for a player, and preserves player on exit', async () => {
+  it('loads the real registered Post Island game and falls back cleanly on settings error', async () => {
+    server.use(settingsError)
+    const { router } = openApp('/games/post-island?player=abc')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Post Island' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('submits scores for a player and preserves player on exit', async () => {
     vi.spyOn(registry, 'findGame').mockReturnValue(stubGame())
     const user = userEvent.setup()
     const beforeScores = mock.scores.length
@@ -97,17 +107,6 @@ describe('PlayScreen', () => {
     await Promise.resolve()
     expect(mock.scores.length).toBe(beforeScores)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exit' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-    expect(router.state.location.search).toBe('')
-  })
-
-  it('falls back cleanly when settings fail to load and treats invalid player query as guest', async () => {
-    vi.spyOn(registry, 'findGame').mockReturnValue(stubGame())
-    server.use(settingsError)
-    const { router } = openApp('/games/stub-game?player=abc')
-
-    expect(await screen.findByTestId('default-look')).toHaveTextContent('none')
     fireEvent.click(screen.getByRole('button', { name: 'Exit' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(router.state.location.search).toBe('')
