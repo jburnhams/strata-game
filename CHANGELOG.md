@@ -2,6 +2,20 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (levels, runs, scores and progress for every game)
+
+**What Post Island's postbag needed is now shared, so the next game with levels only makes its puzzles and draws them** (branch `claude/shared-runs`).
+Asked: make as much as possible reusable in strata-game: scoring, progress, difficulties, players.
+
+- **new** `src/strata_game/ladders.py`: a game with levels adds a `Ladder` (their names and how to make a puzzle).
+- **new** `src/strata_game/runs.py`: a run of five puzzles, the score from 0 to 1, the next level, and bringing back a missed level soon and then later. A player's level and progress are worked out from the log of runs, so nothing is stored twice.
+- `src/strata_game/models.py`, **new** `migrations/20261226_0398199b7a6e_runs_of_puzzles.py`: `game_runs` and `run_puzzles`. `profiles.py`: removing a player removes their runs. `system.py`: a count of runs.
+- `server/app.py`: `POST /api/games/{slug}/runs`, `GET /api/runs/{id}`, `PUT /api/runs/{id}/puzzles/{position}`, `GET /api/profiles/{id}/progress`. These replace `/api/post-island/runs/{level}`, which was never released.
+- **new** `web/src/runs/`: `useRun` (start one, and go on with it after a reload), `Round` (puzzles one after another, tries, how many done) and `RunRound` (a run from the server with Easier, Harder and New set).
+- `web/src/games/post-island/PostIslandView.tsx`: uses them for both the first ten and the postbag; `?run=<id>` replaces `?bag=`. Games are given `playerId`.
+- `web/src/screens/{ShelfScreen,SystemScreen}.tsx`: how far the player has got in each game, and the count of runs.
+- **new** `tests/unit/test_runs.py`; more in `web/tests/integration/{PostIsland,ShelfScreen}.test.tsx`.
+
 ## 2026-12-26 (Remove BoingBox and Physics Playground 2D as games)
 
 **Removed sandbox demos as registered games while keeping shared helpers and polishing `shapes-atlas.ts`** (branch `chore/remove-sandbox-games`).

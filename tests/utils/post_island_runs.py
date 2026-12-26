@@ -7,36 +7,76 @@ import json
 import random
 from pathlib import Path
 
-from strata_game import post_island
-from strata_game.post_island import HEADINGS, LADDER, Place, RunOut
+from strata_game import post_island, runs
+from strata_game.ladders import LADDERS
+from strata_game.post_island import HEADINGS, LADDER, Place
+from strata_game.runs import RunOut, RunPuzzleOut
 
 FILE = Path(__file__).parents[2] / "web" / "src" / "mocks" / "post-island-runs.json"
 SEED = 1
 
 
+def made(level: int) -> RunOut:
+    """A run at this level as the server first answers it, numbered by its level."""
+    ladder = LADDERS["post-island"]
+    puzzles = [
+        RunPuzzleOut(
+            position=n,
+            level=slot.level,
+            name=ladder.name(slot.level),
+            back=slot.back,
+            tries=0,
+            helped=False,
+            done=False,
+            score=None,
+            puzzle=ladder.make(slot.level, SEED * runs.LENGTH + n),
+        )
+        for n, slot in enumerate(runs.compose(level))
+    ]
+    return RunOut(
+        id=level,
+        game_slug=ladder.slug,
+        profile_id=None,
+        level=level,
+        levels=len(ladder.levels),
+        name=ladder.name(level),
+        score=None,
+        next_level=level,
+        puzzles=puzzles,
+    )
+
+
 def played(run: RunOut) -> list[dict[str, object]]:
     """For each map its shortest plan, and that plan with one card changed at random, with where each ends."""
     rng = random.Random(run.level)  # noqa: S311
-    rows = []
-    for n, made in enumerate(run.maps):
-        recipe = LADDER[max(0, run.level - 1 - (n == post_island.RUN - 1))]
-        grid, deck = tuple(made.map), post_island.deck_of(recipe)
-        start = Place(*post_island.find(grid, "S"), HEADINGS.index(made.facing))
+    rows: list[dict[str, object]] = []
+    for one in run.puzzles:
+        grid, deck = tuple(one.puzzle.map), post_island.deck_of(LADDER[one.level - 1])
+        start = Place(*post_island.find(grid, "S"), HEADINGS.index(one.puzzle.facing))
         found = post_island.solve(grid, start, deck)
-        assert found, made.id
+        assert found, one.puzzle.id
         slip = list(found[2])
         slip[rng.randrange(len(slip))] = rng.choice(deck)
         for plan in (found[2], slip):
             at, end = post_island.run(grid, start, plan)
             place = {"x": at.x, "y": at.y, "heading": HEADINGS[at.heading], "open": at.open}
-            rows.append({"level": run.level, "map": n, "shortest": found[0], "plan": plan, "end": end, "place": place})
+            rows.append(
+                {
+                    "level": run.level,
+                    "map": one.position,
+                    "shortest": found[0],
+                    "plan": plan,
+                    "end": end,
+                    "place": place,
+                }
+            )
     return rows
 
 
 def text() -> str:
-    runs = [post_island.make_run(level, SEED) for level in range(1, len(LADDER) + 1)]
-    lines = [run.model_dump_json() for run in runs]
-    rows = [json.dumps(row, separators=(",", ":")) for run in runs for row in played(run)]
+    bags = [made(level) for level in range(1, len(LADDER) + 1)]
+    lines = [bag.model_dump_json() for bag in bags]
+    rows = [json.dumps(row, separators=(",", ":")) for bag in bags for row in played(bag)]
     return '{\n"runs": [\n' + ",\n".join(lines) + '\n],\n"played": [\n' + ",\n".join(rows) + "\n]\n}\n"
 
 

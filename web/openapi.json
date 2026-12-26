@@ -227,9 +227,24 @@
     "title": "ProfileUpdateIn",
     "type": "object"
    },
-   "RunOut": {
-    "description": "A run of fresh maps at one level.",
+   "ProgressOut": {
+    "description": "Where a player is in one game.",
     "properties": {
+     "game_slug": {
+      "title": "Game Slug",
+      "type": "string"
+     },
+     "last_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Score"
+     },
      "level": {
       "title": "Level",
       "type": "integer"
@@ -238,30 +253,219 @@
       "title": "Levels",
       "type": "integer"
      },
-     "maps": {
-      "items": {
-       "$ref": "#/components/schemas/MapOut"
-      },
-      "title": "Maps",
-      "type": "array"
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "runs": {
+      "title": "Runs",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "game_slug",
+     "level",
+     "levels",
+     "name",
+     "runs",
+     "last_score"
+    ],
+    "title": "ProgressOut",
+    "type": "object"
+   },
+   "PuzzleReportIn": {
+    "properties": {
+     "done": {
+      "title": "Done",
+      "type": "boolean"
+     },
+     "helped": {
+      "default": false,
+      "title": "Helped",
+      "type": "boolean"
+     },
+     "tries": {
+      "title": "Tries",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "tries",
+     "done"
+    ],
+    "title": "PuzzleReportIn",
+    "type": "object"
+   },
+   "RunOut": {
+    "description": "A run, with the level to play after it as things stand.",
+    "properties": {
+     "game_slug": {
+      "title": "Game Slug",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "levels": {
+      "title": "Levels",
+      "type": "integer"
      },
      "name": {
       "title": "Name",
       "type": "string"
      },
-     "seed": {
-      "title": "Seed",
+     "next_level": {
+      "title": "Next Level",
+      "type": "integer"
+     },
+     "profile_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile Id"
+     },
+     "puzzles": {
+      "items": {
+       "$ref": "#/components/schemas/RunPuzzleOut"
+      },
+      "title": "Puzzles",
+      "type": "array"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     }
+    },
+    "required": [
+     "id",
+     "game_slug",
+     "profile_id",
+     "level",
+     "levels",
+     "name",
+     "score",
+     "next_level",
+     "puzzles"
+    ],
+    "title": "RunOut",
+    "type": "object"
+   },
+   "RunPuzzleOut": {
+    "description": "One puzzle of a run, and how it has gone so far.",
+    "properties": {
+     "back": {
+      "title": "Back",
+      "type": "boolean"
+     },
+     "done": {
+      "title": "Done",
+      "type": "boolean"
+     },
+     "helped": {
+      "title": "Helped",
+      "type": "boolean"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "puzzle": {
+      "$ref": "#/components/schemas/MapOut"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "tries": {
+      "title": "Tries",
       "type": "integer"
      }
     },
     "required": [
+     "position",
      "level",
-     "levels",
      "name",
-     "seed",
-     "maps"
+     "back",
+     "tries",
+     "helped",
+     "done",
+     "score",
+     "puzzle"
     ],
-    "title": "RunOut",
+    "title": "RunPuzzleOut",
+    "type": "object"
+   },
+   "RunStartIn": {
+    "properties": {
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "profile_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile Id"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "exclusiveMaximum": 2147483648.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seed"
+     }
+    },
+    "title": "RunStartIn",
     "type": "object"
    },
    "ScoreCreateIn": {
@@ -556,6 +760,10 @@
       "title": "Python",
       "type": "string"
      },
+     "runs": {
+      "title": "Runs",
+      "type": "integer"
+     },
      "scores": {
       "title": "Scores",
       "type": "integer"
@@ -584,6 +792,7 @@
     "required": [
      "profiles",
      "scores",
+     "runs",
      "storage_entries",
      "home_bytes",
      "version",
@@ -1417,6 +1626,55 @@
     "summary": "Proxy Etch Sound"
    }
   },
+  "/api/games/{game_slug}/runs": {
+   "post": {
+    "operationId": "post_run_api_games__game_slug__runs_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "game_slug",
+      "required": true,
+      "schema": {
+       "title": "Game Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunStartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Run"
+   }
+  },
   "/api/games/{game_slug}/scores": {
    "get": {
     "operationId": "get_game_scores_api_games__game_slug__scores_get",
@@ -1526,57 +1784,6 @@
      }
     },
     "summary": "Get Health"
-   }
-  },
-  "/api/post-island/runs/{level}": {
-   "get": {
-    "operationId": "get_post_island_run_api_post_island_runs__level__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "level",
-      "required": true,
-      "schema": {
-       "title": "Level",
-       "type": "integer"
-      }
-     },
-     {
-      "in": "query",
-      "name": "seed",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "maximum": 2147483648,
-       "minimum": 0,
-       "title": "Seed",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RunOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Post Island Run"
    }
   },
   "/api/profiles": {
@@ -2069,6 +2276,146 @@
      }
     },
     "summary": "Put Storage Value"
+   }
+  },
+  "/api/profiles/{profile_id}/progress": {
+   "get": {
+    "operationId": "get_progress_api_profiles__profile_id__progress_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "profile_id",
+      "required": true,
+      "schema": {
+       "title": "Profile Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProgressOut"
+         },
+         "title": "Response Get Progress Api Profiles  Profile Id  Progress Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Progress"
+   }
+  },
+  "/api/runs/{run_id}": {
+   "get": {
+    "operationId": "get_run_api_runs__run_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run"
+   }
+  },
+  "/api/runs/{run_id}/puzzles/{position}": {
+   "put": {
+    "operationId": "put_run_puzzle_api_runs__run_id__puzzles__position__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "position",
+      "required": true,
+      "schema": {
+       "title": "Position",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PuzzleReportIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Run Puzzle"
    }
   },
   "/api/scores": {
