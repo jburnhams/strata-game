@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Post Island trial and the engine doorway)
+
+**Added Game #3, Post Island, as an early trial in plain blocks, and `web/src/engine/`, the one way new games reach the engine** (branch `claude/post-island-trial`).
+Asked: all games live in `strata-game` so they can share code, and it gradually grows to replace ignifx. This is the smallest version of the first 3D game that shows whether it is fun.
+
+- **new** `web/src/engine/`: `EngineStage`, `openBlockScene` (plain 3D shapes, shadows, a camera that keeps the floor in view at any canvas shape) and `sequence` / `createPlayhead` (each moment is worked out from the time alone, so rewinding shows an earlier time and undoes nothing).
+- **new** `web/src/games/post-island/`: ten maps (seven with pointing cards, three with turning cards; one plan to mend and one to predict), the card strip, Go, a rewind bar, and jumping to a card's own moment.
+- **new** `web/tests/unit/{engine,post-island}.test.ts`, `web/tests/integration/PostIsland.test.tsx`, two stories. The engine test fails if a new game imports `@ignifx/*`.
+- Not in the trial: a voice, help steps, saved progress, real models.
+- Known: in `npm run dev`, 3D and 2D games can fail to start with "context is not configured". React's development double mount opens two apps on one canvas inside `IgnifxStage` (`strata-react`), and closing the first breaks the second. A built app is not affected.
+
 ## 2026-12-26 (Etch picture proxy URL and Postgres schema)
 
 **Fix Etch picture proxy URL and Postgres schema identifier** (branch `fix/etch-picture-proxy-and-db-schema`).
