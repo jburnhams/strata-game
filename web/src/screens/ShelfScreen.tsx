@@ -25,17 +25,17 @@ import {
   useUndoable,
 } from 'strata-react'
 import { api, etchPictureUrl, keys, profileLimits, profileProblem, type ProfileOut, type ScoreOut } from '../api'
-import { AVATAR_CHOICES } from '../games/boing-box/packs'
-import { GAMES } from '../games/registry'
+import { AVATAR_CHOICES, GAMES } from '../games/registry'
 
 export function ShelfScreen() {
   const queryClient = useQueryClient()
   const undoable = useUndoable()
+  const primaryGame = GAMES[0]!
   const [selectedProfile, setSelectedProfile] = useSearchParam<string>('player', { default: '' })
   const profilesLoad = useLoad({ queryKey: keys.profiles, queryFn: () => api.get('/api/profiles') })
   const scoresLoad = useLoad({
-    queryKey: keys.scores('boing-box'),
-    queryFn: () => api.get('/api/games/{game_slug}/scores', { path: { game_slug: 'boing-box' } }),
+    queryKey: keys.scores(primaryGame.slug),
+    queryFn: () => api.get('/api/games/{game_slug}/scores', { path: { game_slug: primaryGame.slug } }),
   })
 
   const visibleProfiles = profilesLoad.status === 'ready' ? profilesLoad.data.filter(p => !undoable.isRemoved(String(p.id))) : []
@@ -53,7 +53,7 @@ export function ShelfScreen() {
           await api.delete('/api/profiles/{profile_id}', { path: { profile_id: p.id } })
         } finally {
           await queryClient.invalidateQueries({ queryKey: keys.profiles })
-          await queryClient.invalidateQueries({ queryKey: keys.scores('boing-box') })
+          await queryClient.invalidateQueries({ queryKey: keys.scores(primaryGame.slug) })
           await queryClient.invalidateQueries({ queryKey: keys.system })
         }
       },
@@ -71,7 +71,7 @@ export function ShelfScreen() {
     <>
       <PageHeader
         title="Games"
-        scope="Internal games built on ignifx and strata-etch"
+        scope="Internal games built on strata-etch and strata-taxonomy"
         finding={
           profilesLoad.status === 'ready'
             ? {
@@ -167,15 +167,15 @@ export function ShelfScreen() {
 
       <section aria-labelledby="leaderboard" className="grid gap-3">
         <h2 id="leaderboard" className="type-heading">
-          Family bests (BoingBox)
+          Family bests
         </h2>
         <DataView
           state={scoresLoad}
           isEmpty={rows => rows.length === 0}
           skeleton={<Skeleton className="h-32 w-full" />}
-          empty={<EmptyState title="No scores yet">Finish a Classic or Bouncy game to appear here.</EmptyState>}
+          empty={<EmptyState title="No scores yet">Scores appear here once a game reports them.</EmptyState>}
         >
-          {rows => <DataTable caption="BoingBox scores" columns={scoreColumns} rows={rows} rowKey={r => String(r.id)} />}
+          {rows => <DataTable caption="Scores" columns={scoreColumns} rows={rows} rowKey={r => String(r.id)} />}
         </DataView>
       </section>
       <UndoBar undoable={undoable} />

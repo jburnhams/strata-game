@@ -12,9 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('the engine doorway', () => {
   it('is the only way a new game reaches ignifx', () => {
-    // These two came before the doorway. Do not add to the list.
-    const older = ['boing-box', 'playground-2d']
-    const games = readdirSync(GAMES, { withFileTypes: true }).filter(entry => entry.isDirectory() && !older.includes(entry.name))
+    const games = readdirSync(GAMES, { withFileTypes: true }).filter(entry => entry.isDirectory())
     expect(games.map(game => game.name)).toContain('post-island')
     const reaching = games.flatMap(game =>
       readdirSync(join(GAMES, game.name), { recursive: true, encoding: 'utf8' })

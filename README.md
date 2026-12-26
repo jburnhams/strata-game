@@ -1,19 +1,16 @@
 # strata-game
 
-Host app and arcade for internal Strata games built on [ignifx](https://github.com/astrum-forge/ignifx) (WebGPU), [strata-etch](https://github.com/jburnhams/strata-etch) (`child-vivid` sprites and per-action sounds), [strata-python](https://github.com/jburnhams/strata-python), and [strata-react](https://github.com/jburnhams/strata-react) (`strata-react/game`).
+Host app and arcade for internal Strata games built on [ignifx](https://github.com/astrum-forge/ignifx) (WebGPU), [strata-etch](https://github.com/jburnhams/strata-etch), [strata-taxonomy](https://github.com/jburnhams/strata-taxonomy), [strata-python](https://github.com/jburnhams/strata-python), and [strata-react](https://github.com/jburnhams/strata-react) (`strata-react/game`).
 
-## First game: BoingBox
+## Current game: Post Island
 
-**BoingBox** (`boing-box`) is a 2D physics drop-bounce-merge game designed for young children (target age ~4) with 4 modes:
+**Post Island** (`post-island`) is an early 3D trial in plain blocks: lay out cards to send a robot postie (Tuppence) to the right door, press Go, and rewind along the strip to see what happened.
 
-- **Little** (default, age ~4): 7 tiers, gentle gravity and bounce, aim guide, matching-pair glow, and forgiving bubble-wave rescue instead of game over.
-- **Toybox**: free play with zero fail state, free friend picker, and box wiggle.
-- **Classic**: 10 tiers, 3-second top line, and family leaderboard.
-- **Bouncy**: lively high-bounce physics, no aim guide, and family leaderboard.
+## Shared modules
 
-Packs: **Animals** (`mouse → frog → duck → cat → dog → pig → sheep → cow → lion → bear → elephant → whale`) and **Fruit** (`cherry → strawberry → grape → lemon → pear → peach → apple → coconut → pineapple → watermelon`).
-
-Sprites and per-action sounds load through `/api/etch` (proxying `GAME_ETCH_URL`, default `http://127.0.0.1:8376`, look `child-vivid`), with graceful WebAudio synth fallback tones when an Etch sound is not yet approved.
+- `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `sequence`/`createPlayhead`, `useSounds`).
+- `web/src/games/world.ts` — `strata-taxonomy` world-facts client with built-in fallback definitions (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
+- `web/src/games/shapes-atlas.ts` — padded procedural 2D shapes atlas (`512×256`, `96×96` frames with `32px` gaps and extruded `solid`), `wrapShapesFetch`, theme helpers, and `setSpriteColor`.
 
 ## Quick start
 
