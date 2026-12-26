@@ -1,4 +1,5 @@
 import type { FallbackToneKind } from 'strata-react/game'
+import type { WorldConcept } from '../world'
 
 export type PackId = 'animals' | 'fruit'
 
@@ -59,3 +60,17 @@ export const PACKS: Record<PackId, PackDef> = {
 
 export const PACK_LIST: readonly PackDef[] = [PACKS.animals, PACKS.fruit]
 export const AVATAR_CHOICES: readonly string[] = ['fox', 'otter', 'owl', 'frog', 'cat', 'duck', 'bear', 'whale']
+
+/** Overlays live `strata-taxonomy` canonical sound actions onto a BoingBox pack while preserving fallback defaults. */
+export function resolvePackWithWorld(pack: PackDef, concepts: readonly WorldConcept[]): PackDef {
+  if (concepts.length === 0) return pack
+  const byName = new Map(concepts.map(c => [c.name.toLowerCase(), c]))
+  return {
+    ...pack,
+    tiers: pack.tiers.map(tier => {
+      const sounds = byName.get(tier.id.toLowerCase())?.world?.sound_actions
+      const action = sounds?.vocal ?? sounds?.impact ?? tier.action
+      return action === tier.action ? tier : { ...tier, action }
+    }),
+  }
+}

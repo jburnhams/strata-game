@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { renderWithStrata } from 'strata-react/testing'
 import { BoingBoxView } from '../../src/games/boing-box/BoingBoxView'
+import { clearWorldCatalogCache } from '../../src/games/world'
 import { mock, saveScoreFails, settingsError } from '../../src/mocks/handlers'
 import { openApp } from '../utils/render'
 import { server } from '../utils/server'
@@ -36,6 +37,7 @@ afterEach(() => {
   lastApp = null
   lastClock = null
   lastPiece = null
+  clearWorldCatalogCache()
   vi.unstubAllGlobals()
 })
 
@@ -217,5 +219,19 @@ describe('PlayScreen and BoingBoxView', () => {
     await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'))
     fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
     expect(await screen.findByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+  })
+
+  it('ignores late world catalog responses after unmount', async () => {
+    let resolveFetch!: (res: { ok: boolean; json: () => Promise<unknown> }) => void
+    const pending = new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => {
+      resolveFetch = resolve
+    })
+    clearWorldCatalogCache()
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(pending))
+    const { unmount } = renderWithStrata(<BoingBoxView webgpuAvailable={false} onExit={() => undefined} />)
+    unmount()
+    resolveFetch({ ok: true, json: () => Promise.resolve({ concepts: [] }) })
+    await Promise.resolve()
+    await Promise.resolve()
   })
 })

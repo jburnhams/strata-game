@@ -21,13 +21,13 @@ Sprites and per-action sounds load through `/api/etch` (proxying `GAME_ETCH_URL`
 uv sync
 ./game doctor
 ./game profiles --add Fox --avatar fox
-./game serve                      # http://127.0.0.1:8378
+./game serve                      # http://127.0.0.1:8381
 ```
 
 ```bash
 cd web
 npm install
-npm run dev                       # Vite dev server proxying /api to :8378
+npm run dev                       # Vite dev server proxying /api to :8381
 npm run build                     # writes into src/strata_game/server/static/
 ```
 

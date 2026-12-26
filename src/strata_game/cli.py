@@ -74,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     sc.add_argument("--json", action="store_true")
     sc.set_defaults(fn=cmd_scores)
     shared.add_set(sub, settings.SETTINGS)
-    shared.add_serve(sub, run_server, default_port=8378)
+    shared.add_serve(sub, run_server, default_port=8381)
     shared.add_openapi(sub, create_app)
     a = p.parse_args(argv)
     return a.fn(a)

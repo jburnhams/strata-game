@@ -1,4 +1,4 @@
-"""FastAPI server for `strata-game`: player profiles, game storage, scores, `/api/etch` proxy and web app."""
+"""FastAPI server for `strata-game`: player profiles, game storage, scores, `/api/etch` and `/api/taxonomy` proxies, and web app."""
 
 import os
 import urllib.parse
@@ -199,9 +199,120 @@ def create_app() -> FastAPI:
         params = [("family", family)] if family else []
         return etch_proxy.fetch_upstream("/api/v1/sound-actions", params)
 
+    @app.get("/api/etch/v1/pictures")
+    def proxy_etch_pictures(
+        q: str = "",
+        category: str = "",
+        look: str = "",
+        after: int | None = None,
+        limit: Annotated[int, Query(ge=1, le=200)] = 60,
+    ) -> Response:
+        params: list[tuple[str, str]] = [("status", "approved"), ("limit", str(limit))]
+        if q:
+            params.append(("q", q))
+        if category:
+            params.append(("category", category))
+        if look:
+            params.append(("look", look))
+        if after is not None:
+            params.append(("after", str(after)))
+        return etch_proxy.fetch_upstream("/api/pictures", params)
+
+    @app.get("/api/etch/v1/models")
+    def proxy_etch_models(
+        q: str = "",
+        category: str = "",
+        pack: str = "",
+        after: int | None = None,
+        limit: Annotated[int, Query(ge=1, le=200)] = 60,
+    ) -> Response:
+        params: list[tuple[str, str]] = [("status", "approved"), ("limit", str(limit))]
+        if q:
+            params.append(("q", q))
+        if category:
+            params.append(("category", category))
+        if pack:
+            params.append(("pack", pack))
+        if after is not None:
+            params.append(("after", str(after)))
+        return etch_proxy.fetch_upstream("/api/models", params)
+
+    @app.get("/api/etch/v1/models/{name}/meta")
+    def proxy_etch_model_meta(name: str, variant: str = "") -> Response:
+        clean = etch_proxy.validate_segment(name, "model name")
+        params = [("variant", variant)] if variant else []
+        return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/meta", params)
+
+    @app.get(
+        "/api/etch/v1/models/{name}/model.glb",
+        responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def proxy_etch_model_glb(name: str, variant: str = "", detail: str = "") -> Response:
+        clean = etch_proxy.validate_segment(name, "model name")
+        params: list[tuple[str, str]] = []
+        if variant:
+            params.append(("variant", variant))
+        if detail:
+            params.append(("detail", detail))
+        return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/model.glb", params)
+
+    @app.get(
+        "/api/etch/v1/models/{name}/still.png",
+        responses={200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def proxy_etch_model_still(
+        name: str,
+        variant: str = "",
+        look: str = "standard",
+        size: Annotated[int | None, Query(ge=16, le=1024)] = None,
+        detail: str = "full",
+    ) -> Response:
+        clean = etch_proxy.validate_segment(name, "model name")
+        params: list[tuple[str, str]] = [("look", look), ("detail", detail)]
+        if variant:
+            params.append(("variant", variant))
+        if size is not None:
+            params.append(("size", str(size)))
+        return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/still.png", params)
+
+    def _taxonomy(path: str, params: Sequence[tuple[str, str]] = ()) -> Response:
+        return etch_proxy.fetch_upstream(
+            path,
+            params,
+            base_url=settings.taxonomy_url(),
+            pass_headers=("Cache-Control",),
+            service_name="Taxonomy",
+        )
+
+    @app.get("/api/taxonomy/v1/concepts")
+    def proxy_taxonomy_concepts() -> Response:
+        return _taxonomy("/api/v1/concepts")
+
+    @app.get("/api/taxonomy/v1/concepts/version")
+    def proxy_taxonomy_concepts_version() -> Response:
+        return _taxonomy("/api/v1/concepts/version")
+
+    @app.get("/api/taxonomy/v1/concepts/{concept_id}")
+    def proxy_taxonomy_concept(concept_id: int) -> Response:
+        return _taxonomy(f"/api/v1/concepts/{concept_id}")
+
+    @app.get("/api/taxonomy/v1/find")
+    def proxy_taxonomy_find(name: Annotated[str, Query(min_length=1, max_length=200)]) -> Response:
+        return _taxonomy("/api/v1/find", [("name", name)])
+
+    @app.get("/api/taxonomy/v1/pronunciations")
+    def proxy_taxonomy_pronunciations(
+        text: Annotated[str, Query(min_length=1, max_length=200)],
+        meaning: Annotated[str, Query(max_length=40)] = "",
+    ) -> Response:
+        params = [("text", text)]
+        if meaning:
+            params.append(("meaning", meaning))
+        return _taxonomy("/api/v1/pronunciations", params)
+
     web.add_web(app, STATIC, LANDING)
     return app
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    web.serve(create_app(), argv, default_port=8378, banner=f"settings and records: {settings.SETTINGS.home()}")
+    web.serve(create_app(), argv, default_port=8381, banner=f"settings and records: {settings.SETTINGS.home()}")

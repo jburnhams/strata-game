@@ -86,7 +86,7 @@ export function ShelfScreen() {
           Choose a game
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {GAMES.map(game => {
+          {GAMES.map((game, gameIndex) => {
             const playerQuery = activeProfile ? `&player=${activeProfile.id}` : ''
             return (
               <article key={game.slug} className="grid gap-4 rounded-surface border border-border bg-card p-5">
@@ -104,37 +104,22 @@ export function ShelfScreen() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {launchBlocked ? (
-                    <>
-                      <Button variant="default" disabled>
-                        Play Little (age 4)
+                  {game.launchActions.map((action, actionIndex) => {
+                    const variant = gameIndex === 0 && actionIndex === 0 ? 'default' : 'outline'
+                    return launchBlocked ? (
+                      <Button key={action.label} variant={variant} disabled>
+                        {action.label}
                       </Button>
-                      <Button variant="outline" disabled>
-                        Toybox
-                      </Button>
-                      <Button variant="outline" disabled>
-                        Classic
-                      </Button>
-                      <Button variant="outline" disabled>
-                        Bouncy Fruit
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <ButtonLink variant="default" to={`/games/${game.slug}?mode=little&pack=animals${playerQuery}`}>
-                        Play Little (age 4)
+                    ) : (
+                      <ButtonLink
+                        key={action.label}
+                        variant={variant}
+                        to={`/games/${game.slug}?mode=${action.mode}&pack=${action.pack}${playerQuery}`}
+                      >
+                        {action.label}
                       </ButtonLink>
-                      <ButtonLink variant="outline" to={`/games/${game.slug}?mode=toybox&pack=animals${playerQuery}`}>
-                        Toybox
-                      </ButtonLink>
-                      <ButtonLink variant="outline" to={`/games/${game.slug}?mode=classic&pack=animals${playerQuery}`}>
-                        Classic
-                      </ButtonLink>
-                      <ButtonLink variant="outline" to={`/games/${game.slug}?mode=bouncy&pack=fruit${playerQuery}`}>
-                        Bouncy Fruit
-                      </ButtonLink>
-                    </>
-                  )}
+                    )
+                  })}
                 </div>
               </article>
             )

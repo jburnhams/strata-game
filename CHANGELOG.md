@@ -2,6 +2,21 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (port 8381, Taxonomy/Etch proxies, and Physics Playground 2D)
+
+**Allocated port `8381`, added live `strata-taxonomy` and Etch browse/model proxies, and added Game #2: Physics Playground 2D** (branch `feat/playground-2d`).
+Asked: move `strata-game` off `strata-taxonomy`'s port (`8378`), expose live world-model and asset routes, overlay Taxonomy sound actions in BoingBox, and build a 2D Rapier physics playground driven by Taxonomy world facts.
+
+- Updated default port from `8378` to `8381` in `src/strata_game/server/app.py`, `src/strata_game/cli.py`, `deploy/app.service`, `web/vite.config.ts`, `AGENTS.md`, `README.md`, and `tests/unit/test_server.py`.
+- `src/strata_game/settings.py`: added operator-only `GAME_TAXONOMY_URL` (`taxonomy_url()`, default `http://127.0.0.1:8378`).
+- `src/strata_game/etch_proxy.py`: generalized `fetch_upstream()` with `base_url`, `pass_headers`, and `service_name` so Etch and Taxonomy share one safe read-only proxy.
+- `src/strata_game/server/app.py`: added `/api/taxonomy/v1/*` (`concepts`, `concepts/version`, `concepts/{concept_id}`, `find`, `pronunciations`) and Etch approved browse & 3D model routes (`/api/etch/v1/pictures`, `/api/etch/v1/models`, `/api/etch/v1/models/{name}/{meta,model.glb,still.png}`). Regenerated `web/openapi.json` and `web/src/api.generated.ts`.
+- **new** `web/src/games/world.ts`: `WorldConcept` / `WorldFacts` client with fallback catalog, `loadWorldCatalog()`, `computeBodySpec()`, `soundActionFor()`, `formatMass()`, and `formatSize()`.
+- `web/src/games/boing-box/{packs.ts,simulation.ts,BoingBoxView.tsx}`: added `resolvePackWithWorld()` and non-blocking live Taxonomy sound overlay via `packOverride`.
+- **new** `web/src/games/playground-2d/{modes.ts,simulation.ts,Playground2DView.tsx,index.ts}`: Rapier 2D physics playground with Toybox/Real scale, Earth/Moon/Float gravity, Desk & box / Animals / Empty presets, hollow box / ramp / seesaw props, grab-and-fling, Etch sprites/sounds, live World Inspector, and British English spatial-relation sentences (`inside`, `on_top`, `touching`, `on_floor`).
+- `web/src/games/registry.ts`, `web/src/screens/ShelfScreen.tsx`, `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`: registered `playground-2d` with `launchActions` while keeping a single filled primary button on the Shelf.
+- Updated `docs/overview.md`, `docs/deploying.md`, `tests/unit/test_settings.py`, `tests/unit/test_server.py`, `web/tests/integration/ShelfScreen.test.tsx`; **new** `web/tests/unit/world.test.ts`, `web/tests/unit/playground2d.test.ts`, `web/tests/integration/Playground2D.test.tsx`; updated visual baselines.
+
 ## 2026-12-26
 
 **Initial `strata-game` host app and Game #1: BoingBox** (branch `feat/host-and-boing-box`).

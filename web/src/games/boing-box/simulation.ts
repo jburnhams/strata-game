@@ -35,6 +35,7 @@ export type BoingBoxSnapshot = {
 export type BoingBoxOptions = {
   readonly mode: ModeId
   readonly pack: PackId
+  readonly packOverride?: PackDef
   readonly random?: () => number
   readonly onChange?: (snapshot: BoingBoxSnapshot) => void
   readonly onGameOver?: (snapshot: BoingBoxSnapshot) => void
@@ -118,7 +119,7 @@ export class BoingBoxController {
   constructor(app: App, options: BoingBoxOptions) {
     this.app = app
     this.mode = MODES[options.mode]
-    this.pack = PACKS[options.pack]
+    this.pack = options.packOverride ?? PACKS[options.pack]
     this.maxTierCount = Math.min(this.mode.maxTiers, this.pack.tiers.length)
     this.#random = options.random ?? Math.random
     this.#onChange = options.onChange
