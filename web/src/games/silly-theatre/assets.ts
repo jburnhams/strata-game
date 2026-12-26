@@ -161,7 +161,7 @@ export function regionPoint(
   return fallback
 }
 
-export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-vivid'): Promise<TheatreAssets> {
+export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-vivid', signal?: AbortSignal): Promise<TheatreAssets> {
   const world = await loadWorldCatalog(taxonomyBaseUrl)
   const metaByName: Record<string, PictureMetaSummary> = { ...FALLBACK_META }
   let live = world.some(c => c.id > 0)
@@ -169,7 +169,7 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-v
   await Promise.all(
     CAST_CONCEPTS.map(async name => {
       try {
-        const res = await fetch(etchPictureMetaUrl(name, look))
+        const res = await fetch(etchPictureMetaUrl(name, look), { signal })
         if (!res.ok) return
         const data = (await res.json()) as {
           concept_id?: number
@@ -197,7 +197,7 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, look = 'child-v
   const colouringById: Record<number, ColouringInfo> = {}
   if (realIds.length > 0) {
     try {
-      const res = await fetch(taxonomyColouringUrl(realIds))
+      const res = await fetch(taxonomyColouringUrl(realIds), { signal })
       if (res.ok) {
         const rows = (await res.json()) as ColouringInfo[]
         for (const row of rows) colouringById[row.concept_id] = row

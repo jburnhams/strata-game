@@ -22,10 +22,20 @@ const FALLBACK_ASSETS: TheatreAssets = {
 
 type Show = { readonly performance: Performance; readonly head: Playhead }
 
+function cancelSpeech(): void {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      // Gracefully ignore restricted speech engines.
+    }
+  }
+}
+
 function speak(text: string, enabled: boolean): void {
   if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  cancelSpeech()
   try {
-    window.speechSynthesis.cancel()
     const utter = new SpeechSynthesisUtterance(text)
     utter.lang = 'en-GB'
     window.speechSynthesis.speak(utter)
@@ -57,14 +67,18 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
   const lastRef = useRef<number>(0)
 
   const playSound = useSounds(theatreSoundUrls, muted)
+  const playSoundRef = useRef(playSound)
+  playSoundRef.current = playSound
 
   useEffect(() => {
     let active = true
-    void loadTheatreAssets(taxonomyBaseUrl(), defaultLook).then(loaded => {
+    const controller = new AbortController()
+    void loadTheatreAssets(taxonomyBaseUrl(), defaultLook, controller.signal).then(loaded => {
       if (active) setAssets(loaded)
     })
     return () => {
       active = false
+      controller.abort()
     }
   }, [defaultLook])
 
@@ -76,7 +90,13 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
     setPlaying(false)
   }
 
-  useEffect(() => () => stopLoop(), [])
+  useEffect(
+    () => () => {
+      stopLoop()
+      cancelSpeech()
+    },
+    [],
+  )
 
   const previewPerformance = useMemo(() => direct(parseScript(tiles), assets, weather, tense), [tiles, assets, weather, tense])
   const activePerf = show?.performance ?? previewPerformance
@@ -145,7 +165,7 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
       const before = head.time
       const ended = head.tick(dt)
       for (const cue of performance.story.cuesIn(before, head.time)) {
-        playSound(cue as TheatreSoundName)
+        playSoundRef.current(cue as TheatreSoundName)
       }
       if (ended && performance.endless) {
         head.seek(Math.min(0.45, performance.story.duration))
@@ -192,7 +212,12 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
           variant="outline"
           aria-label="Weather"
           aria-pressed={weather === 'rainy'}
-          onClick={() => setWeather(w => (w === 'sunny' ? 'rainy' : 'sunny'))}
+          onClick={() => {
+            stopLoop()
+            setShow(null)
+            setTime(0)
+            setWeather(w => (w === 'sunny' ? 'rainy' : 'sunny'))
+          }}
         >
           {weather === 'rainy' ? <CloudRain aria-hidden /> : <Sun aria-hidden />}
           <span className="max-sm:sr-only">{weather === 'rainy' ? 'Rainy' : 'Sunny'}</span>
@@ -214,7 +239,18 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
         >
           <Info aria-hidden />
         </Button>
-        <Button size="sm" variant="ghost" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(m => !m)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label="Sound"
+          aria-pressed={!muted}
+          onClick={() =>
+            setMuted(m => {
+              if (!m) cancelSpeech()
+              return !m
+            })
+          }
+        >
           {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
         </Button>
       </header>
@@ -362,7 +398,12 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
             <ToggleGroup
               label="Tense"
               value={tense}
-              onChange={val => setTense(val as VerbTense)}
+              onChange={val => {
+                stopLoop()
+                setShow(null)
+                setTime(0)
+                setTense(val as VerbTense)
+              }}
               options={[
                 { value: 'present', label: 'Now' },
                 { value: 'past', label: 'Before' },

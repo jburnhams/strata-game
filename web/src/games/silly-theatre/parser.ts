@@ -19,6 +19,7 @@ export type Clause = {
   readonly mood?: 'happy' | 'sad' | 'angry' | 'surprised'
   readonly adverb?: 'slowly' | 'quickly' | 'loudly' | 'quietly'
   readonly rainCondition?: boolean
+  readonly via?: ConnectorId
 }
 
 export type Script = {
@@ -118,18 +119,23 @@ export function parseScript(ids: readonly string[]): Script {
   const ending: EndingMark = last?.kind === 'punctuation' ? (last.id as '.' | '!' | '?') : 'none'
   const body = ending === 'none' ? words : words.slice(0, -1)
 
-  let connector: ConnectorId | null = null
-  const groups: WordDef[][] = [[]]
+  let firstConnector: ConnectorId | null = null
+  const groups: { words: WordDef[]; via?: ConnectorId }[] = [{ words: [] }]
   for (const w of body) {
     if (w.kind === 'punctuation') continue
     if (w.kind === 'connector') {
-      connector = w.id as ConnectorId
-      groups.push([])
+      const id = w.id as ConnectorId
+      if (firstConnector === null) firstConnector = id
+      groups.push({ words: [], via: id })
     } else {
-      groups.at(-1)!.push(w)
+      groups.at(-1)!.words.push(w)
     }
   }
 
-  const clauses = groups.map(parseClause).filter((c): c is Clause => c !== null)
-  return { clauses, connector, ending, raw: ids }
+  const clauses: Clause[] = []
+  for (const group of groups) {
+    const parsed = parseClause(group.words)
+    if (parsed) clauses.push(group.via ? { ...parsed, via: group.via } : parsed)
+  }
+  return { clauses, connector: firstConnector, ending, raw: ids }
 }

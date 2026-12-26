@@ -13,6 +13,7 @@ export type AttachedProp = {
   readonly colour?: 'red' | 'blue'
   readonly slot: 'head' | 'eyes' | 'hands' | 'silly'
   readonly tilt: number
+  readonly scale?: number
 }
 
 export type StageProp = {
@@ -37,6 +38,7 @@ export type StageActor = {
   readonly rotate: number
   readonly squashY: number
   readonly mood: Mood
+  readonly colour?: 'red' | 'blue'
   readonly tint: 'red' | 'blue' | null
   readonly sillyMark: 'none' | 'splat' | 'spark' | 'clank' | 'notes' | 'stop' | 'question'
   readonly attached: AttachedProp | null
@@ -121,7 +123,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   const actorMeta = assets.metaByName[actorName]
   const actorCol = actorConcept && actorConcept.id > 0 ? assets.colouringById[actorConcept.id] : undefined
 
-  const baseX = total === 1 ? 400 : idx === 0 ? 255 : 545
+  const baseX = total === 1 ? 400 : total === 2 ? (idx === 0 ? 255 : 545) : 185 + (idx * 430) / (total - 1)
   const scale = sizeToScale(actorWorld?.size_m, clause.subject.size)
   const outcomes: string[] = []
   const facts: string[] = []
@@ -132,11 +134,14 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   }
 
   let tint: 'red' | 'blue' | null = null
+  let actorColour: 'red' | 'blue' | undefined
   if (clause.subject.colour) {
     if (!canRepaint(actorConcept, actorMeta, actorCol)) {
       tint = clause.subject.colour
       outcomes.push('silly-paint')
       facts.push(`${actorName}: natural colour (${clause.subject.colour} is silly!)`)
+    } else {
+      actorColour = clause.subject.colour
     }
   }
 
@@ -153,6 +158,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   const objMeta = objName ? assets.metaByName[objName] : undefined
   const objCol = objConcept && objConcept.id > 0 ? assets.colouringById[objConcept.id] : undefined
   const objColour = clause.object?.colour
+  const objSizeScale = clause.object?.size === 'big' ? 1.32 : clause.object?.size === 'tiny' ? 0.68 : 1
   const repaintable = Boolean(objColour && canRepaint(objConcept, objMeta, objCol))
 
   if (objName && objWorld) {
@@ -178,17 +184,17 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
     const wearable = Boolean(objWorld?.affordances.includes('wearable'))
     const slot = objWorld?.wear_slot
     if (objName === 'umbrella') {
-      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot: 'hands', tilt: 0 }
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot: 'hands', tilt: 0, scale: objSizeScale }
       cues.push({ at: 0.15, name: 'umbrella_open' })
       note = rain
         ? `${clause.subject.word.label} stays dry under the umbrella!`
         : `${clause.subject.word.label} holds the umbrella up ready.`
       if (rain) outcomes.push('dry')
     } else if (wearable && (slot === 'head' || slot === 'eyes')) {
-      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot, tilt: 0 }
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot, tilt: 0, scale: objSizeScale }
       note = `${clause.subject.word.label} wears the ${objColour ? `${objColour} ` : ''}${objWord!.label}.`
     } else {
-      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot: 'silly', tilt: 18 }
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), slot: 'silly', tilt: 18, scale: objSizeScale }
       sillyMark = objWorld?.affordances.includes('edible') ? 'splat' : 'none'
       cues.push({ at: 0.35, name: objWorld?.affordances.includes('edible') ? 'squish' : 'robot_thud' })
       outcomes.push('silly-hat')
@@ -202,7 +208,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
       ...(objColour ? { colour: objColour } : {}),
       x: baseX + 68,
       y: FLOOR_Y - 24,
-      scale: 0.75,
+      scale: 0.75 * objSizeScale,
       scaleY: 1,
       rotate: 0,
       opacity: 1,
@@ -230,7 +236,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
       ...(objColour ? { colour: objColour } : {}),
       x: baseX,
       y: FLOOR_Y,
-      scale: verbId === 'ride' ? 1.15 : 0.95,
+      scale: (verbId === 'ride' ? 1.15 : 0.95) * objSizeScale,
       scaleY: 1,
       rotate: 0,
       opacity: 1,
@@ -253,7 +259,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
       ...(objColour ? { colour: objColour } : {}),
       x: baseX + 58,
       y: FLOOR_Y - 125,
-      scale: 0.8,
+      scale: 0.8 * objSizeScale,
       scaleY: 1,
       rotate: 0,
       opacity: 1,
@@ -295,6 +301,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
     rotate: 0,
     squashY: 1,
     mood,
+    ...(actorColour ? { colour: actorColour } : {}),
     tint,
     sillyMark,
     attached,
@@ -373,9 +380,27 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
       ? visibleClauses
       : [{ subject: { word: { id: 'bear', label: 'bear', kind: 'actor' as const, concept: 'bear' } } }]
 
-  // `because` flips playback so the cause beat happens before the effect beat!
-  const isBecause = script.connector === 'because' && activeClauses.length >= 2
   const plans = activeClauses.map((clause, i) => buildPlan(clause, i, activeClauses.length, assets, rain, tense))
+
+  // Group clauses into sequential beats: `but` / `because` start a new beat; `and` (or other) merges into the current beat.
+  type Beat = { readonly via?: Clause['via']; readonly plans: { readonly index: number; readonly plan: Plan }[] }
+  const beats: Beat[] = []
+  for (const [index, plan] of plans.entries()) {
+    const via = plan.clause.via
+    if (beats.length === 0 || via === 'but' || via === 'because') {
+      beats.push({ via, plans: [{ index, plan }] })
+    } else {
+      beats.at(-1)!.plans.push({ index, plan })
+    }
+  }
+  const hasBecause = beats.some(b => b.via === 'because')
+  // `because` flips playback so the cause beat plays before its effect beat.
+  for (let i = 1; i < beats.length; i += 1) {
+    if (beats[i]!.via === 'because') {
+      const [cause] = beats.splice(i, 1)
+      beats.splice(i - 1, 0, cause!)
+    }
+  }
 
   const outcomes = new Set<string>()
   const factsUsed = new Set<string>()
@@ -385,7 +410,7 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
     if (visibleClauses.length > 0) for (const f of plan.facts) factsUsed.add(f)
     notes.push(plan.note)
   }
-  if (isBecause) {
+  if (hasBecause) {
     outcomes.add('because-order')
     notes.unshift('Cause plays first, then the effect!')
   }
@@ -422,65 +447,16 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
     }
   }
 
-  if (isBecause) {
-    const [effectPlan, causePlan] = [plans[0]!, plans[1]!]
-    clips.push({
-      seconds: causePlan.duration,
-      cues: causePlan.cues,
-      pose: t => ({
-        curtain: 1,
-        spotlight,
-        rain,
-        sepia,
-        shakeX: 0,
-        actors: [effectPlan.poseAt(0), causePlan.poseAt(t)],
-        caption: causePlan.note,
-      }),
-    })
-    clips.push({
-      seconds: effectPlan.duration,
-      cues: effectPlan.cues,
-      pose: t => ({
-        curtain: 1,
-        spotlight,
-        rain,
-        sepia,
-        shakeX: 0,
-        actors: [effectPlan.poseAt(t), causePlan.poseAt(1)],
-        caption: effectPlan.note,
-      }),
-    })
-  } else if (script.connector === 'but' && plans.length >= 2) {
-    const [firstPlan, secondPlan] = [plans[0]!, plans[1]!]
-    clips.push({
-      seconds: firstPlan.duration,
-      cues: firstPlan.cues,
-      pose: t => ({
-        curtain: 1,
-        spotlight,
-        rain,
-        sepia,
-        shakeX: 0,
-        actors: [firstPlan.poseAt(t), secondPlan.poseAt(0)],
-        caption: firstPlan.note,
-      }),
-    })
-    clips.push({
-      seconds: secondPlan.duration,
-      cues: secondPlan.cues,
-      pose: t => ({
-        curtain: 1,
-        spotlight,
-        rain,
-        sepia,
-        shakeX: secondPlan.clause.adverb === 'loudly' ? Math.sin(t * Math.PI * 10) * 6 : 0,
-        actors: [{ ...firstPlan.poseAt(1), mood: 'surprised' }, secondPlan.poseAt(t)],
-        caption: `BUT… ${secondPlan.note}`,
-      }),
-    })
-  } else {
-    const longest = Math.max(...plans.map(p => p.duration))
-    const mergedCues = plans.flatMap(p => p.cues)
+  const finished = new Set<number>()
+  for (const beat of beats) {
+    const longest = Math.max(...beat.plans.map(entry => entry.plan.duration))
+    const mergedCues = beat.plans.flatMap(entry => entry.plan.cues.map(c => ({ ...c, at: (c.at * entry.plan.duration) / longest })))
+    const activeMap = new Map(beat.plans.map(entry => [entry.index, entry.plan]))
+    const prevDone = new Set(finished)
+    const isBut = beat.via === 'but' && prevDone.size > 0
+    const captionBody = beat.plans.map(entry => entry.plan.note).join(' ')
+    const caption = isBut ? `BUT… ${captionBody}` : captionBody
+    const hasLoud = beat.plans.some(entry => entry.plan.clause.adverb === 'loudly')
     clips.push({
       seconds: longest,
       cues: mergedCues,
@@ -489,11 +465,17 @@ export function direct(script: Script, assets: TheatreAssets, stageWeather: 'sun
         spotlight,
         rain,
         sepia,
-        shakeX: plans.some(p => p.clause.adverb === 'loudly') ? Math.sin(t * Math.PI * 10) * 5 : 0,
-        actors: plans.map(p => p.poseAt(Math.min(1, (t * longest) / p.duration))),
-        caption: plans.map(p => p.note).join(' '),
+        shakeX: hasLoud ? Math.sin(t * Math.PI * 10) * (isBut ? 6 : 5) : 0,
+        actors: plans.map((p, i) => {
+          const running = activeMap.get(i)
+          if (running) return running.poseAt(Math.min(1, (t * longest) / running.duration))
+          if (prevDone.has(i)) return isBut ? { ...p.poseAt(1), mood: 'surprised' } : p.poseAt(1)
+          return p.poseAt(0)
+        }),
+        caption,
       }),
     })
+    for (const entry of beat.plans) finished.add(entry.index)
   }
 
   // Ending beat driven by punctuation!

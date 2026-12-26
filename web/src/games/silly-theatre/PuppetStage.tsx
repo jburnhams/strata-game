@@ -14,11 +14,22 @@ export type PuppetStageProps = {
 
 const BOX = 168
 
-function ActorPuppet({ actor, meta, look }: { actor: StageActor; meta: PictureMetaSummary | undefined; look: string }) {
+function ActorPuppet({
+  actor,
+  meta,
+  attachedMeta,
+  look,
+}: {
+  actor: StageActor
+  meta: PictureMetaSummary | undefined
+  attachedMeta: PictureMetaSummary | undefined
+  look: string
+}) {
   const regions = meta?.regions ?? []
   const [fx, fy] = regionPoint(regions, 'feet', [0.5, 0.92], 'bottom')
   const [hx, hy] = regionPoint(regions, 'head', [0.5, 0.16], 'top')
   const [ex, ey] = regionPoint(regions, 'eyes', [0.5, 0.31], 'center')
+  const [handX, handY] = regionPoint(regions, 'hand', [0.74, 0.72], 'center')
 
   const footX = fx * BOX
   const footY = fy * BOX
@@ -30,7 +41,7 @@ function ActorPuppet({ actor, meta, look }: { actor: StageActor; meta: PictureMe
     >
       {/* Soft grounding shadow on the wooden boards */}
       <ellipse cx={footX} cy={footY - 2} rx={50} ry={10} fill="#261812" opacity={0.25} />
-      <image href={etchPictureUrl(actor.concept, 256, look)} width={BOX} height={BOX} preserveAspectRatio="xMidYMax meet" />
+      <image href={etchPictureUrl(actor.concept, 256, look, actor.colour)} width={BOX} height={BOX} preserveAspectRatio="xMidYMax meet" />
       {/* Silly tint wash only when an animal cannot be repainted naturally in Etch */}
       {actor.tint && (
         <ellipse
@@ -47,9 +58,17 @@ function ActorPuppet({ actor, meta, look }: { actor: StageActor; meta: PictureMe
       {/* Attached wearable or silly prop anchored to live Etch regions */}
       {actor.attached &&
         (() => {
-          const size = actor.attached.slot === 'hands' ? 98 : actor.attached.slot === 'eyes' ? 54 : 68
-          const ax = actor.attached.slot === 'eyes' ? ex * BOX : actor.attached.slot === 'hands' ? hx * BOX + 6 : hx * BOX
-          const ay = actor.attached.slot === 'eyes' ? ey * BOX : actor.attached.slot === 'hands' ? hy * BOX - 52 : hy * BOX - size * 0.34
+          const baseSize = actor.attached.slot === 'hands' ? 98 : actor.attached.slot === 'eyes' ? 54 : 68
+          const size = baseSize * (actor.attached.scale ?? 1)
+          const [propAX, propAY] = regionPoint(attachedMeta?.regions ?? [], 'anchor', [0.5, 0.88], 'center')
+          const ax =
+            actor.attached.slot === 'eyes' ? ex * BOX : actor.attached.slot === 'hands' ? handX * BOX + (0.5 - propAX) * size : hx * BOX
+          const ay =
+            actor.attached.slot === 'eyes'
+              ? ey * BOX
+              : actor.attached.slot === 'hands'
+                ? handY * BOX + (0.5 - propAY) * size
+                : hy * BOX - size * 0.34
           return (
             <g transform={`translate(${ax} ${ay}) rotate(${actor.attached.tilt})`}>
               <image
@@ -219,7 +238,13 @@ export function PuppetStage({ label, pose, metaByName, backdrop, look }: PuppetS
 
         {/* Puppet actors */}
         {pose.actors.map(actor => (
-          <ActorPuppet key={actor.key} actor={actor} meta={metaByName[actor.concept]} look={look} />
+          <ActorPuppet
+            key={actor.key}
+            actor={actor}
+            meta={metaByName[actor.concept]}
+            attachedMeta={actor.attached ? metaByName[actor.attached.concept] : undefined}
+            look={look}
+          />
         ))}
 
         {/* Rain overlay when weather or `when it rains` is active */}

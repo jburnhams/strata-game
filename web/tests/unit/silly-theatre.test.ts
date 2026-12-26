@@ -371,7 +371,33 @@ describe('director and requests', () => {
     }
     const ghostPlan = direct(parseScript(['the', 'bear', 'sit', 'hat', '.']), customAssets, 'sunny')
     expect(ghostPlan.factsUsed.some(f => f.includes('none'))).toBe(true)
-    expect(direct(parseScript(['the', 'blue', 'robot', 'walk', '.']), customAssets, 'sunny').outcomes).not.toContain('silly-paint')
+    const blueRobot = direct(parseScript(['the', 'blue', 'robot', 'walk', '.']), customAssets, 'sunny')
+    expect(blueRobot.outcomes).not.toContain('silly-paint')
+    expect(blueRobot.story.sample(1).actors[0]?.colour).toBe('blue')
+    const bigBalloon = direct(parseScript(['the', 'bear', 'drop', 'big', 'balloon', '.']), baseAssets, 'sunny')
+    const tinyBalloon = direct(parseScript(['the', 'bear', 'drop', 'tiny', 'balloon', '.']), baseAssets, 'sunny')
+    expect(bigBalloon.story.sample(0.6).actors[0]?.prop?.scale).toBeGreaterThan(tinyBalloon.story.sample(0.6).actors[0]?.prop?.scale ?? 0)
+    const mixedSpeed = direct(
+      parseScript(['the', 'frog', 'jump', 'slowly', 'and', 'the', 'duck', 'sing', 'quickly', '.']),
+      baseAssets,
+      'sunny',
+    )
+    expect(mixedSpeed.story.cuesIn(0.45, 0.9)).toContain('duck_quack')
+    expect(formatSentence(['the', 'bear', 'is', 'sad', '.'], 'past')).toBe('The bear was sad.')
+    expect(formatSentence(['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains', '.'], 'past')).toBe(
+      'The duck wore umbrella when it rained.',
+    )
+    const threeClauses = direct(
+      parseScript(['the', 'bear', 'jump', 'and', 'the', 'duck', 'sing', 'but', 'the', 'cat', 'sleep', '.']),
+      baseAssets,
+      'sunny',
+    )
+    expect(threeClauses.story.sample(1).actors.map(a => a.concept)).toEqual(['bear', 'duck', 'cat'])
+    expect(threeClauses.story.sample(1).caption).toContain('jumps')
+    expect(threeClauses.story.sample(1).caption).toContain('sings')
+    expect(threeClauses.story.sample(2.6).caption).toContain('BUT…')
+    expect(threeClauses.story.sample(2.6).caption).toContain('snoozes')
+    expect(threeClauses.story.sample(2.6).actors[0]?.mood).toBe('surprised')
     const noVocal = direct(
       {
         clauses: [
@@ -416,5 +442,9 @@ describe('director and requests', () => {
       const perf = direct(script, baseAssets, req.weather ?? 'sunny')
       expect(req.match(script, perf.outcomes), req.id).toBe(true)
     }
+    const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon', '.'])
+    expect(REQUESTS.find(r => r.id === 'because-drop')!.match(noFeeling, [])).toBe(false)
+    const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when', '.'])
+    expect(REQUESTS.find(r => r.id === 'weather-check')!.match(missingRain, ['dry'])).toBe(false)
   })
 })

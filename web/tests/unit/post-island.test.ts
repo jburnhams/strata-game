@@ -167,10 +167,13 @@ describe('the island', () => {
     for (const one of LEVELS) {
       const island = buildIsland(scene, one)
       island.show({ ...waiting(one), door: 1, splash: 1 })
-      // Each door has one flag: a box on a group. Building the next level clears the last.
+      // Each door has one flag, a box on a group, and so is a house that stands in front of its mat. Building the next level clears the last.
       const doors = one.map.join('').match(/[ABCDG]/g)!.length
+      const frames = one.map.flatMap((row, y) =>
+        row.split('').filter((tile, x) => tile === 'H' && /[ABCDG]/.test(one.map[y - 1]?.[x] ?? '')),
+      )
       app.step(1 / 60)
-      expect(app.world.findAllByName('group')).toHaveLength(doors)
+      expect(app.world.findAllByName('group')).toHaveLength(doors + frames.length)
       // A plain tree has the only cone.
       await vi.waitFor(() => expect(app.world.findAllByName('cone')).toHaveLength((one.map.join('').match(/T/g) ?? []).length))
     }

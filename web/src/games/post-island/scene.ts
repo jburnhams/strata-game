@@ -16,8 +16,8 @@ export function waiting(level: Level): Pose {
   return { x, y, turn: degrees(heading), lift: 0, squash: 1, door: 0, splash: 0, open: 0 }
 }
 
-/** A house that stands in front of its doormat is low, so the mat can be seen over it. */
-const isLow = (level: Level, x: number, y: number) => tileAt(level, x, y - 1) in DOOR_COLOURS
+/** A house that stands in front of its doormat is drawn as a frame, so the mat and Tuppence can be seen through it. */
+const isFrame = (level: Level, x: number, y: number) => tileAt(level, x, y - 1) in DOOR_COLOURS
 
 const SIDES = [
   [0, -1],
@@ -25,6 +25,30 @@ const SIDES = [
   [0, 1],
   [-1, 0],
 ] as const // up, right, down, left: a quarter turn apart
+
+const TIMBER = '#fff8ea'
+
+/** The edges of a house, as thin beams, with its doorway in the colour of its mat at the end where x is least. */
+function frameHouse(scene: BlockScene, on: Block, door: string) {
+  const beam = (x: number, y: number, z: number, size: readonly [number, number, number], tilt = 0, colour = TIMBER) =>
+    scene.add('box', { colour, at: [x, y, z], size, on }).turn(0, tilt)
+  const [side, eaves, ridge, thick] = [0.38, 0.55, 0.95, 0.045]
+  const rise = ridge - eaves
+  for (const x of [-side, side]) {
+    for (const z of [-side, side]) {
+      beam(x, eaves / 2, z, [thick, eaves, thick])
+      const tilt = (Math.sign(z) * Math.atan2(rise, side) * 180) / Math.PI
+      beam(x, eaves + rise / 2, z / 2, [thick, thick, Math.hypot(rise, side)], tilt)
+    }
+    for (const y of [thick / 2, eaves]) beam(x, y, 0, [thick, thick, side * 2])
+  }
+  for (const z of [-side, side]) {
+    for (const y of [thick / 2, eaves]) beam(0, y, z, [side * 2, thick, thick])
+  }
+  beam(0, ridge, 0, [side * 2, thick, thick])
+  for (const z of [-0.13, 0.13]) beam(-side, 0.2, z, [0.06, 0.4, 0.05], 0, door)
+  beam(-side, 0.4, 0, [0.06, 0.05, 0.31], 0, door)
+}
 
 /** Builds a level from Etch's models, on a floor of plain blocks that keeps the squares easy to count. */
 export function buildIsland(scene: BlockScene, level: Level): Island {
@@ -58,15 +82,20 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         })
       }
       if (tile === 'H') {
-        const tall = isLow(level, x, y) ? 0.25 : 0.8
         // Every house has a doormat, and faces it.
         const side = SIDES.findIndex(([dx, dy]) => tileAt(level, x + dx, y + dy) in DOOR_COLOURS)
-        const kind = (['house', 'cottage', 'cabin'] as const)[(x + y) % 3]!
-        const house = put(kind, px, 0, pz, side * 90, on => {
-          scene.add('box', { colour: '#f6e7c8', at: [0, 0.4, 0], size: [0.8, 0.8, 0.8], on })
-          scene.add('box', { colour: '#b5533c', at: [0, 0.87, 0], size: [0.92, 0.16, 0.92], on })
-        })
-        house.scale(1, tall / 0.8, 1)
+        if (isFrame(level, x, y)) {
+          const house = scene.group()
+          house.place(px, 0, pz)
+          house.turn(90) // the pointed end to the player, which is what makes it look like a house, and the door to the mat
+          frameHouse(scene, house, DOOR_COLOURS[tileAt(level, x, y - 1)]!)
+        } else {
+          const kind = (['house', 'cottage', 'cabin'] as const)[(x + y) % 3]!
+          put(kind, px, 0, pz, side * 90, on => {
+            scene.add('box', { colour: '#f6e7c8', at: [0, 0.4, 0], size: [0.8, 0.8, 0.8], on })
+            scene.add('box', { colour: '#b5533c', at: [0, 0.87, 0], size: [0.92, 0.16, 0.92], on })
+          })
+        }
       }
       if (tile === 'L') {
         put('log', px, 0, pz, 90, on => {
@@ -106,8 +135,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         const beside = SIDES.find(([dx, dy]) => tileAt(level, x + dx, y + dy) === 'H')!
         // A flag over the house, so the way in can be seen from any side; it goes up when the door is answered.
         const [hx, hz] = at(x + beside[0], y + beside[1])
+        const framed = isFrame(level, x + beside[0], y + beside[1])
         const flag = scene.group()
-        flag.place(hx, isLow(level, x + beside[0], y + beside[1]) ? 0.4 : 0.95, hz)
+        // By a frame it stands on the ground on the side nearest the player, away from the mat, so it does not cover it.
+        if (framed) flag.place(hx + 0.28, 0, hz - 0.4)
+        else flag.place(hx, 0.7, hz)
         scene.add('post', { colour: '#6b5b4a', at: [0, 0.3, 0], size: [0.05, 0.6, 0.05], on: flag })
         scene.add('box', { colour: door, at: [0.2, 0.48, 0], size: [0.38, 0.24, 0.04], on: flag })
         if (tile === (level.answer ?? 'G')) {

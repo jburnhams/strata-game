@@ -74,8 +74,8 @@ export const ADVERBS: readonly WordDef[] = [
 
 export const STRUCTURE: readonly WordDef[] = [
   { id: 'the', label: 'the', kind: 'structure' },
-  { id: 'is', label: 'is', kind: 'structure' },
-  { id: 'it-rains', label: 'it rains', kind: 'structure' },
+  { id: 'is', label: 'is', kind: 'structure', forms: { present: 'is', past: 'was', progressive: 'is' } },
+  { id: 'it-rains', label: 'it rains', kind: 'structure', forms: { present: 'it rains', past: 'it rained', progressive: 'it is raining' } },
 ]
 
 export const CONNECTORS: readonly WordDef[] = [

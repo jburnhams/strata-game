@@ -93,6 +93,8 @@ describe('SillyTheatre', () => {
       await user.selectOptions(screen.getByRole('combobox', { name: 'Backdrop' }), 'forest')
       await user.click(screen.getByRole('radio', { name: 'Before' }))
       await user.click(screen.getByRole('button', { name: 'Sound' }))
+      await user.click(screen.getByRole('button', { name: 'Read again' }))
+      await user.click(screen.getByRole('button', { name: 'Sound' }))
       await user.click(screen.getByRole('radio', { name: 'Free stage' }))
       expect(screen.getByRole('group', { name: 'Who' })).toBeInTheDocument()
       // Empty free stage shows the empty real-world facts prompt, and punctuation-only Go skips speaking empty text
@@ -119,16 +121,29 @@ describe('SillyTheatre', () => {
   })
 
   it('unmounts cleanly while assets are still loading', async () => {
+    let release!: () => void
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    let finished!: () => void
+    const done = new Promise<void>(resolve => {
+      finished = resolve
+    })
+    let calls = 0
     server.use(
       http.get('*/api/etch/v1/pictures/:name/meta', async ({ params }) => {
-        await new Promise(resolve => setTimeout(resolve, 40))
+        calls += 1
+        await gate
+        if (calls === 18) finished()
         return HttpResponse.json({ name: decodeURIComponent(String(params.name)), concept_id: 91, regions: null, parts: [] })
       }),
     )
     const view = openApp('/games/silly-theatre')
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, { timeout: 10_000 })).toBeInTheDocument()
+    await waitFor(() => expect(calls).toBeGreaterThan(0))
     view.unmount()
-    await new Promise(resolve => setTimeout(resolve, 60))
+    release()
+    await done
   })
 
   it('shows live label in Real-world facts when Taxonomy/Etch return live records', async () => {
@@ -218,7 +233,7 @@ describe('SillyTheatre', () => {
           sepia: false,
           shakeX: 0,
           caption: '',
-          actors: [{ ...base, mood: 'neutral', sillyMark: 'none' }],
+          actors: [{ ...base, mood: 'neutral', sillyMark: 'none', attached: { concept: 'unknown', slot: 'hands', tilt: 0 } }],
         }}
       />,
     )

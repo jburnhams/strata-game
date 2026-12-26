@@ -100,7 +100,11 @@ export const REQUESTS: readonly RequestSpec[] = [
     skill: 'Subordination (because)',
     given: [],
     deck: ['the', 'bear', 'is', 'sad', 'surprised', 'because', 'drop', 'cake', 'balloon', '.'],
-    match: script => script.connector === 'because' && script.clauses.length >= 2 && script.ending !== 'none',
+    match: script =>
+      script.connector === 'because' &&
+      script.clauses.length >= 2 &&
+      script.ending !== 'none' &&
+      (script.clauses[0]?.mood === 'sad' || script.clauses[0]?.mood === 'surprised'),
   },
   {
     id: 'weather-check',
@@ -113,6 +117,7 @@ export const REQUESTS: readonly RequestSpec[] = [
     deck: ['the', 'duck', 'pirate', 'queen', 'wear', 'umbrella', 'hat', 'when', 'if', 'it-rains', '.'],
     match: (script, outcomes) =>
       (script.connector === 'when' || script.connector === 'if') &&
+      script.clauses.some(c => c.rainCondition) &&
       script.clauses.some(c => c.object?.word.id === 'umbrella') &&
       outcomes.includes('dry'),
   },
