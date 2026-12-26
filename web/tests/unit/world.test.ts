@@ -100,21 +100,18 @@ describe('world facts client and physics helpers', () => {
     expect(overlaid.tiers.find(t => t.id === 'mouse')?.action).toBe('squeak')
     expect(resolvePackWithWorld(PACKS.animals, [])).toBe(PACKS.animals)
 
-    // Non-ok response, invalid JSON shape, and network errors return built-ins.
+    // Non-ok response, invalid JSON shape, and network errors return built-ins and evict cache so retries succeed.
     clearWorldCatalogCache()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
     expect(await loadWorldCatalog('/api/taxonomy')).toBe(BUILTIN_WORLD_CONCEPTS)
 
-    clearWorldCatalogCache()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }))
     expect(await loadWorldCatalog('/api/taxonomy')).toBe(BUILTIN_WORLD_CONCEPTS)
 
-    clearWorldCatalogCache()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     expect(await loadWorldCatalog('/api/taxonomy')).toBe(BUILTIN_WORLD_CONCEPTS)
 
-    // Existing concept with live world facts that already carries description/category/pronunciation keeps them.
-    clearWorldCatalogCache()
+    // Subsequent call after failures retries live fetch without manual cache clearing.
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({

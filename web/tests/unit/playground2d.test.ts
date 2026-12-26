@@ -2,10 +2,10 @@ import { twoD } from '@ignifx/2d'
 import { audio } from '@ignifx/audio'
 import { createApp, createManualClock } from '@ignifx/core'
 import { input } from '@ignifx/input'
-import { physics2d } from '@ignifx/physics-2d'
+import { Rigidbody2D, physics2d } from '@ignifx/physics-2d'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createEtchFetch, etchAssets } from 'strata-react/game'
-import { createPlayground2D, FLOOR_Y } from '../../src/games/playground-2d/simulation'
+import { CAMERA_Y, createPlayground2D, FLOOR_Y } from '../../src/games/playground-2d/simulation'
 import { BUILTIN_WORLD_CONCEPTS, computeBodySpec } from '../../src/games/world'
 
 async function makeHeadlessApp(withEtch = false) {
@@ -49,12 +49,28 @@ describe('Playground2D headless Rapier simulation', () => {
     // Ball drops inside the hollow box container.
     expect(initial.relations.some(r => r.kind === 'inside' && r.subject === 'ball' && r.object === 'box')).toBe(true)
 
-    // Switch to animals preset and compare toybox vs real scale.
+    // Switch to animals preset and compare toybox vs real scale while preserving first item's selection.
     game.loadPreset('animals')
     expect(game.getSnapshot().itemCount).toBe(4)
+    const mouseId = game.pointerDown(0, 0, 800, 600, null)
+    expect(mouseId).toBeNull()
+    const itemsNow = game.getSnapshot()
+    expect(itemsNow.selected!.concept.name).toBe('elephant')
+    const cat = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'cat')!
+    const catId = game.spawnConcept(cat, { x: -4.2, y: 1.5 })!
+    const tail = game.spawnConcept(cat, { x: 4.2, y: 1.5 })!
+    expect(tail).not.toBe(catId)
+    game.selectItem(catId)
     game.setScaleMode('toybox') // no-op when unchanged
     game.setScaleMode('real')
     expect(game.scaleMode).toBe('real')
+    expect(game.selectedId).not.toBeNull()
+    expect(game.getSnapshot().selected!.x).toBeCloseTo(-4.2, 1)
+    // Changing scale with no selection keeps selection empty.
+    game.selectItem(null)
+    game.setScaleMode('toybox')
+    expect(game.selectedId).toBeNull()
+    game.setScaleMode('real')
 
     // Switch gravity presets.
     game.setGravity('moon')
@@ -81,6 +97,7 @@ describe('Playground2D headless Rapier simulation', () => {
     stepFrames(app, clock, 10)
 
     // Pointer spawn on empty space and pick/drag/release on an existing item.
+    expect(game.pointerToWorld(400, 300, 800, 600)).toEqual({ x: 0, y: CAMERA_Y })
     const worldPt = game.pointerToWorld(100, 100, 800, 600)
     expect(Math.abs(worldPt.x)).toBeGreaterThan(0)
     const spawnedViaPointer = game.pointerDown(100, 100, 800, 600, apple)
@@ -88,10 +105,15 @@ describe('Playground2D headless Rapier simulation', () => {
     expect(game.pointerDown(100, 100, 800, 600, null)).toBeNull()
 
     const entity = app.world.findByName(id)!
+    const otherEntity = app.world.findByName(spawnedViaPointer!)!
     const pickSpy = vi.spyOn(app.twoD, 'pickAt').mockReturnValueOnce({ entity } as ReturnType<typeof app.twoD.pickAt>)
     expect(game.pointerDown(200, 200, 800, 600, apple)).toBe(id)
     expect(pickSpy).toHaveBeenCalled()
     game.pointerMove(240, 160, 800, 600)
+    // Starting a second drag releases the first body (restores gravityScale = 1).
+    vi.spyOn(app.twoD, 'pickAt').mockReturnValueOnce({ entity: otherEntity } as ReturnType<typeof app.twoD.pickAt>)
+    expect(game.pointerDown(240, 160, 800, 600, apple)).toBe(spawnedViaPointer)
+    expect(entity.getComponent(Rigidbody2D)!.gravityScale).toBe(1)
     game.pointerMove(260, 150, 800, 600)
     game.pointerUp()
     game.pointerUp() // no-op when not dragging
@@ -111,7 +133,7 @@ describe('Playground2D headless Rapier simulation', () => {
     game.pointerDown(200, 200, 800, 600, apple)
     game.pointerMove(220, 180, 800, 600)
 
-    // Evaluate on_top and touching relations deterministically.
+    // Evaluate on_top and touching relations deterministically, filtered by entity ID (not concept name).
     game.clear()
     const tableSpec = computeBodySpec(table, 'real')
     const appleSpec = computeBodySpec(apple, 'real')
@@ -119,12 +141,16 @@ describe('Playground2D headless Rapier simulation', () => {
     const topY = FLOOR_Y + tableSpec.height + 0.15 + appleSpec.height / 2
     const topApple = game.spawnConcept(apple, { x: 0, y: topY })!
     const sideApple = game.spawnConcept(apple, { x: appleSpec.width + 0.02, y: topY })!
+    const floorApple = game.spawnConcept(apple, { x: -3.5, y: FLOOR_Y + appleSpec.height / 2 })!
     expect(baseTable).toBeTruthy()
     expect(topApple).toBeTruthy()
     expect(sideApple).toBeTruthy()
     const rels = game.describeRelations()
     expect(rels.some(r => r.kind === 'on_top')).toBe(true)
     expect(rels.some(r => r.kind === 'touching')).toBe(true)
+    game.selectItem(floorApple)
+    expect(game.getSnapshot().selectedRelations.every(r => r.subjectId === floorApple || r.objectId === floorApple)).toBe(true)
+    expect(game.getSnapshot().selectedRelations.some(r => r.kind === 'on_top')).toBe(false)
 
     game.clear()
     // Reversed pair order (dynamic apple above static table) and on_floor relation.

@@ -6,6 +6,7 @@ import { computeBodySpec, type DerivedBodySpec, soundActionFor, type WorldConcep
 import { GRAVITIES, type GravityId, type PresetId, type PropKind, type ScaleMode } from './modes'
 
 export const CAMERA_ORTHOGRAPHIC_SIZE = 4.6
+export const CAMERA_Y = 0.2
 export const ARENA_HALF_WIDTH = 5.4
 export const FLOOR_Y = -3.4
 export const WALL_THICKNESS = 0.5
@@ -14,8 +15,10 @@ const MAX_FLING_SPEED = 14
 const FLOOR_TOLERANCE = 0.16
 
 export type SpatialRelation = {
+  readonly subjectId: string
   readonly subject: string
   readonly kind: 'inside' | 'on_top' | 'touching' | 'on_floor'
+  readonly objectId: string | null
   readonly object: string
   readonly sentence: string
 }
@@ -157,7 +160,7 @@ export class Playground2DController {
     const halfWidth = CAMERA_ORTHOGRAPHIC_SIZE * (safeW / safeH)
     return {
       x: (xPx / safeW - 0.5) * halfWidth * 2,
-      y: (0.5 - yPx / safeH) * CAMERA_ORTHOGRAPHIC_SIZE * 2,
+      y: CAMERA_Y + (0.5 - yPx / safeH) * CAMERA_ORTHOGRAPHIC_SIZE * 2,
     }
   }
 
@@ -171,10 +174,12 @@ export class Playground2DController {
       selected: rec.id === this.#selectedId,
     }))
     this.#clearItems()
+    let nextSelected: string | null = null
     for (const entry of existing) {
       const spawned = this.spawnConcept(entry.concept, { x: entry.x, y: entry.y }, { playSound: false })
-      if (spawned && entry.selected) this.#selectedId = spawned
+      if (spawned && entry.selected) nextSelected = spawned
     }
+    this.#selectedId = nextSelected
     this.#emit()
   }
 
@@ -298,6 +303,7 @@ export class Playground2DController {
       this.#selectedId = rec.id
       this.#playSound(rec.concept, 'vocal', 0.85)
       if (!rec.spec.isStatic) {
+        this.pointerUp()
         this.#drag = {
           id: rec.id,
           lastPos: { x: rec.entity.transform.position2D.x, y: rec.entity.transform.position2D.y },
@@ -410,8 +416,10 @@ export class Playground2DController {
         if (inX && inY) {
           insideBox = true
           out.push({
+            subjectId: item.id,
             subject: item.concept.name,
             kind: 'inside',
+            objectId: null,
             object: box.name,
             sentence: `The ${item.concept.name} is inside the ${box.name}.`,
           })
@@ -419,8 +427,10 @@ export class Playground2DController {
       }
       if (!insideBox && Math.abs(bottom - FLOOR_Y) <= FLOOR_TOLERANCE && !item.spec.isStatic) {
         out.push({
+          subjectId: item.id,
           subject: item.concept.name,
           kind: 'on_floor',
+          objectId: null,
           object: 'floor',
           sentence: `The ${item.concept.name} is on the floor.`,
         })
@@ -440,8 +450,10 @@ export class Playground2DController {
         if (overlaps1D(pa.x - ahw, pa.x + ahw, pb.x - bhw, pb.x + bhw)) {
           if (!a.spec.isStatic && Math.abs(pa.y - ahh - (pb.y + bhh)) <= FLOOR_TOLERANCE) {
             out.push({
+              subjectId: a.id,
               subject: a.concept.name,
               kind: 'on_top',
+              objectId: b.id,
               object: b.concept.name,
               sentence: `The ${a.concept.name} is on top of the ${b.concept.name}.`,
             })
@@ -449,8 +461,10 @@ export class Playground2DController {
           }
           if (!b.spec.isStatic && Math.abs(pb.y - bhh - (pa.y + ahh)) <= FLOOR_TOLERANCE) {
             out.push({
+              subjectId: b.id,
               subject: b.concept.name,
               kind: 'on_top',
+              objectId: a.id,
               object: a.concept.name,
               sentence: `The ${b.concept.name} is on top of the ${a.concept.name}.`,
             })
@@ -461,8 +475,10 @@ export class Playground2DController {
         const dy = Math.abs(pa.y - pb.y) - (ahh + bhh)
         if (dx <= 0.1 && dy <= 0.1) {
           out.push({
+            subjectId: a.id,
             subject: a.concept.name,
             kind: 'touching',
+            objectId: b.id,
             object: b.concept.name,
             sentence: `The ${a.concept.name} is touching the ${b.concept.name}.`,
           })
@@ -485,9 +501,7 @@ export class Playground2DController {
             y: sel.entity.transform.position2D.y,
           }
         : null
-    const selectedRelations = selected
-      ? relations.filter(r => r.subject === selected.concept.name || r.object === selected.concept.name)
-      : []
+    const selectedRelations = selected ? relations.filter(r => r.subjectId === selected.id || r.objectId === selected.id) : []
     return {
       scaleMode: this.#scaleMode,
       gravity: this.#gravity,
@@ -511,7 +525,7 @@ export class Playground2DController {
 
   #buildArena(): void {
     const cam = this.app.world.createEntity('camera')
-    cam.transform.position2D = new Vec2(0, 0.2)
+    cam.transform.position2D = new Vec2(0, CAMERA_Y)
     cam.addComponent(Camera2D).orthographicSize = CAMERA_ORTHOGRAPHIC_SIZE
     this.#makeBar('floor', 0, FLOOR_Y - WALL_THICKNESS / 2, ARENA_HALF_WIDTH * 2 + WALL_THICKNESS * 2, WALL_THICKNESS, 0)
     this.#makeBar('wall-left', -ARENA_HALF_WIDTH - WALL_THICKNESS / 2, 0.4, WALL_THICKNESS, 10, 0)

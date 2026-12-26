@@ -486,11 +486,18 @@ export function loadWorldCatalog(taxonomyBaseUrl: string): Promise<readonly Worl
   const task = (async (): Promise<readonly WorldConcept[]> => {
     try {
       const response = await fetch(`${key}/v1/concepts`)
-      if (!response.ok) return BUILTIN_WORLD_CONCEPTS
+      if (!response.ok) {
+        catalogCache.delete(key)
+        return BUILTIN_WORLD_CONCEPTS
+      }
       const data = (await response.json()) as { concepts?: WorldConcept[] }
-      if (!Array.isArray(data.concepts)) return BUILTIN_WORLD_CONCEPTS
+      if (!Array.isArray(data.concepts)) {
+        catalogCache.delete(key)
+        return BUILTIN_WORLD_CONCEPTS
+      }
       return mergeWithBuiltins(data.concepts)
     } catch {
+      catalogCache.delete(key)
       return BUILTIN_WORLD_CONCEPTS
     }
   })()

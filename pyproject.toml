@@ -31,7 +31,7 @@ artifacts = ["src/strata_game/server/static/**"]
 [tool.pytest.ini_options]
 pythonpath = ["tests/utils"]
 strata_env_prefix = "GAME"
-strata_tuning_vars = ["GAME_ETCH_URL", "GAME_DEFAULT_LOOK"]
+strata_tuning_vars = ["GAME_ETCH_URL", "GAME_TAXONOMY_URL", "GAME_DEFAULT_LOOK"]
 testpaths = ["tests/unit"]
 addopts = "-ra --timeout=300 --strict-markers --strict-config --import-mode=importlib"
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

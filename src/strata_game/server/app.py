@@ -243,7 +243,10 @@ def create_app() -> FastAPI:
         params = [("variant", variant)] if variant else []
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/meta", params)
 
-    @app.get("/api/etch/v1/models/{name}/model.glb")
+    @app.get(
+        "/api/etch/v1/models/{name}/model.glb",
+        responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
     def proxy_etch_model_glb(name: str, variant: str = "", detail: str = "") -> Response:
         clean = etch_proxy.validate_segment(name, "model name")
         params: list[tuple[str, str]] = []
@@ -253,7 +256,10 @@ def create_app() -> FastAPI:
             params.append(("detail", detail))
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/model.glb", params)
 
-    @app.get("/api/etch/v1/models/{name}/still.png")
+    @app.get(
+        "/api/etch/v1/models/{name}/still.png",
+        responses={200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
     def proxy_etch_model_still(
         name: str,
         variant: str = "",

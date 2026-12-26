@@ -51,6 +51,17 @@ export function Playground2DView({
     }
   }, [])
 
+  // Release any active drag even when the pointer is released or cancelled outside the stage element.
+  useEffect(() => {
+    const endDrag = () => controllerRef.current?.pointerUp()
+    window.addEventListener('pointerup', endDrag)
+    window.addEventListener('pointercancel', endDrag)
+    return () => {
+      window.removeEventListener('pointerup', endDrag)
+      window.removeEventListener('pointercancel', endDrag)
+    }
+  }, [])
+
   const extensions = useMemo(
     () => [
       twoD({ pixelsPerUnit: 128 }),
@@ -116,8 +127,6 @@ export function Playground2DView({
             const rect = e.currentTarget.getBoundingClientRect()
             controllerRef.current?.pointerMove(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height)
           }}
-          onPointerUp={() => controllerRef.current?.pointerUp()}
-          onPointerCancel={() => controllerRef.current?.pointerUp()}
         >
           <IgnifxStage
             label="Physics Playground 2D"

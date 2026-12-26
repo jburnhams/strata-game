@@ -714,6 +714,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                    "model/gltf-binary": string;
                 };
             };
             /** @description Validation Error */
@@ -750,6 +751,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                    "image/png": string;
                 };
             };
             /** @description Validation Error */
