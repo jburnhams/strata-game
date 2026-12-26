@@ -16,6 +16,19 @@ Asked: make as much as possible reusable in strata-game: scoring, progress, diff
 - `web/src/screens/{ShelfScreen,SystemScreen}.tsx`: how far the player has got in each game, and the count of runs.
 - **new** `tests/unit/test_runs.py`; more in `web/tests/integration/{PostIsland,ShelfScreen}.test.tsx`.
 
+## 2026-12-26 (Remove BoingBox and Physics Playground 2D as games)
+
+**Removed sandbox demos as registered games while keeping shared helpers and polishing `shapes-atlas.ts`** (branch `chore/remove-sandbox-games`).
+Asked: remove BoingBox and Physics Playground 2D as games (keep useful common code) so `strata-game` focuses on structured games with clear objectives, story, and progression.
+
+- Removed `web/src/games/boing-box/`, `web/src/games/playground-2d/`, `web/tests/unit/{boing-box,playground2d}.test.ts`, `web/tests/integration/Playground2D.test.tsx`, and the obsolete `screens-play--web-gpu-fallback`, `screens-play--playground-2-d-fallback`, and `screens-play--phone` visual baselines.
+- Kept `web/src/games/world.ts` (`web/tests/unit/world.test.ts`), `web/src/engine/`, host storage/profiles/scores, and the Etch and Taxonomy proxies.
+- `web/src/games/shapes-atlas.ts`, `web/tests/unit/shapes-atlas.test.ts`: kept and upgraded with `{ willReadFrequently: true }` on Canvas2D, `512×256` padded layout (`96×96` frames with `32px` gaps eliminating `IGX-1102` bleed warnings), 4px extruded `solid`, and `setSpriteColor()` so stationary sprites flag dirty for GPU re-upload.
+- `web/src/games/registry.ts`, `web/src/screens/ShelfScreen.tsx`, `web/src/mocks/fixtures.ts`: moved `AVATAR_CHOICES` to `registry.ts`, left `post-island` as the registered game, made Shelf score queries/labels generic against `GAMES[0]`, and updated mock scores to `post-island`.
+- `web/package.json`, `web/package-lock.json`: removed unused `@ignifx/input`, `@ignifx/particles`, `@ignifx/particles-2d`, and `@ignifx/physics-2d`.
+- `web/tests/unit/engine.test.ts`: removed the legacy allowlist so every game directory must go through `web/src/engine/`.
+- `web/tests/integration/{ShelfScreen,PlayScreen}.test.tsx`, `web/tests/unit/logic.test.ts`, `web/stories/{play.stories.tsx,introduction.mdx}`, `src/strata_game/server/landing.html`, `AGENTS.md`, `README.md`, `docs/overview.md`: updated for Post Island and removed BoingBox/Playground 2D references; rewrote `PlayScreen.test.tsx` to cover real `post-island` lookup/loading alongside deterministic `onFinishRun` score-submission tests, and added an `etchBaseUrl()` assertion in `web/tests/unit/logic.test.ts`.
+
 ## 2026-12-26 (Post Island makes its own maps)
 
 **A map maker for Post Island: twelve levels, five fresh maps in a bag, and three new things on the island** (branch `claude/post-island-maps`).

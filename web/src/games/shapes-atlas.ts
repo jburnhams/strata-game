@@ -1,7 +1,10 @@
+import type { SpriteRenderer } from '@ignifx/2d'
 import type { FetchLike } from '@ignifx/core'
 
 export const SHAPES_ATLAS_ADDRESS = 'game-shapes/sheet.atlas.json'
-export const SHAPES_FRAME_PX = 64
+export const SHAPES_SHEET_WIDTH = 512
+export const SHAPES_SHEET_HEIGHT = 256
+export const SHAPES_FRAME_PX = 96
 export const SHAPES_WORLD_SIZE_AT_128_PPU = SHAPES_FRAME_PX / 128
 
 export const TRANSPARENT_PNG_DATA_URL =
@@ -9,12 +12,13 @@ export const TRANSPARENT_PNG_DATA_URL =
 
 export const SHAPE_FRAMES = [
   // Put `star` first so `ParticleSystem2D` emits 4-point sparkle stars by default.
-  { name: 'star', x: 0, y: 0, w: 64, h: 64, pivot: [0.5, 0.5] },
-  { name: 'solid', x: 64, y: 0, w: 64, h: 64, pivot: [0.5, 0.5] },
-  { name: 'rounded', x: 128, y: 0, w: 64, h: 64, pivot: [0.5, 0.5] },
-  { name: 'ring', x: 192, y: 0, w: 64, h: 64, pivot: [0.5, 0.5] },
-  { name: 'dot', x: 0, y: 64, w: 64, h: 64, pivot: [0.5, 0.5] },
-  { name: 'dash', x: 64, y: 64, w: 64, h: 64, pivot: [0.5, 0.5] },
+  // 4x2 grid of 128x128 cells with 16px margin (32px gap between frames) avoids IGX-1102 bleed warnings.
+  { name: 'star', x: 16, y: 16, w: 96, h: 96, pivot: [0.5, 0.5] },
+  { name: 'solid', x: 144, y: 16, w: 96, h: 96, pivot: [0.5, 0.5] },
+  { name: 'rounded', x: 272, y: 16, w: 96, h: 96, pivot: [0.5, 0.5] },
+  { name: 'ring', x: 400, y: 16, w: 96, h: 96, pivot: [0.5, 0.5] },
+  { name: 'dot', x: 16, y: 144, w: 96, h: 96, pivot: [0.5, 0.5] },
+  { name: 'dash', x: 144, y: 144, w: 96, h: 96, pivot: [0.5, 0.5] },
 ] as const
 
 export type ShapeFrameName = (typeof SHAPE_FRAMES)[number]['name']
@@ -45,12 +49,12 @@ export function getShapesAtlasDataUrl(): string {
   if (cachedSheetUrl) return cachedSheetUrl
   if (typeof globalThis.document !== 'object') return TRANSPARENT_PNG_DATA_URL
   const canvas = globalThis.document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')
+  canvas.width = SHAPES_SHEET_WIDTH
+  canvas.height = SHAPES_SHEET_HEIGHT
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return TRANSPARENT_PNG_DATA_URL
 
-  ctx.clearRect(0, 0, 256, 128)
+  ctx.clearRect(0, 0, SHAPES_SHEET_WIDTH, SHAPES_SHEET_HEIGHT)
   ctx.fillStyle = '#ffffff'
   ctx.strokeStyle = '#ffffff'
 
@@ -58,28 +62,29 @@ export function getShapesAtlasDataUrl(): string {
   const [star, solid, rounded, ring, dot, dash] = SHAPE_FRAMES
 
   ctx.beginPath()
-  ctx.moveTo(star.x + 32, star.y + 4)
-  ctx.quadraticCurveTo(star.x + 36, star.y + 28, star.x + 60, star.y + 32)
-  ctx.quadraticCurveTo(star.x + 36, star.y + 36, star.x + 32, star.y + 60)
-  ctx.quadraticCurveTo(star.x + 28, star.y + 36, star.x + 4, star.y + 32)
-  ctx.quadraticCurveTo(star.x + 28, star.y + 28, star.x + 32, star.y + 4)
+  ctx.moveTo(star.x + 48, star.y + 6)
+  ctx.quadraticCurveTo(star.x + 54, star.y + 42, star.x + 90, star.y + 48)
+  ctx.quadraticCurveTo(star.x + 54, star.y + 54, star.x + 48, star.y + 90)
+  ctx.quadraticCurveTo(star.x + 42, star.y + 54, star.x + 6, star.y + 48)
+  ctx.quadraticCurveTo(star.x + 42, star.y + 42, star.x + 48, star.y + 6)
   ctx.closePath()
   ctx.fill()
 
-  ctx.fillRect(solid.x, solid.y, solid.w, solid.h)
+  // Extrude `solid` by 4px on all sides so bilinear sampling stays 100% opaque white at edges.
+  ctx.fillRect(solid.x - 4, solid.y - 4, solid.w + 8, solid.h + 8)
 
-  drawRoundedRect(ctx, rounded.x + 2, rounded.y + 2, 60, 60, 12)
+  drawRoundedRect(ctx, rounded.x + 4, rounded.y + 4, 88, 88, 16)
 
-  ctx.lineWidth = 7
+  ctx.lineWidth = 9
   ctx.beginPath()
-  ctx.arc(ring.x + 32, ring.y + 32, 24, 0, Math.PI * 2)
+  ctx.arc(ring.x + 48, ring.y + 48, 39, 0, Math.PI * 2)
   ctx.stroke()
 
   ctx.beginPath()
-  ctx.arc(dot.x + 32, dot.y + 32, 22, 0, Math.PI * 2)
+  ctx.arc(dot.x + 48, dot.y + 48, 36, 0, Math.PI * 2)
   ctx.fill()
 
-  drawRoundedRect(ctx, dash.x + 4, dash.y + 22, 56, 20, 10)
+  drawRoundedRect(ctx, dash.x + 4, dash.y + 22, 88, 52, 26)
 
   cachedSheetUrl = canvas.toDataURL('image/png')
   return cachedSheetUrl
@@ -117,7 +122,15 @@ export function stageClearColor(dark: boolean): RgbaColor {
   return dark ? { r: 0.14, g: 0.17, b: 0.23, a: 1 } : { r: 0.96, g: 0.94, b: 0.89, a: 1 }
 }
 
-/** Converts a world size in metres into `SpriteRenderer` scale for a `64px` shape frame at `128` PPU. */
+/** Converts a world size in metres into `SpriteRenderer` scale for a `96px` shape frame at `128` PPU. */
 export function shapeScale(widthM: number, heightM: number): { x: number; y: number } {
   return { x: widthM / SHAPES_WORLD_SIZE_AT_128_PPU, y: heightM / SHAPES_WORLD_SIZE_AT_128_PPU }
+}
+
+/** Updates `sprite.color` and marks the component dirty so stationary sprites re-upload to GPU. */
+export function setSpriteColor(sprite: SpriteRenderer, color: RgbaColor): void {
+  sprite.color = color
+  // `@ignifx/2d` stores `color` as a plain field; reassigning `frameName` flags the sprite dirty for `TwoDSyncSystem`.
+  const currentFrame = sprite.frameName
+  sprite.frameName = currentFrame
 }
