@@ -33,10 +33,26 @@ export function profileProblem(name: string): string | undefined {
 export const etchBaseUrl = () => api.url('/api/etch')
 export const taxonomyBaseUrl = () => api.url('/api/taxonomy')
 export const taxonomyConceptsUrl = () => api.url('/api/taxonomy/v1/concepts')
-export const etchPictureUrl = (name: string, _size = 128, look?: string) => {
+export const etchPictureUrl = (name: string, _size = 128, look?: string, colour?: string) => {
   const params = new URLSearchParams({ format: 'svg', background: 'transparent' })
   if (look) params.set('look', look)
+  if (colour) params.set('colour', colour)
   return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}?${params.toString()}`)
+}
+export const etchPictureMetaUrl = (name: string, look?: string) => {
+  const params = new URLSearchParams()
+  if (look) params.set('look', look)
+  const qs = params.toString()
+  return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
+}
+export const etchBestSoundUrl = (name: string, action: string) => {
+  const params = new URLSearchParams({ name, action })
+  return api.url(`/api/etch/v1/sounds/best.wav?${params.toString()}`)
+}
+export const taxonomyColouringUrl = (conceptIds: readonly number[]) => {
+  const params = new URLSearchParams()
+  for (const id of conceptIds) params.append('concept', String(id))
+  return api.url(`/api/taxonomy/v1/colouring?${params.toString()}`)
 }
 export const etchModelUrl = (name: string, variant = '', detail = '') => {
   const params = new URLSearchParams()
