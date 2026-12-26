@@ -156,7 +156,16 @@ export const handlers = [
     for (const k of mock.storage.keys()) if (k.startsWith(scope)) mock.storage.delete(k)
     return new HttpResponse(null, { status: 204 })
   }),
-  http.get(at(paths.etchPicture), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
+  http.get(at(paths.etchPicture), ({ request }) => {
+    const format = new URL(request.url).searchParams.get('format')
+    if (format === 'svg') {
+      return new HttpResponse(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#e58c5a"/></svg>',
+        { headers: { 'Content-Type': 'image/svg+xml' } },
+      )
+    }
+    return new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })
+  }),
   http.get(at(paths.etchPictures), () => HttpResponse.json({ items: [], next: null })),
   http.get(at(paths.etchModels), () => HttpResponse.json({ items: [], next: null })),
   http.get(at(paths.etchModelMeta), ({ params }) => HttpResponse.json({ name: String(params.name) })),

@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from strata_python import web
 from strata_python.db.web import DbSession, add_database
+from strata_python.svg import strip_svg_background
 
 from strata_game import __version__, db, etch_proxy, profiles, scores, settings, storage, system
 
@@ -149,14 +150,33 @@ def create_app() -> FastAPI:
         look: str | None = None,
         format: Literal["png", "svg"] = "png",
         size: Annotated[int, Query(ge=16, le=1024)] = 256,
+        background: Literal["white", "transparent"] = "transparent",
         tag: str = "",
     ) -> Response:
         # Strip optional legacy `.png` suffix so older `strata-react/game` callers still resolve cleanly.
         clean = etch_proxy.validate_segment(name.removesuffix(".png"), "picture name")
-        params = [("look", look or settings.default_look()), ("format", format), ("size", str(size))]
+        params = [("look", look or settings.default_look()), ("format", format), ("background", background)]
+        if format == "png":
+            params.append(("size", str(size)))
         if tag:
             params.append(("tag", tag))
-        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}", params)
+        resp = etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}", params)
+        if (
+            format == "svg"
+            and background == "transparent"
+            and resp.status_code == 200
+            and "svg" in (resp.media_type or "").lower()
+        ):
+            raw = bytes(resp.body).decode("utf-8", errors="replace")
+            stripped = strip_svg_background(raw)
+            headers = {k: v for k, v in resp.headers.items() if k.lower() not in {"content-length", "content-type"}}
+            return Response(
+                content=stripped.encode("utf-8"),
+                status_code=resp.status_code,
+                media_type=resp.media_type,
+                headers=headers,
+            )
+        return resp
 
     @app.get("/api/etch/v1/sounds/best.wav")
     def proxy_etch_best_sound(

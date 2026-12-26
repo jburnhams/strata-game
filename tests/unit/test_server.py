@@ -225,3 +225,94 @@ def test_server_main(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
     server_app.main(["--host", "127.0.0.1"])
     assert runs == [("127.0.0.1", 8381, "warning")]
+
+
+def test_etch_picture_proxy_background_and_svg_stripping(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    seen: list[str] = []
+    marked_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+        '<rect data-bg="1" width="512" height="512" fill="#ffffff"/>'
+        '<circle cx="256" cy="256" r="100" fill="#ff9900"/>'
+        "</svg>"
+    )
+    unmarked_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+        '<rect width="512" height="512" fill="#f1f8ff"/>'
+        '<circle cx="256" cy="256" r="100" fill="#e63946"/>'
+        "</svg>"
+    )
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen.append(self.path)
+            if self.path.startswith("/api/v1/pictures/sheep?"):
+                body = marked_svg.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "public, max-age=300")
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path.startswith("/api/v1/pictures/cherry?"):
+                body = unmarked_svg.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml")
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path.startswith("/api/v1/pictures/missing?"):
+                body = marked_svg.encode("utf-8")
+                self.send_response(404)
+                self.send_header("Content-Type", "image/svg+xml")
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.end_headers()
+                self.wfile.write(b"PNGDATA")
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        monkeypatch.setenv("GAME_ETCH_URL", f"http://127.0.0.1:{httpd.server_address[1]}")
+        # Default background=transparent strips data-bg="1" rect and omits `size` for SVG.
+        sheep = client.get("/api/etch/v1/pictures/sheep", params={"format": "svg", "size": 512})
+        assert sheep.status_code == 200
+        assert sheep.headers["content-type"].startswith("image/svg+xml")
+        assert sheep.headers["cache-control"] == "public, max-age=300"
+        assert "data-bg" not in sheep.text
+        assert "<circle" in sheep.text
+        assert int(sheep.headers["content-length"]) == len(sheep.content)
+        assert any(
+            p.startswith("/api/v1/pictures/sheep?") and "background=transparent" in p and "size=" not in p for p in seen
+        )
+
+        # Unmarked full-canvas rect is also stripped on transparent SVG.
+        cherry = client.get("/api/etch/v1/pictures/cherry", params={"format": "svg", "background": "transparent"})
+        assert cherry.status_code == 200
+        assert "<rect" not in cherry.text
+        assert "<circle" in cherry.text
+
+        # background=white preserves the backdrop rect and forwards background=white.
+        sheep_white = client.get("/api/etch/v1/pictures/sheep", params={"format": "svg", "background": "white"})
+        assert sheep_white.status_code == 200
+        assert 'data-bg="1"' in sheep_white.text
+        assert any(p.startswith("/api/v1/pictures/sheep?") and "background=white" in p for p in seen)
+
+        # Non-200 SVG responses and PNG responses pass through untouched, with size forwarded for PNG.
+        missing = client.get("/api/etch/v1/pictures/missing", params={"format": "svg"})
+        assert missing.status_code == 404
+        assert 'data-bg="1"' in missing.text
+        png = client.get("/api/etch/v1/pictures/cat", params={"format": "png", "size": 128})
+        assert png.status_code == 200
+        assert png.content == b"PNGDATA"
+        assert any(
+            p.startswith("/api/v1/pictures/cat?") and "background=transparent" in p and "size=128" in p for p in seen
+        )
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

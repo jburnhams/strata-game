@@ -8,9 +8,10 @@ import { Button, IconButton, Input, ToggleGroup } from 'strata-react'
 import { createEtchFetch, etchAssets, HoldToConfirmButton, IgnifxStage } from 'strata-react/game'
 import { etchBaseUrl, etchPictureUrl, taxonomyBaseUrl } from '../../api'
 import type { GameComponentProps } from '../registry'
+import { isDarkTheme, stageClearColor, wrapShapesFetch } from '../shapes-atlas'
 import { BUILTIN_WORLD_CONCEPTS, formatMass, formatSize, loadWorldCatalog, type WorldConcept } from '../world'
 import { GRAVITIES, GRAVITY_LIST, type GravityId, PRESET_OPTIONS, type PresetId, SCALE_OPTIONS, type ScaleMode } from './modes'
-import { createPlayground2D, type Playground2DController, type PlaygroundSnapshot } from './simulation'
+import { createPlayground2D, PLAYGROUND_SORTING_LAYERS, type Playground2DController, type PlaygroundSnapshot } from './simulation'
 
 const CATEGORY_FILTERS = ['all', 'animals', 'food', 'furniture', 'toys', 'vehicles', 'nature'] as const
 
@@ -34,10 +35,24 @@ export function Playground2DView({
   const [armedName, setArmedName] = useState<string>('apple')
   const [showInspector, setShowInspector] = useState(true)
   const [muted, setMuted] = useState(false)
+  const [dark, setDark] = useState(isDarkTheme)
   const [snapshot, setSnapshot] = useState<PlaygroundSnapshot | null>(null)
   const controllerRef = useRef<Playground2DController | null>(null)
   const mutedRef = useRef(muted)
   mutedRef.current = muted
+  const darkRef = useRef(dark)
+  darkRef.current = dark
+
+  useEffect(() => {
+    const sync = () => setDark(isDarkTheme())
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    controllerRef.current?.setDarkTheme(dark)
+  }, [dark])
 
   useEffect(() => {
     let active = true
@@ -72,7 +87,7 @@ export function Playground2DView({
     ],
     [defaultLook],
   )
-  const etchFetch = useMemo(() => createEtchFetch({ baseUrl: etchBaseUrl() }), [])
+  const stageFetch = useMemo(() => wrapShapesFetch(createEtchFetch({ baseUrl: etchBaseUrl() })), [])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -87,7 +102,7 @@ export function Playground2DView({
   const activeGravity = GRAVITIES[gravity]
 
   return (
-    <div className="grid min-h-screen grid-rows-[auto_1fr_auto] gap-3 bg-background p-4">
+    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] gap-2 overflow-hidden bg-background p-3">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
@@ -115,13 +130,18 @@ export function Playground2DView({
         </div>
       </header>
 
-      <div className={showInspector ? 'grid min-h-96 gap-3 lg:grid-cols-[1fr_19rem]' : 'grid min-h-96'}>
+      <div className={showInspector ? 'grid min-h-0 gap-3 lg:grid-cols-[1fr_19rem]' : 'grid min-h-0'}>
         <div
-          className="relative min-h-96"
+          className="relative min-h-0"
           onPointerDown={e => {
-            if (e.target instanceof HTMLButtonElement) return
+            if (e.target instanceof Element && e.target.closest('button')) return
             const rect = e.currentTarget.getBoundingClientRect()
-            controllerRef.current?.pointerDown(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height, armed)
+            const canvas = e.currentTarget.querySelector('canvas')
+            const scaleX = canvas && rect.width > 0 ? canvas.width / rect.width : 1
+            const scaleY = canvas && rect.height > 0 ? canvas.height / rect.height : 1
+            const x = e.clientX - rect.left
+            const y = e.clientY - rect.top
+            controllerRef.current?.pointerDown(x, y, rect.width, rect.height, armed, x * scaleX, y * scaleY)
           }}
           onPointerMove={e => {
             const rect = e.currentTarget.getBoundingClientRect()
@@ -131,20 +151,26 @@ export function Playground2DView({
           <IgnifxStage
             label="Physics Playground 2D"
             extensions={extensions}
-            settings={{ physics2d: { gravity: { x: 0, y: activeGravity.y } } }}
-            fetch={etchFetch}
+            settings={{
+              rendering: { clearColor: stageClearColor(dark) },
+              sortingLayers: { sortingLayers: [...PLAYGROUND_SORTING_LAYERS] },
+              physics2d: { gravity: { x: 0, y: activeGravity.y } },
+            }}
+            fetch={stageFetch}
             muted={muted}
             webgpuAvailable={webgpuAvailable}
-            className="h-full min-h-96"
-            setup={app => {
+            className="size-full min-h-0"
+            setup={async app => {
               const controller = createPlayground2D(app, {
                 catalog,
                 scaleMode,
                 gravity,
                 preset,
+                dark: darkRef.current,
                 onChange: setSnapshot,
               })
               controllerRef.current = controller
+              await controller.ready
               return () => {
                 controller.dispose()
                 controllerRef.current = null
@@ -154,7 +180,10 @@ export function Playground2DView({
         </div>
 
         {showInspector && (
-          <aside aria-label="World inspector" className="grid content-start gap-3 rounded-surface border border-border bg-card p-4">
+          <aside
+            aria-label="World inspector"
+            className="grid min-h-0 content-start gap-3 overflow-y-auto rounded-surface border border-border bg-card p-3"
+          >
             <h2 className="type-title">World inspector</h2>
             {snapshot?.selected ? (
               <div className="grid gap-2">
@@ -221,7 +250,7 @@ export function Playground2DView({
         )}
       </div>
 
-      <footer className="grid gap-3 rounded-surface border border-border bg-card p-4">
+      <footer className="grid gap-2 rounded-surface border border-border bg-card p-3">
         <div className="flex flex-wrap items-end gap-3">
           <ToggleGroup
             label="Scale"
@@ -289,7 +318,7 @@ export function Playground2DView({
           />
         </div>
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Concepts">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-0.5" role="group" aria-label="Concepts">
           {filtered.slice(0, 18).map(item => (
             <button
               key={item.name}
@@ -299,7 +328,7 @@ export function Playground2DView({
                 setArmedName(item.name)
                 controllerRef.current?.spawnConcept(item)
               }}
-              className="flex items-center gap-2 rounded-surface border border-border bg-background px-2.5 py-1.5 type-body-sm"
+              className="flex shrink-0 items-center gap-2 rounded-surface border border-border bg-background px-2.5 py-1 type-body-sm"
             >
               <img src={etchPictureUrl(item.name, 64, defaultLook)} alt="" width={24} height={24} className="size-6 object-contain" />
               <span>{item.name}</span>

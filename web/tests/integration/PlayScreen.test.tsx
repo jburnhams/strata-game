@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { renderWithStrata } from 'strata-react/testing'
-import { BoingBoxView } from '../../src/games/boing-box/BoingBoxView'
+import { BoingBoxView, goalMessage } from '../../src/games/boing-box/BoingBoxView'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import { mock, saveScoreFails, settingsError } from '../../src/mocks/handlers'
 import { openApp } from '../utils/render'
@@ -54,6 +54,71 @@ describe('PlayScreen and BoingBoxView', () => {
     expect(screen.getByText('This browser cannot run WebGPU games')).toBeInTheDocument()
     fireEvent.pointerMove(screen.getByRole('region', { name: 'BoingBox' }).parentElement!, { clientX: 120, clientY: 50 })
     fireEvent.pointerDown(screen.getByRole('region', { name: 'BoingBox' }).parentElement!, { clientX: 120, clientY: 50 })
+    fireEvent.contextMenu(screen.getByRole('region', { name: 'BoingBox' }).parentElement!, { clientX: 120, clientY: 50 })
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(
+      goalMessage(
+        {
+          mode: 'little',
+          pack: 'animals',
+          score: 10,
+          bestScore: 10,
+          highestTier: 1,
+          currentTier: 0,
+          nextTier: 0,
+          aimX: 0,
+          pieceCount: 1,
+          merges: 1,
+          rescues: 0,
+          overflowProgress: 0,
+          gameOver: false,
+          lastEvent: { kind: 'merge', id: 1, fromName: 'Bee', toName: 'Mouse', toId: 'mouse', points: 10 },
+        },
+        'Animals',
+      ),
+    ).toBe('Bee + Bee → Mouse! +10')
+    expect(
+      goalMessage(
+        {
+          mode: 'little',
+          pack: 'animals',
+          score: 20,
+          bestScore: 20,
+          highestTier: 1,
+          currentTier: 0,
+          nextTier: 0,
+          aimX: 0,
+          pieceCount: 1,
+          merges: 2,
+          rescues: 0,
+          overflowProgress: 0,
+          gameOver: false,
+          lastEvent: { kind: 'top-merge', id: 2, name: 'Whale', toId: 'whale', points: 20 },
+        },
+        'Animals',
+      ),
+    ).toBe('Big Whale pair! +20')
+    expect(
+      goalMessage(
+        {
+          mode: 'little',
+          pack: 'animals',
+          score: 20,
+          bestScore: 20,
+          highestTier: 1,
+          currentTier: 0,
+          nextTier: 0,
+          aimX: 0,
+          pieceCount: 1,
+          merges: 2,
+          rescues: 1,
+          overflowProgress: 0,
+          gameOver: false,
+          lastEvent: { kind: 'rescue', id: 3 },
+        },
+        'Animals',
+      ),
+    ).toBe('Bubble rescue cleared space!')
     await user.click(screen.getByRole('button', { name: 'Mute sound' }))
     expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Grown-ups' }))
@@ -61,6 +126,8 @@ describe('PlayScreen and BoingBoxView', () => {
     await user.click(screen.getByRole('radio', { name: 'Toybox' }))
     await user.click(screen.getByRole('radio', { name: 'Fruit' }))
     expect(screen.getByText('Toybox · Fruit')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close grown-up controls' }))
+    expect(screen.queryByRole('region', { name: 'Grown-up controls' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Pick Cherry' }))
     await user.click(screen.getByRole('button', { name: 'Bounce box' }))
     await user.click(screen.getByRole('button', { name: 'Start over' }))
@@ -82,31 +149,89 @@ describe('PlayScreen and BoingBoxView', () => {
 
     const stage = region.parentElement!
     fireEvent.pointerMove(stage, { clientX: 200, clientY: 50 })
-    fireEvent.pointerDown(stage, { clientX: 200, clientY: 50 })
+    fireEvent.pointerDown(stage, { button: 0, clientX: 200, clientY: 50 })
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Bounce box' }))
 
-    // Tapping an existing piece triggers wiggle instead of dropping a new piece.
+    // Primary click always drops; right-click (contextmenu) wiggles the picked piece.
     expect(lastPiece).not.toBeNull()
     const pickSpy = vi
       .spyOn(lastApp!.twoD, 'pickAt')
       .mockReturnValueOnce({ entity: lastPiece! } as ReturnType<NonNullable<typeof lastApp>['twoD']['pickAt']>)
-    fireEvent.pointerDown(stage, { clientX: 200, clientY: 50 })
+      .mockReturnValueOnce(null)
+    const dummyCanvas = document.createElement('canvas')
+    dummyCanvas.width = 400
+    dummyCanvas.height = 200
+    stage.appendChild(dummyCanvas)
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValueOnce({
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 100,
+      top: 0,
+      right: 200,
+      bottom: 100,
+      left: 0,
+      toJSON: () => ({}),
+    })
+    fireEvent.contextMenu(stage, { clientX: 100, clientY: 50 })
+    dummyCanvas.remove()
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValueOnce({
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      toJSON: () => ({}),
+    })
+    fireEvent.contextMenu(stage, { clientX: 5, clientY: 5 })
     expect(pickSpy).toHaveBeenCalled()
+
+    // Keyboard aim & drop work when focus is outside form controls; dark-mode class updates live.
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    fireEvent.keyDown(window, { key: 'a' })
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'd' })
+    fireEvent.keyDown(window, { key: ' ' })
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Bounce box' }), { key: 'a', bubbles: true })
+    document.documentElement.classList.add('dark')
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    document.documentElement.classList.remove('dark')
 
     await user.click(screen.getByRole('button', { name: 'Bounce box' }))
     await user.click(screen.getByRole('button', { name: 'Start over' }))
 
-    // Trigger Classic overflow -> game over overlay -> POST /api/scores -> Play again.
+    // Trigger Classic overflow -> rescue/merge status cues -> game over overlay -> POST /api/scores -> Play again.
     expect(lastApp).not.toBeNull()
     expect(lastClock).not.toBeNull()
     const { Vec2 } = await import('@ignifx/core')
     const { OVERFLOW_Y } = await import('../../src/games/boing-box/simulation')
     lastApp!.physics2d.gravity = { x: 0, y: 0 }
     lastPiece = null
-    fireEvent.pointerDown(stage, { clientX: 200, clientY: 50 })
+    fireEvent.pointerDown(stage, { button: 0, clientX: 200, clientY: 50 })
     expect(lastPiece).not.toBeNull()
+    // Drop a second matching piece at the same spot to merge into tier 1 (covers unlocked evolution pill).
+    for (let i = 0; i < 20; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+    fireEvent.pointerDown(stage, { button: 0, clientX: 200, clientY: 50 })
+    for (let i = 0; i < 25; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
     lastPiece!.transform.position2D = new Vec2(0, OVERFLOW_Y + 0.6)
-    for (let i = 0; i < 280; i += 1) {
+    for (let i = 0; i < 120; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Getting high!'))
+    for (let i = 0; i < 160; i += 1) {
       lastClock!.advance(1000 / 60)
       lastApp!.step(1 / 60)
     }
@@ -145,7 +270,7 @@ describe('PlayScreen and BoingBoxView', () => {
     const { OVERFLOW_Y } = await import('../../src/games/boing-box/simulation')
     lastApp!.physics2d.gravity = { x: 0, y: 0 }
     lastPiece = null
-    fireEvent.pointerDown(region.parentElement!, { clientX: 200, clientY: 50 })
+    fireEvent.pointerDown(region.parentElement!, { button: 0, clientX: 200, clientY: 50 })
     lastPiece!.transform.position2D = new Vec2(0, OVERFLOW_Y + 0.6)
     for (let i = 0; i < 280; i += 1) {
       lastClock!.advance(1000 / 60)
@@ -165,7 +290,7 @@ describe('PlayScreen and BoingBoxView', () => {
     server.use(saveScoreFails)
     await user.click(screen.getByRole('button', { name: 'Play again' }))
     lastPiece = null
-    fireEvent.pointerDown(region.parentElement!, { clientX: 200, clientY: 50 })
+    fireEvent.pointerDown(region.parentElement!, { button: 0, clientX: 200, clientY: 50 })
     lastPiece!.transform.position2D = new Vec2(0, OVERFLOW_Y + 0.6)
     for (let i = 0; i < 280; i += 1) {
       lastClock!.advance(1000 / 60)
@@ -195,7 +320,7 @@ describe('PlayScreen and BoingBoxView', () => {
     const { OVERFLOW_Y } = await import('../../src/games/boing-box/simulation')
     lastApp!.physics2d.gravity = { x: 0, y: 0 }
     lastPiece = null
-    fireEvent.pointerDown(region.parentElement!, { clientX: 200, clientY: 50 })
+    fireEvent.pointerDown(region.parentElement!, { button: 0, clientX: 200, clientY: 50 })
     lastPiece!.transform.position2D = new Vec2(0, OVERFLOW_Y + 0.6)
     for (let i = 0; i < 280; i += 1) {
       lastClock!.advance(1000 / 60)

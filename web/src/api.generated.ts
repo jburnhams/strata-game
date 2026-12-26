@@ -806,6 +806,7 @@ export interface operations {
                 look?: string | null;
                 format?: "png" | "svg";
                 size?: number;
+                background?: "white" | "transparent";
                 tag?: string;
             };
             header?: never;

@@ -2,6 +2,20 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (BoingBox & Playground 2D visuals, SVG sprites, and layout)
+
+**Fixed black canvas, white-backed sprites, invisible arena/particles, blocked drops, and scrollbars** (branch `feat/boing-box-visuals-and-layout`).
+Asked: fix the black background, non-transparent white-backed assets, unclear falling-on-click gameplay, and scrollbar, using crisp client-rasterized SVGs for scaling and rotation.
+
+- `pyproject.toml`, `uv.lock`: upgraded `strata-python[db]>=1.6.0,<2` for shared `strip_svg_background`.
+- `src/strata_game/server/app.py`, `tests/unit/test_server.py`, `web/openapi.json`, `web/src/api.generated.ts`: added `background: Literal["white", "transparent"] = "transparent"` on `/api/etch/v1/pictures/{name}` and stripped full-canvas background `<rect>` elements on transparent SVG responses so assets are transparent immediately even before live `strata-etch` refreshes.
+- `web/package.json`, `web/package-lock.json`: upgraded `strata-react` to `^3.17.0` (`IgnifxStage` `absolute inset-0` canvas + SVG sprite rasterization in `createEtchFetch`).
+- `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/tests/unit/logic.test.ts`: switched `etchPictureUrl` to native transparent SVG (`?format=svg&background=transparent`) for crisp DOM UI thumbnails; updated MSW picture mock to serve SVG when `format=svg`.
+- **new** `web/src/games/shapes-atlas.ts`, **new** `web/tests/unit/shapes-atlas.test.ts`: procedural 2D shapes & FX atlas (`star`, `solid`, `rounded`, `ring`, `dot`, `dash`), `wrapShapesFetch`, `isDarkTheme`, `stageClearColor`, and `shapeScale`.
+- `web/src/games/boing-box/{simulation.ts,BoingBoxView.tsx}`: warm light/dark `rendering.clearColor`, visible wooden toybox interior/walls/floor, dashed overflow line (turns coral as stack rises), vertical aim-drop dots, pulsing pair-match glow rings, working `ParticleSystem2D` star bursts (`atlas` wired), guaranteed matching starter pair, merge callout banner, `→` evolution strip with active/unlocked states, always-drop primary click (right-click wiggles) + keyboard aim/drop, DPR-accurate `tierSpriteSize` (256px/512px), and viewport-locked `h-dvh overflow-hidden` layout with floating `Grown-ups` overlay.
+- `web/src/games/playground-2d/{simulation.ts,Playground2DView.tsx}`: warm light/dark `rendering.clearColor`, visible walls/box/ramp/seesaw sprites synced with physics, DPR-scaled `pickAt`, and zero-scrollbar `h-dvh overflow-hidden` layout.
+- Updated `web/tests/unit/{boing-box,playground2d}.test.ts`, `web/tests/integration/{PlayScreen,Playground2D}.test.tsx`, and visual baselines.
+
 ## 2026-12-26 (Etch picture proxy URL and Postgres schema)
 
 **Fix Etch picture proxy URL and Postgres schema identifier** (branch `fix/etch-picture-proxy-and-db-schema`).

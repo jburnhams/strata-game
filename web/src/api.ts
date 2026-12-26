@@ -29,8 +29,8 @@ export function profileProblem(name: string): string | undefined {
 export const etchBaseUrl = () => api.url('/api/etch')
 export const taxonomyBaseUrl = () => api.url('/api/taxonomy')
 export const taxonomyConceptsUrl = () => api.url('/api/taxonomy/v1/concepts')
-export const etchPictureUrl = (name: string, size = 128, look?: string) => {
-  const params = new URLSearchParams({ format: 'png', size: String(size) })
+export const etchPictureUrl = (name: string, _size = 128, look?: string) => {
+  const params = new URLSearchParams({ format: 'svg', background: 'transparent' })
   if (look) params.set('look', look)
   return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}?${params.toString()}`)
 }

@@ -962,6 +962,20 @@
      },
      {
       "in": "query",
+      "name": "background",
+      "required": false,
+      "schema": {
+       "default": "transparent",
+       "enum": [
+        "white",
+        "transparent"
+       ],
+       "title": "Background",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
       "name": "tag",
       "required": false,
       "schema": {

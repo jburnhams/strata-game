@@ -115,6 +115,21 @@ describe('Playground2DView', () => {
     fireEvent.pointerDown(rawBtn)
     rawBtn.remove()
 
+    // Also cover zero-size rect fallback (scaleX = scaleY = 1) before stepping.
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValueOnce({
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(stage, { clientX: 0, clientY: 0 })
+    fireEvent.pointerUp(stage)
+
     fireEvent.pointerDown(stage, { clientX: 200, clientY: 120 })
     fireEvent.pointerMove(stage, { clientX: 240, clientY: 100 })
     fireEvent.pointerUp(stage)
@@ -132,6 +147,21 @@ describe('Playground2DView', () => {
     // Pick the desk's ball inside the box to exercise `selectedRelations.length > 0`.
     const deskBall = lastApp!.world.findByName('item-4')!
     vi.spyOn(lastApp!.twoD, 'pickAt').mockReturnValueOnce({ entity: deskBall } as ReturnType<NonNullable<typeof lastApp>['twoD']['pickAt']>)
+    // Also cover zero-size rect fallback (scaleX = scaleY = 1) before stepping.
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValueOnce({
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(stage, { clientX: 0, clientY: 0 })
+    fireEvent.pointerUp(stage)
+
     fireEvent.pointerDown(stage, { clientX: 200, clientY: 120 })
     fireEvent.pointerUp(stage)
     await waitFor(() => expect(inspector).toHaveTextContent('The ball is inside the box.'))
@@ -143,6 +173,10 @@ describe('Playground2DView', () => {
     expect(inspector).toHaveTextContent('The ball is inside the box.')
     await user.click(screen.getByRole('button', { name: 'table' }))
     await waitFor(() => expect(inspector).toHaveTextContent('wood'))
+
+    document.documentElement.classList.add('dark')
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true))
+    document.documentElement.classList.remove('dark')
 
     fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
     expect(await screen.findByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
