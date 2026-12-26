@@ -9,7 +9,7 @@ description = "Strata host app and arcade for WebGPU games built on ignifx and s
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "strata-python[db]>=1.0.13,<2",
+    "strata-python[db]>=1.6.0,<2",
     "tzdata; sys_platform == 'win32'",
 ]
 

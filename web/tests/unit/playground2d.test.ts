@@ -6,6 +6,7 @@ import { Rigidbody2D, physics2d } from '@ignifx/physics-2d'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createEtchFetch, etchAssets } from 'strata-react/game'
 import { CAMERA_Y, createPlayground2D, FLOOR_Y } from '../../src/games/playground-2d/simulation'
+import { wrapShapesFetch } from '../../src/games/shapes-atlas'
 import { BUILTIN_WORLD_CONCEPTS, computeBodySpec } from '../../src/games/world'
 
 async function makeHeadlessApp(withEtch = false) {
@@ -16,7 +17,7 @@ async function makeHeadlessApp(withEtch = false) {
     headless: true,
     clock,
     logLevel: 'error',
-    fetch: withEtch ? createEtchFetch({ baseUrl: '/api/etch' }) : undefined,
+    fetch: wrapShapesFetch(withEtch ? createEtchFetch({ baseUrl: '/api/etch' }) : () => Promise.reject(new Error('unused'))),
     settings: { physics2d: { gravity: { x: 0, y: -9.81 } } },
     extensions,
   })
@@ -39,6 +40,7 @@ describe('Playground2D headless Rapier simulation', () => {
       preset: 'desk',
       onChange: snap => snapshots.push(snap.itemCount),
     })
+    await game.ready
     await app.start()
     stepFrames(app, clock, 120)
 
@@ -78,9 +80,12 @@ describe('Playground2D headless Rapier simulation', () => {
     game.setGravity('zero')
     expect(game.gravity).toBe('zero')
 
-    // Spawn props and step seesaw fulcrum constraint.
+    // Spawn props and step seesaw fulcrum constraint, including dark theme live recolor.
     game.spawnProp('ramp')
-    game.spawnProp('seesaw')
+    const seesawId = game.spawnProp('seesaw')!
+    game.setDarkTheme(false)
+    app.world.findByName(`${seesawId}-plank-vis`)!.destroy()
+    game.setDarkTheme(true)
     stepFrames(app, clock, 20)
     expect(game.getSnapshot().propCount).toBe(2)
 
@@ -175,6 +180,7 @@ describe('Playground2D headless Rapier simulation', () => {
     expect(game.getSnapshot().itemCount).toBe(0)
     game.dispose()
     game.dispose()
+    game.setDarkTheme(false)
     expect(game.spawnConcept(apple)).toBeNull()
     expect(game.spawnProp('box')).toBeNull()
     expect(game.pointerDown(10, 10, 800, 600, apple)).toBeNull()
