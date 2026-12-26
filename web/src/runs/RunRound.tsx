@@ -23,7 +23,7 @@ export function RunRound({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
     scope: { id: `run-${id}` }, // one at a time, so an earlier go never lands on a later one
     onSuccess: run => {
       client.setQueryData(keys.run(id), run)
-      if (run.profile_id !== null) void client.invalidateQueries({ queryKey: keys.progress(run.profile_id) })
+      void client.invalidateQueries({ queryKey: keys.progress(run.profile_id) })
     },
   })
   return (

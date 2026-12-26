@@ -18,7 +18,7 @@ export const keys = {
   profiles: ['profiles'],
   scores: (gameSlug: string) => ['scores', gameSlug],
   run: (id: number) => ['run', id],
-  progress: (profileId: number) => ['progress', profileId],
+  progress: (profileId: number | null) => ['progress', profileId],
 } as const
 
 export const profileLimits = { name: 40 } as const

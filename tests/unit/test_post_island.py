@@ -85,6 +85,13 @@ def test_maps_are_fresh_and_can_be_made_again():
     assert make(3, 0) == first
 
 
+def test_gives_up_on_a_level_that_cannot_be_made(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(post_island, "LADDER", (Recipe("Too far", 2, 2, "point", (8, 8)),))
+    monkeypatch.setattr(post_island, "WALKS", 1)
+    with pytest.raises(RuntimeError, match="No map for Too far, seed 99, in 1 searches"):
+        make(1, 99)
+
+
 def test_a_map_far_from_its_recipe_scores_worse():
     recipe = Recipe("t", 3, 1, "turn", (2, 2), jump=True, clutter=0.3)
     unreachable = post_island.fault(recipe, post_island.Draft(("STG",), 1))

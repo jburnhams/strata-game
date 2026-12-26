@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
 import { fakeAudio } from '../utils/audio'
-import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunFails, startRunWaits } from '../../src/mocks/handlers'
 import made from '../../src/mocks/post-island-runs.json'
 import type { RunOut } from '../../src/api'
 import { type Level, solve } from '../../src/games/post-island/rules'
@@ -201,6 +201,7 @@ describe('Post Island', () => {
     await user.click(button('Next'))
     await user.click(button('New set'))
     expect(await screen.findByRole('heading', { name: '1. Round the corner' })).toBeInTheDocument()
+    expect([...mock.runs.values()].map(run => run.level)).toEqual([1, 2, 2])
     await user.click(button('Easier'))
     expect(await screen.findByText('Level 1 of 12: Next door')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: 'First ten' }))
@@ -244,9 +245,24 @@ describe('Post Island', () => {
     await stage('Delivery 2, Everything at once')
     expect(screen.getByText('1 of 5 delivered')).toBeInTheDocument()
     expect(button('Harder')).toBeDisabled()
-    await user.click(button('Jump'))
-    key('j')
-    expect(plan()).toEqual(['Jump', 'Jump'])
+    const names = { forward: 'Forward', turn_left: 'Turn left', turn_right: 'Turn right' } as Record<string, string>
+    const cards = solve(run.puzzles[1]!.puzzle as Level)!
+    expect(cards).toContain('jump')
+    for (const card of cards) {
+      if (card === 'jump') key('j')
+      else await user.click(button(names[card]!))
+    }
+    expect(plan()).toContain('Jump')
+    await user.click(button('Go'))
+    play(8)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+  })
+
+  it('says that a bag is on its way', async () => {
+    server.use(startRunWaits)
+    const { user } = openApp('/games/post-island')
+    await user.click(await screen.findByRole('radio', { name: 'Postbag' }, SLOW))
+    expect(await screen.findByText('Packing the postbag…')).toBeInTheDocument()
   })
 
   it('says so when a bag does not come', async () => {

@@ -222,6 +222,7 @@ export const profilesLoading = http.get(at(paths.profiles), () => delay('infinit
 export const profilesError = http.get(at(paths.profiles), down)
 export const profilesEmpty = http.get(at(paths.profiles), () => HttpResponse.json([]))
 export const scoresEmpty = http.get(at(paths.gameScores), () => HttpResponse.json([]))
+export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
 export const startRunFails = http.post(at(paths.gameRuns), down)
 export const reportGoFails = http.put(at(paths.runPuzzle), down)
 export const systemLoading = http.get(at(paths.system), () => delay('infinite'))
