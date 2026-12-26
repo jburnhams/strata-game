@@ -27,7 +27,7 @@ def create_app() -> "FastAPI":
 
 def cmd_profiles(args: argparse.Namespace) -> int:
     with db.session() as s:
-        if args.add:
+        if args.add is not None:
             rec = profiles.create_profile(s, args.add, args.avatar)
             print(
                 json.dumps(rec.model_dump(mode="json")) if args.json else f"created #{rec.id} {rec.name} ({rec.avatar})"

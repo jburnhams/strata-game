@@ -47,17 +47,15 @@ function General() {
 
 export function SettingsForm({ current }: { current: Settings }) {
   const queryClient = useQueryClient()
-  const [etchUrl, setEtchUrl] = useState(current.etch_url)
   const [defaultLook, setDefaultLook] = useState(current.default_look)
 
   const save = useAsyncAction(
     async () => {
-      await api.put('/api/settings', { json: { etch_url: etchUrl.trim(), default_look: defaultLook.trim() } })
+      await api.put('/api/settings', { json: { default_look: defaultLook.trim() } })
       await queryClient.invalidateQueries({ queryKey: keys.settings })
     },
     {
       validate: () => ({
-        etch_url: etchUrl.trim() ? undefined : 'Enter the strata-etch server URL.',
         default_look: defaultLook.trim() ? undefined : 'Enter a default Etch look, such as child-vivid.',
       }),
     },
@@ -70,16 +68,6 @@ export function SettingsForm({ current }: { current: Settings }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-6">
-      <Field label="Etch server URL" hint="Upstream strata-etch server proxied at /api/etch." error={save.fieldErrors.etch_url}>
-        <Input
-          value={etchUrl}
-          onChange={e => {
-            setEtchUrl(e.target.value)
-            save.clearFieldError('etch_url')
-          }}
-          autoComplete="off"
-        />
-      </Field>
       <Field label="Default look" hint="Etch look slug for sprites and player avatars." error={save.fieldErrors.default_look}>
         <Input
           value={defaultLook}
@@ -90,6 +78,9 @@ export function SettingsForm({ current }: { current: Settings }) {
           autoComplete="off"
         />
       </Field>
+      <p className="type-body-sm text-muted-foreground">
+        The upstream strata-etch server URL is configured on the server via <code>GAME_ETCH_URL</code>.
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         <AsyncButton
           type="submit"

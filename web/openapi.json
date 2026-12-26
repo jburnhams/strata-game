@@ -54,14 +54,9 @@
      "default_look": {
       "title": "Default Look",
       "type": "string"
-     },
-     "etch_url": {
-      "title": "Etch Url",
-      "type": "string"
      }
     },
     "required": [
-     "etch_url",
      "default_look"
     ],
     "title": "GameSettings",

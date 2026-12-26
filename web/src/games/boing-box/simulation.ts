@@ -8,6 +8,7 @@ import { MODES, type ModeDef, type ModeId } from './modes'
 import { PACKS, type PackDef, type PackId, type TierDef } from './packs'
 
 export const BOX_HALF_WIDTH = 3.2
+export const CAMERA_ORTHOGRAPHIC_SIZE = 4.5
 export const FLOOR_Y = -3.4
 export const DROP_Y = 3.1
 export const OVERFLOW_Y = 2.0
@@ -110,6 +111,9 @@ export class BoingBoxController {
   #elapsedS = 0
   #gameOver = false
   #disposed = false
+  #bestLoaded = false
+  #pendingBestSave = false
+  #savingBest = false
 
   constructor(app: App, options: BoingBoxOptions) {
     this.app = app
@@ -155,7 +159,15 @@ export class BoingBoxController {
   }
 
   queueMerge(a: Entity, b: Entity, tier: number): void {
+    if (this.#gameOver) return
     this.#mergeQueue.push({ a, b, tier })
+  }
+
+  pointerToWorldX(xPx: number, widthPx: number, heightPx: number): number {
+    // Match `Camera2D`'s half-height projection (`orthographicSize`) across any viewport aspect ratio.
+    const halfWidth = CAMERA_ORTHOGRAPHIC_SIZE * (widthPx / Math.max(1, heightPx))
+    const share = xPx / Math.max(1, widthPx)
+    return (share - 0.5) * halfWidth * 2
   }
 
   aimAt(worldX: number): void {
@@ -284,7 +296,7 @@ export class BoingBoxController {
   #buildArena(): void {
     const camEntity = this.app.world.createEntity('Main Camera')
     const cam = camEntity.addComponent(Camera2D)
-    cam.orthographicSize = 4.5
+    cam.orthographicSize = CAMERA_ORTHOGRAPHIC_SIZE
 
     const floor = this.app.world.createEntity('Floor')
     floor.transform.position2D = new Vec2(0, FLOOR_Y - WALL_THICKNESS / 2)
@@ -344,6 +356,10 @@ export class BoingBoxController {
   }
 
   #processMerges(): void {
+    if (this.#gameOver) {
+      this.#mergeQueue.length = 0
+      return
+    }
     if (this.#mergeQueue.length === 0) return
     const batch = this.#mergeQueue.splice(0, this.#mergeQueue.length)
     let changed = false
@@ -481,9 +497,16 @@ export class BoingBoxController {
   async #loadBestScore(): Promise<void> {
     try {
       const stored = await this.app.storage.namespace('boing-box').get<number>(this.#storageKey())
-      if (typeof stored === 'number' && stored > this.#bestScore && !this.#disposed) {
-        this.#bestScore = stored
+      if (this.#disposed) return
+      const storedBest = typeof stored === 'number' ? stored : 0
+      const shouldFlush = this.#pendingBestSave
+      this.#pendingBestSave = false
+      this.#bestLoaded = true
+      if (storedBest > this.#bestScore) {
+        this.#bestScore = storedBest
         this.#emit()
+      } else if (shouldFlush && this.#bestScore > storedBest) {
+        void this.#saveBestScore()
       }
     } catch {
       // Best-score persistence is non-fatal when offline or unconfigured.
@@ -491,10 +514,20 @@ export class BoingBoxController {
   }
 
   async #saveBestScore(): Promise<void> {
+    if (!this.#bestLoaded || this.#savingBest) {
+      this.#pendingBestSave = true
+      return
+    }
+    this.#savingBest = true
     try {
-      await this.app.storage.namespace('boing-box').set(this.#storageKey(), this.#bestScore)
+      do {
+        this.#pendingBestSave = false
+        await this.app.storage.namespace('boing-box').set(this.#storageKey(), this.#bestScore)
+      } while (this.#pendingBestSave)
     } catch {
       // Best-score persistence is non-fatal when offline or unconfigured.
+    } finally {
+      this.#savingBest = false
     }
   }
 

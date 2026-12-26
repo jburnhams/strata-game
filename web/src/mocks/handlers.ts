@@ -52,7 +52,6 @@ export const handlers = [
   http.get(at(paths.settings), () => HttpResponse.json(mock.settings)),
   http.put(at(paths.settings), async ({ request }) => {
     const body = (await request.json()) as Partial<Settings>
-    if (!(body.etch_url ?? mock.settings.etch_url).trim()) return refused('etch_url: must not be empty')
     if (!(body.default_look ?? mock.settings.default_look).trim()) return refused('default_look: must not be empty')
     mock.settings = { ...mock.settings, ...body }
     return HttpResponse.json(mock.settings)
@@ -77,6 +76,8 @@ export const handlers = [
     if (!found) return refused(`There is no profile ${String(params.id)}.`, 404)
     mock.profiles = mock.profiles.filter(p => p !== found)
     mock.scores = mock.scores.filter(s => s.profile_id !== found.id)
+    const prefix = `${found.id}\0`
+    for (const k of mock.storage.keys()) if (k.startsWith(prefix)) mock.storage.delete(k)
     return HttpResponse.json(found)
   }),
   http.get(at(paths.gameScores), ({ params, request }) => {
@@ -165,3 +166,4 @@ export const settingsError = http.get(at(paths.settings), down)
 export const saveSettingsFails = http.put(at(paths.settings), down)
 export const addProfileFails = http.post(at(paths.profiles), down)
 export const removeProfileFails = http.delete(at(paths.profile), down)
+export const saveScoreFails = http.post(at(paths.scores), down)

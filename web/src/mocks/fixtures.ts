@@ -1,7 +1,6 @@
 import type { ProfileOut, ScoreOut, Settings, SystemStatus } from '../api'
 
 export const defaultSettings: Settings = {
-  etch_url: 'http://127.0.0.1:8376',
   default_look: 'child-vivid',
 }
 

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import {
   AsyncButton,
+  Button,
   ButtonLink,
   type Column,
   DataTable,
@@ -39,6 +40,7 @@ export function ShelfScreen() {
 
   const visibleProfiles = profilesLoad.status === 'ready' ? profilesLoad.data.filter(p => !undoable.isRemoved(String(p.id))) : []
   const activeProfile = visibleProfiles.find(p => String(p.id) === selectedProfile) ?? visibleProfiles[0]
+  const launchBlocked = profilesLoad.status === 'loading' || (profilesLoad.status !== 'ready' && selectedProfile !== '')
 
   const removeProfile = (p: ProfileOut) =>
     undoable.schedule({
@@ -102,18 +104,37 @@ export function ShelfScreen() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <ButtonLink variant="default" to={`/games/${game.slug}?mode=little&pack=animals${playerQuery}`}>
-                    Play Little (age 4)
-                  </ButtonLink>
-                  <ButtonLink variant="outline" to={`/games/${game.slug}?mode=toybox&pack=animals${playerQuery}`}>
-                    Toybox
-                  </ButtonLink>
-                  <ButtonLink variant="outline" to={`/games/${game.slug}?mode=classic&pack=animals${playerQuery}`}>
-                    Classic
-                  </ButtonLink>
-                  <ButtonLink variant="outline" to={`/games/${game.slug}?mode=bouncy&pack=fruit${playerQuery}`}>
-                    Bouncy Fruit
-                  </ButtonLink>
+                  {launchBlocked ? (
+                    <>
+                      <Button variant="default" disabled>
+                        Play Little (age 4)
+                      </Button>
+                      <Button variant="outline" disabled>
+                        Toybox
+                      </Button>
+                      <Button variant="outline" disabled>
+                        Classic
+                      </Button>
+                      <Button variant="outline" disabled>
+                        Bouncy Fruit
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <ButtonLink variant="default" to={`/games/${game.slug}?mode=little&pack=animals${playerQuery}`}>
+                        Play Little (age 4)
+                      </ButtonLink>
+                      <ButtonLink variant="outline" to={`/games/${game.slug}?mode=toybox&pack=animals${playerQuery}`}>
+                        Toybox
+                      </ButtonLink>
+                      <ButtonLink variant="outline" to={`/games/${game.slug}?mode=classic&pack=animals${playerQuery}`}>
+                        Classic
+                      </ButtonLink>
+                      <ButtonLink variant="outline" to={`/games/${game.slug}?mode=bouncy&pack=fruit${playerQuery}`}>
+                        Bouncy Fruit
+                      </ButtonLink>
+                    </>
+                  )}
                 </div>
               </article>
             )

@@ -1,6 +1,6 @@
 """Where player profiles, game saves and scores live.
 
-`STRATA_DB_URL` or `GAME_DATABASE_URL` names a database (shared Postgres in deployment);
+`STRATA_DB_URL` or `STRATA_GAME_DATABASE_URL` names a database (shared Postgres in deployment);
 otherwise a SQLite file in `~/.game/game.db` (moved with `GAME_HOME`)."""
 
 from collections.abc import Generator

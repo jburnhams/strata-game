@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
 
@@ -59,12 +60,11 @@ def decode_segment(value: str) -> str:
 
 def _clean_scope(game_slug: str, namespace: str) -> tuple[str, str]:
     slug = game_slug.strip()
-    ns = namespace.strip()
     if not slug or len(slug) > MAX_SLUG:
         raise ValueError(f"Game slug must be 1 to {MAX_SLUG} characters.")
-    if not ns or len(ns) > MAX_NAMESPACE:
+    if not namespace or len(namespace) > MAX_NAMESPACE:
         raise ValueError(f"Storage namespace must be 1 to {MAX_NAMESPACE} characters.")
-    return slug, ns
+    return slug, namespace
 
 
 def _clean_key(key: str) -> str:
@@ -151,10 +151,24 @@ def set_value(s: Session, profile_id: int, game_slug: str, namespace: str, key: 
                 updated=now,
             )
         )
-    else:
-        existing.kind = value.kind
-        existing.payload = payload
-        existing.updated = now
+        try:
+            s.commit()
+            return
+        except IntegrityError:
+            s.rollback()
+            existing = s.scalar(
+                select(GameStorageEntry).where(
+                    GameStorageEntry.profile_id == profile_id,
+                    GameStorageEntry.game_slug == slug,
+                    GameStorageEntry.namespace == ns,
+                    GameStorageEntry.key == clean_key,
+                )
+            )
+            if existing is None:
+                raise
+    existing.kind = value.kind
+    existing.payload = payload
+    existing.updated = now
     s.commit()
 
 

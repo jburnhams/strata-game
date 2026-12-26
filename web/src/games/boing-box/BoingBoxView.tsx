@@ -13,7 +13,7 @@ import { etchBaseUrl, etchPictureUrl } from '../../api'
 import type { GameComponentProps, RunResult } from '../registry'
 import { MODE_LIST, MODES, type ModeId } from './modes'
 import { PACK_LIST, PACKS, type PackId } from './packs'
-import { type BoingBoxController, type BoingBoxSnapshot, BOX_HALF_WIDTH, createBoingBoxGame } from './simulation'
+import { type BoingBoxController, type BoingBoxSnapshot, createBoingBoxGame } from './simulation'
 
 export type BindBoingBoxOptions = {
   mode: ModeId
@@ -52,13 +52,14 @@ export function bindBoingBoxStage(app: App, opts: BindBoingBoxOptions): () => vo
 export function BoingBoxView({
   initialMode = 'little',
   initialPack = 'animals',
+  defaultLook,
   storage,
   onExit,
   onFinishRun,
   webgpuAvailable,
 }: GameComponentProps) {
-  const [mode, setMode] = useState<ModeId>((initialMode in MODES ? initialMode : 'little') as ModeId)
-  const [pack, setPack] = useState<PackId>((initialPack in PACKS ? initialPack : 'animals') as PackId)
+  const [mode, setMode] = useState<ModeId>((Object.hasOwn(MODES, initialMode) ? initialMode : 'little') as ModeId)
+  const [pack, setPack] = useState<PackId>((Object.hasOwn(PACKS, initialPack) ? initialPack : 'animals') as PackId)
   const [muted, setMuted] = useState(false)
   const [snapshot, setSnapshot] = useState<BoingBoxSnapshot | null>(null)
   const [showGrownUp, setShowGrownUp] = useState(false)
@@ -68,6 +69,7 @@ export function BoingBoxView({
 
   const activeMode = MODES[mode]
   const activePack = PACKS[pack]
+  const activeSnapshot = snapshot && snapshot.mode === mode && snapshot.pack === pack ? snapshot : null
   const extensions = useMemo(
     () => [
       twoD({ pixelsPerUnit: 128 }),
@@ -76,19 +78,14 @@ export function BoingBoxView({
       particles2D(),
       audio(),
       input(),
-      etchAssets({ baseUrl: etchBaseUrl(), defaultLook: 'child-vivid', isMuted: () => mutedRef.current }),
+      etchAssets({ baseUrl: etchBaseUrl(), defaultLook, isMuted: () => mutedRef.current }),
     ],
-    [activeMode.gravity],
+    [activeMode.gravity, defaultLook],
   )
   const etchFetch = useMemo(() => createEtchFetch({ baseUrl: etchBaseUrl() }), [])
 
-  const currentTier = activePack.tiers[snapshot?.currentTier ?? 0]!
-  const nextTier = activePack.tiers[snapshot?.nextTier ?? 0]!
-
-  const mapPointerToWorldX = (clientX: number, rect: DOMRect) => {
-    const share = (clientX - rect.left) / Math.max(1, rect.width)
-    return (share - 0.5) * BOX_HALF_WIDTH * 2.4
-  }
+  const currentTier = activePack.tiers[activeSnapshot?.currentTier ?? 0]!
+  const nextTier = activePack.tiers[activeSnapshot?.nextTier ?? 0]!
 
   return (
     <div className="grid min-h-screen grid-rows-[auto_1fr_auto] gap-3 bg-background p-4">
@@ -104,13 +101,25 @@ export function BoingBoxView({
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 rounded-surface border border-border bg-card px-3 py-1.5">
-            <img src={etchPictureUrl(currentTier.id, 64)} alt={currentTier.name} width={28} height={28} className="size-7 object-contain" />
+            <img
+              src={etchPictureUrl(currentTier.id, 64, defaultLook)}
+              alt={currentTier.name}
+              width={28}
+              height={28}
+              className="size-7 object-contain"
+            />
             <span className="type-caption text-muted-foreground">Next</span>
-            <img src={etchPictureUrl(nextTier.id, 64)} alt={nextTier.name} width={24} height={24} className="size-6 object-contain" />
+            <img
+              src={etchPictureUrl(nextTier.id, 64, defaultLook)}
+              alt={nextTier.name}
+              width={24}
+              height={24}
+              className="size-6 object-contain"
+            />
           </div>
           <div className="rounded-surface border border-border bg-card px-3 py-1.5 text-right tabular-nums">
             <span className="block type-caption text-muted-foreground">Score</span>
-            <span className="type-label">{format.integer(snapshot?.score ?? 0)}</span>
+            <span className="type-label">{format.integer(activeSnapshot?.score ?? 0)}</span>
           </div>
           <IconButton label={muted ? 'Turn sound on' : 'Mute sound'} icon={muted ? VolumeX : Volume2} onClick={() => setMuted(m => !m)} />
           <Button size="sm" variant="outline" onClick={() => setShowGrownUp(v => !v)}>
@@ -122,8 +131,10 @@ export function BoingBoxView({
       <div
         className="relative min-h-96"
         onPointerMove={e => {
+          const controller = controllerRef.current
+          if (!controller) return
           const rect = e.currentTarget.getBoundingClientRect()
-          controllerRef.current?.aimAt(mapPointerToWorldX(e.clientX, rect))
+          controller.aimAt(controller.pointerToWorldX(e.clientX - rect.left, rect.width, rect.height))
         }}
         onPointerDown={e => {
           if (e.target instanceof HTMLButtonElement) return
@@ -131,7 +142,7 @@ export function BoingBoxView({
           const controller = controllerRef.current
           if (!controller) return
           if (!controller.tapAt(e.clientX - rect.left, e.clientY - rect.top)) {
-            controller.aimAt(mapPointerToWorldX(e.clientX, rect))
+            controller.aimAt(controller.pointerToWorldX(e.clientX - rect.left, rect.width, rect.height))
             controller.drop()
           }
         }}
@@ -158,11 +169,11 @@ export function BoingBoxView({
             })
           }
           overlay={
-            snapshot?.gameOver ? (
+            activeSnapshot?.gameOver ? (
               <div className="pointer-events-auto grid size-full place-items-center bg-background/80 p-6">
                 <div className="grid justify-items-center gap-3 rounded-overlay border border-border bg-card p-6 text-center">
                   <h2 className="type-title">Nice playing!</h2>
-                  <p className="type-body text-muted-foreground">Score: {format.integer(snapshot.score)}</p>
+                  <p className="type-body text-muted-foreground">Score: {format.integer(activeSnapshot.score)}</p>
                   <Button variant="default" onClick={() => controllerRef.current?.reset()}>
                     <RotateCcw aria-hidden />
                     Play again
@@ -186,7 +197,13 @@ export function BoingBoxView({
                 onClick={() => controllerRef.current?.setChosenTier(index)}
                 className="rounded-surface border border-border bg-card p-1 disabled:cursor-default"
               >
-                <img src={etchPictureUrl(tier.id, 64)} alt={tier.name} width={28} height={28} className="size-7 object-contain" />
+                <img
+                  src={etchPictureUrl(tier.id, 64, defaultLook)}
+                  alt={tier.name}
+                  width={28}
+                  height={28}
+                  className="size-7 object-contain"
+                />
               </button>
             ))}
           </div>
@@ -206,14 +223,20 @@ export function BoingBoxView({
             <ToggleGroup
               label="Mode"
               value={mode}
-              onChange={v => setMode(v as ModeId)}
+              onChange={v => {
+                setSnapshot(null)
+                setMode(v as ModeId)
+              }}
               options={MODE_LIST.map(m => ({ value: m.id, label: m.title }))}
               className="justify-self-start"
             />
             <ToggleGroup
               label="Pack"
               value={pack}
-              onChange={v => setPack(v as PackId)}
+              onChange={v => {
+                setSnapshot(null)
+                setPack(v as PackId)
+              }}
               options={PACK_LIST.map(p => ({ value: p.id, label: p.title }))}
               className="justify-self-start"
             />

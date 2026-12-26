@@ -27,7 +27,10 @@ export function profileProblem(name: string): string | undefined {
 }
 
 export const etchBaseUrl = () => api.url('/api/etch')
-export const etchPictureUrl = (name: string, size = 128, look = 'child-vivid') =>
-  api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}.png?look=${encodeURIComponent(look)}&size=${size}`)
+export const etchPictureUrl = (name: string, size = 128, look?: string) => {
+  const params = new URLSearchParams({ size: String(size) })
+  if (look) params.set('look', look)
+  return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}.png?${params.toString()}`)
+}
 export const storageBaseUrl = (profileId: number, gameSlug: string) =>
   api.url(`/api/profiles/${profileId}/games/${encodeURIComponent(gameSlug)}/storage`)

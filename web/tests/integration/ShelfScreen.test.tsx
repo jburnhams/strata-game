@@ -56,7 +56,8 @@ describe('ShelfScreen', () => {
     empty.unmount()
 
     server.use(profilesError)
-    openApp('/')
+    openApp('/?player=2')
     expect(await screen.findByRole('alert')).toHaveTextContent('The server could not answer (503)')
+    expect(screen.getByRole('button', { name: 'Play Little (age 4)' })).toBeDisabled()
   })
 })

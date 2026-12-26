@@ -30,4 +30,7 @@ def test_cli_profiles_and_scores(db_env: str, capsys: pytest.CaptureFixture[str]
     assert cli.main(["scores", "boing-box", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)[0]["score"] == 42
 
+    with pytest.raises(ValueError, match="Enter a nickname"):
+        cli.main(["profiles", "--add", ""])
+
     assert cli.create_app().title == "strata-game"

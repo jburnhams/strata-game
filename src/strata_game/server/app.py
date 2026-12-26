@@ -1,6 +1,7 @@
 """FastAPI server for `strata-game`: player profiles, game storage, scores, `/api/etch` proxy and web app."""
 
 import os
+import urllib.parse
 from collections.abc import Sequence
 from typing import Annotated
 
@@ -153,7 +154,7 @@ def create_app() -> FastAPI:
         params = [("look", look or settings.default_look()), ("size", str(size))]
         if tag:
             params.append(("tag", tag))
-        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{clean}.png", params)
+        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}.png", params)
 
     @app.get("/api/etch/v1/sounds/best.wav")
     def proxy_etch_best_sound(

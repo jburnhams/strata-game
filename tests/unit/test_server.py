@@ -118,6 +118,10 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         assert client.get("/api/etch/v1/sound-actions", params={"family": "vocalisation"}).json() == []
         assert client.get("/api/etch/v1/pictures/missing.png").status_code == 404
         assert client.get("/api/etch/v1/pictures/..bad.png").status_code == 400
+        client.get("/api/etch/v1/pictures/cat.png%3Fsize%3D1024%23.png", params={"size": 16})
+        assert any(
+            path.startswith("/api/v1/pictures/cat.png%3Fsize%3D1024%23.png?") and "size=16" in path for path in seen
+        )
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -126,6 +130,28 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
     down = client.get("/api/etch/v1/pictures/cat.png")
     assert down.status_code == 502
     assert any("look=child-vivid" in path for path in seen)
+
+    import io
+    import urllib.error
+    import urllib.request
+
+    closed = False
+
+    class FailingBody(io.BytesIO):
+        def read(self, size: int | None = -1) -> bytes:
+            raise TimeoutError("body read timed out")
+
+        def close(self) -> None:
+            nonlocal closed
+            closed = True
+            super().close()
+
+    def raise_http_error(*args: object, **kwargs: object) -> object:
+        raise urllib.error.HTTPError("http://127.0.0.1/x", 404, "Not Found", {}, FailingBody())  # type: ignore[arg-type]
+
+    monkeypatch.setattr(urllib.request, "urlopen", raise_http_error)
+    assert etch_proxy.fetch_upstream("/api/v1/pictures/cat.png", []).status_code == 502
+    assert closed is True
 
 
 def test_server_main(monkeypatch: pytest.MonkeyPatch):

@@ -1,6 +1,6 @@
 import { twoD } from '@ignifx/2d'
 import { audio } from '@ignifx/audio'
-import { createApp, createManualClock, MemoryStorageBackend, type StorageBackend } from '@ignifx/core'
+import { createApp, createManualClock, MemoryStorageBackend, type StorageBackend, type StoredValue } from '@ignifx/core'
 import { input } from '@ignifx/input'
 import { particles } from '@ignifx/particles'
 import { particles2D } from '@ignifx/particles-2d'
@@ -144,7 +144,7 @@ describe('BoingBox headless physics simulation', () => {
     await app.storage.namespace('boing-box').set('best-classic-animals', 40)
     const game = createBoingBoxGame(app, { mode: 'classic', pack: 'animals', random: () => 0 })
     await app.start()
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await vi.waitFor(() => expect(game.getSnapshot().bestScore).toBe(40))
 
     // Non-matching overflow rises and then clears before timeout.
     const piece = game.spawnPiece(0, 0, OVERFLOW_Y + 0.5)
@@ -255,5 +255,150 @@ describe('BoingBox headless physics simulation', () => {
     stepFrames(broken.app, broken.clock, 20)
     brokenGame.dispose()
     broken.app.dispose()
+  })
+
+  it('scales pointer world coordinates by viewport aspect ratio and ignores merges after game over', async () => {
+    const { app, clock } = await makeHeadlessApp(0)
+    const game = createBoingBoxGame(app, { mode: 'classic', pack: 'animals', random: () => 0 })
+    await app.start()
+
+    // Orthographic half-height 4.5: at 800x400 (2:1) right edge is +9.0; at 400x800 (1:2) right edge is +2.25.
+    expect(game.pointerToWorldX(800, 800, 400)).toBeCloseTo(9.0)
+    expect(game.pointerToWorldX(400, 400, 800)).toBeCloseTo(2.25)
+
+    const p1 = game.spawnPiece(0, 0, OVERFLOW_Y + 0.6)
+    stepFrames(app, clock, 280)
+    expect(game.getSnapshot().gameOver).toBe(true)
+    const scoreAtEnd = game.getSnapshot().score
+
+    const p2 = game.spawnPiece(0, 0.1, OVERFLOW_Y + 0.6)
+    game.queueMerge(p1, p2, 0)
+    stepFrames(app, clock, 5)
+    expect(game.getSnapshot().score).toBe(scoreAtEnd)
+    game.dispose()
+    app.dispose()
+  })
+
+  it('defers best-score writes until initial load completes and coalesces overlapping saves', async () => {
+    let resolveLoad!: (value: StoredValue | null) => void
+    let resolveFirstSave!: () => void
+    const writes: number[] = []
+    const delayedStorage: StorageBackend = {
+      name: 'delayed',
+      get: () =>
+        new Promise(resolve => {
+          resolveLoad = resolve
+        }),
+      set: (_ns, _key, value) => {
+        if (value.kind === 'json') writes.push(Number(value.json))
+        if (writes.length === 1) {
+          return new Promise<void>(resolve => {
+            resolveFirstSave = resolve
+          })
+        }
+        return Promise.resolve()
+      },
+      delete: () => Promise.resolve(),
+      keys: () => Promise.resolve([]),
+      clear: () => Promise.resolve(),
+    }
+
+    const { app, clock } = await makeHeadlessApp(0, { storage: delayedStorage })
+    const game = createBoingBoxGame(app, { mode: 'classic', pack: 'animals', random: () => 0 })
+    await app.start()
+
+    // Merge before load resolves: must not write yet.
+    game.spawnPiece(0, -1, -2.5)
+    game.spawnPiece(0, -0.8, -2.5)
+    stepFrames(app, clock, 20)
+    expect(writes).toEqual([])
+
+    // Load resolves with a lower best score -> flushes current higher score.
+    resolveLoad({ kind: 'json', json: '1' })
+    await vi.waitFor(() => expect(writes.length).toBe(1))
+    const firstMergeScore = game.getSnapshot().score
+    expect(writes[0]).toBe(firstMergeScore)
+
+    // Two merges happen while first write is in flight -> coalesces into one follow-up save with latest score.
+    game.spawnPiece(1, 0, -2.5)
+    game.spawnPiece(1, 0.2, -2.5)
+    stepFrames(app, clock, 20)
+    const finalScore = game.getSnapshot().score
+    resolveFirstSave()
+    await vi.waitFor(() => expect(writes.length).toBe(2))
+    expect(writes[1]).toBe(finalScore)
+
+    game.dispose()
+    app.dispose()
+
+    // (a) get() resolves null and set() rejects -> tolerated silently.
+    const failSaveStorage: StorageBackend = {
+      name: 'fail-save',
+      get: () => Promise.resolve(null),
+      set: () => Promise.reject(new Error('disk full')),
+      delete: () => Promise.resolve(),
+      keys: () => Promise.resolve([]),
+      clear: () => Promise.resolve(),
+    }
+    const failSave = await makeHeadlessApp(0, { storage: failSaveStorage })
+    const failSaveGame = createBoingBoxGame(failSave.app, { mode: 'classic', pack: 'animals', random: () => 0 })
+    await failSave.app.start()
+    failSaveGame.spawnPiece(0, -1, -2.5)
+    failSaveGame.spawnPiece(0, -0.8, -2.5)
+    stepFrames(failSave.app, failSave.clock, 20)
+    await Promise.resolve()
+    failSaveGame.dispose()
+    failSave.app.dispose()
+
+    // (b) dispose() before get() resolves -> skips updating state.
+    let resolveDisposed!: (value: StoredValue | null) => void
+    const disposedStorage: StorageBackend = {
+      name: 'disposed',
+      get: () =>
+        new Promise(resolve => {
+          resolveDisposed = resolve
+        }),
+      set: () => Promise.resolve(),
+      delete: () => Promise.resolve(),
+      keys: () => Promise.resolve([]),
+      clear: () => Promise.resolve(),
+    }
+    const disposedApp = await makeHeadlessApp(0, { storage: disposedStorage })
+    const disposedGame = createBoingBoxGame(disposedApp.app, { mode: 'classic', pack: 'animals', random: () => 0 })
+    await disposedApp.app.start()
+    disposedGame.dispose()
+    resolveDisposed({ kind: 'json', json: '999' })
+    await Promise.resolve()
+    expect(disposedGame.getSnapshot().bestScore).toBe(0)
+    disposedApp.app.dispose()
+
+    // (c) get() resolves with a higher stored score than an early merge -> adopts stored score without overwriting.
+    let resolveHigher!: (value: StoredValue | null) => void
+    const higherWrites: number[] = []
+    const higherStorage: StorageBackend = {
+      name: 'higher',
+      get: () =>
+        new Promise(resolve => {
+          resolveHigher = resolve
+        }),
+      set: (_ns, _key, value) => {
+        if (value.kind === 'json') higherWrites.push(Number(value.json))
+        return Promise.resolve()
+      },
+      delete: () => Promise.resolve(),
+      keys: () => Promise.resolve([]),
+      clear: () => Promise.resolve(),
+    }
+    const higherApp = await makeHeadlessApp(0, { storage: higherStorage })
+    const higherGame = createBoingBoxGame(higherApp.app, { mode: 'classic', pack: 'animals', random: () => 0 })
+    await higherApp.app.start()
+    higherGame.spawnPiece(0, -1, -2.5)
+    higherGame.spawnPiece(0, -0.8, -2.5)
+    stepFrames(higherApp.app, higherApp.clock, 20)
+    resolveHigher({ kind: 'json', json: '500' })
+    await vi.waitFor(() => expect(higherGame.getSnapshot().bestScore).toBe(500))
+    expect(higherWrites).toEqual([])
+    higherGame.dispose()
+    higherApp.app.dispose()
   })
 })

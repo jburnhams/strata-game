@@ -111,10 +111,58 @@ def test_storage_json_and_binary_roundtrip(db_session: Session):
     with pytest.raises(KeyError, match="no profile 99"):
         storage.list_keys(db_session, 99, "boing-box", "saves")
 
+    storage.set_value(
+        db_session,
+        p.id,
+        "boing-box",
+        " saves ",
+        "slot-spaced",
+        storage.StorageValueIn(kind="json", json_text='{"spaced":true}'),
+    )
+    assert storage.list_keys(db_session, p.id, "boing-box", "saves").keys == ["a", "b"]
+    assert storage.list_keys(db_session, p.id, "boing-box", " saves ").keys == ["slot-spaced"]
+    storage.clear_namespace(db_session, p.id, "boing-box", " saves ")
+    assert storage.list_keys(db_session, p.id, "boing-box", "saves").keys == ["a", "b"]
+
     storage.delete_value(db_session, p.id, "boing-box", "saves", "a")
     assert storage.list_keys(db_session, p.id, "boing-box", "saves").keys == ["b"]
     storage.clear_namespace(db_session, p.id, "boing-box", "saves")
     assert storage.list_keys(db_session, p.id, "boing-box", "saves").keys == []
+
+
+def test_storage_set_value_handles_concurrent_first_write(db_session: Session):
+    p = profiles.create_profile(db_session, "Fox", "fox")
+    bind = db_session.get_bind()
+    orig_scalar = db_session.scalar
+    inserted = False
+
+    def racing_scalar(stmt, *args, **kwargs):
+        nonlocal inserted
+        result = orig_scalar(stmt, *args, **kwargs)
+        if not inserted and result is None and "game_storage" in str(stmt):
+            inserted = True
+            with Session(bind) as other:
+                storage.set_value(
+                    other,
+                    p.id,
+                    "boing-box",
+                    "saves",
+                    "race-key",
+                    storage.StorageValueIn(kind="json", json_text='{"winner":1}'),
+                )
+        return result
+
+    db_session.scalar = racing_scalar  # type: ignore[method-assign]
+    storage.set_value(
+        db_session,
+        p.id,
+        "boing-box",
+        "saves",
+        "race-key",
+        storage.StorageValueIn(kind="json", json_text='{"winner":2}'),
+    )
+    db_session.scalar = orig_scalar  # type: ignore[method-assign]
+    assert storage.get_value(db_session, p.id, "boing-box", "saves", "race-key").json_text == '{"winner":2}'
 
 
 def test_storage_decode_segment():

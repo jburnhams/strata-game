@@ -1,2 +1,2 @@
 @echo off
-uv run --project "%~dp0" game %*
+uv run --project "%~dp0." game %*

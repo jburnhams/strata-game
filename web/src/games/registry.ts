@@ -12,6 +12,7 @@ export type RunResult = {
 export type GameComponentProps = {
   initialMode?: string
   initialPack?: string
+  defaultLook?: string
   storage?: StorageBackend
   onExit: () => void
   onFinishRun?: (run: RunResult) => void

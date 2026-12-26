@@ -29,15 +29,17 @@ def fetch_upstream(path: str, params: list[tuple[str, str]], timeout_s: float = 
     url = f"{settings.etch_url()}{path}" + (f"?{query}" if query else "")
     req = urllib.request.Request(url, method="GET")  # noqa: S310 - operator-configured Etch URL
     try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as upstream:  # noqa: S310 - operator-configured Etch URL
-            body = upstream.read()
-            media_type = upstream.headers.get_content_type()
-            headers = {name: upstream.headers[name] for name in _PASS_HEADERS if upstream.headers.get(name)}
-            return Response(content=body, status_code=upstream.status, media_type=media_type, headers=headers)
-    except urllib.error.HTTPError as exc:
-        body = exc.read()
-        media_type = exc.headers.get_content_type() if exc.headers else "application/json"
-        return Response(content=body, status_code=exc.code, media_type=media_type)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as upstream:  # noqa: S310 - operator-configured Etch URL
+                body = upstream.read()
+                media_type = upstream.headers.get_content_type()
+                headers = {name: upstream.headers[name] for name in _PASS_HEADERS if upstream.headers.get(name)}
+                return Response(content=body, status_code=upstream.status, media_type=media_type, headers=headers)
+        except urllib.error.HTTPError as exc:
+            with exc:
+                body = exc.read()
+                media_type = exc.headers.get_content_type() if exc.headers else "application/json"
+            return Response(content=body, status_code=exc.code, media_type=media_type)
     except (urllib.error.URLError, TimeoutError, OSError):
         return Response(
             content=b'{"detail":"Etch is not reachable."}',

@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { renderWithStrata } from 'strata-react/testing'
 import { BoingBoxView } from '../../src/games/boing-box/BoingBoxView'
-import { mock } from '../../src/mocks/handlers'
+import { mock, saveScoreFails, settingsError } from '../../src/mocks/handlers'
 import { openApp } from '../utils/render'
+import { server } from '../utils/server'
 
 let lastApp: import('@ignifx/core').App | null = null
 let lastClock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
@@ -47,8 +48,9 @@ describe('PlayScreen and BoingBoxView', () => {
 
   it('renders BoingBoxView with WebGPU fallback and grown-up controls', async () => {
     const user = userEvent.setup()
-    renderWithStrata(<BoingBoxView initialMode="invalid" initialPack="invalid" webgpuAvailable={false} onExit={() => undefined} />)
+    renderWithStrata(<BoingBoxView initialMode="toString" initialPack="constructor" webgpuAvailable={false} onExit={() => undefined} />)
     expect(screen.getByText('This browser cannot run WebGPU games')).toBeInTheDocument()
+    fireEvent.pointerMove(screen.getByRole('region', { name: 'BoingBox' }).parentElement!, { clientX: 120, clientY: 50 })
     fireEvent.pointerDown(screen.getByRole('region', { name: 'BoingBox' }).parentElement!, { clientX: 120, clientY: 50 })
     await user.click(screen.getByRole('button', { name: 'Mute sound' }))
     expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument()
@@ -119,6 +121,60 @@ describe('PlayScreen and BoingBoxView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
     expect(await screen.findByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
+    expect(await screen.findByText('Playing as Fox.')).toBeInTheDocument()
+  })
+
+  it('retains a failed score submission for retry and allows dismissal', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
+    server.use(saveScoreFails)
+    const user = userEvent.setup()
+    const beforeScores = mock.scores.length
+    const { router } = openApp('/games/boing-box?player=2&mode=classic&pack=animals')
+    const region = await screen.findByRole('region', { name: 'BoingBox' })
+    await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'))
+
+    const { Vec2 } = await import('@ignifx/core')
+    const { OVERFLOW_Y } = await import('../../src/games/boing-box/simulation')
+    lastApp!.physics2d.gravity = { x: 0, y: 0 }
+    lastPiece = null
+    fireEvent.pointerDown(region.parentElement!, { clientX: 200, clientY: 50 })
+    lastPiece!.transform.position2D = new Vec2(0, OVERFLOW_Y + 0.6)
+    for (let i = 0; i < 280; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Score not saved.')
+    expect(mock.scores.length).toBe(beforeScores)
+
+    // Retry succeeds once the server recovers.
+    server.resetHandlers()
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(mock.scores.length).toBe(beforeScores + 1))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    // Dismissing a failed save hides the alert; exiting preserves ?player=2.
+    server.use(saveScoreFails)
+    await user.click(screen.getByRole('button', { name: 'Play again' }))
+    lastPiece = null
+    fireEvent.pointerDown(region.parentElement!, { clientX: 200, clientY: 50 })
+    lastPiece!.transform.position2D = new Vec2(0, OVERFLOW_Y + 0.6)
+    for (let i = 0; i < 280; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
+    await waitFor(() => expect(router.state.location.search).toBe('?player=2'))
   })
 
   it('skips posting scores for guest play without a player profile', async () => {
@@ -145,5 +201,21 @@ describe('PlayScreen and BoingBoxView', () => {
     }
     expect(await screen.findByText('Nice playing!')).toBeInTheDocument()
     expect(mock.scores.length).toBe(beforeScores)
+  })
+
+  it('falls back cleanly when settings fail to load and treats invalid player query as guest', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
+    server.use(settingsError)
+    openApp('/games/boing-box?player=abc')
+    const region = await screen.findByRole('region', { name: 'BoingBox' })
+    await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'))
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Games' })).toBeInTheDocument()
   })
 })

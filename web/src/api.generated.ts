@@ -255,8 +255,6 @@ export interface components {
         GameSettings: {
             /** Default Look */
             default_look: string;
-            /** Etch Url */
-            etch_url: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

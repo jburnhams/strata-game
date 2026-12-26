@@ -90,7 +90,7 @@ export function SystemScreen() {
             Go to
           </h2>
           <LinkCardList label="Places to go from here">
-            <LinkCard to="/settings" title="Settings" description="Set the Etch server URL, default sprite look, or colour scheme." />
+            <LinkCard to="/settings" title="Settings" description="Set the default sprite look or colour scheme." />
             <LinkCard href={api.url('/api/docs')} title="API reference" description="Every endpoint the server answers." />
             <LinkCard href={api.url('/api/health')} title="Health check" description="The JSON health endpoint." />
           </LinkCardList>

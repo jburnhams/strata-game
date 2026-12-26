@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { colorSchemeScript, format } from 'strata-react'
 import { describe, expect, it } from 'vite-plus/test'
-import { profileProblem, storageBaseUrl } from '../../src/api'
+import { etchPictureUrl, profileProblem, storageBaseUrl } from '../../src/api'
 import { systemNearlyFull, systemStatus } from '../../src/mocks/fixtures'
 import { describeDisk, homeDisk } from '../../src/screens/SystemScreen'
 
@@ -11,6 +11,8 @@ describe('api helpers', () => {
     expect(profileProblem('  ')).toBe('Enter a nickname for this player.')
     expect(profileProblem('x'.repeat(41))).toBe('Use at most 40 characters for the nickname; this is 41.')
     expect(storageBaseUrl(1, 'boing-box')).toBe('/api/profiles/1/games/boing-box/storage')
+    expect(etchPictureUrl('cat', 64)).toBe('/api/etch/v1/pictures/cat.png?size=64')
+    expect(etchPictureUrl('cat', 64, 'noto')).toBe('/api/etch/v1/pictures/cat.png?size=64&look=noto')
   })
 })
 
