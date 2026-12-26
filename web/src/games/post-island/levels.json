@@ -1,0 +1,77 @@
+{
+  "format": "post-island-levels@1",
+  "legend": {
+    ".": "ground the robot can cross",
+    "S": "where the robot starts",
+    "G": "the doormat, where the parcel goes",
+    "H": "a building (bump)",
+    "T": "a tree, hedge or rock (bump)",
+    "~": "water (splash)"
+  },
+  "cards": {
+    "point": ["up", "right", "down", "left"],
+    "turn": ["forward", "turn_left", "turn_right"]
+  },
+  "levels": [
+    {
+      "id": "green-1", "name": "Next door", "cards": "point", "facing": "right",
+      "map": ["T..T.", "S.GH.", "....."],
+      "given": ["right"], "kind": "deliver",
+      "skills": ["computing.eyfs.use_device_controls", "computing.eyfs.programmable_toy_commands"]
+    },
+    {
+      "id": "green-2", "name": "Along the lane", "cards": "point", "facing": "right",
+      "map": ["TT.T..", "S...GH", "..T..."],
+      "given": [], "kind": "deliver",
+      "skills": ["computing.eyfs.programmable_toy_commands"]
+    },
+    {
+      "id": "green-3", "name": "Round the corner", "cards": "point", "facing": "right",
+      "map": ["..H..", "T.G.T", "TT..T", "S...T"],
+      "given": [], "kind": "deliver",
+      "skills": ["computing.eyfs.programmable_toy_commands", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "green-4", "name": "Mind the pond", "cards": "point", "facing": "right",
+      "map": [".....", "S~~GH", ".~~.T", "TT..."],
+      "given": [], "kind": "deliver",
+      "skills": ["maths.geometry.position.directed_movement", "computing.cs.algorithms_instructions"]
+    },
+    {
+      "id": "green-5", "name": "Two ways round", "cards": "point", "facing": "right",
+      "map": ["....T", "S~~GH", "....T"],
+      "given": [], "kind": "deliver", "routes_at_least": 2,
+      "skills": ["maths.geometry.position.directed_movement", "computing.cs.algorithms_instructions"]
+    },
+    {
+      "id": "green-6", "name": "The muddled note", "cards": "point", "facing": "right",
+      "map": ["...H.", "T..G.", "S..~.", "T.TT."],
+      "given": ["right", "right", "right", "up"], "kind": "fix",
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour"]
+    },
+    {
+      "id": "green-7", "name": "Where will it stop?", "cards": "point", "facing": "right",
+      "map": [".H.H.", ".A.B.", "S....", ".C.D.", ".H.H."],
+      "given": ["right", "right", "right", "down"], "kind": "predict", "answer": "D",
+      "skills": ["computing.cs.predict_program_behaviour"]
+    },
+    {
+      "id": "village-1", "name": "On the spot", "cards": "turn", "facing": "right",
+      "map": ["T.HT", "TTGT", "S..T"],
+      "given": ["forward", "forward"], "kind": "deliver",
+      "skills": ["maths.geometry.position.quarter_half_turns", "computing.cs.predict_program_behaviour"]
+    },
+    {
+      "id": "village-2", "name": "Market Street", "cards": "turn", "facing": "right",
+      "map": ["T.GH", "S.TT", "..T."],
+      "given": [], "kind": "deliver",
+      "skills": ["maths.geometry.position.quarter_half_turns", "maths.geometry.position.left_right_self", "computing.cs.algorithms_instructions"]
+    },
+    {
+      "id": "village-3", "name": "Coming back", "cards": "turn", "facing": "down",
+      "map": ["TST..", "T.TT.", "T..GH", "T.T.."],
+      "given": [], "kind": "deliver",
+      "skills": ["maths.geometry.position.left_right_other", "maths.geometry.position.quarter_half_turns"]
+    }
+  ]
+}

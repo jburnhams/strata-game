@@ -82,6 +82,16 @@ export const GAMES: readonly GameDefinition[] = [
     ],
     load: () => import('./playground-2d'),
   },
+  {
+    slug: 'post-island',
+    title: 'Post Island',
+    summary: 'Lay out cards to send a robot postie to the right door. An early trial in plain blocks.',
+    coverName: 'robot',
+    modes: [{ id: 'trial', title: 'First ten deliveries' }],
+    packs: [{ id: 'blocks', title: 'Plain blocks' }],
+    launchActions: [{ label: 'Play Post Island', mode: 'trial', pack: 'blocks' }],
+    load: () => import('./post-island'),
+  },
 ]
 
 export const findGame = (slug: string | undefined) => GAMES.find(g => g.slug === slug)
