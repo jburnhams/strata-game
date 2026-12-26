@@ -55,6 +55,16 @@ describe('the rules', () => {
     expect(level('green-7').answer).toBe('D')
   })
 
+  it.each([
+    ['STG', 'forward', 'T'],
+    ['SH.G', 'jump', 'H'],
+    ['S.LG', 'jump', 'L'],
+    ['SLXG', 'jump', 'X'],
+    ['SG', 'turn_left forward', 'edge'],
+  ])('%s: %s bumps against %s', (row, plan, hit) => {
+    expect(run(small([row], { cards: 'turn', jump: true }), cards(plan)).moves.at(-1)!.hit).toBe(hit)
+  })
+
   it('stops at a bump, and at the edge of the island', () => {
     const tree = run(small(['STG']), cards('right right'))
     expect([tree.end, tree.moves.length, tree.place.x]).toEqual(['bump', 1, 0])

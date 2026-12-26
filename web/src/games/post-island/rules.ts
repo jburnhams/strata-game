@@ -22,7 +22,8 @@ export type Level = {
 
 /** Where the robot is: column, row from the far side, the way it faces, and whether it has stepped on the button. */
 export type Place = { readonly x: number; readonly y: number; readonly heading: Heading; readonly open: boolean }
-export type Move = { readonly card: Card; readonly from: Place; readonly to: Place; readonly what: What }
+/** `hit` is the tile that a bump was against. */
+export type Move = { readonly card: Card; readonly from: Place; readonly to: Place; readonly what: What; readonly hit?: string }
 export type Run = { readonly start: Place; readonly moves: readonly Move[]; readonly place: Place; readonly end: End }
 
 export const HEADINGS: readonly Heading[] = ['up', 'right', 'down', 'left']
@@ -57,9 +58,8 @@ export function step(level: Level, from: Place, card: Card): Move {
   const [x, y] = [from.x + dx * far, from.y + dy * far]
   const there = tileAt(level, x, y)
   // A jump clears anything low: water, a log or open ground.
-  if ((far === 2 && ahead !== 'L' && blocks(ahead, from.open)) || blocks(there, from.open)) {
-    return { card, from, to: { ...from, heading }, what: 'bump' }
-  }
+  const hit = [ahead, there].find((tile, i) => blocks(tile, from.open) && !(far === 2 && i === 0 && tile === 'L'))
+  if (hit) return { card, from, to: { ...from, heading }, what: 'bump', hit }
   return { card, from, to: { x, y, heading, open: from.open || there === 'o' }, what: there === '~' ? 'splash' : 'ok' }
 }
 

@@ -44,16 +44,25 @@ const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
 }
 
 const ASK: Record<Level['kind'], string> = {
-  deliver: 'Lay out the cards that take Tuppence to the doormat, then press Go.',
+  deliver: 'Lay out the cards that take Tuppence to the red doormat, then press Go.',
   fix: 'Somebody muddled this plan. Can you mend it?',
   predict: 'The plan is ready. Which door will Tuppence stop at?',
 }
 
-const ENDING: Record<Run['end'], string> = {
-  delivered: 'Delivered!',
-  'stopped short': 'The cards ran out, and she is not on the doormat.',
-  bump: 'Bump! Something was in the way.',
-  splash: 'Splash! She went in the water.',
+const BUMPED: Record<string, string> = {
+  T: 'A tree was in the way.',
+  H: 'A house was in the way.',
+  L: 'A log was in the way.',
+  X: 'The gate was shut.',
+  edge: 'That is the edge of the island.',
+}
+
+/** What happened, and after a miss, what was in the way and where the parcel goes. */
+function ending({ end, moves }: Run): string {
+  if (end === 'delivered') return 'Delivered!'
+  if (end === 'stopped short') return 'The cards ran out, and she is not on the red doormat yet.'
+  const what = end === 'splash' ? 'Splash! She went in the water.' : `Bump! ${BUMPED[moves.at(-1)!.hit!]}`
+  return `${what} The parcel goes to the red doormat.`
 }
 
 type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: Playhead }
@@ -206,8 +215,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
 
   const said = () => {
     if (!finished) return ASK[level.kind]
-    const { end } = show!.run
-    if (!locked) return ENDING[end]
+    if (!locked) return ending(show!.run)
     const answer = DOORS[level.answer as DoorMark]
     return guess === level.answer
       ? `Yes, the ${answer.toLowerCase()} door!`

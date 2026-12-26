@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Post Island says what was in the way)
+
+**After a miss, the message names what she hit and says where the parcel goes** (branch `claude/what-was-in-the-way`).
+Asked: say which obstacle was in the way, and remind of the target, the red doormat.
+
+- `web/src/games/post-island/rules.ts`: a bump records the tile it was against (`hit`).
+- `web/src/games/post-island/PostIslandView.tsx`: a tree, a house, a log, a shut gate, the edge of the island or the water, then "The parcel goes to the red doormat." What to do names the red doormat too.
+
 ## 2026-12-26 (Post Island: changing the cards)
 
 **A picked card is replaced by the next direction, and pressing it again takes it off** (branch `claude/card-strip`).
