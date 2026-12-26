@@ -222,6 +222,10 @@ describe('PlayScreen and BoingBoxView', () => {
     lastPiece = null
     fireEvent.keyDown(window, { key: 'Enter' })
     expect(lastPiece).not.toBeNull()
+    for (let i = 0; i < 20; i += 1) {
+      lastClock!.advance(1000 / 60)
+      lastApp!.step(1 / 60)
+    }
     lastPiece = null
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(lastPiece).toBeNull()
