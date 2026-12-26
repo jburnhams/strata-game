@@ -3,16 +3,18 @@
 import os
 import urllib.parse
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, Query, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from strata_python import web
 from strata_python.db.web import DbSession, add_database
 from strata_python.svg import strip_svg_background
 
-from strata_game import __version__, db, etch_proxy, profiles, runs, scores, settings, storage, system
+from strata_game import __version__, db, etch_proxy, profiles, runs, scores, settings, speech, storage, system
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "server", "static") if os.path.basename(HERE) != "server" else os.path.join(HERE, "static")
@@ -56,6 +58,7 @@ def create_app() -> FastAPI:
     app = web.base_app("strata-game", __version__, settings.SETTINGS, commit=COMMIT)
     web.add_error_handlers(app)
     records = add_database(app, db.PROJECT, default=db.default_url)
+    spoken = speech.Speech(lambda: Path(settings.SETTINGS.home()) / "speech")
 
     def numbers() -> system.AppNumbers:
         with Session(records.engine()) as s:
@@ -172,6 +175,20 @@ def create_app() -> FastAPI:
     @app.get("/api/profiles/{profile_id}/progress")
     def get_progress(profile_id: int, s: DbSession) -> list[runs.ProgressOut]:
         return runs.progress(s, profile_id)
+
+    @app.post("/api/speech")
+    def post_speech(b: speech.SpeechIn) -> speech.SpeechOut:
+        return spoken.clips(b.lines)
+
+    @app.get(
+        "/api/speech/{clip}.wav",
+        response_class=FileResponse,
+        responses={200: {"content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def get_speech_clip(clip: str) -> FileResponse:
+        return FileResponse(
+            spoken.path_of(clip), media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"}
+        )
 
     @app.get("/api/etch/v1/pictures/{name}/meta")
     def proxy_etch_picture_meta(

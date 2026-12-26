@@ -44,6 +44,7 @@ export const paths = {
   run: '/api/runs/:id',
   runPuzzle: '/api/runs/:id/puzzles/:position',
   progress: '/api/profiles/:id/progress',
+  speech: '/api/speech',
   etchPictureMeta: '/api/etch/v1/pictures/:name/meta',
   etchPicture: '/api/etch/v1/pictures/:name',
   etchPictures: '/api/etch/v1/pictures',
@@ -198,6 +199,10 @@ export const handlers = [
     return HttpResponse.json(after)
   }),
   http.get(at(paths.progress), () => HttpResponse.json(mock.progress)),
+  http.post(at(paths.speech), async ({ request }) => {
+    const { lines } = (await request.json()) as { lines: string[] }
+    return HttpResponse.json({ clips: Object.fromEntries(lines.map((line, i) => [line, `/api/speech/${i}.wav`])), making: 0 })
+  }),
   http.get(at(paths.etchPictureMeta), ({ params }) =>
     HttpResponse.json({
       name: decodeURIComponent(String(params.name)),

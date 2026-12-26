@@ -6,6 +6,7 @@
   - `/api/profiles*` — privacy-safe nickname + Etch `child-vivid` avatar slots (no personal identifiers stored).
   - `/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}[/{key}]` — server-backed persistence for ignifx's `app.storage` (`createHttpStorageBackend` in `strata-react/game`).
   - `/api/scores` and `/api/games/{game_slug}/scores` — personal bests and family leaderboards.
+  - `/api/speech` — the lines a game says aloud, made once by strata-models' `speak` role (`STRATA_MODELS_URL`, default `http://127.0.0.1:8366`) in Flashtap's voice and kept in the app's folder; the browser's voice says a line with no clip yet. Games use it through `web/src/speech` (`Narration`).
   - `/api/etch/v1/*` — read-only reverse proxy to `strata-etch` pictures (including approved browse), 3D models (`meta`, `model.glb`, `still.png`), sounds, and sound actions; `instances/{id}/model.glb` and `sounds/{id}.wav` ask by number.
   - `/api/taxonomy/v1/*` — read-only reverse proxy to `strata-taxonomy` concepts, world facts, finds, and pronunciations.
 - **Shared game plumbing (`strata-react/game`)**: `IgnifxStage` (WebGPU canvas host + fallback notice), `etchAssets` / `createEtchFetch` (Etch sprites and WAV sounds with WebAudio fallback), `createHttpStorageBackend`, and `HoldToConfirmButton` (child-proof exit control).
