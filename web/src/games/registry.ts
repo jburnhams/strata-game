@@ -49,6 +49,29 @@ export const GAMES: readonly GameDefinition[] = [
     launchActions: [{ label: 'Play Post Island', mode: 'trial', pack: 'blocks' }],
     load: () => import('./post-island'),
   },
+  {
+    slug: 'playground-3d',
+    title: 'Physics Playground 3D',
+    summary: 'Explore Havok 3D gravity, a sliding kinematic drawer, Etch models, and Taxonomy world facts.',
+    coverName: 'box',
+    modes: [
+      { id: 'toybox', title: 'Toybox' },
+      { id: 'real', title: 'Real scale' },
+      { id: 'moon', title: 'Moon gravity' },
+    ],
+    packs: [
+      { id: 'drawer', title: 'Drawer & desk' },
+      { id: 'desk', title: 'Desk & box' },
+      { id: 'animals', title: 'Animals' },
+      { id: 'free', title: 'Empty' },
+    ],
+    launchActions: [
+      { label: 'Drawer & Desk', mode: 'toybox', pack: 'drawer' },
+      { label: 'Real Scale', mode: 'real', pack: 'animals' },
+      { label: 'Moon Gravity', mode: 'moon', pack: 'drawer' },
+    ],
+    load: () => import('./playground-3d'),
+  },
 ]
 
 export const findGame = (slug: string | undefined) => GAMES.find(g => g.slug === slug)

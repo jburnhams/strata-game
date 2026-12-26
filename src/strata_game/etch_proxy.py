@@ -7,12 +7,39 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Sequence
+from typing import Protocol
 
 from fastapi import Response
 
 from strata_game import settings
 
 _PASS_HEADERS = ("Cache-Control", "X-Etch-Sha256", "X-Etch-Sound-Id", "X-Etch-Picture-Id")
+MAX_UPSTREAM_BYTES = 32 * 1024 * 1024
+_CHUNK_BYTES = 64 * 1024
+
+
+class _Readable(Protocol):
+    def read(self, size: int = -1, /) -> bytes: ...
+
+
+class _UpstreamTooLargeError(Exception):
+    """Raised when an upstream response body exceeds `MAX_UPSTREAM_BYTES`."""
+
+
+def _read_bounded(stream: _Readable, limit: int | None = None) -> bytes:
+    """Reads an upstream stream in chunks and raises if total length exceeds `limit`."""
+    cap = MAX_UPSTREAM_BYTES if limit is None else limit
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = stream.read(_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > cap:
+            raise _UpstreamTooLargeError
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def validate_segment(value: str, label: str = "path segment") -> str:
@@ -41,15 +68,21 @@ def fetch_upstream(
     try:
         try:
             with urllib.request.urlopen(req, timeout=timeout_s) as upstream:  # noqa: S310 - operator-configured upstream URL
-                body = upstream.read()
+                body = _read_bounded(upstream)
                 media_type = upstream.headers.get_content_type()
                 headers = {name: upstream.headers[name] for name in pass_headers if upstream.headers.get(name)}
                 return Response(content=body, status_code=upstream.status, media_type=media_type, headers=headers)
         except urllib.error.HTTPError as exc:
             with exc:
-                body = exc.read()
+                body = _read_bounded(exc)
                 media_type = exc.headers.get_content_type() if exc.headers else "application/json"
             return Response(content=body, status_code=exc.code, media_type=media_type)
+    except _UpstreamTooLargeError:
+        return Response(
+            content=f'{{"detail":"{service_name} response exceeded size limit."}}'.encode(),
+            status_code=502,
+            media_type="application/json",
+        )
     except (urllib.error.URLError, TimeoutError, OSError):
         return Response(
             content=f'{{"detail":"{service_name} is not reachable."}}'.encode(),

@@ -232,6 +232,59 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
     assert closed is True
 
 
+def test_etch_proxy_rejects_oversized_responses(monkeypatch: pytest.MonkeyPatch):
+    import email.message
+    import io
+    import urllib.error
+    import urllib.request
+
+    monkeypatch.setattr(etch_proxy, "MAX_UPSTREAM_BYTES", 16)
+    closed_flags: list[str] = []
+
+    class OversizedBody(io.BytesIO):
+        def __init__(self, tag: str, data: bytes) -> None:
+            super().__init__(data)
+            self.tag = tag
+            self.headers = email.message.Message()
+            self.headers["Content-Type"] = "application/octet-stream"
+            self.status = 200
+
+        def __enter__(self) -> "OversizedBody":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+        def close(self) -> None:
+            closed_flags.append(self.tag)
+            super().close()
+
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda *args, **kwargs: OversizedBody("normal", b"x" * 17),
+    )
+    too_big = etch_proxy.fetch_upstream("/api/v1/models/chair/model.glb", [], service_name="Etch")
+    assert too_big.status_code == 502
+    assert too_big.body == b'{"detail":"Etch response exceeded size limit."}'
+    assert closed_flags == ["normal"]
+
+    def raise_oversized_error(*args: object, **kwargs: object) -> object:
+        raise urllib.error.HTTPError(
+            "http://127.0.0.1/x",
+            500,
+            "Server Error",
+            {},  # type: ignore[arg-type]
+            OversizedBody("http-error", b"y" * 20),
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", raise_oversized_error)
+    too_big_err = etch_proxy.fetch_upstream("/api/v1/concepts", [], service_name="Taxonomy")
+    assert too_big_err.status_code == 502
+    assert too_big_err.body == b'{"detail":"Taxonomy response exceeded size limit."}'
+    assert closed_flags == ["normal", "http-error"]
+
+
 def test_server_main(monkeypatch: pytest.MonkeyPatch):
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
