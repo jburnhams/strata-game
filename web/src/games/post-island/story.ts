@@ -1,7 +1,7 @@
 // Turns a run into something to watch. Every pose is worked out from the time alone, which is what makes rewind exact.
 import { sequence, type Sequence, type SequenceClip } from '../../engine'
 import type { SoundName } from './assets'
-import { HEADINGS, type Heading, type Run, type Solid } from './rules'
+import { HEADINGS, type Heading, type Run } from './rules'
 
 export type Pose = {
   /** Column and row, between squares while moving. */
@@ -79,20 +79,4 @@ export function tell(run: Run): Sequence<Pose> {
     },
   })
   return sequence(clips)
-}
-
-const BUMPED: Record<Solid, string> = {
-  T: 'A tree was in the way.',
-  H: 'A house was in the way.',
-  L: 'A log was in the way.',
-  X: 'The gate was shut.',
-  edge: 'That is the edge of the island.',
-}
-
-/** What happened, and after a miss, what was in the way and where the parcel goes. */
-export function ending({ end, moves }: Run): string {
-  if (end === 'delivered') return 'Delivered!'
-  if (end === 'stopped short') return 'The cards ran out, and she is not on the red doormat yet.'
-  const what = end === 'splash' ? 'Splash! She went in the water.' : `Bump! ${BUMPED[moves.at(-1)!.hit!]}`
-  return `${what} The parcel goes to the red doormat.`
 }

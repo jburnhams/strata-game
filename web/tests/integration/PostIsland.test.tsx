@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react'
+import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
 import { fakeAudio } from '../utils/audio'
@@ -6,6 +7,7 @@ import { mock, reportGoFails, startRunAfter, startRunFails, startRunWaits } from
 import made from '../../src/mocks/post-island-runs.json'
 import type { RunOut } from '../../src/api'
 import { type Level, solve } from '../../src/games/post-island/rules'
+import { ASK, LINES } from '../../src/games/post-island/words'
 import { server } from '../utils/server'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
@@ -206,6 +208,34 @@ describe('Post Island', () => {
     await user.click(button('Go again'))
     play(4)
     expect(started()).toBe(6)
+  })
+
+  it('says what to do once, then what happened, unless turned off', async () => {
+    const speech = installFakeSpeech()
+    try {
+      const { user } = openApp('/games/post-island')
+      await stage('Delivery 1, Next door')
+      const clip = (line: string) => `/api/speech/${LINES.indexOf(line)}.wav`
+      const bump = clip('Bump! A tree was in the way. The parcel goes to the red doormat.')
+      await waitFor(() => expect(speech.clips()).toEqual([clip(ASK.deliver)]))
+      await user.click(button('Up'))
+      await user.click(button('Go'))
+      play(4)
+      expect(speech.clips()).toEqual([clip(ASK.deliver), bump])
+      await user.click(button('Up')) // the words go back to what to do, which is not said again
+      expect(speech.clips()).toHaveLength(2)
+      await user.click(button('Go'))
+      play(4)
+      expect(speech.clips()).toHaveLength(3)
+      await user.click(button('Sound'))
+      await user.click(button('Go again'))
+      play(4)
+      expect(speech.clips()).toHaveLength(3)
+      await user.click(screen.getByRole('button', { name: /^Say: Bump!/ }))
+      expect(speech.clips()).toHaveLength(4)
+    } finally {
+      speech.uninstall()
+    }
   })
 
   const openBag = async (route = '/games/post-island') => {

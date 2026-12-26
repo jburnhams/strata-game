@@ -5,7 +5,8 @@ import made from '../../src/mocks/post-island-runs.json'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
-import { ending, tell } from '../../src/games/post-island/story'
+import { tell } from '../../src/games/post-island/story'
+import { ASK, ending, guessed, LINES } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
 const cards = (words: string) => words.split(' ') as Card[]
@@ -65,6 +66,15 @@ describe('the rules', () => {
     const bump = run(small([row], { cards: 'turn', jump: true }), cards(plan))
     expect(bump.moves.at(-1)!.hit).toBe(hit)
     expect(ending(bump)).toBe(`Bump! ${said} The parcel goes to the red doormat.`)
+    expect(LINES).toContain(ending(bump))
+  })
+
+  it('has a clip for every line, each once', () => {
+    const plans = ['right', 'right right', 'right right right']
+    const said = plans.map(plan => ending(run(small(['S.G~']), cards(plan))))
+    expect(new Set(said).size).toBe(3)
+    for (const line of [...said, ...Object.values(ASK), guessed('A', 'D'), guessed('D', 'D')]) expect(LINES).toContain(line)
+    expect(new Set(LINES).size).toBe(LINES.length)
   })
 
   it('stops at a bump, and at the edge of the island', () => {

@@ -624,6 +624,46 @@
     "title": "ServiceStatus",
     "type": "object"
    },
+   "SpeechIn": {
+    "properties": {
+     "lines": {
+      "items": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Lines",
+      "type": "array"
+     }
+    },
+    "required": [
+     "lines"
+    ],
+    "title": "SpeechIn",
+    "type": "object"
+   },
+   "SpeechOut": {
+    "properties": {
+     "clips": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Clips",
+      "type": "object"
+     },
+     "making": {
+      "title": "Making",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "clips",
+     "making"
+    ],
+    "title": "SpeechOut",
+    "type": "object"
+   },
    "StorageKeysOut": {
     "description": "Sorted keys inside one `(profile, game, namespace)` scope.",
     "properties": {
@@ -2604,6 +2644,84 @@
      }
     },
     "summary": "Put Settings"
+   }
+  },
+  "/api/speech": {
+   "post": {
+    "operationId": "post_speech_api_speech_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SpeechIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SpeechOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Speech"
+   }
+  },
+  "/api/speech/{clip}.wav": {
+   "get": {
+    "operationId": "get_speech_clip_api_speech__clip__wav_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "clip",
+      "required": true,
+      "schema": {
+       "title": "Clip",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "audio/wav": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Speech Clip"
    }
   },
   "/api/system": {

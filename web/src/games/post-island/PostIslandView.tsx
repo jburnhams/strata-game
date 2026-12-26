@@ -17,15 +17,17 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, Slider, ToggleGroup } from 'strata-react'
+import { Button, SayAgain, Slider, ToggleGroup, useSayOnShow } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { Round, RunRound, useRun } from '../../runs'
+import { Narration } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { type Card, deckOf, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
 import { buildIsland, type DoorMark, DOORS, type Island, waiting } from './scene'
-import { ending, type Pose, tell } from './story'
+import { type Pose, tell } from './story'
+import { ASK, ending, guessed, LINES } from './words'
 
 const CARDS: Record<Card, { name: string; icon: LucideIcon }> = {
   up: { name: 'Up', icon: ArrowUp },
@@ -43,12 +45,6 @@ const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
   turn: { ArrowUp: 'forward', ArrowRight: 'turn_right', ArrowLeft: 'turn_left', j: 'jump' },
 }
 
-const ASK: Record<Level['kind'], string> = {
-  deliver: 'Lay out the cards that take Tuppence to the red doormat, then press Go.',
-  fix: 'Somebody muddled this plan. Can you mend it?',
-  predict: 'The plan is ready. Which door will Tuppence stop at?',
-}
-
 type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: Playhead }
 
 /** Whether what has the focus uses this key itself: a button takes Enter, the slider and the doors take the arrows. */
@@ -63,7 +59,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [muted, setMuted] = useState(false)
   const play = useSounds(soundUrls, muted)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
-    <Delivery level={level} number={number} onTry={onTry} play={play} webgpuAvailable={webgpuAvailable} />
+    <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} />
   )
   return (
     <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
@@ -93,11 +89,13 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
           {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
         </Button>
       </header>
-      {bag.id === null ? (
-        <Round turns={FIRST_TEN} doneWord="delivered" draw={draw} />
-      ) : (
-        <RunRound id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
-      )}
+      <Narration game="post-island" lines={LINES}>
+        {bag.id === null ? (
+          <Round turns={FIRST_TEN} doneWord="delivered" draw={draw} />
+        ) : (
+          <RunRound id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
+        )}
+      </Narration>
     </div>
   )
 }
@@ -107,16 +105,18 @@ type DeliveryProps = {
   number: number
   onTry: (done: boolean) => void
   play: (name: SoundName) => void
+  muted: boolean
   webgpuAvailable?: boolean
 }
 
-function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: DeliveryProps) {
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
   const [guess, setGuess] = useState<DoorMark | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [time, setTime] = useState(0)
   const [finished, setFinished] = useState(false)
+  const [untouched, setUntouched] = useState(true)
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
   const rest = useMemo(() => waiting(level), [level])
@@ -124,6 +124,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
 
   const change = (next: readonly Card[], pick: number | null) => {
     play('tap')
+    setUntouched(false)
     setPlan(next)
     setPicked(pick)
     setTime(0)
@@ -150,6 +151,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
     const head = createPlayhead(story.duration)
     head.play()
     setShow({ run: result, story, head })
+    setUntouched(false)
     setTime(0)
     setFinished(false)
     setPicked(null)
@@ -200,11 +202,10 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
   const said = () => {
     if (!finished) return ASK[level.kind]
     if (!locked) return ending(show!.run)
-    const answer = DOORS[level.answer as DoorMark]
-    return guess === level.answer
-      ? `Yes, the ${answer.toLowerCase()} door!`
-      : `She stopped at the ${answer.toLowerCase()} door. Rewind and watch.`
+    return guessed(guess, level.answer!)
   }
+  // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
+  useSayOnShow(finished || untouched ? said() : null, { muted })
 
   return (
     <main className="grid grid-rows-[auto_minmax(16rem,1fr)_auto] gap-3">
@@ -212,9 +213,12 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
         <h2 className="type-title">
           {number}. {level.name}
         </h2>
-        <p role="status" className="type-body">
-          {said()}
-        </p>
+        <div className="flex items-center gap-1">
+          <p role="status" className="type-body">
+            {said()}
+          </p>
+          <SayAgain text={said()} />
+        </div>
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
       <div className="relative min-h-64">
