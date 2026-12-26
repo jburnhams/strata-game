@@ -15,11 +15,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, DataView, EmptyState, Skeleton, Slider, ToggleGroup, useLoad, useSearchParam } from 'strata-react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Button, Slider, ToggleGroup } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
-import { api, keys } from '../../api'
+import { Round, RunRound, useRun } from '../../runs'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { type Card, deckOf, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
@@ -61,16 +61,16 @@ type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: 
 const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
 
-const isBag = (value: string) => /^\d{1,2}-\d{1,9}$/.test(value)
+const FIRST_TEN = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
 
-/** The ten made by hand, or a bag of fresh maps: `?bag=<level>-<seed>` always opens the same bag. */
-export function PostIslandView({ onExit, webgpuAvailable }: GameComponentProps) {
-  const [bag, setBag] = useSearchParam<string>('bag', { default: '', parse: isBag })
+/** The ten made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
+export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
+  const bag = useRun('post-island', playerId)
   const [muted, setMuted] = useState(false)
   const play = useSounds(soundUrls, muted)
-  const open = (level: number) => setBag(`${level}-${Math.floor(Math.random() * 1e9)}`)
-  const [level, seed] = bag.split('-').map(Number)
-  const shared = { play, webgpuAvailable }
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
+    <Delivery level={level} number={number} onTry={onTry} play={play} webgpuAvailable={webgpuAvailable} />
+  )
   return (
     <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
       <header className="flex flex-wrap items-center gap-3">
@@ -78,92 +78,45 @@ export function PostIslandView({ onExit, webgpuAvailable }: GameComponentProps) 
         <h1 className="type-heading">Post Island</h1>
         <ToggleGroup
           label="Deliveries"
-          value={bag ? 'bag' : 'first'}
-          onChange={to => (to === 'bag' ? open(1) : setBag(''))}
+          value={bag.id === null ? 'first' : 'bag'}
+          onChange={to => (to === 'bag' ? bag.start() : bag.close())}
           options={[
             { value: 'first', label: 'First ten' },
             { value: 'bag', label: 'Postbag' },
           ]}
         />
+        {bag.starting && (
+          <p role="status" className="type-body-sm">
+            Packing the postbag…
+          </p>
+        )}
+        {bag.failed && (
+          <p role="alert" className="type-body-sm text-danger">
+            The postbag did not arrive. Try again.
+          </p>
+        )}
         <Button size="sm" variant="ghost" className="ms-auto" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
           {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
         </Button>
       </header>
-      {bag ? <Postbag level={level!} seed={seed!} onOpen={open} {...shared} /> : <Round levels={LEVELS} {...shared} />}
-    </div>
-  )
-}
-
-type Shared = { play: (name: SoundName) => void; webgpuAvailable?: boolean }
-
-/** Fresh maps from the server, which makes and proves them (`post_island.py`). */
-function Postbag({ level, seed, onOpen, ...shared }: Shared & { level: number; seed: number; onOpen: (level: number) => void }) {
-  const load = useLoad({
-    queryKey: keys.postIslandRun(level, seed),
-    queryFn: () => api.get('/api/post-island/runs/{level}', { path: { level }, query: { seed } }),
-  })
-  return (
-    <DataView
-      state={load}
-      isEmpty={run => run.maps.length === 0}
-      skeleton={<Skeleton className="h-96" />}
-      empty={<EmptyState title="This bag is empty." />}
-    >
-      {({ maps, levels, name }) => (
-        <Round key={`${level}-${seed}`} levels={maps} {...shared}>
-          <Button size="sm" variant="outline" disabled={level === 1} onClick={() => onOpen(level - 1)}>
-            Easier
-          </Button>
-          <span className="type-body-sm">
-            Level {level} of {levels}: {name}
-          </span>
-          <Button size="sm" variant="outline" disabled={level === levels} onClick={() => onOpen(level + 1)}>
-            Harder
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => onOpen(level)}>
-            New bag
-          </Button>
-        </Round>
+      {bag.id === null ? (
+        <Round turns={FIRST_TEN} doneWord="delivered" draw={draw} />
+      ) : (
+        <RunRound id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
       )}
-    </DataView>
-  )
-}
-
-/** Deliveries one after another. `children` are the controls that choose which ones. */
-function Round({ levels, children, ...shared }: Shared & { levels: readonly Level[]; children?: ReactNode }) {
-  const [number, setNumber] = useState(0)
-  const [done, setDone] = useState<ReadonlySet<string>>(new Set())
-  const level = levels[number]!
-  return (
-    <div className="grid h-full grid-rows-[auto_1fr] gap-3">
-      <nav aria-label="Deliveries" className="flex flex-wrap items-center gap-2">
-        {children}
-        <p className="type-caption ms-auto text-muted-foreground">
-          {done.size} of {levels.length} delivered
-        </p>
-        <Button size="sm" variant="outline" disabled={number === 0} onClick={() => setNumber(number - 1)}>
-          <ChevronLeft aria-hidden />
-          Back
-        </Button>
-        <Button size="sm" variant="outline" disabled={number === levels.length - 1} onClick={() => setNumber(number + 1)}>
-          Next
-          <ChevronRight aria-hidden />
-        </Button>
-      </nav>
-      <Delivery
-        key={level.id}
-        level={level}
-        number={number + 1}
-        onDelivered={() => setDone(before => new Set(before).add(level.id))}
-        {...shared}
-      />
     </div>
   )
 }
 
-type DeliveryProps = Shared & { level: Level; number: number; onDelivered: () => void }
+type DeliveryProps = {
+  level: Level
+  number: number
+  onTry: (done: boolean) => void
+  play: (name: SoundName) => void
+  webgpuAvailable?: boolean
+}
 
-function Delivery({ level, number, webgpuAvailable, play, onDelivered }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps) {
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
   const [guess, setGuess] = useState<DoorMark | null>(null)
@@ -227,7 +180,7 @@ function Delivery({ level, number, webgpuAvailable, play, onDelivered }: Deliver
       if (ended) {
         setFinished(true)
         // The plan to predict always arrives, so there it is the answer that counts.
-        if (locked ? guess === level.answer : show.run.end === 'delivered') onDelivered()
+        onTry(locked ? guess === level.answer : show.run.end === 'delivered')
       }
     }
     island.current?.show(show ? show.story.sample(show.head.time) : rest)

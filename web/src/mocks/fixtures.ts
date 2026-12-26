@@ -46,6 +46,7 @@ export const systemStatus: SystemStatus = {
   started_at: '2026-12-20T08:00:00Z',
   profiles: initialProfiles.length,
   scores: initialScores.length,
+  runs: 3,
   storage_entries: 2,
   home_bytes: 12_288,
   folders: [{ name: 'home', path: '/home/ada/.game', exists: true, total_bytes: 512e9, free_bytes: 210.4e9 }],

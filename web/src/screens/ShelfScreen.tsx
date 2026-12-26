@@ -1,7 +1,7 @@
 // The one question: "Who is playing, and which game should we open?" Lets families pick or add a
 // privacy-safe player profile (nickname + Etch child-vivid avatar), launch any registered game at a
 // chosen mode/pack, and inspect family best scores.
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import {
   AsyncButton,
@@ -40,6 +40,12 @@ export function ShelfScreen() {
 
   const visibleProfiles = profilesLoad.status === 'ready' ? profilesLoad.data.filter(p => !undoable.isRemoved(String(p.id))) : []
   const activeProfile = visibleProfiles.find(p => String(p.id) === selectedProfile) ?? visibleProfiles[0]
+  // Extra to the shelf: with none to be had, the games are still there to play.
+  const progressLoad = useQuery({
+    queryKey: keys.progress(activeProfile?.id ?? 0),
+    queryFn: () => api.get('/api/profiles/{profile_id}/progress', { path: { profile_id: activeProfile!.id } }),
+    enabled: activeProfile !== undefined,
+  })
   const launchBlocked = profilesLoad.status === 'loading' || (profilesLoad.status !== 'ready' && selectedProfile !== '')
 
   const removeProfile = (p: ProfileOut) =>
@@ -87,6 +93,7 @@ export function ShelfScreen() {
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {GAMES.map((game, gameIndex) => {
+            const reached = progressLoad.data?.find(found => found.game_slug === game.slug)
             const playerQuery = activeProfile ? `&player=${activeProfile.id}` : ''
             return (
               <article key={game.slug} className="grid gap-4 rounded-surface border border-border bg-card p-5">
@@ -101,6 +108,11 @@ export function ShelfScreen() {
                   <div className="grid gap-1">
                     <h3 className="type-title">{game.title}</h3>
                     <p className="type-body-sm text-muted-foreground">{game.summary}</p>
+                    {reached && (
+                      <p className="type-caption">
+                        {activeProfile!.name} is at level {reached.level} of {reached.levels}: {reached.name}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">

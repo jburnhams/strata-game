@@ -90,7 +90,7 @@ describe('jumps, logs and gates', () => {
 
   it('agrees with the map maker about every map it made', () => {
     for (const { level: number, map, shortest, plan, end, place } of made.played) {
-      const one = made.runs[number - 1]!.maps[map] as Level
+      const one = made.runs[number - 1]!.puzzles[map]!.puzzle as Level
       expect(solve(one)).toHaveLength(shortest)
       const found = run(one, plan as Card[])
       expect([one.id, found.end, found.place]).toEqual([one.id, end, place])

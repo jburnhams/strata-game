@@ -5,6 +5,8 @@ import type { paths, Schema } from './api.generated'
 export type Settings = Schema<'GameSettings'>
 export type ProfileOut = Schema<'ProfileOut'>
 export type ScoreOut = Schema<'ScoreOut'>
+export type RunOut = Schema<'RunOut'>
+export type ProgressOut = Schema<'ProgressOut'>
 export type Folder = Schema<'Folder'>
 export type SystemStatus = Schema<'StrataGameSystemInfo'>
 
@@ -15,7 +17,8 @@ export const keys = {
   settings: ['settings'],
   profiles: ['profiles'],
   scores: (gameSlug: string) => ['scores', gameSlug],
-  postIslandRun: (level: number, seed: number) => ['post-island', level, seed],
+  run: (id: number) => ['run', id],
+  progress: (profileId: number) => ['progress', profileId],
 } as const
 
 export const profileLimits = { name: 40 } as const

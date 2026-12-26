@@ -141,6 +141,7 @@ function GameSession({
           initialPack={pack}
           defaultLook={defaultLook}
           storage={storage}
+          playerId={profileId ?? undefined}
           webgpuAvailable={webgpuAvailable}
           onExit={() => void navigate(profileId !== null ? `/?player=${profileId}` : '/')}
           onFinishRun={run => void submitScore(run)}

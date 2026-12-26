@@ -26,6 +26,12 @@ describe('ShelfScreen', () => {
     expect(mock.profiles.some(p => p.name === 'Owl')).toBe(true)
   })
 
+  it('says how far the player has got in a game with levels', async () => {
+    mock.progress = [{ game_slug: 'post-island', level: 3, levels: 12, name: 'Mind the pond', runs: 2, last_score: 0.9 }]
+    openApp('/')
+    expect(await screen.findByText('Fox is at level 3 of 12: Mind the pond')).toBeInTheDocument()
+  })
+
   it('removes a player with undo and restores on failure', async () => {
     const first = openApp('/')
     await first.user.click(await first.findByRole('button', { name: 'Remove Fox' }))
