@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Post Island: changing the cards)
+
+**A picked card is replaced by the next direction, and pressing it again takes it off** (branch `claude/card-strip`).
+Asked: Take off should remove the last card if none is picked; a new direction should replace a picked card; a dashed box at the end for adding; a picked card shows a cross on hover and goes when pressed again.
+
+- `web/src/games/post-island/PostIslandView.tsx`: all four. The dashed box is picked whenever no card is. On a touch screen the cross always shows on the picked card. A card goes into the middle by adding it at the end and pressing Earlier.
+
 ## 2026-12-26 (Post Island starts with no cards laid)
 
 **A delivery to plan starts with an empty strip** (branch `claude/empty-start`).
