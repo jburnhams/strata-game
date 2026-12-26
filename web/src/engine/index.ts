@@ -4,3 +4,20 @@ export { createPlayhead, type Playhead, sequence, type Sequence, type SequenceCl
 export { type Block, type BlockOptions, type BlockScene, type BlockShape, type ModelOptions, openBlockScene } from './block-scene'
 export { EngineStage, type EngineStageProps } from './EngineStage'
 export { openSounds, type Sounds, useSounds } from './sounds'
+export {
+  type Body3DHandle,
+  type BoxContainer3DHandle,
+  type CameraPreset3D,
+  createPhysics3DExtensions,
+  type Drawer3DHandle,
+  type DrawerBounds3D,
+  havokWasmUrl,
+  openPhysicsScene3D,
+  type Physics3DExtensionsOptions,
+  type PhysicsScene3D,
+  type SpawnBody3DOptions,
+  type SpawnDrawer3DOptions,
+  type SpawnHollowBox3DOptions,
+  type Vec3Pos,
+} from './physics-3d'
+export { PhysicsStage3D, type PhysicsStage3DProps } from './PhysicsStage3D'

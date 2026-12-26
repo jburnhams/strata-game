@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Physics Playground 3D and bounded upstream proxy)
+
+**Added Physics Playground 3D (Havok 3D behind `web/src/engine/`) alongside Post Island and bounded reverse-proxy reads** (branch `feat/playground-3d`).
+Asked: test the Havok 3D stack via `strata-react/game-physics` with a real kinematic sliding drawer carrying resting objects, and protect the upstream Etch/Taxonomy proxy from oversized responses.
+
+- `src/strata_game/etch_proxy.py`, `tests/unit/test_server.py`: added `MAX_UPSTREAM_BYTES` (32 MiB), chunked `_read_bounded()`, and declared `Content-Length` completeness/size validation for both normal and `HTTPError` responses, returning HTTP 502 JSON on overflow or premature EOF while closing streams cleanly.
+- `web/package.json`, `web/package-lock.json`, `web/src/vite-env.d.ts`: added `@ignifx/physics` (`^0.22.0`), `@babylonjs/havok` (`^1.3.14`), upgraded `strata-react` to `^3.19.0` (for `./game-physics`), and added Vite client types for `?url` WASM imports.
+- **new** `web/src/engine/physics-3d.ts`, **new** `web/src/engine/PhysicsStage3D.tsx`, `web/src/engine/index.ts`: Havok 3D doorway wrapping root-only rigidbodies (`IGX-0907`), hollow 5-wall kinematic drawers via `createKinematicSlideDriver` (`strata-react/game-physics`), static hollow boxes, camera presets + orbit drag, shadows, procedural PBR stand-ins with async Etch GLB upgrades, deferred pre-start gravity (`IGX-0903`), and optional `wasmBinary` for headless tests.
+- **new** `web/src/games/playground-3d/{modes.ts,simulation.ts,Playground3DView.tsx,index.ts}`: zero direct `@ignifx/*` imports (honors `tests/unit/engine.test.ts`); adds `Drawer & desk`, `Desk & box`, `Animals`, and `Empty` presets, `Toybox`/`Real scale`, `Earth`/`Moon`/`Float` gravity, `Front`/`Side`/`Top` camera presets + drag orbit, `Open drawer`/`Close drawer` toggle + `Drawer position` `Slider`, `Add box`, concept search/category filter (loaded via `useLoad` → `DataView` with Strata `Button` chips and standard flex layout utilities), live World Inspector, and 3D spatial-relation sentences (`inside`, `on_top`, `touching`, `on_floor`) with sphere-sphere distance checks and flush static-prop placement/rescaling.
+- `web/src/games/registry.ts`, `web/stories/play.stories.tsx`, `web/tests/integration/ShelfScreen.test.tsx`, `docs/overview.md`, `AGENTS.md`: registered `playground-3d` with outline launch actions alongside Post Island and The Silly Theatre (preserving Post Island as the single filled primary button), added `Playground3DFallback` story, and updated docs.
+- **new** `web/tests/unit/playground3d.test.ts`, **new** `web/tests/integration/Playground3D.test.tsx`: pure `modes.ts` tests, real headless Havok 3D drawer+pencil carry test, integration tests (using deferred MSW handlers), and updated visual baselines.
+
 ## 2026-12-26 (games speak, in Flashtap's voice)
 
 **Post Island says what to do and what happened, and any game can do the same** (branch `claude/spoken-messages`).

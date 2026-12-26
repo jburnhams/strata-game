@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { GAMES, type GameDefinition } from '../../src/games/registry'
 import { addProfileFails, mock, profilesEmpty, profilesError, removeProfileFails, scoresEmpty } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor } from '../utils/render'
 import { server } from '../utils/server'
@@ -12,6 +11,8 @@ describe('ShelfScreen', () => {
   it('shows games, switches players, adds a player, and shows scores', async () => {
     const { user, router } = openApp('/')
     expect(await screen.findByRole('heading', { level: 3, name: 'Post Island' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 3, name: 'Physics Playground 3D' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Drawer & Desk' })).toBeInTheDocument()
     expect(await screen.findByText('Playing as Fox.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Otter Switch to player' }))
     expect(router.state.location.search).toBe('?player=2')
@@ -66,23 +67,5 @@ describe('ShelfScreen', () => {
     openApp('/?player=2')
     expect(await screen.findByRole('alert')).toHaveTextContent('The server could not answer (503)')
     expect(screen.getByRole('button', { name: 'Play Post Island' })).toBeDisabled()
-  })
-
-  it('uses outline styling for secondary game cards', async () => {
-    const extra: GameDefinition = {
-      ...GAMES[0]!,
-      slug: 'second-game',
-      title: 'Second Game',
-      launchActions: [{ label: 'Play Second', mode: 'trial', pack: 'blocks' }],
-    }
-    const mutable = GAMES as GameDefinition[]
-    mutable.push(extra)
-    try {
-      openApp('/')
-      expect(await screen.findByRole('heading', { level: 3, name: 'Second Game' })).toBeInTheDocument()
-      expect(await screen.findByRole('link', { name: 'Play Second' })).toBeInTheDocument()
-    } finally {
-      mutable.pop()
-    }
   })
 })

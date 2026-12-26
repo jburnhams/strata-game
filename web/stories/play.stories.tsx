@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { MemoryRouter } from 'react-router'
+import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
 import type { RunOut } from '../src/api'
 import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
@@ -31,5 +32,8 @@ export const SillyTheatreRequests: Story = { render: () => <SillyTheatreView onE
 export const SillyTheatrePhone: Story = {
   tags: ['visual-phone'],
   render: () => <SillyTheatreView onExit={() => undefined} />,
+}
+export const Playground3DFallback: Story = {
+  render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
 }
 export const MissingGame: Story = { render: () => <AppAt route="/games/missing" /> }
