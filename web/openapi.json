@@ -532,6 +532,367 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/etch/v1/models": {
+   "get": {
+    "operationId": "proxy_etch_models_api_etch_v1_models_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Category",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pack",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Pack",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "after",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 60,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Models"
+   }
+  },
+  "/api/etch/v1/models/{name}/meta": {
+   "get": {
+    "operationId": "proxy_etch_model_meta_api_etch_v1_models__name__meta_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Variant",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Model Meta"
+   }
+  },
+  "/api/etch/v1/models/{name}/model.glb": {
+   "get": {
+    "operationId": "proxy_etch_model_glb_api_etch_v1_models__name__model_glb_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Variant",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Detail",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Model Glb"
+   }
+  },
+  "/api/etch/v1/models/{name}/still.png": {
+   "get": {
+    "operationId": "proxy_etch_model_still_api_etch_v1_models__name__still_png_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "variant",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Variant",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "look",
+      "required": false,
+      "schema": {
+       "default": "standard",
+       "title": "Look",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 1024,
+         "minimum": 16,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Size"
+      }
+     },
+     {
+      "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "full",
+       "title": "Detail",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Model Still"
+   }
+  },
+  "/api/etch/v1/pictures": {
+   "get": {
+    "operationId": "proxy_etch_pictures_api_etch_v1_pictures_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Category",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "look",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Look",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "after",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 60,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Pictures"
+   }
+  },
   "/api/etch/v1/pictures/{name}.png": {
    "get": {
     "operationId": "proxy_etch_picture_api_etch_v1_pictures__name__png_get",
@@ -1551,6 +1912,164 @@
      }
     },
     "summary": "Get System"
+   }
+  },
+  "/api/taxonomy/v1/concepts": {
+   "get": {
+    "operationId": "proxy_taxonomy_concepts_api_taxonomy_v1_concepts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Proxy Taxonomy Concepts"
+   }
+  },
+  "/api/taxonomy/v1/concepts/version": {
+   "get": {
+    "operationId": "proxy_taxonomy_concepts_version_api_taxonomy_v1_concepts_version_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Proxy Taxonomy Concepts Version"
+   }
+  },
+  "/api/taxonomy/v1/concepts/{concept_id}": {
+   "get": {
+    "operationId": "proxy_taxonomy_concept_api_taxonomy_v1_concepts__concept_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "concept_id",
+      "required": true,
+      "schema": {
+       "title": "Concept Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy Concept"
+   }
+  },
+  "/api/taxonomy/v1/find": {
+   "get": {
+    "operationId": "proxy_taxonomy_find_api_taxonomy_v1_find_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy Find"
+   }
+  },
+  "/api/taxonomy/v1/pronunciations": {
+   "get": {
+    "operationId": "proxy_taxonomy_pronunciations_api_taxonomy_v1_pronunciations_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "text",
+      "required": true,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "title": "Text",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "meaning",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 40,
+       "title": "Meaning",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy Pronunciations"
    }
   }
  }

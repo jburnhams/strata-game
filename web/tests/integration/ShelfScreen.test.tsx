@@ -11,6 +11,7 @@ describe('ShelfScreen', () => {
   it('shows games, switches players, adds a player, and shows scores', async () => {
     const { user, router } = openApp('/')
     expect(await screen.findByRole('heading', { level: 3, name: 'BoingBox' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 3, name: 'Physics Playground 2D' })).toBeInTheDocument()
     expect(await screen.findByText('Playing as Fox.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Otter Switch to player' }))
     expect(router.state.location.search).toBe('?player=2')

@@ -36,7 +36,14 @@ export const paths = {
   storageNs: '/api/profiles/:id/games/:slug/storage/:ns',
   storageKey: '/api/profiles/:id/games/:slug/storage/:ns/:key',
   etchPicture: '/api/etch/v1/pictures/:name',
+  etchPictures: '/api/etch/v1/pictures',
+  etchModels: '/api/etch/v1/models',
+  etchModelMeta: '/api/etch/v1/models/:name/meta',
+  etchModelGlb: '/api/etch/v1/models/:name/model.glb',
+  etchModelStill: '/api/etch/v1/models/:name/still.png',
   etchBestSound: '/api/etch/v1/sounds/best.wav',
+  taxonomyConcepts: '/api/taxonomy/v1/concepts',
+  taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
 } as const
 
 export const handlers = [
@@ -150,7 +157,17 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
   http.get(at(paths.etchPicture), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
+  http.get(at(paths.etchPictures), () => HttpResponse.json({ items: [], next: null })),
+  http.get(at(paths.etchModels), () => HttpResponse.json({ items: [], next: null })),
+  http.get(at(paths.etchModelMeta), ({ params }) => HttpResponse.json({ name: String(params.name) })),
+  http.get(
+    at(paths.etchModelGlb),
+    () => new HttpResponse(new Uint8Array([0x67, 0x6c, 0x54, 0x46]), { headers: { 'Content-Type': 'model/gltf-binary' } }),
+  ),
+  http.get(at(paths.etchModelStill), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
   http.get(at(paths.etchBestSound), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
+  http.get(at(paths.taxonomyConceptsVersion), () => HttpResponse.json({ version: 1 })),
+  http.get(at(paths.taxonomyConcepts), () => HttpResponse.json({ version: 1, concepts: [], called: {} })),
 ]
 
 export const profilesLoading = http.get(at(paths.profiles), () => delay('infinite'))

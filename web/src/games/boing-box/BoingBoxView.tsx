@@ -6,18 +6,21 @@ import { particles } from '@ignifx/particles'
 import { particles2D } from '@ignifx/particles-2d'
 import { physics2d } from '@ignifx/physics-2d'
 import { RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, format, IconButton, ToggleGroup } from 'strata-react'
 import { createEtchFetch, etchAssets, HoldToConfirmButton, IgnifxStage } from 'strata-react/game'
-import { etchBaseUrl, etchPictureUrl } from '../../api'
+import { etchBaseUrl, etchPictureUrl, taxonomyBaseUrl } from '../../api'
 import type { GameComponentProps, RunResult } from '../registry'
+import { loadWorldCatalog, type WorldConcept } from '../world'
 import { MODE_LIST, MODES, type ModeId } from './modes'
-import { PACK_LIST, PACKS, type PackId } from './packs'
+import { PACK_LIST, PACKS, type PackId, resolvePackWithWorld } from './packs'
 import { type BoingBoxController, type BoingBoxSnapshot, createBoingBoxGame } from './simulation'
+import type { PackDef } from './packs'
 
 export type BindBoingBoxOptions = {
   mode: ModeId
   pack: PackId
+  packOverride?: PackDef
   onChange: (snapshot: BoingBoxSnapshot) => void
   onFinishRun?: (run: RunResult) => void
   setController: (controller: BoingBoxController | null) => void
@@ -29,6 +32,7 @@ export function bindBoingBoxStage(app: App, opts: BindBoingBoxOptions): () => vo
   const controller = createBoingBoxGame(app, {
     mode: opts.mode,
     pack: opts.pack,
+    packOverride: opts.packOverride,
     onChange: opts.onChange,
     onGameOver: snap => {
       if (activeMode.leaderboard && opts.onFinishRun) {
@@ -63,12 +67,23 @@ export function BoingBoxView({
   const [muted, setMuted] = useState(false)
   const [snapshot, setSnapshot] = useState<BoingBoxSnapshot | null>(null)
   const [showGrownUp, setShowGrownUp] = useState(false)
+  const [worldCatalog, setWorldCatalog] = useState<readonly WorldConcept[]>([])
   const controllerRef = useRef<BoingBoxController | null>(null)
   const mutedRef = useRef(muted)
   mutedRef.current = muted
 
+  useEffect(() => {
+    let active = true
+    void loadWorldCatalog(taxonomyBaseUrl()).then(items => {
+      if (active) setWorldCatalog(items)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
   const activeMode = MODES[mode]
-  const activePack = PACKS[pack]
+  const activePack = useMemo(() => resolvePackWithWorld(PACKS[pack], worldCatalog), [pack, worldCatalog])
   const activeSnapshot = snapshot && snapshot.mode === mode && snapshot.pack === pack ? snapshot : null
   const extensions = useMemo(
     () => [
@@ -161,6 +176,7 @@ export function BoingBoxView({
             bindBoingBoxStage(app, {
               mode,
               pack,
+              packOverride: activePack,
               onChange: setSnapshot,
               onFinishRun,
               setController: c => {

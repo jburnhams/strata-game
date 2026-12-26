@@ -27,10 +27,19 @@ export function profileProblem(name: string): string | undefined {
 }
 
 export const etchBaseUrl = () => api.url('/api/etch')
+export const taxonomyBaseUrl = () => api.url('/api/taxonomy')
+export const taxonomyConceptsUrl = () => api.url('/api/taxonomy/v1/concepts')
 export const etchPictureUrl = (name: string, size = 128, look?: string) => {
   const params = new URLSearchParams({ size: String(size) })
   if (look) params.set('look', look)
   return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}.png?${params.toString()}`)
+}
+export const etchModelUrl = (name: string, variant = '', detail = '') => {
+  const params = new URLSearchParams()
+  if (variant) params.set('variant', variant)
+  if (detail) params.set('detail', detail)
+  const qs = params.toString()
+  return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }
 export const storageBaseUrl = (profileId: number, gameSlug: string) =>
   api.url(`/api/profiles/${profileId}/games/${encodeURIComponent(gameSlug)}/storage`)

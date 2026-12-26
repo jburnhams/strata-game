@@ -81,11 +81,36 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
                 self.send_header("X-Etch-Sound-Id", "42")
                 self.end_headers()
                 self.wfile.write(b"RIFF")
-            elif self.path.startswith(("/api/v1/sounds", "/api/v1/sound-actions")):
+            elif self.path.startswith(("/api/v1/sounds", "/api/v1/sound-actions", "/api/pictures", "/api/models")):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
-                self.wfile.write(b"[]")
+                self.wfile.write(b'{"items":[],"next":null}')
+            elif self.path.startswith("/api/v1/models/chair/meta"):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"name":"chair"}')
+            elif self.path.startswith("/api/v1/models/chair/model.glb"):
+                self.send_response(200)
+                self.send_header("Content-Type", "model/gltf-binary")
+                self.end_headers()
+                self.wfile.write(b"GLB")
+            elif self.path.startswith("/api/v1/models/chair/still.png"):
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.end_headers()
+                self.wfile.write(b"STILL")
+            elif self.path.startswith("/api/v1/concepts"):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"version":1,"concepts":[],"called":{}}')
+            elif self.path.startswith(("/api/v1/find", "/api/v1/pronunciations")):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"{}")
             else:
                 self.send_response(404)
                 self.send_header("Content-Type", "application/json")
@@ -101,6 +126,7 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
     try:
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         monkeypatch.setenv("GAME_ETCH_URL", base)
+        monkeypatch.setenv("GAME_TAXONOMY_URL", base)
         pic = client.get("/api/etch/v1/pictures/cat.png", params={"size": 128, "tag": "happy"})
         assert (pic.status_code, pic.content, pic.headers["cache-control"]) == (200, b"PNGDATA", "public, max-age=300")
         wav = client.get(
@@ -112,10 +138,42 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
             client.get(
                 "/api/etch/v1/sounds",
                 params={"name": "cat", "action": "meow", "asset_id": 2, "clip": "idle", "tag": "soft"},
-            ).json()
-            == []
+            ).status_code
+            == 200
         )
-        assert client.get("/api/etch/v1/sound-actions", params={"family": "vocalisation"}).json() == []
+        assert client.get("/api/etch/v1/sound-actions", params={"family": "vocalisation"}).status_code == 200
+        assert (
+            client.get(
+                "/api/etch/v1/pictures", params={"q": "cat", "category": "animal", "look": "noto", "after": 1}
+            ).status_code
+            == 200
+        )
+        assert any(path.startswith("/api/pictures?") and "status=approved" in path for path in seen)
+        assert (
+            client.get(
+                "/api/etch/v1/models", params={"q": "chair", "category": "furniture", "pack": "made", "after": 1}
+            ).status_code
+            == 200
+        )
+        assert any(path.startswith("/api/models?") and "status=approved" in path for path in seen)
+        assert client.get("/api/etch/v1/models/chair/meta", params={"variant": "oak"}).json() == {"name": "chair"}
+        assert (
+            client.get("/api/etch/v1/models/chair/model.glb", params={"variant": "oak", "detail": "low"}).content
+            == b"GLB"
+        )
+        assert (
+            client.get("/api/etch/v1/models/chair/still.png", params={"variant": "oak", "size": 128}).content
+            == b"STILL"
+        )
+        assert client.get("/api/etch/v1/models/..bad/meta").status_code == 400
+        assert client.get("/api/taxonomy/v1/concepts").json() == {"version": 1, "concepts": [], "called": {}}
+        assert client.get("/api/taxonomy/v1/concepts/version").status_code == 200
+        assert client.get("/api/taxonomy/v1/concepts/42").status_code == 200
+        assert client.get("/api/taxonomy/v1/find", params={"name": "table"}).status_code == 200
+        assert (
+            client.get("/api/taxonomy/v1/pronunciations", params={"text": "table", "meaning": "oewn-1-n"}).status_code
+            == 200
+        )
         assert client.get("/api/etch/v1/pictures/missing.png").status_code == 404
         assert client.get("/api/etch/v1/pictures/..bad.png").status_code == 400
         client.get("/api/etch/v1/pictures/cat.png%3Fsize%3D1024%23.png", params={"size": 16})
@@ -127,8 +185,13 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         httpd.server_close()
 
     monkeypatch.setenv("GAME_ETCH_URL", "http://127.0.0.1:1")
+    monkeypatch.setenv("GAME_TAXONOMY_URL", "http://127.0.0.1:1")
     down = client.get("/api/etch/v1/pictures/cat.png")
     assert down.status_code == 502
+    assert down.json() == {"detail": "Etch is not reachable."}
+    tax_down = client.get("/api/taxonomy/v1/concepts")
+    assert tax_down.status_code == 502
+    assert tax_down.json() == {"detail": "Taxonomy is not reachable."}
     assert any("look=child-vivid" in path for path in seen)
 
     import io
@@ -157,5 +220,5 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
 def test_server_main(monkeypatch: pytest.MonkeyPatch):
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
-    server_app.main(["--host", "127.0.0.1", "--port", "8378"])
-    assert runs == [("127.0.0.1", 8378, "warning")]
+    server_app.main(["--host", "127.0.0.1"])
+    assert runs == [("127.0.0.1", 8381, "warning")]
