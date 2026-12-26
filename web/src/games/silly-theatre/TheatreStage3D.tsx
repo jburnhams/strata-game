@@ -131,12 +131,18 @@ function applyPose(handles: StageHandles, pose: StagePose): void {
     entry.root.scale(actor.scale, actor.scale, actor.scale)
     entry.root.pose(actor.clip, actor.clipT)
     if (entry.attached && actor.attached) {
-      entry.root.attach(actor.attached.bone, entry.attached)
-      if (actor.attached.bone === 'head') {
-        if (actor.attached.concept === 'glasses') entry.attached.place(0, 0.14, 0.14)
-        else entry.attached.place(0, 0.24, 0)
+      const bound = entry.root.attach(actor.attached.bone, entry.attached)
+      if (bound) {
+        if (actor.attached.bone === 'head') {
+          if (actor.attached.concept === 'glasses') entry.attached.place(0, 0.14, 0.14)
+          else entry.attached.place(0, 0.24, 0)
+        } else {
+          entry.attached.place(0, 0.05, 0.05)
+        }
+      } else if (actor.attached.bone === 'head') {
+        entry.attached.place(0, actor.attached.concept === 'glasses' ? 1.18 : 1.42, actor.attached.concept === 'glasses' ? 0.18 : 0)
       } else {
-        entry.attached.place(0, 0.05, 0.05)
+        entry.attached.place(0.32, 0.92, 0.12)
       }
       entry.attached.turn(0, 0, actor.attached.tilt)
       entry.attached.scale(actor.attached.scale, actor.attached.scale, actor.attached.scale)
@@ -203,6 +209,7 @@ export function TheatreStage3D({ label, pose, backdrop, onFrame, webgpuAvailable
       })
       const attached = actor.attached
         ? scene.model(modelUrl(actor.attached.concept, actor.attached.colour), {
+            on: root,
             instead: on => {
               scene.add('box', {
                 colour: actor.attached!.colour ? FALLBACK_COLOUR[actor.attached!.colour] : '#fbc02d',

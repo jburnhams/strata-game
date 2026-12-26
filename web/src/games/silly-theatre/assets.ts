@@ -86,7 +86,7 @@ export const FALLBACK_META: Readonly<Record<string, ModelMetaSummary>> = {
   tomato: fallback('tomato', 'theatre', -102, 0.18),
 }
 
-export async function loadTheatreAssets(taxonomyBaseUrl: string, _look = 'child-vivid', signal?: AbortSignal): Promise<TheatreAssets> {
+export async function loadTheatreAssets(taxonomyBaseUrl: string, signal?: AbortSignal): Promise<TheatreAssets> {
   const world = await loadWorldCatalog(taxonomyBaseUrl)
   const metaByName: Record<string, ModelMetaSummary> = { ...FALLBACK_META }
   let live = world.some(c => c.id > 0)

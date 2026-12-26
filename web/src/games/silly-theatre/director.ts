@@ -213,7 +213,7 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   let actorColour: 'red' | 'blue' | undefined
   if (clause.subject.colour) {
     if (actorMeta?.hasParts) actorColour = clause.subject.colour
-    if (!isAnyColour(actorConcept, actorCol)) {
+    if (!actorMeta?.hasParts || !isAnyColour(actorConcept, actorCol)) {
       tint = clause.subject.colour
       outcomes.push('silly-paint')
       facts.push(`${actorName}: natural colour (${clause.subject.colour} is silly!)`)

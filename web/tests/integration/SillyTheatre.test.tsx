@@ -1,3 +1,4 @@
+import { Model } from '@ignifx/core'
 import { fireEvent, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech } from 'strata-react/testing'
@@ -276,6 +277,7 @@ describe('SillyTheatre', () => {
         if (stageCall === 2) return Promise.reject(new Error('no stage'))
         return Promise.resolve(null as never)
       }
+      if (stageCall >= 3 && url.includes('/models/bear/')) return Promise.resolve(null as never)
       return Promise.reject(new Error('missing'))
     }) as never)
     // Call 1: deferred stage promise, superseded by Call 2 (rejects -> buildFallbackStage).
@@ -301,14 +303,33 @@ describe('SillyTheatre', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
-    // Call 3: resolves cleanly and hides fallback curtain panels via onLoad.
-    const resolvedStagePose = {
+    // Call 3: resolves cleanly and hides fallback curtain panels via onLoad, plus covers bound bone attachments.
+    const nodesSpy = vi.spyOn(Model.prototype, 'nodes', 'get').mockReturnValue(new Map([['head', {} as never]]))
+    const attachSpy = vi.spyOn(Model.prototype, 'attachToNode').mockReturnValue(true)
+    const boundPose = {
       ...fallbackStagePose,
-      actors: [{ ...baseActor, key: 'a6', tint: null, attached: null, prop: null }],
+      actors: [
+        { ...baseActor, key: 'a6', tint: null, attached: { concept: 'glasses', bone: 'head' as const, tilt: 0, scale: 1 }, prop: null },
+        { ...baseActor, key: 'a7', tint: null, attached: { concept: 'top hat', bone: 'head' as const, tilt: 0, scale: 1 }, prop: null },
+        {
+          ...baseActor,
+          key: 'a8',
+          tint: null,
+          attached: { concept: 'umbrella', bone: 'hand.R' as const, tilt: 0, scale: 1 },
+          prop: null,
+        },
+      ],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={resolvedStagePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={FALLBACK_META} backdrop="stage" />)
     await waitFor(() => expect(stageCall).toBeGreaterThanOrEqual(3), SLOW)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
     play(0.1)
+    await waitFor(() => expect(attachSpy).toHaveBeenCalled(), SLOW)
+    nodesSpy.mockRestore()
+    attachSpy.mockRestore()
     view.unmount()
   })
 })

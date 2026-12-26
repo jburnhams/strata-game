@@ -67,7 +67,7 @@ function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: G
   useEffect(() => {
     let active = true
     const controller = new AbortController()
-    void loadTheatreAssets(taxonomyBaseUrl(), defaultLook, controller.signal).then(loaded => {
+    void loadTheatreAssets(taxonomyBaseUrl(), controller.signal).then(loaded => {
       if (active) setAssets(loaded)
     })
     return () => {

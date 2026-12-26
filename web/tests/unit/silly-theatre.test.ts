@@ -180,7 +180,7 @@ describe('assets', () => {
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
-    const live = await loadTheatreAssets('http://tax', 'child-vivid')
+    const live = await loadTheatreAssets('http://tax')
     expect(live.live).toBe(true)
     expect(live.metaByName.bear?.height).toBe(1.7)
     expect(live.metaByName['top hat']?.hasParts).toBe(true)
@@ -285,11 +285,43 @@ describe('director and requests', () => {
         ending: '.',
         raw: [],
       },
-      baseAssets,
+      {
+        ...baseAssets,
+        metaByName: { ...partedMeta, apple: { ...FALLBACK_META.apple!, hasParts: true } },
+      },
       'sunny',
     )
     expect(blueFoodSubject.outcomes).toContain('silly-paint')
+    expect(blueFoodSubject.story.sample(1).actors[0]?.colour).toBe('blue')
     expect(blueFoodSubject.story.sample(1).actors[0]?.tint).toBe('blue')
+
+    const unpartedToySubject = direct(
+      {
+        clauses: [{ subject: { word: { id: 'fox', kind: 'actor', label: 'fox', concept: 'fox' }, colour: 'blue' } }],
+        connector: null,
+        ending: '.',
+        raw: [],
+      },
+      {
+        ...baseAssets,
+        world: [
+          {
+            id: 90,
+            name: 'fox',
+            heading: 'fox',
+            category: 'toys',
+            description: '',
+            pronunciation: null,
+            world: null,
+          },
+        ],
+        metaByName: { ...partedMeta, fox: { ...FALLBACK_META.fox!, hasParts: false } },
+      },
+      'sunny',
+    )
+    expect(unpartedToySubject.story.sample(1).actors[0]?.colour).toBeUndefined()
+    expect(unpartedToySubject.story.sample(1).actors[0]?.tint).toBe('blue')
+    expect(unpartedToySubject.outcomes).toContain('silly-paint')
 
     const eyes = direct(parseScript(['the', 'bear', 'wear', 'glasses', '.']), baseAssets, 'sunny')
     expect(eyes.story.sample(1).actors[0]?.attached?.bone).toBe('head')
