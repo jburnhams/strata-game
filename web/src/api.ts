@@ -15,6 +15,7 @@ export const keys = {
   settings: ['settings'],
   profiles: ['profiles'],
   scores: (gameSlug: string) => ['scores', gameSlug],
+  postIslandRun: (level: number, seed: number) => ['post-island', level, seed],
 } as const
 
 export const profileLimits = { name: 40 } as const

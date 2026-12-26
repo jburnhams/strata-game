@@ -1,6 +1,7 @@
 import { delay, HttpResponse, http } from 'msw'
 import type { ProfileOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
+import postIsland from './post-island-runs.json'
 
 type StoredRecord = { kind: 'json'; json: string; bytes_base64: null } | { kind: 'bytes'; json: null; bytes_base64: string }
 
@@ -35,6 +36,7 @@ export const paths = {
   gameScores: '/api/games/:slug/scores',
   storageNs: '/api/profiles/:id/games/:slug/storage/:ns',
   storageKey: '/api/profiles/:id/games/:slug/storage/:ns/:key',
+  postIslandRun: '/api/post-island/runs/:level',
   etchPicture: '/api/etch/v1/pictures/:name',
   etchPictures: '/api/etch/v1/pictures',
   etchModels: '/api/etch/v1/models',
@@ -158,6 +160,11 @@ export const handlers = [
     for (const k of mock.storage.keys()) if (k.startsWith(scope)) mock.storage.delete(k)
     return new HttpResponse(null, { status: 204 })
   }),
+  // The server's own maps, the same whatever the seed.
+  http.get(at(paths.postIslandRun), ({ params }) => {
+    const run = postIsland.runs.find(found => found.level === Number(params.level))
+    return run ? HttpResponse.json(run) : refused(`Post Island has levels 1 to 12, not ${String(params.level)}.`)
+  }),
   http.get(at(paths.etchPicture), ({ request }) => {
     const format = new URL(request.url).searchParams.get('format')
     if (format === 'svg') {
@@ -188,6 +195,7 @@ export const profilesLoading = http.get(at(paths.profiles), () => delay('infinit
 export const profilesError = http.get(at(paths.profiles), down)
 export const profilesEmpty = http.get(at(paths.profiles), () => HttpResponse.json([]))
 export const scoresEmpty = http.get(at(paths.gameScores), () => HttpResponse.json([]))
+export const postIslandRunError = http.get(at(paths.postIslandRun), down)
 export const systemLoading = http.get(at(paths.system), () => delay('infinite'))
 export const systemError = http.get(at(paths.system), down)
 export const systemNearlyFullHandler = http.get(at(paths.system), () => HttpResponse.json(systemNearlyFull))

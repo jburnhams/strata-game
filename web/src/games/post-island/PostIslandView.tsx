@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ChevronLeft,
   ChevronRight,
+  Redo2,
   type LucideIcon,
   Play,
   RotateCcw,
@@ -14,13 +15,14 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, Slider, ToggleGroup } from 'strata-react'
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Button, DataView, EmptyState, Skeleton, Slider, ToggleGroup, useLoad, useSearchParam } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
+import { api, keys } from '../../api'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
-import { type Card, DECKS, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
+import { type Card, deckOf, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
 import { buildIsland, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
 
@@ -32,11 +34,12 @@ const CARDS: Record<Card, { name: string; icon: LucideIcon }> = {
   forward: { name: 'Forward', icon: ArrowBigUpDash },
   turn_left: { name: 'Turn left', icon: RotateCcw },
   turn_right: { name: 'Turn right', icon: RotateCw },
+  jump: { name: 'Jump', icon: Redo2 },
 }
 
 const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
   point: { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left' },
-  turn: { ArrowUp: 'forward', ArrowRight: 'turn_right', ArrowLeft: 'turn_left' },
+  turn: { ArrowUp: 'forward', ArrowRight: 'turn_right', ArrowLeft: 'turn_left', j: 'jump' },
 }
 
 const ASK: Record<Level['kind'], string> = {
@@ -58,47 +61,107 @@ type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: 
 const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
 
+const isBag = (value: string) => /^\d{1,2}-\d{1,9}$/.test(value)
+
+/** The ten made by hand, or a bag of fresh maps: `?bag=<level>-<seed>` always opens the same bag. */
 export function PostIslandView({ onExit, webgpuAvailable }: GameComponentProps) {
-  const [number, setNumber] = useState(0)
-  const [done, setDone] = useState<ReadonlySet<string>>(new Set())
+  const [bag, setBag] = useSearchParam<string>('bag', { default: '', parse: isBag })
   const [muted, setMuted] = useState(false)
   const play = useSounds(soundUrls, muted)
-  const level = LEVELS[number]!
+  const open = (level: number) => setBag(`${level}-${Math.floor(Math.random() * 1e9)}`)
+  const [level, seed] = bag.split('-').map(Number)
+  const shared = { play, webgpuAvailable }
   return (
     <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
       <header className="flex flex-wrap items-center gap-3">
         <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
         <h1 className="type-heading">Post Island</h1>
-        <p className="type-caption text-muted-foreground">
-          {done.size} of {LEVELS.length} delivered
-        </p>
-        <nav aria-label="Deliveries" className="ms-auto flex items-center gap-2">
-          <Button size="sm" variant="ghost" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
-            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-          </Button>
-          <Button size="sm" variant="outline" disabled={number === 0} onClick={() => setNumber(number - 1)}>
-            <ChevronLeft aria-hidden />
-            Back
-          </Button>
-          <Button size="sm" variant="outline" disabled={number === LEVELS.length - 1} onClick={() => setNumber(number + 1)}>
-            Next
-            <ChevronRight aria-hidden />
-          </Button>
-        </nav>
+        <ToggleGroup
+          label="Deliveries"
+          value={bag ? 'bag' : 'first'}
+          onChange={to => (to === 'bag' ? open(1) : setBag(''))}
+          options={[
+            { value: 'first', label: 'First ten' },
+            { value: 'bag', label: 'Postbag' },
+          ]}
+        />
+        <Button size="sm" variant="ghost" className="ms-auto" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        </Button>
       </header>
+      {bag ? <Postbag level={level!} seed={seed!} onOpen={open} {...shared} /> : <Round levels={LEVELS} {...shared} />}
+    </div>
+  )
+}
+
+type Shared = { play: (name: SoundName) => void; webgpuAvailable?: boolean }
+
+/** Fresh maps from the server, which makes and proves them (`post_island.py`). */
+function Postbag({ level, seed, onOpen, ...shared }: Shared & { level: number; seed: number; onOpen: (level: number) => void }) {
+  const load = useLoad({
+    queryKey: keys.postIslandRun(level, seed),
+    queryFn: () => api.get('/api/post-island/runs/{level}', { path: { level }, query: { seed } }),
+  })
+  return (
+    <DataView
+      state={load}
+      isEmpty={run => run.maps.length === 0}
+      skeleton={<Skeleton className="h-96" />}
+      empty={<EmptyState title="This bag is empty." />}
+    >
+      {({ maps, levels, name }) => (
+        <Round key={`${level}-${seed}`} levels={maps} {...shared}>
+          <Button size="sm" variant="outline" disabled={level === 1} onClick={() => onOpen(level - 1)}>
+            Easier
+          </Button>
+          <span className="type-body-sm">
+            Level {level} of {levels}: {name}
+          </span>
+          <Button size="sm" variant="outline" disabled={level === levels} onClick={() => onOpen(level + 1)}>
+            Harder
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onOpen(level)}>
+            New bag
+          </Button>
+        </Round>
+      )}
+    </DataView>
+  )
+}
+
+/** Deliveries one after another. `children` are the controls that choose which ones. */
+function Round({ levels, children, ...shared }: Shared & { levels: readonly Level[]; children?: ReactNode }) {
+  const [number, setNumber] = useState(0)
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set())
+  const level = levels[number]!
+  return (
+    <div className="grid h-full grid-rows-[auto_1fr] gap-3">
+      <nav aria-label="Deliveries" className="flex flex-wrap items-center gap-2">
+        {children}
+        <p className="type-caption ms-auto text-muted-foreground">
+          {done.size} of {levels.length} delivered
+        </p>
+        <Button size="sm" variant="outline" disabled={number === 0} onClick={() => setNumber(number - 1)}>
+          <ChevronLeft aria-hidden />
+          Back
+        </Button>
+        <Button size="sm" variant="outline" disabled={number === levels.length - 1} onClick={() => setNumber(number + 1)}>
+          Next
+          <ChevronRight aria-hidden />
+        </Button>
+      </nav>
       <Delivery
         key={level.id}
         level={level}
         number={number + 1}
-        webgpuAvailable={webgpuAvailable}
-        play={play}
         onDelivered={() => setDone(before => new Set(before).add(level.id))}
+        {...shared}
       />
     </div>
   )
 }
 
-type DeliveryProps = { level: Level; number: number; webgpuAvailable?: boolean; play: (name: SoundName) => void; onDelivered: () => void }
+type DeliveryProps = Shared & { level: Level; number: number; onDelivered: () => void }
 
 function Delivery({ level, number, webgpuAvailable, play, onDelivered }: DeliveryProps) {
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
@@ -173,7 +236,7 @@ function Delivery({ level, number, webgpuAvailable, play, onDelivered }: Deliver
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (keepsKey(event.target, event.key)) return
     const card = KEYS[level.cards][event.key]
-    if (card) add(card)
+    if (card && deckOf(level).includes(card)) add(card)
     else if (event.key === 'Backspace' && !locked && plan.length > 0) remove(plan.length - 1)
     else if (event.key === 'Enter') go()
     else return
@@ -288,14 +351,14 @@ function Delivery({ level, number, webgpuAvailable, play, onDelivered }: Deliver
           />
         ) : (
           <div role="group" aria-label="Add a card" className="flex flex-wrap gap-2">
-            {DECKS[level.cards].map(card => {
+            {deckOf(level).map(card => {
               const { name, icon: Icon } = CARDS[card]
               return (
                 <Button
                   key={card}
                   size="lg"
                   variant="outline"
-                  className="max-sm:px-5"
+                  className="min-w-fit flex-1 px-4"
                   disabled={plan.length >= MAX_CARDS}
                   onClick={() => add(card)}
                 >

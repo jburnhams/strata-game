@@ -15,6 +15,17 @@ Asked: remove BoingBox and Physics Playground 2D as games (keep useful common co
 - `web/tests/unit/engine.test.ts`: removed the legacy allowlist so every game directory must go through `web/src/engine/`.
 - `web/tests/integration/{ShelfScreen,PlayScreen}.test.tsx`, `web/tests/unit/logic.test.ts`, `web/stories/{play.stories.tsx,introduction.mdx}`, `src/strata_game/server/landing.html`, `AGENTS.md`, `README.md`, `docs/overview.md`: updated for Post Island and removed BoingBox/Playground 2D references; rewrote `PlayScreen.test.tsx` to cover real `post-island` lookup/loading alongside deterministic `onFinishRun` score-submission tests, and added an `etchBaseUrl()` assertion in `web/tests/unit/logic.test.ts`.
 
+## 2026-12-26 (Post Island makes its own maps)
+
+**A map maker for Post Island: twelve levels, five fresh maps in a bag, and three new things on the island** (branch `claude/post-island-maps`).
+Asked: a level generator, thinking about what makes a map harder (obstacles, size, a jump, switches), using the annealing in strata-python.
+
+- **new** `src/strata_game/post_island.py`: each level is a recipe (size, cards, plan length, turns, detour, clutter, how many right answers). `anneal_state` changes a map until it fits; a solver finds every shortest plan, so each map is known to be possible and to need its new thing.
+- `GET /api/post-island/runs/{level}?seed=`: four maps at the level and one from the level below to end on. The same seed gives the same maps. `web/openapi.json`, `web/src/api.generated.ts`.
+- `web/src/games/post-island/`: a jump card (two squares, over water or a log), logs, and a button that opens every gate. `PostIslandView.tsx` has the first ten or a "Postbag" (`?bag=<level>-<seed>`), with Easier, Harder and New bag.
+- **new** `web/src/mocks/post-island-runs.json`, written by **new** `tests/utils/post_island_runs.py`: maps and plans that hold the Python rules and the browser's to the same answers.
+- **new** `tests/unit/test_post_island.py`; more in `web/tests/{unit/post-island.test.ts,integration/PostIsland.test.tsx}`; one new story, and Post Island's baselines changed (the new switch in its heading, wider cards).
+
 ## 2026-12-26 (BoingBox & Playground 2D visuals, SVG sprites, and layout)
 
 **Fixed black canvas, white-backed sprites, invisible arena/particles, blocked drops, and scrollbars** (branch `feat/boing-box-visuals-and-layout`).

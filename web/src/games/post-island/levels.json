@@ -6,7 +6,10 @@
     "G": "the doormat, where the parcel goes",
     "H": "a building (bump)",
     "T": "a tree, hedge or rock (bump)",
-    "~": "water (splash)"
+    "~": "water (splash; can be jumped)",
+    "L": "a log (bump; can be jumped)",
+    "o": "a button that opens every gate when she stops or walks on it",
+    "X": "a gate (bump, for a jump too, until it is open)"
   },
   "cards": {
     "point": ["up", "right", "down", "left"],
