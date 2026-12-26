@@ -14,12 +14,20 @@ Asked: test the Havok 3D stack via `strata-react/game-physics` with a real kinem
 - `web/src/games/registry.ts`, `web/stories/play.stories.tsx`, `web/tests/integration/ShelfScreen.test.tsx`, `docs/overview.md`, `AGENTS.md`: registered `playground-3d` with outline launch actions alongside Post Island and The Silly Theatre (preserving Post Island as the single filled primary button), added `Playground3DFallback` story, and updated docs.
 - **new** `web/tests/unit/playground3d.test.ts`, **new** `web/tests/integration/Playground3D.test.tsx`: pure `modes.ts` tests, real headless Havok 3D drawer+pencil carry test, integration tests (using deferred MSW handlers), and updated visual baselines.
 
+## 2026-12-26 (Post Island says what was in the way)
+
+**After a miss, the message names what she hit and says where the parcel goes** (branch `claude/what-was-in-the-way`).
+Asked: say which obstacle was in the way, and remind of the target, the red doormat.
+
+- `web/src/games/post-island/rules.ts`: a bump records the tile it was against (`hit`).
+- `web/src/games/post-island/PostIslandView.tsx`: a tree, a house, a log, a shut gate, the edge of the island or the water, then "The parcel goes to the red doormat." What to do names the red doormat too.
+
 ## 2026-12-26 (Post Island: changing the cards)
 
 **A picked card is replaced by the next direction, and pressing it again takes it off** (branch `claude/card-strip`).
 Asked: Take off should remove the last card if none is picked; a new direction should replace a picked card; a dashed box at the end for adding; a picked card shows a cross on hover and goes when pressed again.
 
-- `web/src/games/post-island/PostIslandView.tsx`: all four. The dashed box is picked whenever no card is. On a touch screen the cross always shows on the picked card. A card goes into the middle by adding it at the end and pressing Earlier.
+- `web/src/games/post-island/PostIslandView.tsx`: all four. The dashed box is picked whenever no card is. On a touch screen the cross always shows on the picked card. Backspace does the same as Take off. A card goes into the middle by adding it at the end and pressing Earlier.
 
 ## 2026-12-26 (Post Island starts with no cards laid)
 

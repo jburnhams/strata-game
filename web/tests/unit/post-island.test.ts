@@ -5,7 +5,7 @@ import made from '../../src/mocks/post-island-runs.json'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
-import { tell } from '../../src/games/post-island/story'
+import { ending, tell } from '../../src/games/post-island/story'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
 const cards = (words: string) => words.split(' ') as Card[]
@@ -53,6 +53,18 @@ describe('the rules', () => {
   it('green-7 stops at the door it says', () => {
     expect(run(level('green-7'), level('green-7').given).end).toBe('delivered')
     expect(level('green-7').answer).toBe('D')
+  })
+
+  it.each([
+    ['STG', 'forward', 'T', 'A tree was in the way.'],
+    ['SH.G', 'jump', 'H', 'A house was in the way.'],
+    ['S.LG', 'jump', 'L', 'A log was in the way.'],
+    ['SLXG', 'jump', 'X', 'The gate was shut.'],
+    ['SG', 'turn_left forward', 'edge', 'That is the edge of the island.'],
+  ])('%s: %s bumps against %s', (row, plan, hit, said) => {
+    const bump = run(small([row], { cards: 'turn', jump: true }), cards(plan))
+    expect(bump.moves.at(-1)!.hit).toBe(hit)
+    expect(ending(bump)).toBe(`Bump! ${said} The parcel goes to the red doormat.`)
   })
 
   it('stops at a bump, and at the edge of the island', () => {

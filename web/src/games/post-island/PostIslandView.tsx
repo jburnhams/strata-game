@@ -25,7 +25,7 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { type Card, deckOf, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
 import { buildIsland, type DoorMark, DOORS, type Island, waiting } from './scene'
-import { type Pose, tell } from './story'
+import { ending, type Pose, tell } from './story'
 
 const CARDS: Record<Card, { name: string; icon: LucideIcon }> = {
   up: { name: 'Up', icon: ArrowUp },
@@ -44,16 +44,9 @@ const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
 }
 
 const ASK: Record<Level['kind'], string> = {
-  deliver: 'Lay out the cards that take Tuppence to the doormat, then press Go.',
+  deliver: 'Lay out the cards that take Tuppence to the red doormat, then press Go.',
   fix: 'Somebody muddled this plan. Can you mend it?',
   predict: 'The plan is ready. Which door will Tuppence stop at?',
-}
-
-const ENDING: Record<Run['end'], string> = {
-  delivered: 'Delivered!',
-  'stopped short': 'The cards ran out, and she is not on the doormat.',
-  bump: 'Bump! Something was in the way.',
-  splash: 'Splash! She went in the water.',
 }
 
 type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: Playhead }
@@ -206,8 +199,7 @@ function Delivery({ level, number, webgpuAvailable, play, onTry }: DeliveryProps
 
   const said = () => {
     if (!finished) return ASK[level.kind]
-    const { end } = show!.run
-    if (!locked) return ENDING[end]
+    if (!locked) return ending(show!.run)
     const answer = DOORS[level.answer as DoorMark]
     return guess === level.answer
       ? `Yes, the ${answer.toLowerCase()} door!`

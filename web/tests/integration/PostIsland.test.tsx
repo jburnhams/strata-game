@@ -133,13 +133,17 @@ describe('Post Island', () => {
     expect(button('Go')).toBeInTheDocument()
     key('Enter')
     play(3)
-    expect(screen.getByRole('status')).toHaveTextContent('Bump!')
+    expect(screen.getByRole('status')).toHaveTextContent('Bump! A tree was in the way. The parcel goes to the red doormat.')
     // A card after the bump was never done, so it has no moment to show.
     const reached = button('Card 1, Up').getAttribute('aria-current')
     await user.click(button('Card 8, Up'))
     expect(button('Card 1, Up').getAttribute('aria-current')).toBe(reached)
-    fireEvent.keyDown(window, { key: 'Backspace' })
+    fireEvent.keyDown(window, { key: 'Backspace' }) // like Take off: card 8 is picked, so it goes
     expect(plan()).toHaveLength(7)
+    key('ArrowRight')
+    await user.click(button('Card 1, Up'))
+    key('Backspace') // the picked one, not the last
+    expect(plan().at(-1)).toBe('Right')
   })
 
   it('says what went wrong', async () => {
@@ -148,13 +152,13 @@ describe('Post Island', () => {
     await user.click(button('Right'))
     await user.click(button('Go'))
     play(3)
-    expect(screen.getByRole('status')).toHaveTextContent('The cards ran out, and she is not on the doormat.')
+    expect(screen.getByRole('status')).toHaveTextContent('The cards ran out, and she is not on the red doormat yet.')
     for (let i = 0; i < 3; i += 1) await user.click(button('Next'))
     await stage('Delivery 4, Mind the pond')
     await user.click(button('Right'))
     await user.click(button('Go'))
     play(4)
-    expect(screen.getByRole('status')).toHaveTextContent('Splash! She went in the water.')
+    expect(screen.getByRole('status')).toHaveTextContent('Splash! She went in the water. The parcel goes to the red doormat.')
     expect(screen.getByText('0 of 10 delivered')).toBeInTheDocument()
   })
 
