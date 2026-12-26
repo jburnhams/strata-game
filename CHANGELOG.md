@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Post Island starts with no cards laid)
+
+**A delivery to plan starts with an empty strip** (branch `claude/empty-start`).
+Asked: why a move to the right was already there on opening the game, which was confusing.
+
+- `web/src/games/post-island/levels.json`: deliveries 1 and 8 no longer come with their first cards laid. Only the plan to mend (6) and the plan to predict (7) do, and both say so.
+
 ## 2026-12-26 (Post Island's houses are whole)
 
 **A house in front of its doormat is a see-through frame, not a squashed house** (branch `claude/whole-houses`).

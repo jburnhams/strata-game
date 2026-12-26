@@ -58,6 +58,8 @@ describe('Post Island', () => {
     await stage('Delivery 1, Next door')
     play(0.1)
     expect(screen.getByRole('slider', { name: 'Rewind' })).toBeDisabled()
+    expect(plan()).toEqual([]) // a plan to make starts empty
+    await user.click(button('Right'))
     await user.click(button('Right'))
     expect(plan()).toEqual(['Right', 'Right'])
     await user.click(button('Go'))
@@ -83,6 +85,7 @@ describe('Post Island', () => {
   it('edits the plan with buttons', async () => {
     const { user } = openApp('/games/post-island')
     await stage('Delivery 1, Next door')
+    await user.click(button('Right'))
     await user.click(button('Up'))
     await user.click(button('Card 1, Right'))
     await user.click(button('Down'))
@@ -105,6 +108,7 @@ describe('Post Island', () => {
   it('plays from the keyboard, up to eight cards', async () => {
     const { user } = openApp('/games/post-island')
     await stage('Delivery 1, Next door')
+    key('ArrowUp')
     key('Backspace')
     expect(screen.getByText('No cards yet')).toBeInTheDocument()
     key('Backspace')
@@ -130,6 +134,7 @@ describe('Post Island', () => {
   it('says what went wrong', async () => {
     const { user } = openApp('/games/post-island')
     await stage('Delivery 1, Next door')
+    await user.click(button('Right'))
     await user.click(button('Go'))
     play(3)
     expect(screen.getByRole('status')).toHaveTextContent('The cards ran out, and she is not on the doormat.')
@@ -170,19 +175,20 @@ describe('Post Island', () => {
     await stage('Delivery 1, Next door')
     await waitFor(() => expect(contexts[0]!.decodeAudioData).toHaveBeenCalledTimes(7))
     await user.click(button('Right'))
-    expect(started()).toBe(1) // the tap of the card
+    await user.click(button('Right'))
+    expect(started()).toBe(2) // the tap of each card
     await user.click(button('Go'))
     play(4)
-    expect(started()).toBe(5) // two moves, the bell and the cheer
+    expect(started()).toBe(6) // two moves, the bell and the cheer
     act(() => screen.getByRole('slider', { name: 'Rewind' }).focus())
     await user.keyboard('{Home}')
     play(1)
-    expect(started()).toBe(5)
+    expect(started()).toBe(6)
     await user.click(button('Sound'))
     expect(button('Sound')).toHaveAttribute('aria-pressed', 'false')
     await user.click(button('Go again'))
     play(4)
-    expect(started()).toBe(5)
+    expect(started()).toBe(6)
   })
 
   const openBag = async (route = '/games/post-island') => {

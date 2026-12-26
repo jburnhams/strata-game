@@ -19,7 +19,7 @@
     {
       "id": "green-1", "name": "Next door", "cards": "point", "facing": "right",
       "map": ["T..T.", "S.GH.", "....."],
-      "given": ["right"], "kind": "deliver",
+      "given": [], "kind": "deliver",
       "skills": ["computing.eyfs.use_device_controls", "computing.eyfs.programmable_toy_commands"]
     },
     {
@@ -61,7 +61,7 @@
     {
       "id": "village-1", "name": "On the spot", "cards": "turn", "facing": "right",
       "map": ["T.HT", "TTGT", "S..T"],
-      "given": ["forward", "forward"], "kind": "deliver",
+      "given": [], "kind": "deliver",
       "skills": ["maths.geometry.position.quarter_half_turns", "computing.cs.predict_program_behaviour"]
     },
     {
