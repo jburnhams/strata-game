@@ -1,0 +1,207 @@
+"""FastAPI server for `strata-game`: player profiles, game storage, scores, `/api/etch` proxy and web app."""
+
+import os
+import urllib.parse
+from collections.abc import Sequence
+from typing import Annotated
+
+from fastapi import FastAPI, Query, Response
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from strata_python import web
+from strata_python.db.web import DbSession, add_database
+
+from strata_game import __version__, db, etch_proxy, profiles, scores, settings, storage, system
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATIC = os.path.join(HERE, "server", "static") if os.path.basename(HERE) != "server" else os.path.join(HERE, "static")
+LANDING = os.path.join(HERE, "landing.html")
+COMMIT = web.source_commit(__file__)
+
+
+class ProfileCreateIn(BaseModel):
+    name: str
+    avatar: str = "fox"
+
+
+class ProfileUpdateIn(BaseModel):
+    name: str | None = None
+    avatar: str | None = None
+
+
+class ScoreCreateIn(BaseModel):
+    profile_id: int
+    game_slug: str
+    mode: str
+    pack: str
+    score: int
+    highest_tier: int = 0
+    duration_s: int = 0
+
+
+def create_app() -> FastAPI:
+    app = web.base_app("strata-game", __version__, settings.SETTINGS, commit=COMMIT)
+    web.add_error_handlers(app)
+    records = add_database(app, db.PROJECT, default=db.default_url)
+
+    def numbers() -> system.AppNumbers:
+        with Session(records.engine()) as s:
+            return system.AppNumbers(
+                profiles=profiles.count(s),
+                scores=scores.count(s),
+                storage_entries=storage.count(s),
+                home_bytes=system.folder_bytes(settings.SETTINGS.home()),
+            )
+
+    web.add_system(app, __version__, commit=COMMIT, folders={"home": settings.SETTINGS.home}, extra=numbers)
+
+    @app.get("/api/profiles")
+    def get_profiles(s: DbSession) -> list[profiles.ProfileOut]:
+        return profiles.list_profiles(s)
+
+    @app.post("/api/profiles")
+    def post_profile(b: ProfileCreateIn, s: DbSession) -> profiles.ProfileOut:
+        return profiles.create_profile(s, b.name, b.avatar)
+
+    @app.get("/api/profiles/{profile_id}")
+    def get_profile(profile_id: int, s: DbSession) -> profiles.ProfileOut:
+        return profiles.get_profile(s, profile_id)
+
+    @app.put("/api/profiles/{profile_id}")
+    def put_profile(profile_id: int, b: ProfileUpdateIn, s: DbSession) -> profiles.ProfileOut:
+        return profiles.update_profile(s, profile_id, b.name, b.avatar)
+
+    @app.delete("/api/profiles/{profile_id}")
+    def delete_profile(profile_id: int, s: DbSession) -> profiles.ProfileOut:
+        return profiles.delete_profile(s, profile_id)
+
+    @app.get("/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}")
+    def get_storage_keys(
+        profile_id: int,
+        game_slug: str,
+        namespace: str,
+        s: DbSession,
+        prefix: str | None = None,
+    ) -> storage.StorageKeysOut:
+        return storage.list_keys(s, profile_id, game_slug, storage.decode_segment(namespace), prefix)
+
+    @app.delete("/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}", status_code=204)
+    def delete_storage_namespace(profile_id: int, game_slug: str, namespace: str, s: DbSession) -> Response:
+        storage.clear_namespace(s, profile_id, game_slug, storage.decode_segment(namespace))
+        return Response(status_code=204)
+
+    @app.get("/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}/{key:path}")
+    def get_storage_value(
+        profile_id: int,
+        game_slug: str,
+        namespace: str,
+        key: str,
+        s: DbSession,
+    ) -> storage.StorageValueOut:
+        return storage.get_value(
+            s, profile_id, game_slug, storage.decode_segment(namespace), storage.decode_segment(key)
+        )
+
+    @app.put("/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}/{key:path}", status_code=204)
+    def put_storage_value(
+        profile_id: int,
+        game_slug: str,
+        namespace: str,
+        key: str,
+        b: storage.StorageValueIn,
+        s: DbSession,
+    ) -> Response:
+        storage.set_value(s, profile_id, game_slug, storage.decode_segment(namespace), storage.decode_segment(key), b)
+        return Response(status_code=204)
+
+    @app.delete("/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}/{key:path}", status_code=204)
+    def delete_storage_value(profile_id: int, game_slug: str, namespace: str, key: str, s: DbSession) -> Response:
+        storage.delete_value(s, profile_id, game_slug, storage.decode_segment(namespace), storage.decode_segment(key))
+        return Response(status_code=204)
+
+    @app.post("/api/scores")
+    def post_score(b: ScoreCreateIn, s: DbSession) -> scores.ScoreOut:
+        return scores.record_score(
+            s,
+            b.profile_id,
+            b.game_slug,
+            b.mode,
+            b.pack,
+            b.score,
+            b.highest_tier,
+            b.duration_s,
+        )
+
+    @app.get("/api/games/{game_slug}/scores")
+    def get_game_scores(
+        game_slug: str,
+        s: DbSession,
+        mode: str = "",
+        pack: str = "",
+        profile_id: int | None = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    ) -> list[scores.ScoreOut]:
+        return scores.list_scores(s, game_slug, mode=mode, pack=pack, profile_id=profile_id, limit=limit)
+
+    @app.get("/api/etch/v1/pictures/{name}.png")
+    def proxy_etch_picture(
+        name: str,
+        look: str | None = None,
+        size: Annotated[int, Query(ge=16, le=1024)] = 256,
+        tag: str = "",
+    ) -> Response:
+        clean = etch_proxy.validate_segment(name, "picture name")
+        params = [("look", look or settings.default_look()), ("size", str(size))]
+        if tag:
+            params.append(("tag", tag))
+        return etch_proxy.fetch_upstream(f"/api/v1/pictures/{urllib.parse.quote(clean, safe='')}.png", params)
+
+    @app.get("/api/etch/v1/sounds/best.wav")
+    def proxy_etch_best_sound(
+        name: str,
+        action: str = "",
+        asset_id: int | None = None,
+        clip: str = "",
+        tag: Annotated[list[str], Query()] = [],  # noqa: B006
+    ) -> Response:
+        params = [("name", name)]
+        if action:
+            params.append(("action", action))
+        if asset_id is not None:
+            params.append(("asset_id", str(asset_id)))
+        if clip:
+            params.append(("clip", clip))
+        for item in tag:
+            params.append(("tag", item))
+        return etch_proxy.fetch_upstream("/api/v1/sounds/best.wav", params)
+
+    @app.get("/api/etch/v1/sounds")
+    def proxy_etch_sounds(
+        name: str,
+        action: str = "",
+        asset_id: int | None = None,
+        clip: str = "",
+        tag: Annotated[list[str], Query()] = [],  # noqa: B006
+    ) -> Response:
+        params = [("name", name)]
+        if action:
+            params.append(("action", action))
+        if asset_id is not None:
+            params.append(("asset_id", str(asset_id)))
+        if clip:
+            params.append(("clip", clip))
+        for item in tag:
+            params.append(("tag", item))
+        return etch_proxy.fetch_upstream("/api/v1/sounds", params)
+
+    @app.get("/api/etch/v1/sound-actions")
+    def proxy_etch_sound_actions(family: str = "") -> Response:
+        params = [("family", family)] if family else []
+        return etch_proxy.fetch_upstream("/api/v1/sound-actions", params)
+
+    web.add_web(app, STATIC, LANDING)
+    return app
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    web.serve(create_app(), argv, default_port=8378, banner=f"settings and records: {settings.SETTINGS.home()}")

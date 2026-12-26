@@ -1,45 +1,86 @@
-// Sample data for the mock server (handlers.ts): the same records answer the unit and integration
-// tests, every Storybook story and the visual suite's screenshots, so a screen looks the same in
-// each. Dates are fixed, so screenshots do not change from day to day.
-import type { Sent, Settings, SystemStatus } from '../api'
+import type { ProfileOut, ScoreOut, Settings, SystemStatus } from '../api'
 
-export const defaultSettings: Settings = { greeting: 'Hello', style: 'excited' }
-
-const people = ['Grace', 'Alan', 'Ada', 'Linus', 'Margaret', 'Edsger', 'Barbara', 'Ken', 'Frances', 'Dennis', 'Radia', 'Tim']
-const words = ['Hello', 'Hello', 'Welcome', 'Good morning', 'Hello', 'Hi']
-
-/** `n` greetings, newest first, one every 97 minutes back from 09:12 UTC on 9 November 2026: the shape `GET /api/messages` returns. */
-export function makeMessages(n: number): Sent[] {
-  const newest = Date.UTC(2026, 10, 9, 9, 12)
-  return Array.from({ length: n }, (_, i) => {
-    const id = n - i
-    const name = people[id % people.length]
-    const greeting = words[id % words.length]
-    return { id, name, greeting, message: `${greeting}, ${name}!`, created: new Date(newest - i * 97 * 60_000).toISOString() }
-  })
+export const defaultSettings: Settings = {
+  default_look: 'child-vivid',
 }
 
-/** What the server holds in the healthy state: eight greetings. */
-export const initialMessages = makeMessages(8)
+export const initialProfiles: ProfileOut[] = [
+  { id: 1, name: 'Fox', avatar: 'fox', created: '2026-12-20T10:00:00Z' },
+  { id: 2, name: 'Otter', avatar: 'otter', created: '2026-12-20T10:05:00Z' },
+]
 
-/** A long log, for paging: 75 greetings, so the Log screen needs four pages of 20. */
-export const longLog = makeMessages(75)
-
-export const GB = 1e9
-
-const home = (total: number, free: number) => [{ name: 'home', path: '/home/ada/.app', exists: true, total_bytes: total, free_bytes: free }]
+export const initialScores: ScoreOut[] = [
+  {
+    id: 1,
+    profile_id: 2,
+    profile_name: 'Otter',
+    profile_avatar: 'otter',
+    game_slug: 'boing-box',
+    mode: 'classic',
+    pack: 'animals',
+    score: 248,
+    highest_tier: 6,
+    duration_s: 145,
+    created: '2026-12-20T11:00:00Z',
+  },
+  {
+    id: 2,
+    profile_id: 1,
+    profile_name: 'Fox',
+    profile_avatar: 'fox',
+    game_slug: 'boing-box',
+    mode: 'classic',
+    pack: 'animals',
+    score: 164,
+    highest_tier: 5,
+    duration_s: 98,
+    created: '2026-12-20T11:15:00Z',
+  },
+]
 
 export const systemStatus: SystemStatus = {
   version: '0.1.0',
-  commit: '1427b94c0ffee5ea1d2b3c4d5e6f708192a3b4c5',
-  python: '3.13.1',
-  platform: 'Linux-6.8.0-x86_64-with-glibc2.39',
-  started_at: '2026-11-09T08:00:00Z',
-  folders: home(512 * GB, 210.4 * GB),
+  commit: 'abc1234',
+  python: '3.13.18',
+  platform: 'linux',
+  started_at: '2026-12-20T08:00:00Z',
+  profiles: initialProfiles.length,
+  scores: initialScores.length,
+  storage_entries: 2,
+  home_bytes: 12_288,
+  folders: [{ name: 'home', path: '/home/ada/.game', exists: true, total_bytes: 512e9, free_bytes: 210.4e9 }],
   services: [],
-  greetings: initialMessages.length,
-  home_bytes: 18_432,
 }
 
-/** The same server with its disk past the "nearly full" threshold. */
-export const systemNearlyFull: SystemStatus = { ...systemStatus, home_bytes: 2.4 * GB, folders: home(512 * GB, 20 * GB) }
+export const systemNearlyFull: SystemStatus = {
+  ...systemStatus,
+  folders: [{ name: 'home', path: '/home/ada/.game', exists: true, total_bytes: 512e9, free_bytes: 18e9 }],
+}
+
+export function makeSilentWav(samples = 400, sampleRate = 8000): Uint8Array {
+  const dataBytes = samples * 2
+  const buf = new ArrayBuffer(44 + dataBytes)
+  const view = new DataView(buf)
+  const write = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) view.setUint8(offset + i, s.charCodeAt(i))
+  }
+  write(0, 'RIFF')
+  view.setUint32(4, 36 + dataBytes, true)
+  write(8, 'WAVE')
+  write(12, 'fmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  write(36, 'data')
+  view.setUint32(40, dataBytes, true)
+  return new Uint8Array(buf)
+}
+
+export const PIXEL_PNG = Uint8Array.from(
+  atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
+  c => c.charCodeAt(0),
+)

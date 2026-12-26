@@ -62,7 +62,7 @@ jobs:
               npm run api-types:check
               npm run test:coverage:gate
 
-      # After the Python tests: the build writes into src/app/server/static/, which they must not see half made.
+      # After the Python tests: the build writes into src/strata_game/server/static/, which they must not see half made.
       - name: Build
         working-directory: web
         run: npm run build

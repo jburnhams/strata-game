@@ -3,6 +3,91 @@
 // regenerate with `strata-api-types <schema> -o <this file>`; CI runs it with --check.
 
 export interface paths {
+    "/api/etch/v1/pictures/{name}.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Etch Picture */
+        get: operations["proxy_etch_picture_api_etch_v1_pictures__name__png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etch/v1/sound-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Etch Sound Actions */
+        get: operations["proxy_etch_sound_actions_api_etch_v1_sound_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etch/v1/sounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Etch Sounds */
+        get: operations["proxy_etch_sounds_api_etch_v1_sounds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etch/v1/sounds/best.wav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Etch Best Sound */
+        get: operations["proxy_etch_best_sound_api_etch_v1_sounds_best_wav_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/games/{game_slug}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Game Scores */
+        get: operations["get_game_scores_api_games__game_slug__scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -20,60 +105,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/hello": {
+    "/api/profiles": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Hello */
-        get: operations["get_hello_api_hello_get"];
+        /** Get Profiles */
+        get: operations["get_profiles_api_profiles_get"];
         put?: never;
-        post?: never;
+        /** Post Profile */
+        post: operations["post_profile_api_profiles_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/messages": {
+    "/api/profiles/{profile_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Messages */
-        get: operations["get_messages_api_messages_get"];
-        put?: never;
-        /** Post Message */
-        post: operations["post_message_api_messages_post"];
-        /** Delete Messages */
-        delete: operations["delete_messages_api_messages_delete"];
+        /** Get Profile */
+        get: operations["get_profile_api_profiles__profile_id__get"];
+        /** Put Profile */
+        put: operations["put_profile_api_profiles__profile_id__put"];
+        post?: never;
+        /** Delete Profile */
+        delete: operations["delete_profile_api_profiles__profile_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/messages/page": {
+    "/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Messages Page */
-        get: operations["get_messages_page_api_messages_page_get"];
+        /** Get Storage Keys */
+        get: operations["get_storage_keys_api_profiles__profile_id__games__game_slug__storage__namespace__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Storage Namespace */
+        delete: operations["delete_storage_namespace_api_profiles__profile_id__games__game_slug__storage__namespace__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/messages/{message_id}": {
+    "/api/profiles/{profile_id}/games/{game_slug}/storage/{namespace}/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Storage Value */
+        get: operations["get_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__get"];
+        /** Put Storage Value */
+        put: operations["put_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__put"];
+        post?: never;
+        /** Delete Storage Value */
+        delete: operations["delete_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scores": {
         parameters: {
             query?: never;
             header?: never;
@@ -82,9 +188,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        /** Delete Message */
-        delete: operations["delete_message_api_messages__message_id__delete"];
+        /** Post Score */
+        post: operations["post_score_api_scores_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -129,21 +235,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AppSettings */
-        AppSettings: {
-            /** Greeting */
-            greeting: string;
-            /**
-             * Style
-             * @enum {string}
-             */
-            style: "excited" | "calm";
-        };
-        /** Cleared */
-        Cleared: {
-            /** Cleared */
-            cleared: number;
-        };
         /**
          * Folder
          * @description A folder the app uses, and the disk it is on (None when the folder does not exist yet).
@@ -160,86 +251,103 @@ export interface components {
             /** Total Bytes */
             total_bytes: number | null;
         };
-        /**
-         * Greeting
-         * @description A formatted greeting.
-         */
-        Greeting: {
-            /** Greeting */
-            greeting: string;
-            /** Message */
-            message: string;
-            /** Name */
-            name: string;
+        /** GameSettings */
+        GameSettings: {
+            /** Default Look */
+            default_look: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** MessageIn */
-        MessageIn: {
-            /** Greeting */
-            greeting?: string | null;
+        /** ProfileCreateIn */
+        ProfileCreateIn: {
             /**
-             * Name
-             * @default World
+             * Avatar
+             * @default fox
              */
+            avatar: string;
+            /** Name */
             name: string;
         };
-        /** Page[Sent] */
-        Page_Sent_: {
-            /** Items */
-            items: components["schemas"]["Sent"][];
-            /** Next */
-            next: string | null;
-            /** Total */
-            total: number | null;
-        };
-        /** PythonAppTemplateSystemInfo */
-        PythonAppTemplateSystemInfo: {
-            /** Commit */
-            commit: string | null;
-            /** Folders */
-            folders: components["schemas"]["Folder"][];
-            /** Greetings */
-            greetings: number;
-            /** Home Bytes */
-            home_bytes: number;
-            /** Platform */
-            platform: string;
-            /** Python */
-            python: string;
-            /** Services */
-            services: components["schemas"]["ServiceStatus"][];
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
-            /** Version */
-            version: string;
-        } & {
-            [key: string]: unknown;
-        };
         /**
-         * Sent
-         * @description A greeting that was sent and kept. Ids grow with time and are never reused.
+         * ProfileOut
+         * @description One player profile slot.
          */
-        Sent: {
+        ProfileOut: {
+            /** Avatar */
+            avatar: string;
             /**
              * Created
              * Format: date-time
              */
             created: string;
-            /** Greeting */
-            greeting: string;
             /** Id */
             id: number;
-            /** Message */
-            message: string;
             /** Name */
             name: string;
+        };
+        /** ProfileUpdateIn */
+        ProfileUpdateIn: {
+            /** Avatar */
+            avatar?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** ScoreCreateIn */
+        ScoreCreateIn: {
+            /**
+             * Duration S
+             * @default 0
+             */
+            duration_s: number;
+            /** Game Slug */
+            game_slug: string;
+            /**
+             * Highest Tier
+             * @default 0
+             */
+            highest_tier: number;
+            /** Mode */
+            mode: string;
+            /** Pack */
+            pack: string;
+            /** Profile Id */
+            profile_id: number;
+            /** Score */
+            score: number;
+        };
+        /**
+         * ScoreOut
+         * @description One score entry enriched with the player's privacy-safe nickname and avatar.
+         */
+        ScoreOut: {
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Duration S */
+            duration_s: number;
+            /** Game Slug */
+            game_slug: string;
+            /** Highest Tier */
+            highest_tier: number;
+            /** Id */
+            id: number;
+            /** Mode */
+            mode: string;
+            /** Pack */
+            pack: string;
+            /** Profile Avatar */
+            profile_avatar: string;
+            /** Profile Id */
+            profile_id: number;
+            /** Profile Name */
+            profile_name: string;
+            /** Score */
+            score: number;
         };
         /**
          * ServiceStatus
@@ -256,6 +364,74 @@ export interface components {
             url: string;
             /** Version */
             version: string | null;
+        };
+        /**
+         * StorageKeysOut
+         * @description Sorted keys inside one `(profile, game, namespace)` scope.
+         */
+        StorageKeysOut: {
+            /** Keys */
+            keys: string[];
+        };
+        /**
+         * StorageValueIn
+         * @description Wire shape written by `createHttpStorageBackend`.
+         */
+        StorageValueIn: {
+            /** Bytes Base64 */
+            bytes_base64?: string | null;
+            /** Json */
+            json?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "json" | "bytes";
+        };
+        /**
+         * StorageValueOut
+         * @description Wire shape read back by `createHttpStorageBackend`.
+         */
+        StorageValueOut: {
+            /** Bytes Base64 */
+            bytes_base64: string | null;
+            /** Json */
+            json: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "json" | "bytes";
+        };
+        /** StrataGameSystemInfo */
+        StrataGameSystemInfo: {
+            /** Commit */
+            commit: string | null;
+            /** Folders */
+            folders: components["schemas"]["Folder"][];
+            /** Home Bytes */
+            home_bytes: number;
+            /** Platform */
+            platform: string;
+            /** Profiles */
+            profiles: number;
+            /** Python */
+            python: string;
+            /** Scores */
+            scores: number;
+            /** Services */
+            services: components["schemas"]["ServiceStatus"][];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Storage Entries */
+            storage_entries: number;
+            /** Version */
+            version: string;
+        } & {
+            [key: string]: unknown;
         };
         /** ValidationError */
         ValidationError: {
@@ -279,6 +455,178 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    proxy_etch_picture_api_etch_v1_pictures__name__png_get: {
+        parameters: {
+            query?: {
+                look?: string | null;
+                size?: number;
+                tag?: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_etch_sound_actions_api_etch_v1_sound_actions_get: {
+        parameters: {
+            query?: {
+                family?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_etch_sounds_api_etch_v1_sounds_get: {
+        parameters: {
+            query: {
+                name: string;
+                action?: string;
+                asset_id?: number | null;
+                clip?: string;
+                tag?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_etch_best_sound_api_etch_v1_sounds_best_wav_get: {
+        parameters: {
+            query: {
+                name: string;
+                action?: string;
+                asset_id?: number | null;
+                clip?: string;
+                tag?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_game_scores_api_games__game_slug__scores_get: {
+        parameters: {
+            query?: {
+                mode?: string;
+                pack?: string;
+                profile_id?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                game_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_health_api_health_get: {
         parameters: {
             query?: never;
@@ -301,39 +649,7 @@ export interface operations {
             };
         };
     };
-    get_hello_api_hello_get: {
-        parameters: {
-            query?: {
-                name?: string;
-                greeting?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Greeting"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_messages_api_messages_get: {
+    get_profiles_api_profiles_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -348,12 +664,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sent"][];
+                    "application/json": components["schemas"]["ProfileOut"][];
                 };
             };
         };
     };
-    post_message_api_messages_post: {
+    post_profile_api_profiles_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -362,7 +678,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MessageIn"];
+                "application/json": components["schemas"]["ProfileCreateIn"];
             };
         };
         responses: {
@@ -372,7 +688,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sent"];
+                    "application/json": components["schemas"]["ProfileOut"];
                 };
             };
             /** @description Validation Error */
@@ -386,64 +702,12 @@ export interface operations {
             };
         };
     };
-    delete_messages_api_messages_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Cleared"];
-                };
-            };
-        };
-    };
-    get_messages_page_api_messages_page_get: {
-        parameters: {
-            query?: {
-                after?: number | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_Sent_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_message_api_messages__message_id__delete: {
+    get_profile_api_profiles__profile_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                message_id: number;
+                profile_id: number;
             };
             cookie?: never;
         };
@@ -455,7 +719,274 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sent"];
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_profile_api_profiles__profile_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_profile_api_profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_storage_keys_api_profiles__profile_id__games__game_slug__storage__namespace__get: {
+        parameters: {
+            query?: {
+                prefix?: string | null;
+            };
+            header?: never;
+            path: {
+                profile_id: number;
+                game_slug: string;
+                namespace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageKeysOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_storage_namespace_api_profiles__profile_id__games__game_slug__storage__namespace__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+                game_slug: string;
+                namespace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+                game_slug: string;
+                namespace: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageValueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+                game_slug: string;
+                namespace: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorageValueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_storage_value_api_profiles__profile_id__games__game_slug__storage__namespace___key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+                game_slug: string;
+                namespace: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_score_api_scores_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreOut"];
                 };
             };
             /** @description Validation Error */
@@ -484,7 +1015,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppSettings"];
+                    "application/json": components["schemas"]["GameSettings"];
                 };
             };
         };
@@ -510,7 +1041,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppSettings"];
+                    "application/json": components["schemas"]["GameSettings"];
                 };
             };
             /** @description Validation Error */
@@ -539,7 +1070,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PythonAppTemplateSystemInfo"];
+                    "application/json": components["schemas"]["StrataGameSystemInfo"];
                 };
             };
         };

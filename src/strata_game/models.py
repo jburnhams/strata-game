@@ -1,0 +1,61 @@
+"""SQLAlchemy models for player profiles, game storage (`ignifx` `StorageBackend`) and family scores.
+
+Models stay portable (generic SQLAlchemy types) across the local SQLite fallback and shared Postgres."""
+
+import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, MetaData, String, Text, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
+from strata_python.db import NAMING_CONVENTION
+
+
+class Base(MappedAsDataclass, DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class Profile(Base):
+    """A privacy-safe player slot identified only by nickname and an Etch avatar slug."""
+
+    __tablename__ = "profiles"
+    __table_args__ = {"sqlite_autoincrement": True}  # noqa: RUF012 - SQLAlchemy reads it from the class
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, init=False)
+    name: Mapped[str] = mapped_column(String(40))
+    avatar: Mapped[str] = mapped_column(String(60))
+    created: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+
+
+class GameStorageEntry(Base):
+    """One opaque JSON or base64-encoded binary value saved through ignifx's `StorageBackend`."""
+
+    __tablename__ = "game_storage"
+    __table_args__ = (
+        UniqueConstraint("profile_id", "game_slug", "namespace", "key"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, init=False)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    game_slug: Mapped[str] = mapped_column(String(60))
+    namespace: Mapped[str] = mapped_column(String(128))
+    key: Mapped[str] = mapped_column(String(512))
+    kind: Mapped[str] = mapped_column(String(16))
+    payload: Mapped[str] = mapped_column(Text)
+    updated: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ScoreEntry(Base):
+    """One finished score run for a player, game, mode and pack."""
+
+    __tablename__ = "scores"
+    __table_args__ = {"sqlite_autoincrement": True}  # noqa: RUF012 - SQLAlchemy reads it from the class
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, init=False)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    game_slug: Mapped[str] = mapped_column(String(60), index=True)
+    mode: Mapped[str] = mapped_column(String(40))
+    pack: Mapped[str] = mapped_column(String(40))
+    score: Mapped[int] = mapped_column(Integer)
+    highest_tier: Mapped[int] = mapped_column(Integer)
+    duration_s: Mapped[int] = mapped_column(Integer)
+    created: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))

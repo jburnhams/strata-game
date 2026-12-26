@@ -1,3 +1,5 @@
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -5,87 +7,155 @@ import uvicorn
 from fastapi.testclient import TestClient
 from strata_python.testing import assert_openapi_current
 
-from app import __version__
-from app.server import app as server_app
-from app.server.app import create_app
+from strata_game import __version__, etch_proxy
+from strata_game.server import app as server_app
+from strata_game.server.app import create_app
 
 OPENAPI = Path(__file__).parents[2] / "web" / "openapi.json"
 
 
-def test_the_committed_schema_is_what_the_server_answers():
-    # The web app's types are generated from this file (web/src/api.generated.ts); a route change without
-    # `./app openapi` (then `npm run api-types` in web/) fails here, before the types drift from the server.
+def test_committed_openapi_is_current():
     assert_openapi_current(create_app, OPENAPI)
 
 
-def test_landing_page_and_built_static_index(tmp_path, monkeypatch: pytest.MonkeyPatch, db_env: str):
-    monkeypatch.setattr(server_app, "STATIC", str(tmp_path / "no_static"))
-    with TestClient(create_app()) as c:
-        assert "Say hello" in c.get("/").text
-        assert c.get("/api/health").json()["ok"] is True
-
-    static = tmp_path / "static"
-    (static / "assets").mkdir(parents=True)
-    (static / "index.html").write_text("<h1>built react app</h1>", encoding="utf8")
-    (static / "assets" / "main.js").write_text("console.log(1)", encoding="utf8")
-    monkeypatch.setattr(server_app, "STATIC", str(static))
-    with TestClient(create_app()) as c:
-        assert c.get("/").text == '<base href="./"><h1>built react app</h1>'
-        assert "console.log(1)" in c.get("/assets/main.js").text
-        assert '<base href="../">' in c.get("/log/2026").text  # one level down: one step back up
-        assert c.get("/api/nope").json() == {"detail": "no such endpoint"}
+def test_validate_segment_rejects_traversal():
+    assert etch_proxy.validate_segment("cat") == "cat"
+    for bad in ("", "../cat", "a/b", "a\\b", "a\x00b", "x" * 121):
+        with pytest.raises(ValueError, match="Invalid"):
+            etch_proxy.validate_segment(bad)
 
 
-def test_hello_send_and_clear(client: TestClient):
-    assert client.get("/api/hello").json() == {"name": "World", "greeting": "Hello", "message": "Hello, World!"}
-    assert client.get("/api/hello", params={"name": "Ada", "greeting": "Hi"}).json()["message"] == "Hi, Ada!"
-    refused = client.get("/api/hello", params={"name": "x" * 121})
-    assert refused.status_code == 400
-    assert refused.json() == {"detail": "Use at most 120 characters for the name; this is 121.", "payload": None}
+def test_profiles_storage_scores_and_system_routes(client: TestClient):
+    p = client.post("/api/profiles", json={"name": "Fox", "avatar": "fox"}).json()
+    assert client.get("/api/profiles").json()[0]["id"] == p["id"]
+    assert client.get(f"/api/profiles/{p['id']}").json()["name"] == "Fox"
+    assert client.put(f"/api/profiles/{p['id']}", json={"name": "Otter"}).json()["name"] == "Otter"
 
-    assert client.get("/api/messages").json() == []
-    m = client.post("/api/messages", json={"name": "Ada", "greeting": "Hi"}).json()
-    assert (m["id"], m["message"]) == (1, "Hi, Ada!")
-    assert m["created"].endswith("Z") or m["created"].endswith("+00:00")
-    assert client.post("/api/messages", json={"name": "x" * 121}).status_code == 400
-    assert client.delete("/api/messages").json() == {"cleared": 1}
-    assert client.get("/api/messages").json() == []
+    ns = f"/api/profiles/{p['id']}/games/boing-box/storage/saves"
+    assert client.get(f"{ns}/slot-1").status_code == 404
+    assert client.put(f"{ns}/slot-1", json={"kind": "json", "json": '{"score":12}'}).status_code == 204
+    assert client.get(f"{ns}/slot-1").json() == {"kind": "json", "json": '{"score":12}', "bytes_base64": None}
+    assert client.get(ns).json() == {"keys": ["slot-1"]}
+    assert client.put(f"{ns}/~.", json={"kind": "json", "json": '{"dot":true}'}).status_code == 204
+    assert client.put(f"{ns}/~..", json={"kind": "json", "json": '{"dotdot":true}'}).status_code == 204
+    assert client.get(f"{ns}/~.").json() == {"kind": "json", "json": '{"dot":true}', "bytes_base64": None}
+    assert client.get(f"{ns}/~..").json() == {"kind": "json", "json": '{"dotdot":true}', "bytes_base64": None}
+    assert client.get(ns).json() == {"keys": [".", "..", "slot-1"]}
+    assert client.delete(f"{ns}/~..").status_code == 204
+    assert client.delete(f"{ns}/~.").status_code == 204
+    assert client.delete(f"{ns}/slot-1").status_code == 204
+    assert client.delete(ns).status_code == 204
+
+    sc = client.post(
+        "/api/scores",
+        json={"profile_id": p["id"], "game_slug": "boing-box", "mode": "classic", "pack": "animals", "score": 88},
+    ).json()
+    assert sc["profile_name"] == "Otter"
+    assert client.get("/api/games/boing-box/scores").json()[0]["score"] == 88
+
+    sys_info = client.get("/api/system").json()
+    assert sys_info["version"] == __version__
+    assert sys_info["profiles"] == 1
+    assert sys_info["scores"] == 1
+    assert sys_info["storage_entries"] == 0
+
+    assert client.delete(f"/api/profiles/{p['id']}").json()["id"] == p["id"]
+    assert client.get("/api/profiles").json() == []
 
 
-def test_paging_removing_and_the_system_page(client: TestClient):
-    for n in ("a", "b", "c"):
-        client.post("/api/messages", json={"name": n})
-    page = client.get("/api/messages/page", params={"limit": 2}).json()
-    assert [m["name"] for m in page["items"]] == ["c", "b"]
-    assert page["next"] == "2"
-    rest = client.get("/api/messages/page", params={"after": page["next"], "limit": 2}).json()
-    assert ([m["name"] for m in rest["items"]], rest["next"]) == (["a"], None)
-    assert client.get("/api/messages/page", params={"limit": 0}).status_code == 422
-    assert client.delete("/api/messages/2").json()["name"] == "b"
-    gone = client.delete("/api/messages/2")
-    assert (gone.status_code, gone.json()["detail"]) == (404, "There is no greeting 2.")
+def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    seen: list[str] = []
 
-    client.put("/api/settings", json={"greeting": "Hi"})
-    s = client.get("/api/system").json()
-    assert s["version"] == __version__
-    assert s["greetings"] == 2
-    (home,) = s["folders"]
-    assert s["home_bytes"] == (Path(home["path"]) / "settings.json").stat().st_size  # the test database is elsewhere
-    assert home["name"] == "home"
-    assert home["total_bytes"] >= home["free_bytes"] > 0
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen.append(self.path)
+            if self.path.startswith("/api/v1/pictures/cat.png"):
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Cache-Control", "public, max-age=300")
+                self.end_headers()
+                self.wfile.write(b"PNGDATA")
+            elif self.path.startswith("/api/v1/sounds/best.wav"):
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("X-Etch-Sound-Id", "42")
+                self.end_headers()
+                self.wfile.write(b"RIFF")
+            elif self.path.startswith(("/api/v1/sounds", "/api/v1/sound-actions")):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"[]")
+            else:
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"detail":"missing"}')
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{httpd.server_address[1]}"
+        monkeypatch.setenv("GAME_ETCH_URL", base)
+        pic = client.get("/api/etch/v1/pictures/cat.png", params={"size": 128, "tag": "happy"})
+        assert (pic.status_code, pic.content, pic.headers["cache-control"]) == (200, b"PNGDATA", "public, max-age=300")
+        wav = client.get(
+            "/api/etch/v1/sounds/best.wav",
+            params={"name": "cat", "action": "meow", "asset_id": 2, "clip": "idle", "tag": "soft"},
+        )
+        assert (wav.status_code, wav.content, wav.headers["x-etch-sound-id"]) == (200, b"RIFF", "42")
+        assert (
+            client.get(
+                "/api/etch/v1/sounds",
+                params={"name": "cat", "action": "meow", "asset_id": 2, "clip": "idle", "tag": "soft"},
+            ).json()
+            == []
+        )
+        assert client.get("/api/etch/v1/sound-actions", params={"family": "vocalisation"}).json() == []
+        assert client.get("/api/etch/v1/pictures/missing.png").status_code == 404
+        assert client.get("/api/etch/v1/pictures/..bad.png").status_code == 400
+        client.get("/api/etch/v1/pictures/cat.png%3Fsize%3D1024%23.png", params={"size": 16})
+        assert any(
+            path.startswith("/api/v1/pictures/cat.png%3Fsize%3D1024%23.png?") and "size=16" in path for path in seen
+        )
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    monkeypatch.setenv("GAME_ETCH_URL", "http://127.0.0.1:1")
+    down = client.get("/api/etch/v1/pictures/cat.png")
+    assert down.status_code == 502
+    assert any("look=child-vivid" in path for path in seen)
+
+    import io
+    import urllib.error
+    import urllib.request
+
+    closed = False
+
+    class FailingBody(io.BytesIO):
+        def read(self, size: int | None = -1) -> bytes:
+            raise TimeoutError("body read timed out")
+
+        def close(self) -> None:
+            nonlocal closed
+            closed = True
+            super().close()
+
+    def raise_http_error(*args: object, **kwargs: object) -> object:
+        raise urllib.error.HTTPError("http://127.0.0.1/x", 404, "Not Found", {}, FailingBody())  # type: ignore[arg-type]
+
+    monkeypatch.setattr(urllib.request, "urlopen", raise_http_error)
+    assert etch_proxy.fetch_upstream("/api/v1/pictures/cat.png", []).status_code == 502
+    assert closed is True
 
 
-def test_settings_roundtrip_with_choices_and_server_main(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    assert client.get("/api/settings").json() == {"greeting": "Hello", "style": "excited"}
-    assert client.put("/api/settings", json={"style": "loud"}).status_code == 400
-    assert client.put("/api/settings", json={"greeting": "Hey", "style": "calm"}).json() == {
-        "greeting": "Hey",
-        "style": "calm",
-    }
-    assert client.get("/api/hello", params={"name": "Ada"}).json()["message"] == "Hey, Ada."
-    assert client.put("/api/settings", json={}).json() == {"greeting": "Hey", "style": "calm"}
-
+def test_server_main(monkeypatch: pytest.MonkeyPatch):
     runs: list[tuple[str, int, str]] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, host, port, log_level: runs.append((host, port, log_level)))
-    server_app.main(["--host", "127.0.0.1", "--port", "8360"])
-    assert runs == [("127.0.0.1", 8360, "warning")]
+    server_app.main(["--host", "127.0.0.1", "--port", "8378"])
+    assert runs == [("127.0.0.1", 8378, "warning")]
