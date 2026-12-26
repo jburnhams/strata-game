@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { resolvePackWithWorld, PACKS } from '../../src/games/boing-box/packs'
 import {
   BUILTIN_WORLD_CONCEPTS,
   clearWorldCatalogCache,
@@ -93,12 +92,6 @@ describe('world facts client and physics helpers', () => {
     expect(loaded.find(c => c.name === 'apple')?.world?.size_m).toBe(0.08)
     expect(loaded.find(c => c.name === 'robot')?.category).toBe('other')
     expect(loaded.some(c => c.name === 'unfacted')).toBe(false)
-
-    // Overlay Taxonomy sound actions onto BoingBox pack.
-    const overlaid = resolvePackWithWorld(PACKS.animals, loaded)
-    expect(overlaid.tiers.find(t => t.id === 'cow')?.action).toBe('moo-loud')
-    expect(overlaid.tiers.find(t => t.id === 'mouse')?.action).toBe('squeak')
-    expect(resolvePackWithWorld(PACKS.animals, [])).toBe(PACKS.animals)
 
     // Non-ok response, invalid JSON shape, and network errors return built-ins and evict cache so retries succeed.
     clearWorldCatalogCache()
@@ -226,19 +219,5 @@ describe('world facts client and physics helpers', () => {
     expect(soundActionFor(impactOnly, 'vocal').action).toBe('pop')
     expect(soundActionFor(useOnly, 'vocal').action).toBe('beep')
     expect(soundActionFor(moveOnly, 'vocal').action).toBe('wiggle')
-    expect(
-      resolvePackWithWorld(PACKS.fruit, [
-        {
-          ...noWorld,
-          name: 'apple',
-          world: { ...roundDefault.world!, sound_actions: { impact: 'crunch' } },
-        },
-        {
-          ...noWorld,
-          name: 'cherry',
-          world: { ...roundDefault.world!, sound_actions: {} },
-        },
-      ]).tiers.find(t => t.id === 'apple')?.action,
-    ).toBe('crunch')
   })
 })

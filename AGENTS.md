@@ -4,7 +4,7 @@ This file is for people and coding agents (`CLAUDE.md` imports it). `strata-game
 
 ## What this is
 
-A Python backend (FastAPI + CLI) and a React arcade host built on [strata-react](https://github.com/jburnhams/strata-react) (`strata-react/game` + `@ignifx/*` `^0.22.0`, TypeScript + Vite + Tailwind CSS v4). It hosts browser games (starting with BoingBox, a 2D physics drop-bounce-merge game, Physics Playground 2D, a Rapier 2D sandbox driven by `strata-taxonomy` world facts, and Post Island, a 3D trial of planning a route with cards), local profiles, shared key/value storage, scores, and reverse-proxy-safe Etch and Taxonomy proxies. Hermetic unit and integration test suites, Storybook, screenshot tests, coverage ratchets and multi-OS GitHub Actions CI.
+A Python backend (FastAPI + CLI) and a React arcade host built on [strata-react](https://github.com/jburnhams/strata-react) (`strata-react/game` + `@ignifx/*` `^0.22.0`, TypeScript + Vite + Tailwind CSS v4). It hosts browser games (currently Post Island, a 3D trial of planning a route with cards), shared helpers (`web/src/games/world.ts` for `strata-taxonomy` world facts and `web/src/games/shapes-atlas.ts` for procedural 2D shapes), local profiles, shared key/value storage, scores, and reverse-proxy-safe Etch and Taxonomy proxies. Hermetic unit and integration test suites, Storybook, screenshot tests, coverage ratchets and multi-OS GitHub Actions CI.
 
 ## Rules for every change
 
