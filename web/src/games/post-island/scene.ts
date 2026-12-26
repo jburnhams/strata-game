@@ -107,7 +107,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         const [hx, hz] = at(x + beside[0], y + beside[1])
         const small = isSmall(level, x + beside[0], y + beside[1])
         const flag = scene.group()
-        // Beside a small house it stands on the ground at the front, where it does not cover the mat.
+        // Beside a small house it stands on the ground on the side nearest the player, away from the mat, so it does not cover it.
         if (small) flag.place(hx + 0.28, 0, hz - 0.4)
         else flag.place(hx, 0.7, hz)
         scene.add('post', { colour: '#6b5b4a', at: [0, 0.3, 0], size: [0.05, 0.6, 0.05], on: flag })
