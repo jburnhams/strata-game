@@ -4,10 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-26 (Post Island's houses are whole)
 
-**A house in front of its doormat is a small whole one, not a squashed one** (branch `claude/whole-houses`).
-Asked: why a house was flat. It had been pressed down to a quarter of its height to show the mat behind it.
+**A house in front of its doormat is a see-through frame, not a squashed house** (branch `claude/whole-houses`).
+Asked: why a house was flat. It had been pressed down to a quarter of its height to show the mat behind it. Then: perhaps a wireframe house if the mat is behind it.
 
-- `web/src/games/post-island/scene.ts`: such a house is six tenths of the size all round, with its flag on the ground beside it, clear of the mat. Other flags sit a little lower, so none floats above a cottage.
+- `web/src/games/post-island/scene.ts`: such a house is drawn as its edges at full size, with the doorway in the colour of its mat and its flag on the ground, clear of the mat. Other flags sit a little lower, so none floats above a cottage.
 
 ## 2026-12-26 (levels, runs, scores and progress for every game)
 
