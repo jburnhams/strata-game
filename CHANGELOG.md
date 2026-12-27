@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: cards wrap rather than shrink)
+
+**Full screen, a long plan carries on to a second row.** Asked: "they should wrap rather than get tiny - ie have min size".
+
+- Cards are 48px on a phone and 56px on anything wider. On a phone held sideways, more than four places sit below the corner buttons, clear of the column of cards to add.
+
 ## 2026-12-27 (Post Island: fewer controls on a phone)
 
 **A phone has the cards, a play button and a bin.** Asked: "I think can simplify controls on a phone. Play icon no word for go. No rewind or timeline, bin icon in dashed new card slot".
