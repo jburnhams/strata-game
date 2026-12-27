@@ -82,7 +82,7 @@ const visitFromHere = async (user: User, id: string) => {
   await stage(`Delivery ${[...own.filter(({ bonus }) => !bonus), ...own.filter(({ bonus }) => bonus)].indexOf(level) + 1}, ${level.name}`)
 }
 /** The first level of the map maker's that deals turning cards. */
-const FIRST_HAND_OF_TURNS = 49
+const FIRST_HAND_OF_TURNS = 55
 const button = (name: string) => screen.getByRole('button', { name })
 const plan = () =>
   within(screen.getByRole('list', { name: 'Cards in order' }))
@@ -235,8 +235,8 @@ describe('Post Island', () => {
     // A grown-up can open one before its time. (A press of a key counts as a hold.)
     const later = within(screen.getByRole('listitem', { name: 'Jump!' }))
     fireEvent.click(later.getByRole('button', { name: 'Open' }), { detail: 0 })
-    expect(button('Chapter 10, Jump!')).toBeEnabled()
-    expect(button('Chapter 11, The shut gate')).toBeDisabled()
+    expect(button('Chapter 11, Jump!')).toBeEnabled()
+    expect(button('Chapter 12, Hop or step?')).toBeDisabled()
   })
 
   it.each([
@@ -642,6 +642,17 @@ describe('Post Island', () => {
     expect(screen.getByTestId('pass')).toHaveTextContent('2')
     play(12)
     expect(screen.getByRole('status')).toHaveTextContent('Yes, the yellow door!')
+  })
+
+  it('deals an if and a loop with no number, from the keyboard too', async () => {
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'if-1')
+    expect(button('Look ahead, 1 left')).toBeInTheDocument()
+    for (const name of ['u', 'i', 'j', 'f']) key(name)
+    expect(plan()).toEqual(['Keep going', 'Look ahead', 'Jump', 'Forward'])
+    await user.click(button('Go'))
+    play(20)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
   })
 
   it('deals turning cards too', async () => {
