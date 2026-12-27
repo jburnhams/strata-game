@@ -1,7 +1,13 @@
-// Ten progressive 1-line starter audience requests for The Silly Theatre (plus Act 10 unpractised check).
+// Ten progressive starter requests for The Silly Theatre:
+// 1–4: big-picture fill-in-the-blank (ages 3–4, no reading or punctuation needed)
+// 5–6: inline pictures + words
+// 7–8: words only (hover or tap to hear)
+// 9–10: free-build joining words & rainy-day check
 // Uses the shared declarative `TheatreRequestOut` / `TheatreGoal` schema served by `src/strata_game/silly_theatre.py`.
 import type { TheatreGoal, TheatreRequestOut } from '../../api'
 import type { Script } from './parser'
+
+export const BLANK = '_'
 
 const goal = (kind: TheatreGoal['kind'], overrides: Partial<TheatreGoal> = {}): TheatreGoal => ({
   kind,
@@ -12,52 +18,91 @@ const goal = (kind: TheatreGoal['kind'], overrides: Partial<TheatreGoal> = {}): 
   colour: null,
   prop: null,
   connector: null,
-  ending: null,
   ...overrides,
 })
 
 export const REQUESTS: readonly TheatreRequestOut[] = [
   {
-    id: 'full-stop',
-    title: 'Finish the sentence',
-    ask: 'The bear keeps jumping! Put a full stop at the end.',
-    skill: 'Sentence end (.)',
-    given: ['the', 'bear', 'jump'],
-    deck: ['the', 'bear', 'jump', '.', '!', '?'],
-    goal: goal('ending', { actor: 'bear', ending: '.' }),
+    id: 'pick-animal',
+    title: 'Pick the animal',
+    ask: 'Let the frog jump!',
+    skill: 'Pictures: who',
+    given: ['the', BLANK, 'jump'],
+    deck: ['bear', 'frog', 'duck', 'cat'],
+    hints: 'pictures',
+    goal: goal('actor-verb', { actor: 'frog', verb: 'jump' }),
     weather: 'sunny',
     is_check: false,
   },
   {
     id: 'make-sad',
     title: 'Make the bear sad',
-    ask: 'Make the bear sad, then finish with a full stop.',
-    skill: 'Describing feelings',
-    given: ['the', 'bear', 'is'],
-    deck: ['the', 'bear', 'is', 'happy', 'sad', 'angry', '.'],
-    goal: goal('mood', { actor: 'bear', mood: 'sad', ending: '.' }),
+    ask: 'Make the bear sad!',
+    skill: 'Pictures: feelings',
+    given: ['the', 'bear', 'is', BLANK],
+    deck: ['happy', 'sad', 'angry', 'surprised'],
+    hints: 'pictures',
+    goal: goal('mood', { actor: 'bear', mood: 'sad' }),
+    weather: 'sunny',
+    is_check: false,
+  },
+  {
+    id: 'pick-action',
+    title: 'What do they do?',
+    ask: 'Make the duck dance!',
+    skill: 'Pictures: actions',
+    given: ['the', 'duck', BLANK],
+    deck: ['jump', 'dance', 'sleep', 'sing'],
+    hints: 'pictures',
+    goal: goal('actor-verb', { actor: 'duck', verb: 'dance' }),
+    weather: 'sunny',
+    is_check: false,
+  },
+  {
+    id: 'who-and-what',
+    title: 'Who and what?',
+    ask: 'Make the cat sleep!',
+    skill: 'Pictures: two blanks',
+    given: ['the', BLANK, BLANK],
+    deck: ['bear', 'frog', 'duck', 'cat', 'jump', 'dance', 'sleep'],
+    hints: 'pictures',
+    goal: goal('actor-verb', { actor: 'cat', verb: 'sleep' }),
     weather: 'sunny',
     is_check: false,
   },
   {
     id: 'how-fast',
-    title: 'Slow down or speed up',
-    ask: 'Make the frog jump slowly.',
-    skill: 'Adverbs (-ly)',
-    given: ['the', 'frog'],
-    deck: ['the', 'frog', 'jump', 'walk', 'slowly', 'quickly', '.'],
-    goal: goal('adverb', { actor: 'frog', verb: 'jump', adverb: 'slowly', ending: '.' }),
+    title: 'Slow, fast, loud, quiet',
+    ask: 'Make the frog jump slowly!',
+    skill: 'How it moves',
+    given: ['the', 'frog', 'jump', BLANK],
+    deck: ['slowly', 'quickly', 'loudly', 'quietly'],
+    hints: 'mixed',
+    goal: goal('adverb', { actor: 'frog', verb: 'jump', adverb: 'slowly' }),
     weather: 'sunny',
     is_check: false,
   },
   {
     id: 'describe-and-wear',
     title: 'A blue hat',
-    ask: 'Give the duck a blue hat to wear.',
-    skill: 'Expanded noun phrase',
-    given: [],
-    deck: ['the', 'duck', 'wear', 'red', 'blue', 'hat', 'crown', '.'],
-    goal: goal('colour-wear', { actor: 'duck', colour: 'blue', prop: 'hat', ending: '.' }),
+    ask: 'Give the duck a blue hat to wear!',
+    skill: 'Colour and prop',
+    given: ['the', 'duck', 'wear', BLANK, BLANK],
+    deck: ['red', 'blue', 'hat', 'crown'],
+    hints: 'mixed',
+    goal: goal('colour-wear', { actor: 'duck', colour: 'blue', prop: 'hat' }),
+    weather: 'sunny',
+    is_check: false,
+  },
+  {
+    id: 'read-and-pick',
+    title: 'Read the words!',
+    ask: 'Make the bear happy!',
+    skill: 'Reading words (hover to hear)',
+    given: ['the', 'bear', 'is', BLANK],
+    deck: ['happy', 'sad', 'angry', 'surprised'],
+    hints: 'words',
+    goal: goal('mood', { actor: 'bear', mood: 'happy' }),
     weather: 'sunny',
     is_check: false,
   },
@@ -65,21 +110,11 @@ export const REQUESTS: readonly TheatreRequestOut[] = [
     id: 'silly-wear',
     title: 'A silly hat',
     ask: 'What happens if the cat wears something silly to eat?',
-    skill: 'Real-world affordances',
-    given: ['the', 'cat', 'wear'],
-    deck: ['the', 'cat', 'wear', 'hat', 'cake', 'apple', 'glasses', '.'],
+    skill: 'Reading: real-world facts',
+    given: ['the', 'cat', 'wear', BLANK],
+    deck: ['hat', 'cake', 'apple', 'glasses'],
+    hints: 'words',
     goal: goal('silly-hat', { actor: 'cat' }),
-    weather: 'sunny',
-    is_check: false,
-  },
-  {
-    id: 'big-crash',
-    title: 'Too heavy!',
-    ask: 'Make a tiny or big animal sit on the chair.',
-    skill: 'Size and weight',
-    given: [],
-    deck: ['the', 'elephant', 'frog', 'big', 'tiny', 'sit', 'chair', '.'],
-    goal: goal('chair-weight'),
     weather: 'sunny',
     is_check: false,
   },
@@ -89,40 +124,20 @@ export const REQUESTS: readonly TheatreRequestOut[] = [
     ask: 'Use "and" so two actors perform together.',
     skill: 'Joining with and',
     given: [],
-    deck: ['the', 'bear', 'duck', 'dance', 'sing', 'and', '.'],
+    deck: ['the', 'bear', 'duck', 'dance', 'sing', 'and'],
+    hints: 'words',
     goal: goal('connector', { connector: 'and' }),
     weather: 'sunny',
     is_check: false,
   },
   {
-    id: 'join-but',
-    title: 'Big surprise!',
-    ask: 'Use "but" and end with an exclamation mark.',
-    skill: 'Contrast (but) and !',
-    given: [],
-    deck: ['the', 'frog', 'fox', 'sleep', 'sing', 'loudly', 'but', '!'],
-    goal: goal('connector', { connector: 'but', ending: '!' }),
-    weather: 'sunny',
-    is_check: false,
-  },
-  {
-    id: 'because-drop',
-    title: 'Why did it happen?',
-    ask: 'Use "because" to show why an actor is sad or surprised.',
-    skill: 'Subordination (because)',
-    given: [],
-    deck: ['the', 'bear', 'is', 'sad', 'surprised', 'because', 'drop', 'cake', 'balloon', '.'],
-    goal: goal('because-mood'),
-    weather: 'sunny',
-    is_check: false,
-  },
-  {
     id: 'weather-check',
-    title: 'Final check: rainy day',
+    title: 'Rainy day',
     ask: 'Make someone use something useful when it rains.',
-    skill: 'Unpractised check (when/if)',
+    skill: 'Check: when it rains',
     given: [],
-    deck: ['the', 'duck', 'penguin', 'dragon', 'wear', 'umbrella', 'hat', 'when', 'if', 'it-rains', '.'],
+    deck: ['the', 'duck', 'penguin', 'dragon', 'wear', 'umbrella', 'hat', 'when', 'if', 'it-rains'],
+    hints: 'words',
     goal: goal('rain-umbrella'),
     weather: 'rainy',
     is_check: true,
@@ -132,33 +147,26 @@ export const REQUESTS: readonly TheatreRequestOut[] = [
 export function matchRequest(request: TheatreRequestOut, script: Script, outcomes: readonly string[]): boolean {
   const { goal: g } = request
   switch (g.kind) {
-    case 'ending':
-      return script.ending === g.ending && script.clauses.some(c => c.subject.word.id === g.actor)
+    case 'actor-verb':
+      return script.clauses.some(c => c.subject.word.id === g.actor && c.verb?.id === g.verb)
     case 'mood':
-      return script.ending === g.ending && script.clauses.some(c => c.subject.word.id === g.actor && c.mood === g.mood)
+      return script.clauses.some(c => c.subject.word.id === g.actor && c.mood === g.mood)
     case 'adverb':
-      return (
-        script.ending === g.ending &&
-        script.clauses.some(c => c.subject.word.id === g.actor && c.verb?.id === g.verb && c.adverb === g.adverb)
-      )
+      return script.clauses.some(c => c.subject.word.id === g.actor && c.verb?.id === g.verb && c.adverb === g.adverb)
     case 'colour-wear':
-      return (
-        script.ending === g.ending &&
-        script.clauses.some(
-          c => c.subject.word.id === g.actor && c.verb?.id === 'wear' && c.object?.word.id === g.prop && c.object.colour === g.colour,
-        )
+      return script.clauses.some(
+        c => c.subject.word.id === g.actor && c.verb?.id === 'wear' && c.object?.word.id === g.prop && c.object.colour === g.colour,
       )
     case 'silly-hat':
       return outcomes.includes('silly-hat') && script.clauses.some(c => c.subject.word.id === g.actor)
     case 'chair-weight':
-      return outcomes.includes('squash') || outcomes.includes('comfy-seat')
+      return outcomes.includes('squash')
     case 'connector':
-      return script.connector === g.connector && script.clauses.length >= 2 && (g.ending === null || script.ending === g.ending)
+      return script.connector === g.connector && script.clauses.length >= 2
     case 'because-mood':
       return (
         script.connector === 'because' &&
         script.clauses.length >= 2 &&
-        script.ending !== 'none' &&
         (script.clauses[0]?.mood === 'sad' || script.clauses[0]?.mood === 'surprised')
       )
     case 'rain-umbrella':
