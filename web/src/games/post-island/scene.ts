@@ -182,7 +182,7 @@ function buildHazard(scene: BlockScene, kind: Hazard, x: number, z: number, gras
   return block
 }
 
-const GIGGLE = 1.35 // metres up, where a tickled dragon is out of the way
+const GIGGLE = 1.35 // metres up, how far a tickled dragon floats before it is gone
 
 /** How a hazard looks, at `calm` through being dealt with. The rest of the pose is about it only if it is the one she is at. */
 function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
@@ -190,14 +190,16 @@ function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
   const calm = pose.done.includes(key) ? 1 : now ? pose.calm : 0
   const act = now ? pose.act : 0
   if (kind === 'R') {
-    // Shaking and hopping with laughter, more and more, until it is so light that it floats away head over heels.
+    // Shaking and hopping with laughter, more and more, until it is so light that it floats away head over heels, and is gone.
     const { laughing, flick, side } = tickling(calm)
     const shake = Math.sin(calm * 95) * laughing
     const up = ease(part(calm, 0.72, 1))
     const towards = (((pose.turn % 360) + 540) % 360) - 180 // from facing the player to facing her
     block.place(x + 0.03 * flick, GIGGLE * up + 0.14 * Math.abs(shake) * (1 - up), z)
     block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 20 * laughing - 360 * up, 14 * shake + 14 * side)
-    block.scale(1 + 0.22 * act - 0.05 * shake, 1 - 0.08 * act + 0.12 * shake, 1 + 0.22 * act - 0.05 * shake)
+    const left = 1 - ease(part(calm, 0.82, 1))
+    const wide = left * (1 + 0.22 * act - 0.05 * shake)
+    block.scale(wide, left * (1 - 0.08 * act + 0.12 * shake), wide)
   } else if (kind === 'M') {
     // Wiped thinner from side to side, pushed about by the mop.
     const { clean, side } = mopping(calm)

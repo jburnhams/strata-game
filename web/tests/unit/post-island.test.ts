@@ -483,7 +483,7 @@ describe('the island', () => {
     zoo.show({ ...calm, kit: 'fmpr' })
     expect(high() - low).toBe(4)
     zoo.show({ ...calm, used: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)', laid: { '(2,1)': 0 } })
-    expect(high() - low).toBe(1) // only the dragon, as the plank is down and the rest is used
+    expect(high() - low).toBe(0) // the plank is down, and the rest is gone, the dragon too
     zoo.show({ ...calm, taking: 'r', taken: 0.9 })
     expect(high() - low).toBe(1)
     // One plank, which goes from over her head to the hole, and lies the way that she faced.
