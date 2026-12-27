@@ -7,7 +7,7 @@ import type { RunOut } from '../../src/api'
 import { ClockDial } from '../../src/games/turn-the-day/ClockDial'
 import { type Day, formatClock } from '../../src/games/turn-the-day/rules'
 import { TurnTheDayView } from '../../src/games/turn-the-day/TurnTheDayView'
-import { mock, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
 import made from '../../src/mocks/turn-the-day-runs.json'
 import { openTown, TURN_THE_DAY_TOWN } from '../../src/town'
 import { act, openApp, screen, waitFor } from '../utils/render'
@@ -142,15 +142,22 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: 'h' })
     act(() => app!.step(0))
 
-    // Scrub, pause, resume, replay, and run to completion.
+    // Scrub, pause, resume, replay, and run to completion. Pause must NOT expose "Next day" before finish.
     const slider = await screen.findByRole('slider', { name: 'Day time' })
     fireEvent.change(slider, { target: { value: '1.0' } })
+    expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Again!' }))
     stepSeconds(7)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('status')).toHaveTextContent('Every bell rang right on time!')
+    // Replaying a completed show does not double-report tries.
+    const triesBeforeReplay = mock.runs.get(12)!.puzzles[0]!.tries
+    fireEvent.click(screen.getByRole('button', { name: 'Again!' }))
+    stepSeconds(7)
+    expect(mock.runs.get(12)!.puzzles[0]!.tries).toBe(triesBeforeReplay)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
   })
 
@@ -208,11 +215,19 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     expect(screen.getByRole('status')).toHaveTextContent('All bells look ready — pull the lever!')
 
-    // Start error state on fresh route (also covers keydown while !day).
+    // Start error state on fresh route with Retry button (also covers keydown while !day).
     server.use(startRunFails)
-    openApp('/games/turn-the-day')
+    const errView = openApp('/games/turn-the-day')
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    errView.unmount()
+
+    // Failed run load (`play.failed`) also shows retry alert.
+    server.use(http.get('*/api/runs/:id', () => new HttpResponse(null, { status: 503 })))
+    const loadErr = openApp('/games/turn-the-day?run=99')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
+    loadErr.unmount()
   })
 
   it('opens Free day after finishing the last puzzle in a run and handles missing place focus gracefully', async () => {
@@ -262,13 +277,31 @@ describe('Turn the Day', () => {
         },
         { timeout: 10_000 },
       )
+      // Calling poseBeat twice with same focus skips redundant look transitions; snap=true snaps immediately; omitted walker resets deterministically; distinct badge colours create distinct beacons.
       stage.focusPlace('no_such_place')
+      const lookSpy = vi.spyOn(room, 'look')
       stage.poseBeat({
         minutes: 1200,
         focus: 'bakery',
         walker: { fromNode: 'sq_center', toNode: 'sq_center', progress: 0.5, mood: 'yawn' },
         badge: { placeId: 'bakery', colour: '#34a853' },
       })
+      stage.poseBeat({
+        minutes: 1210,
+        focus: 'bakery',
+        walker: { fromNode: 'sq_center', toNode: 'sq_center', progress: 0.5, mood: 'pleased' },
+        badge: { placeId: 'bakery', colour: '#34a853' },
+      })
+      expect(lookSpy).toHaveBeenCalledTimes(1)
+      stage.poseBeat(
+        {
+          minutes: 900,
+          focus: 'bakery',
+          badge: { placeId: 'bakery', colour: '#d64040' },
+        },
+        true,
+      )
+      expect(lookSpy).toHaveBeenCalledTimes(2)
       stage.poseBeat({ minutes: 900, focus: 'overview', walker: { fromNode: 'nope', toNode: 'sq_center', progress: 0.5, mood: 'grumpy' } })
     } finally {
       fresh.app.dispose()
@@ -297,7 +330,10 @@ describe('Turn the Day', () => {
     // Wrap forward across 12 o'clock (45 -> 0 => +15 min).
     fireEvent.pointerDown(dial, { clientX: 120, clientY: 40, pointerId: 1 })
     expect(onChange).toHaveBeenLastCalledWith(13 * 60)
-    // Click hour 2 while halves && isEvening.
+    // Hour label pointerDown stops propagation so minute drag never fires, and click preserves minutes.
+    onChange.mockClear()
+    fireEvent.pointerDown(screen.getByText('2'), { clientX: 200, clientY: 80, pointerId: 1 })
+    expect(onChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('2'))
     expect(onChange).toHaveBeenLastCalledWith(14 * 60 + 45)
     // Step 60 with halves && isEvening.
@@ -340,7 +376,7 @@ describe('Turn the Day', () => {
       start: 480,
       steps: 2,
     }
-    await openDay(linked, { level: 6 })
+    const linkedView = await openDay(linked, { level: 6 })
     fireEvent.keyDown(document.body, { key: '1' })
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     fireEvent.keyDown(document.body, { key: '2' })
@@ -348,11 +384,73 @@ describe('Turn the Day', () => {
     stepSeconds(7)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mend loose bells' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('button', { name: /Bell 1 locked/ })).toBeDisabled()
+    linkedView.unmount()
 
-    // WebGPU fallback banner.
+    // WebGPU fallback drives playback via rAF, finishes, and exposes unsaved retry when PUT fails; Flashtap hides Games button.
     const base = made.runs[0] as unknown as RunOut
     mock.runs.set(19, { ...base, id: 19 })
-    renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], { route: '/?run=19' })
-    expect(await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)).toBeInTheDocument()
+    server.use(reportGoFails)
+    let rafId = 0
+    const rafQueue = new Map<number, FrameRequestCallback>()
+    let fakeNow = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeNow)
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      const id = ++rafId
+      rafQueue.set(id, cb)
+      return id
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      rafQueue.delete(id)
+    })
+    try {
+      const fb = renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
+        route: '/?run=19&from=flashtap',
+      })
+      expect(await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
+      for (let i = 0; i < 80 && rafQueue.size > 0; i += 1) {
+        const pending = [...rafQueue.values()]
+        rafQueue.clear()
+        fakeNow += 100
+        act(() => {
+          for (const cb of pending) cb(fakeNow)
+        })
+      }
+      expect(await screen.findByRole('button', { name: 'Next day' }, SLOW)).toBeInTheDocument()
+      expect(await screen.findByText('That day was not saved yet.', undefined, SLOW)).toBeInTheDocument()
+      server.resetHandlers()
+      fireEvent.click(screen.getByRole('button', { name: 'Save it again' }))
+      await waitFor(() => expect(screen.queryByText('That day was not saved yet.')).not.toBeInTheDocument(), SLOW)
+      expect(mock.runs.get(19)!.puzzles[0]!.helped).toBe(true)
+      // Flashtap on final puzzle does not advance into Free day.
+      fb.unmount()
+      mock.runs.set(20, { ...base, id: 20, puzzles: base.puzzles.map((p, idx) => ({ ...p, tries: Number(idx < 4), done: idx < 4 })) })
+      renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
+        route: '/?run=20&from=flashtap',
+      })
+      await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
+      for (let i = 0; i < 80 && rafQueue.size > 0; i += 1) {
+        const pending = [...rafQueue.values()]
+        rafQueue.clear()
+        fakeNow += 100
+        act(() => {
+          for (const cb of pending) cb(fakeNow)
+        })
+      }
+      await waitFor(() => expect(mock.runs.get(20)!.puzzles[4]!.done).toBe(true), SLOW)
+      expect(screen.queryByText('Free day')).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

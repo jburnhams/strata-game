@@ -120,6 +120,13 @@ describe('Turn the Day rules parity with Python', () => {
     expect(wrongStory.sample(4.2).beat.walker?.mood).toBe('pleased')
     expect(wrongStory.sample(6.4).beat.walker?.mood).toBe('yawn')
     expect(wrongStory.sample(8.6).beat.walker?.mood).toBe('grumpy')
+    expect(wrongStory.sample(wrongStory.duration).beat.walker?.mood).toBe('grumpy')
+
+    const freeStory = tellDay(d, [420, 420, 420, 420, 420], TURN_THE_DAY_TOWN, true)
+    expect(freeStory.sample(0).headline).toContain('ding dong!')
+    expect(freeStory.sample(0).outcomes.every(o => o.kind === 'right')).toBe(true)
+    expect(freeStory.sample(freeStory.duration).headline).toBe('What a lovely day!')
+    expect(freeStory.sample(freeStory.duration).beat.walker?.mood).toBe('pleased')
   })
 
   it('builds sound URLs and plays notes gracefully with or without AudioContext', () => {

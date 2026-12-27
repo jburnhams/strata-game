@@ -109,6 +109,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
                 fontWeight="700"
                 fill="var(--color-foreground)"
                 className="cursor-pointer"
+                onPointerDown={ev => ev.stopPropagation()}
                 onClick={ev => {
                   ev.stopPropagation()
                   if (disabled) return

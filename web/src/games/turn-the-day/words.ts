@@ -37,5 +37,6 @@ export const FIXED_LINES: readonly string[] = [
   'Check the arrow on the chain: before or after?',
   'Dot has hung every bell. Pull the lever to watch the day!',
   'All bells look ready — pull the lever!',
+  'What a lovely day!',
   'Free day! Ring any bell at any time.',
 ]

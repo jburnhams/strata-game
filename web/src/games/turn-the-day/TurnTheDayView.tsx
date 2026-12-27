@@ -38,6 +38,7 @@ type ShowState = {
   readonly plan: readonly number[]
   readonly time: number
   readonly playing: boolean
+  readonly finished: boolean
   readonly solved: boolean
 }
 
@@ -67,10 +68,12 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [helped, setHelped] = useState(false)
   const [show, setShow] = useState<ShowState | null>(null)
   const [town, setTown] = useState<TownStage | null>(null)
+  const [roomReady, setRoomReady] = useState(false)
   const headRef = useRef<Playhead | null>(null)
   const storyRef = useRef<Sequence<DayFrame> | null>(null)
   const planRef = useRef<readonly number[]>([])
   const lastCueTime = useRef(0)
+  const reported = useRef(false)
 
   const requiredPlaces = useMemo(() => (day ? day.bells.map(bell => placeForJob(TURN_THE_DAY_TOWN, bell.job).id) : []), [day])
 
@@ -122,7 +125,8 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
   }
 
   const finishShow = (solved: boolean, plan: number[]) => {
-    if (!day || freeDay) return
+    if (!day || freeDay || reported.current) return
+    reported.current = true
     if (solved) {
       play.onTry(true, helped)
       setMessage('Every bell rang right on time!')
@@ -139,6 +143,8 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
     applyAdvice(helpFor(day, plan, nextMisses))
   }
 
+  const endShow = useEffectEvent((solved: boolean, plan: number[]) => finishShow(solved, plan))
+
   const askDot = () => {
     if (!day || show || freeDay) return
     const plan = hung.map(v => v ?? clockMin)
@@ -150,8 +156,9 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
   const pullLever = () => {
     if (!day || !allHung || show) return
     const plan = hung.map(v => v!)
+    reported.current = false
     const solved = freeDay || judge(day, plan).every(off => off === 0)
-    const story = tellDay(day, plan, TURN_THE_DAY_TOWN)
+    const story = tellDay(day, plan, TURN_THE_DAY_TOWN, freeDay)
     const head = createPlayhead(story.duration)
     head.play()
     headRef.current = head
@@ -160,8 +167,8 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
     lastCueTime.current = 0
     heard('lever')
     const firstFrame = story.sample(0)
-    town?.poseBeat(firstFrame.beat)
-    setShow({ story, head, plan, time: 0, playing: true, solved })
+    town?.poseBeat(firstFrame.beat, true)
+    setShow({ story, head, plan, time: 0, playing: true, finished: false, solved })
     setMessage(firstFrame.headline)
   }
 
@@ -169,14 +176,14 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
     active.head.seek(0)
     active.head.play()
     lastCueTime.current = 0
-    setShow({ ...active, time: 0, playing: true })
+    setShow({ ...active, time: 0, playing: true, finished: false })
   }
 
   const advanceNext = () => {
     setShow(null)
     headRef.current = null
     storyRef.current = null
-    if (!play.next()) setFreeDay(true)
+    if (!play.next() && !play.flashtap) setFreeDay(true)
   }
 
   const onFrame = useCallback(
@@ -195,16 +202,32 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
       const frame = story.sample(after)
       town?.poseBeat(frame.beat)
       if (Math.abs(after - before) > 0 || ended) {
-        setShow(prev => ({ ...prev!, time: after, playing: !ended }))
+        setShow(prev => ({ ...prev!, time: after, playing: !ended, finished: ended || prev!.finished }))
         setMessage(frame.headline)
       }
       if (ended) {
         const activePlan = planRef.current
-        finishShow(freeDay || judge(day!, activePlan).every(off => off === 0), [...activePlan])
+        endShow(freeDay || judge(day!, activePlan).every(off => off === 0), [...activePlan])
       }
     },
     [day, freeDay, heard, muted, town],
   )
+
+  const tickFallback = useEffectEvent((dt: number) => onFrame(dt))
+  // Drive playback when WebGPU cannot open a room (explicit false or internally detected hardware failure).
+  useEffect(() => {
+    if (!show?.playing || roomReady) return
+    let raf = 0
+    let last = performance.now()
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000))
+      last = now
+      tickFallback(dt)
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [show?.playing, roomReady])
 
   const onKey = useEffectEvent((ev: KeyboardEvent) => {
     if (!day || keepsKey(ev.target, ev.key)) return
@@ -254,7 +277,7 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
       <SayButtons muted={muted}>
         <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-3 sm:p-4">
           <header className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+            {!play.flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />}
             <h1 className="type-heading">Turn the Day</h1>
             {run && !freeDay && (
               <span className="rounded-control bg-info-subtle px-2 py-0.5 type-body-sm">
@@ -275,12 +298,29 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
             </Button>
           </header>
 
-          {failed && (
-            <p role="alert" className="type-body text-danger">
-              Could not start the day. Try again.
-            </p>
+          {(failed || play.failed) && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 rounded-control border border-danger bg-surface px-3 py-2 type-body"
+            >
+              <span>Could not start the day. Try again.</span>
+              <Button size="sm" variant="outline" disabled={starting} onClick={() => start()}>
+                Try again
+              </Button>
+            </div>
           )}
-          {!day && !failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} />}
+          {play.unsaved && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 rounded-control border border-danger bg-surface px-3 py-2 type-body-sm"
+            >
+              <span>That day was not saved yet.</span>
+              <Button size="sm" variant="outline" onClick={play.unsaved}>
+                Save it again
+              </Button>
+            </div>
+          )}
+          {!day && !failed && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} />}
 
           {day && (
             <main className="grid gap-3 lg:grid-cols-[1fr_20rem]">
@@ -296,6 +336,7 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
                       const stage = openTown(room, TURN_THE_DAY_TOWN, run!.level, requiredPlaces)
                       stage.applyDay(day.start)
                       setTown(stage)
+                      setRoomReady(true)
                     }}
                   />
                 </div>
@@ -332,8 +373,9 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
                       value={show.time}
                       onChange={val => {
                         show.head.seek(val)
+                        lastCueTime.current = val
                         const frame = show.story.sample(val)
-                        town?.poseBeat(frame.beat)
+                        town?.poseBeat(frame.beat, true)
                         setShow({ ...show, time: val, playing: false })
                         setMessage(frame.headline)
                       }}
@@ -407,11 +449,15 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
                 />
 
                 <div className="flex flex-col gap-2">
-                  {show && show.solved && !show.playing && !freeDay ? (
-                    <Button variant="default" onClick={advanceNext}>
+                  {show &&
+                  show.solved &&
+                  show.finished &&
+                  !freeDay &&
+                  !(play.flashtap && play.run && play.run.puzzles.every(p => p.done)) ? (
+                    <Button variant="default" disabled={Boolean(play.unsaved)} onClick={advanceNext}>
                       Next day
                     </Button>
-                  ) : show && !show.playing && freeDay ? (
+                  ) : show && show.finished && freeDay ? (
                     <Button
                       variant="default"
                       onClick={() => {
@@ -422,7 +468,7 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
                     >
                       Plan another day
                     </Button>
-                  ) : show && !show.playing && !show.solved ? (
+                  ) : show && show.finished && !show.solved ? (
                     <Button
                       variant="default"
                       onClick={() => {

@@ -55,10 +55,40 @@ describe('dayAt', () => {
     expect(dayAt(1260).phase).toBe('night')
     expect(dayAt(1260).isNight).toBe(true)
     expect(dayAt(1260).windowGlow).toBe(0.9)
+
+    // Smooth twilight blends at sunrise (360) and sunset (1200): no intensity or position snaps.
+    expect(Math.abs(dayAt(360).sunIntensity - dayAt(360.001).sunIntensity)).toBeLessThan(0.05)
+    expect(Math.abs(dayAt(1200).sunIntensity - dayAt(1200.001).sunIntensity)).toBeLessThan(0.05)
+    expect(Math.abs(dayAt(1200).sunAt[0] - dayAt(1200.001).sunAt[0])).toBeLessThan(0.05)
+    expect(dayAt(345).lampGlow).toBe(1)
+    expect(dayAt(375).phase).toBe('dawn')
+    expect(dayAt(1185).phase).toBe('dusk')
+    expect(dayAt(1215).lampGlow).toBe(1)
   })
 })
 
 describe('TURN_THE_DAY_TOWN and findPath', () => {
+  it('keeps all footpath nodes and edges clear of rotated fallback building footprints', () => {
+    const insideBuilding = (x: number, z: number) =>
+      TURN_THE_DAY_TOWN.buildings.find(b => {
+        const halfW = b.yaw_deg % 180 === 0 ? b.size_m[0] / 2 : b.size_m[2] / 2
+        const halfD = b.yaw_deg % 180 === 0 ? b.size_m[2] / 2 : b.size_m[0] / 2
+        return Math.abs(x - b.x) < halfW && Math.abs(z - b.z) < halfD
+      })
+    const byId = new Map(TURN_THE_DAY_TOWN.network.nodes.map(n => [n.id, n]))
+    for (const node of TURN_THE_DAY_TOWN.network.nodes) {
+      expect(insideBuilding(node.x, node.z), `node ${node.id}`).toBeUndefined()
+    }
+    for (const edge of TURN_THE_DAY_TOWN.network.edges) {
+      const a = byId.get(edge.start)!
+      const b = byId.get(edge.end)!
+      for (let i = 0; i <= 20; i += 1) {
+        const t = i / 20
+        expect(insideBuilding(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t), `edge ${edge.id} t=${t}`).toBeUndefined()
+      }
+    }
+  })
+
   it('maps all 21 Turn the Day jobs to A*-reachable places', () => {
     for (const job of ALL_21_JOBS) {
       const place = placeForJob(TURN_THE_DAY_TOWN, job)

@@ -18,7 +18,7 @@ export type TownBeat = {
 export type TownStage = {
   readonly applyDay: (minutes: number) => void
   readonly focusPlace: (placeId: string, seconds?: number) => void
-  readonly poseBeat: (beat: TownBeat) => void
+  readonly poseBeat: (beat: TownBeat, snap?: boolean) => void
   readonly reset: () => void
 }
 
@@ -145,9 +145,12 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
     instead: on => buildWalkerFallback(room, on),
   })
 
-  // Outcome ring/beacon highlighting the currently active place.
-  const beacon = room.add('ball', { colour: '#f5b942', at: [0, -10, 0], size: [1.1, 1.1, 1.1], glow: 0.8 })
-  beacon.visible(false)
+  // Outcome beacons keyed by colour so each outcome renders its own supplied badge colour.
+  const beacons = new Map<string, Block>()
+  const hideBeacons = () => {
+    for (const sphere of beacons.values()) sphere.visible(false)
+  }
+  let currentFocus = 'overview'
 
   const applyDay = (minutes: number) => {
     const light = dayAt(minutes)
@@ -172,21 +175,25 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   }
 
   const focusPlace = (placeId: string, seconds = 0.5) => {
+    currentFocus = placeId
     if (placeId === 'overview') {
       room.look(OVERVIEW, seconds)
       return
     }
     const place = town.places[placeId]
     if (!place) {
+      currentFocus = 'overview'
       room.look(OVERVIEW, seconds)
       return
     }
     room.look({ from: place.camera_spot, at: place.camera_look_at, fov: 36 }, seconds)
   }
 
-  const poseBeat = (beat: TownBeat) => {
+  const poseBeat = (beat: TownBeat, snap = false) => {
     applyDay(beat.minutes)
-    focusPlace(beat.focus, 0.35)
+    if (snap || beat.focus !== currentFocus) {
+      focusPlace(beat.focus, snap ? 0 : 0.35)
+    }
     if (beat.walker) {
       const [wx, wy, wz] = interpolatePath(town, beat.walker.fromNode, beat.walker.toNode, beat.walker.progress)
       const bounce = beat.walker.mood === 'pleased' ? 0.35 : 0
@@ -194,20 +201,30 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
       const tilt = beat.walker.mood === 'yawn' ? 18 : beat.walker.mood === 'grumpy' ? -10 : 0
       walker.turn(0, tilt)
       walker.pose(beat.walker.mood === 'walk' ? 'walk' : 'idle', beat.walker.progress)
+    } else {
+      walker.place(0, 0, 4.5)
+      walker.turn(0, 0)
+      walker.pose('idle', 0)
     }
+    hideBeacons()
     if (beat.badge) {
       const place = town.places[beat.badge.placeId]!
-      beacon.visible(true)
-      beacon.place(place.stand_spot[0], 3.8, place.stand_spot[2])
-    } else {
-      beacon.visible(false)
+      let sphere = beacons.get(beat.badge.colour)
+      if (!sphere) {
+        sphere = room.add('ball', { colour: beat.badge.colour, at: [0, -10, 0], size: [1.1, 1.1, 1.1], glow: 0.8 })
+        beacons.set(beat.badge.colour, sphere)
+      }
+      sphere.visible(true)
+      sphere.place(place.stand_spot[0], 3.8, place.stand_spot[2])
     }
   }
 
   const reset = () => {
     walker.place(0, 0, 4.5)
     walker.turn(0, 0)
-    beacon.visible(false)
+    walker.pose('idle', 0)
+    hideBeacons()
+    currentFocus = 'overview'
     room.look(OVERVIEW, 0)
   }
 

@@ -50,61 +50,77 @@ function phaseOf(m: number): DayPhase {
   return 'dusk'
 }
 
-/** Pure function mapping minutes since midnight to sky colour, sun/moon arc, lamp glow, and window glow. */
-export function dayAt(rawMinutes: number): DayLight {
-  const minutes = ((rawMinutes % DAY) + DAY) % DAY
-  const phase = phaseOf(minutes)
-  const isNight = phase === 'night'
+const round2 = (v: number) => Math.round(v * 100) / 100
 
-  // Daylight runs 06:00 (360) to 20:00 (1200); overnight arcs a soft moon so shadows never snap away.
-  if (minutes >= 360 && minutes <= 1200) {
-    const f = (minutes - 360) / (1200 - 360)
-    const angle = Math.PI * f
-    const elevation = Math.sin(angle)
-    const sunAt: readonly [number, number, number] = [
-      Math.round(Math.cos(angle) * -42 * 100) / 100,
-      Math.round((8 + elevation * 34) * 100) / 100,
-      Math.round((-18 - elevation * 8) * 100) / 100,
-    ]
-    const low = clamp01(1 - elevation * 2.2)
-    const skyBase =
-      minutes < 780 ? mixHex('#f5b988', '#89c7eb', clamp01(elevation * 1.4)) : mixHex('#e98e62', '#89c7eb', clamp01(elevation * 1.4))
-    const skyHex = mixHex('#1d2a48', skyBase, clamp01(elevation * 3.5 + 0.15))
-    const sunColour = mixHex('#fff7e6', '#ffaa66', low)
-    const skyColour = mixHex('#dceeff', '#ffcf9e', low * 0.65)
-    const lampGlow = clamp01((0.28 - elevation) / 0.28)
-    const windowGlow = clamp01((0.35 - elevation) / 0.35)
-    return {
-      minutes,
-      phase,
-      isNight,
-      skyHex,
-      sunAt,
-      sunIntensity: Math.round((1.1 + elevation * 1.8) * 100) / 100,
-      sunColour,
-      skyColour,
-      skyIntensity: Math.round((0.5 + elevation * 0.55) * 100) / 100,
-      lampGlow: Math.round(lampGlow * 100) / 100,
-      windowGlow: Math.round(windowGlow * 100) / 100,
-    }
+function blendLight(a: DayLight, b: DayLight, t: number, minutes: number, phase: DayPhase): DayLight {
+  const k = clamp01(t)
+  return {
+    minutes,
+    phase,
+    isNight: phase === 'night',
+    skyHex: mixHex(a.skyHex, b.skyHex, k),
+    sunAt: [round2(mix(a.sunAt[0], b.sunAt[0], k)), round2(mix(a.sunAt[1], b.sunAt[1], k)), round2(mix(a.sunAt[2], b.sunAt[2], k))],
+    sunIntensity: round2(mix(a.sunIntensity, b.sunIntensity, k)),
+    sunColour: mixHex(a.sunColour, b.sunColour, k),
+    skyColour: mixHex(a.skyColour, b.skyColour, k),
+    skyIntensity: round2(mix(a.skyIntensity, b.skyIntensity, k)),
+    lampGlow: round2(mix(a.lampGlow, b.lampGlow, k)),
+    windowGlow: round2(mix(a.windowGlow, b.windowGlow, k)),
   }
+}
 
-  // Night arc (20:00 -> 06:00).
+function dayArc(minutes: number, phase: DayPhase): DayLight {
+  const f = clamp01((minutes - 360) / (1200 - 360))
+  const angle = Math.PI * f
+  const elevation = Math.sin(angle)
+  const low = clamp01(1 - elevation * 2.2)
+  const skyBase =
+    minutes < 780 ? mixHex('#f5b988', '#89c7eb', clamp01(elevation * 1.4)) : mixHex('#e98e62', '#89c7eb', clamp01(elevation * 1.4))
+  return {
+    minutes,
+    phase,
+    isNight: phase === 'night',
+    skyHex: mixHex('#1d2a48', skyBase, clamp01(elevation * 3.5 + 0.15)),
+    sunAt: [round2(Math.cos(angle) * -42), round2(8 + elevation * 34), round2(-18 - elevation * 8)],
+    sunIntensity: round2(1.1 + elevation * 1.8),
+    sunColour: mixHex('#fff7e6', '#ffaa66', low),
+    skyColour: mixHex('#dceeff', '#ffcf9e', low * 0.65),
+    skyIntensity: round2(0.5 + elevation * 0.55),
+    lampGlow: round2(clamp01((0.28 - elevation) / 0.28)),
+    windowGlow: round2(clamp01((0.35 - elevation) / 0.35)),
+  }
+}
+
+function nightArc(minutes: number, phase: DayPhase): DayLight {
   const nightSpan = 600
-  const nightMin = minutes > 1200 ? minutes - 1200 : minutes + 240
-  const angle = Math.PI * (nightMin / nightSpan)
+  const nightMin = minutes >= 1185 ? minutes - 1200 : minutes >= 360 ? 600 : minutes + 240
+  const angle = Math.PI * clamp01(nightMin / nightSpan)
   const lift = Math.sin(angle)
   return {
     minutes,
     phase,
-    isNight,
+    isNight: phase === 'night',
     skyHex: mixHex('#101933', '#1f2e52', lift),
-    sunAt: [Math.round(Math.cos(angle) * 32 * 100) / 100, Math.round((10 + lift * 22) * 100) / 100, -18],
-    sunIntensity: Math.round((0.65 + lift * 0.35) * 100) / 100,
+    sunAt: [round2(Math.cos(angle) * 32), round2(10 + lift * 22), -18],
+    sunIntensity: round2(0.65 + lift * 0.35),
     sunColour: '#b8d0ff',
     skyColour: '#445c8a',
     skyIntensity: 0.48,
     lampGlow: 1,
     windowGlow: minutes >= 330 && minutes < 360 ? 0.7 : 0.9,
   }
+}
+
+/** Pure function mapping minutes since midnight to sky colour, sun/moon arc, lamp glow, and window glow. */
+export function dayAt(rawMinutes: number): DayLight {
+  const minutes = ((rawMinutes % DAY) + DAY) % DAY
+  const phase = phaseOf(minutes)
+  // Smooth 30-minute twilight blends across sunrise (06:00) and sunset (20:00) so lighting never snaps.
+  if (minutes >= 345 && minutes <= 375) {
+    return blendLight(nightArc(minutes, phase), dayArc(minutes, phase), (minutes - 345) / 30, minutes, phase)
+  }
+  if (minutes >= 1185 && minutes <= 1215) {
+    return blendLight(dayArc(minutes, phase), nightArc(minutes, phase), (minutes - 1185) / 30, minutes, phase)
+  }
+  return minutes > 375 && minutes < 1185 ? dayArc(minutes, phase) : nightArc(minutes, phase)
 }

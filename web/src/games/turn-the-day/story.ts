@@ -78,8 +78,13 @@ const lineFor = (o: BellOutcome): string => {
 }
 
 /** Build a pure, rewindable sequence running the town through every bell in chronological order. */
-export function tellDay(day: Day, plan: readonly number[], town: TownDocument): Sequence<DayFrame> {
-  const outcomes = planOutcome(day, plan, town)
+export function tellDay(day: Day, plan: readonly number[], town: TownDocument, free = false): Sequence<DayFrame> {
+  const outcomes: BellOutcome[] = free
+    ? day.bells.map((bell, index) => {
+        const place = placeForJob(town, bell.job)
+        return { index, job: bell.job, rung: plan[index]!, offBy: 0, kind: 'right', placeId: place.id, note: place.bell_note }
+      })
+    : planOutcome(day, plan, town)
   const order = [...outcomes].sort((a, b) => a.rung - b.rung)
   const clips: SequenceClip<DayFrame>[] = []
   let prevNode = 'sq_center'
@@ -95,7 +100,7 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument): 
       cues: [{ at: 0.45, name: item.kind === 'right' ? `bell:${item.note}` : 'miss' }],
       pose: progress => ({
         activeIndex: item.index,
-        headline: lineFor(item),
+        headline: free ? `${item.job}: ding dong!` : lineFor(item),
         outcomes,
         beat: {
           minutes: startMin + (endMin - startMin) * Math.min(1, progress * 1.4),
@@ -120,11 +125,17 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument): 
     cues: [{ at: 0.1, name: allRight ? 'cheer' : 'retry' }],
     pose: () => ({
       activeIndex: null,
-      headline: allRight ? 'Every bell rang right on time!' : 'Fix the loose bells and pull again.',
+      headline: free ? 'What a lovely day!' : allRight ? 'Every bell rang right on time!' : 'Fix the loose bells and pull again.',
       outcomes,
       beat: {
         minutes: prevMinutes,
         focus: 'overview',
+        walker: {
+          fromNode: prevNode,
+          toNode: prevNode,
+          progress: 1,
+          mood: allRight ? 'pleased' : 'grumpy',
+        },
       },
     }),
   })
