@@ -688,6 +688,11 @@ export interface components {
             given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
             /** Id */
             id: string;
+            /**
+             * In Order
+             * @default false
+             */
+            in_order: boolean;
             /** Jump */
             jump: boolean;
             /**
@@ -699,6 +704,11 @@ export interface components {
             map: string[];
             /** Name */
             name: string;
+            /**
+             * Stops
+             * @default
+             */
+            stops: string;
         };
         /** ProfileCreateIn */
         ProfileCreateIn: {

@@ -25,7 +25,7 @@ class Ladder:
 
 LADDERS = {
     ladder.slug: ladder
-    for ladder in (Ladder("post-island", 1, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),)
+    for ladder in (Ladder("post-island", 2, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),)
 }
 
 

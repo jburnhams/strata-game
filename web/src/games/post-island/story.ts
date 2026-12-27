@@ -12,8 +12,11 @@ export type Pose = {
   readonly lift: number
   /** 1 is the usual height. */
   readonly squash: number
-  /** 0 to 1: how far the door has opened, and how high the splash is. */
+  /** The doormats that have their parcel, and the one whose door is opening: 0 to 1. */
+  readonly given: string
+  readonly at: string
   readonly door: number
+  /** 0 to 1: how high the splash is. */
   readonly splash: number
   /** 0 to 1: how far the gates have opened. */
   readonly open: number
@@ -27,7 +30,7 @@ export type Pose = {
 }
 
 /** Standing still. */
-export const CALM = { lift: 0, squash: 1, door: 0, splash: 0, open: 0, tilt: 0, rock: 0, left: 0, right: 0 }
+export const CALM = { lift: 0, squash: 1, given: '', at: '', door: 0, splash: 0, open: 0, tilt: 0, rock: 0, left: 0, right: 0 }
 
 export const degrees = (heading: Heading) => HEADINGS.indexOf(heading) * 90
 
@@ -242,24 +245,41 @@ const backflip = dance(2.6, 'cheer', t => ({
 export const ENDINGS = {
   delivered: [twirl, disco, backflip],
   'stopped short': [puzzled, shrug],
+  'too soon': [shrug, puzzled],
   bump: [tortoise, again, tantrum],
   edge: [topple, lookDown],
   splash: [soaked, afloat],
 } as const satisfies Record<End | 'edge', readonly Ending[]>
 
+/** She gets there, the door opens for a parcel, and she hops. */
+function giving(clip: SequenceClip<Pose>, at: string): SequenceClip<Pose> {
+  const there = clip.seconds / (clip.seconds + 0.7)
+  return {
+    seconds: clip.seconds + 0.7,
+    cues: [...clip.cues!.map(({ at, name }) => ({ at: at * there, name })), cue(there, 'bell')],
+    pose: t => {
+      const after = part(t, there, 1)
+      const pose = clip.pose(part(t, 0, there))
+      return { ...pose, at, door: ease(after), lift: pose.lift + 0.18 * arc(after), left: 120 * arc(after), right: 120 * arc(after) }
+    },
+  }
+}
+
 /** The clip a card plays is at the card's own index; the clip after them all is the ending, a different one for each `go`. */
 export function tell(run: Run, go = 0): Sequence<Pose> {
   const clips: SequenceClip<Pose>[] = []
   let turn = degrees(run.start.heading)
-  for (const { card, from, to, what, hit, reach = 1 } of run.moves) {
+  for (const [at, { card, from, to, what, hit, reach = 1 }] of run.moves.entries()) {
     const before = turn
     const quarter = (degrees(to.heading) - degrees(from.heading) + 360) % 360
     turn += quarter > 180 ? quarter - 360 : quarter
     const after = turn
-    const still = { ...CALM, open: Number(from.open) }
+    const still = { ...CALM, open: Number(from.open), given: from.got }
+    // A parcel given on the way is a moment of its own; the last one is the ending.
+    const gives = to.got !== from.got && !(run.end === 'delivered' && at === run.moves.length - 1)
     const hop = card === 'jump' ? 0.6 : 0.08
     const [towardsX, towardsY] = [Math.sin((after * Math.PI) / 180), -Math.cos((after * Math.PI) / 180)]
-    clips.push({
+    const clip: SequenceClip<Pose> = {
       seconds: what === 'splash' ? 0.9 : 0.7,
       cues: [cue(0, 'whir'), ...(what === 'bump' && hit !== 'edge' ? [cue(0.7, 'bump')] : what === 'splash' ? [cue(0.7, 'splash')] : [])],
       pose: t => {
@@ -289,12 +309,24 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
         }
         return { ...pose, x, y, lift: goes ? hop * arc(moved) : 0 }
       },
-    })
+    }
+    clips.push(
+      gives
+        ? giving(
+            clip,
+            to.got.split('').find(mark => !from.got.includes(mark))!,
+          )
+        : clip,
+    )
   }
   const last = run.moves.at(-1)
   const off = last?.hit === 'edge'
   const ahead = [Math.sin((turn * Math.PI) / 180), -Math.cos((turn * Math.PI) / 180)] as const
-  const end = { ...CALM, open: Number(run.place.open), x: run.place.x, y: run.place.y, turn }
+  // The parcel that the last card gives is still to come: the ending opens that door.
+  const gave = last && last.from.got !== last.to.got
+  const { got } = run.place
+  const given = run.end === 'delivered' && gave ? got.replace(run.mat, '') : got
+  const end = { ...CALM, given, at: run.mat, open: Number(run.place.open), x: run.place.x, y: run.place.y, turn }
   const ways: readonly Ending[] = ENDINGS[off ? 'edge' : run.end]
   const at = off ? { ...end, ...along(end, ahead, last.reach! - BRINK) } : run.end === 'splash' ? { ...end, lift: -0.45 } : end
   clips.push(ways[go % ways.length]!(at, ahead))

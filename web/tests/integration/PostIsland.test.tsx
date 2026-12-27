@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react'
+import { stopSpeaking } from 'strata-react'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
@@ -7,8 +8,9 @@ import { mock, reportGoFails, startRunAfter, startRunFails, startRunWaits } from
 import made from '../../src/mocks/post-island-runs.json'
 import type { RunOut } from '../../src/api'
 import { REST } from '../../src/runs/Round'
-import { type Level, solve } from '../../src/games/post-island/rules'
-import { ASK, LINES } from '../../src/games/post-island/words'
+import { type Level, LEVELS, solve } from '../../src/games/post-island/rules'
+import { ask, LINES } from '../../src/games/post-island/words'
+import { LINGER } from '../../src/speech'
 import { server } from '../utils/server'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
@@ -80,7 +82,7 @@ describe('Post Island', () => {
     expect(button('Card 1, Right')).toHaveAttribute('aria-current', 'step')
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
-    expect(screen.getByText('1 of 10 delivered')).toBeInTheDocument()
+    expect(screen.getByText('1 of 13 delivered')).toBeInTheDocument()
 
     await user.click(button('Card 2, Right'))
     expect(button('Card 2, Right')).toHaveAttribute('aria-current', 'step')
@@ -216,31 +218,82 @@ describe('Post Island', () => {
     await user.click(button('Go'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Splash! She went in the water. The parcel goes to the red doormat.')
-    expect(screen.getByText('0 of 10 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 13 delivered')).toBeInTheDocument()
   })
 
-  it('asks which door, and only then will go', async () => {
+  it('asks which door, with nothing to press but the doors', async () => {
     const { user } = openApp('/games/post-island')
     for (let i = 0; i < 6; i += 1) await user.click(await screen.findByRole('button', { name: 'Next' }))
     await stage('Delivery 7, Where will it stop?')
-    expect(button('Go')).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Press its colour.')
+    for (const name of ['Go', 'Take off', 'Earlier', 'Down']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     key('ArrowUp')
     key('Backspace')
-    await user.click(button('Card 4, Down'))
-    await user.click(button('Card 4, Down')) // a plan to predict cannot be changed
-    expect(plan()).toHaveLength(4)
-    await user.click(screen.getByRole('radio', { name: 'Blue' }))
-    await user.click(button('Go'))
+    key('Enter')
+    expect(within(screen.getByRole('list', { name: 'Cards in order' })).getAllByRole('img')).toHaveLength(4)
+    expect(screen.getByRole('slider', { name: 'Rewind' })).toBeDisabled()
+    await user.click(button('Blue'))
+    expect(button('Blue')).toHaveAttribute('aria-pressed', 'true')
     play(6)
     expect(screen.getByRole('status')).toHaveTextContent('She stopped at the purple door. Rewind and watch.')
-    expect(screen.getByText('0 of 10 delivered')).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Purple' }))
-    await user.click(button('Go'))
-    play(6)
+    await user.click(button('Purple'))
+    play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Yes, the purple door!')
-    expect(screen.getByText('1 of 10 delivered')).toBeInTheDocument()
+    expect(screen.getByText('1 of 13 delivered')).toBeInTheDocument()
+  })
+
+  it('ticks each door as it gets its parcel, and holds more cards for several', async () => {
+    const { user } = openApp('/games/post-island')
+    for (let i = 0; i < 8; i += 1) await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await stage('Delivery 9, Blue first')
+    const doors = within(screen.getByRole('list', { name: 'Doors, in order' }))
+    expect(doors.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Blue', 'Red'])
+    for (const card of ['Right', 'Down', 'Down', 'Up', 'Up', 'Right']) await user.click(button(card))
+    await user.click(button('Go'))
+    play(3)
+    expect(doors.getAllByLabelText('delivered')).toHaveLength(1)
+    play(9)
+    expect(doors.getAllByLabelText('delivered')).toHaveLength(2)
+    expect(screen.getByRole('status')).toHaveTextContent('Every parcel delivered!')
+    for (let i = 0; i < 9; i += 1) key('ArrowUp')
+    expect(plan()).toHaveLength(12)
+    for (let i = 0; i < 12; i += 1) key('Backspace')
+    await user.click(button('Next'))
     await user.click(button('Back'))
-    expect(screen.getByRole('status')).toHaveTextContent('Somebody muddled this plan.')
+    await stage('Delivery 9, Blue first')
+    for (const card of ['Right', 'Right']) await user.click(button(card))
+    await user.click(button('Go'))
+    play(7)
+    expect(screen.getByRole('status')).toHaveTextContent('Not the red door yet! The blue door comes first.')
+  })
+
+  it('says the name of a button that is pressed or that the mouse rests on', async () => {
+    const speech = installFakeSpeech()
+    try {
+      const { user } = openApp('/games/post-island')
+      await stage('Delivery 1, Next door')
+      const clip = (line: string) => `/api/speech/${LINES.indexOf(line)}.wav`
+      await waitFor(() => expect(speech.clips()).toEqual([clip(ask(LEVELS[0]!))]))
+      const linger = () => act(() => new Promise(done => setTimeout(done, LINGER + 100)))
+      const over = (name: string, pointerType: string) => fireEvent.pointerOver(button(name), { pointerType })
+      over('Up', 'mouse')
+      await linger()
+      expect(speech.clips()).toHaveLength(1) // not while it is saying what to do
+      await user.click(button('Right'))
+      await user.click(button('Card 1, Right'))
+      expect(speech.clips().slice(1)).toEqual([clip('Right'), clip('Right')])
+      act(() => stopSpeaking())
+      over('Up', 'touch')
+      over('Down', 'mouse')
+      over('Left', 'mouse')
+      await linger()
+      expect(speech.clips().slice(3)).toEqual([clip('Left')])
+      await user.click(button('Sound'))
+      await user.click(button('Up'))
+      expect(speech.clips()).toHaveLength(4)
+    } finally {
+      speech.uninstall()
+    }
   })
 
   it('makes sounds while it plays, and none when rewound or turned off', async () => {
@@ -271,23 +324,26 @@ describe('Post Island', () => {
       const { user } = openApp('/games/post-island')
       await stage('Delivery 1, Next door')
       const clip = (line: string) => `/api/speech/${LINES.indexOf(line)}.wav`
+      // Without the names of the buttons pressed on the way.
+      const names = LINES.slice(LINES.indexOf('Up')).map(clip)
+      const said = () => speech.clips().filter(line => !names.includes(line))
       const bump = clip('Bump! A tree was in the way. The parcel goes to the red doormat.')
-      await waitFor(() => expect(speech.clips()).toEqual([clip(ASK.deliver)]))
+      await waitFor(() => expect(said()).toEqual([clip(ask(LEVELS[0]!))]))
       await user.click(button('Up'))
       await user.click(button('Go'))
       play(7)
-      expect(speech.clips()).toEqual([clip(ASK.deliver), bump])
+      expect(said()).toEqual([clip(ask(LEVELS[0]!)), bump])
       await user.click(button('Up')) // the words go back to what to do, which is not said again
-      expect(speech.clips()).toHaveLength(2)
+      expect(said()).toHaveLength(2)
       await user.click(button('Go'))
       play(7)
-      expect(speech.clips()).toHaveLength(3)
+      expect(said()).toHaveLength(3)
       await user.click(button('Sound'))
       await user.click(button('Go again'))
       play(7)
-      expect(speech.clips()).toHaveLength(3)
+      expect(said()).toHaveLength(3)
       await user.click(screen.getByRole('button', { name: /^Say: Bump!/ }))
-      expect(speech.clips()).toHaveLength(4)
+      expect(said()).toHaveLength(4)
     } finally {
       speech.uninstall()
     }
@@ -296,7 +352,7 @@ describe('Post Island', () => {
   const openBag = async (route = '/games/post-island') => {
     const { user } = openApp(route)
     await user.click(await screen.findByRole('radio', { name: 'Postbag' }, SLOW))
-    expect(await screen.findByText('Level 1 of 12: Next door')).toBeInTheDocument()
+    expect(await screen.findByText('Level 1 of 18: Next door')).toBeInTheDocument()
     return user
   }
 
@@ -305,15 +361,15 @@ describe('Post Island', () => {
     expect(screen.getByText('0 of 5 delivered')).toBeInTheDocument()
     expect(button('Easier')).toBeDisabled()
     await user.click(button('Harder'))
-    expect(await screen.findByText('Level 2 of 12: Round the corner')).toBeInTheDocument()
+    expect(await screen.findByText('Level 2 of 18: Round the corner')).toBeInTheDocument()
     await user.click(button('Next'))
     await user.click(button('New set'))
     expect(await screen.findByRole('heading', { name: '1. Round the corner' })).toBeInTheDocument()
     expect([...mock.runs.values()].map(run => run.level)).toEqual([1, 2, 2])
     await user.click(button('Easier'))
-    expect(await screen.findByText('Level 1 of 12: Next door')).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'First ten' }))
-    expect(await screen.findByText('0 of 10 delivered')).toBeInTheDocument()
+    expect(await screen.findByText('Level 1 of 18: Next door')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Starters' }))
+    expect(await screen.findByText('0 of 13 delivered')).toBeInTheDocument()
   })
 
   it('keeps how each delivery went for the player, and offers the next level', async () => {
@@ -341,16 +397,16 @@ describe('Post Island', () => {
     await user.click(button('Go again'))
     play(5)
     await user.click(await screen.findByRole('button', { name: 'Next level' }))
-    expect(await screen.findByText('Level 2 of 12: Round the corner')).toBeInTheDocument()
+    expect(await screen.findByText('Level 2 of 18: Round the corner')).toBeInTheDocument()
     const run = mock.runs.get(1)!
     expect([run.profile_id, ...run.puzzles.map(puzzle => puzzle.tries)]).toEqual([2, 2, 1, 1, 0, 0])
   })
 
   it('goes on with the same run after a reload', async () => {
-    const run = made.runs[11] as RunOut
+    const run = made.runs[17] as RunOut
     mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.with(0, { ...run.puzzles[0]!, tries: 1, done: true }) })
     const { user } = openApp('/games/post-island?run=7')
-    await stage('Delivery 2, Everything at once')
+    await stage('Delivery 2, The grand round')
     expect(screen.getByText('1 of 5 delivered')).toBeInTheDocument()
     expect(button('Harder')).toBeDisabled()
     const names = { forward: 'Forward', turn_left: 'Turn left', turn_right: 'Turn right' } as Record<string, string>
@@ -362,8 +418,8 @@ describe('Post Island', () => {
     }
     expect(plan()).toContain('Jump')
     await user.click(button('Go'))
-    play(12)
-    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+    play(20)
+    expect(screen.getByRole('status')).toHaveTextContent('Every parcel delivered!')
   })
 
   it('says that a bag is on its way', async () => {
@@ -380,17 +436,17 @@ describe('Post Island', () => {
     mock.runs.set(1, made.runs[0] as RunOut)
     const { user, router } = openApp('/games/post-island?run=1')
     await user.click(await screen.findByRole('button', { name: 'Harder' }, SLOW))
-    await user.click(screen.getByRole('radio', { name: 'First ten' }))
+    await user.click(screen.getByRole('radio', { name: 'Starters' }))
     send()
     await waitFor(() => expect(mock.runs.size).toBe(2))
     await act(() => new Promise(resolve => setTimeout(resolve, 50)))
     expect(router.state.location.search).toBe('')
-    expect(screen.getByText('0 of 10 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 13 delivered')).toBeInTheDocument()
   })
 
   it('takes no run for a number that cannot be one', async () => {
     openApp('/games/post-island?run=0')
-    expect(await screen.findByText('0 of 10 delivered', undefined, SLOW)).toBeInTheDocument()
+    expect(await screen.findByText('0 of 13 delivered', undefined, SLOW)).toBeInTheDocument()
   })
 
   it('says so when a bag does not come', async () => {
@@ -398,7 +454,7 @@ describe('Post Island', () => {
     const { user } = openApp('/games/post-island')
     await user.click(await screen.findByRole('radio', { name: 'Postbag' }, SLOW))
     expect(await screen.findByRole('alert')).toHaveTextContent('The postbag did not arrive.')
-    expect(screen.getByText('0 of 10 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 13 delivered')).toBeInTheDocument()
   })
 
   it('says so when a go is not saved, and the game goes on', async () => {
