@@ -7,7 +7,7 @@ import uvicorn
 from fastapi.testclient import TestClient
 from strata_python.testing import assert_openapi_current
 
-from strata_game import __version__, etch_proxy
+from strata_game import __version__, etch_proxy, settings
 from strata_game.server import app as server_app
 from strata_game.server.app import create_app
 
@@ -562,3 +562,14 @@ def test_taxonomy_world_model_proxies_against_memory_taxonomy(client: TestClient
         "/api/taxonomy/v1/pronunciations",
     }
     assert expected.issubset(registered)
+
+
+def test_a_card_picture_comes_from_the_apps_folder_and_nothing_else_does(client: TestClient):
+    cards = Path(settings.SETTINGS.home()) / "cards"
+    cards.mkdir(parents=True)
+    (cards / "post-island.jpg").write_bytes(b"picture")
+    (cards.parent / "private.jpg").write_bytes(b"private")
+    card = client.get("/api/cards/post-island.jpg")
+    assert (card.content, card.headers["content-type"]) == (b"picture", "image/jpeg")
+    for slug in ("potion-shop", "..%2Fprivate", "Post%20Island", "a" * 300):
+        assert client.get(f"/api/cards/{slug}.jpg").status_code == 404

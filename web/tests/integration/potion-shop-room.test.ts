@@ -80,6 +80,23 @@ afterEach(() => {
   acts = []
 })
 
+describe('with no models to be had', () => {
+  it('has nothing plain standing between the viewer and the shop', async () => {
+    server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
+    await open()
+    const boxes = () =>
+      app.app.world.findAllByName('box').map(({ transform: { position, lossyScale } }) => ({ z: position.z, wide: lossyScale.x }))
+    await vi.waitFor(() => {
+      app.step(0.1) // it asks again a few times, in the engine's own time
+      expect(boxes().filter(({ wide }) => Math.abs(wide) > 7)).toHaveLength(2) // the back wall and the floor
+    })
+    for (const { z, wide } of boxes()) if (Math.abs(wide) > 2) expect(z).toBeGreaterThan(-0.1)
+    const eyes = app.app.world.findAllByName('ball').filter(({ transform }) => Math.abs(transform.localPosition.y - 1.28) < 0.01)
+    expect(eyes).toHaveLength(2)
+    for (const { transform, parent } of eyes) expect(transform.position.z).toBeLessThan(parent!.transform.position.z) // looking out
+  })
+})
+
 describe('every potion', () => {
   it.each(THINGS.flatMap(thing => ([0.1, 0.5, 1, 1.5, 3] as const).map(strength => [thing, strength] as const)))(
     '%s at %d times over leaves the shop and the customer as they were',

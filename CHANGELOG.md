@@ -9,6 +9,17 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
   `?quality=high` says which (`web/src/engine/quality.ts`).
 - The static edition sends models compressed, at about half the size.
 
+## 2026-12-27 (Potion Shop: the shop can be seen, and a loading screen)
+
+**Potion Shop is no longer a black picture while its models wait for approval, and a game shows its picture and a bar while it loads.** Asked: "doesnt load for me", then "have loading screen and progress like post island".
+
+- `web/src/games/potion-shop/shop.ts`: the plain shapes that stand in for the shop's models were turned round with the model they replaced, which put the back wall between the viewer and the shop. They are now drawn the way they are seen, and Bramble's plain eyes look out. The Potion Shop entry below said plain shapes stood in; they did, but nothing could be seen.
+- **new** `web/src/screens/Loading.tsx`: the picture (or the name, with none) and the bar, taken out of `web/src/static/Loading.tsx`; what was left there is **new** `web/src/static/preload.ts`. `PlayScreen.tsx` shows it for every game while its code comes, in place of a grey block.
+- `web/src/engine/RoomStage.tsx`: `loading` is shown over the canvas until the first frame, with how much has come. `PotionShopView.tsx` uses it.
+- `src/strata_game/server/app.py`: `GET /api/cards/{slug}.jpg` serves the card pictures `game export` already kept in the settings home. `web/openapi.json`, `web/src/api.generated.ts` and `web/src/api.ts` (`cardUrl`) follow.
+- `src/strata_game/speech.py`: a line whose clip was finished just as a game asked for it could be made twice, which CI caught once.
+- Tests: `potion-shop-room.test.ts` (nothing plain stands in front), `PotionShop.test.tsx`, `test_server.py`; **new** `web/stories/loading.stories.tsx` with its baselines.
+
 ## 2026-12-27 (Post Island: more ways to go wrong)
 
 **Logs and blocked jumps have falls of their own, and every wrong move has more of them.** Asked: "add more animations for wrong moves - ie falling over log, a jump into an obstacle (ie one is on landing spot so attempts jump and then falls over). have more comical fall options".

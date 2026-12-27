@@ -2,10 +2,11 @@ import { MemoryStorageBackend } from '@ignifx/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { Button, ButtonLink, EmptyState, Skeleton, useLoad } from 'strata-react'
+import { Button, ButtonLink, EmptyState, useLoad } from 'strata-react'
 import { createHttpStorageBackend } from 'strata-react/game'
 import { api, keys, storageBaseUrl } from '../api'
 import { findGame, type GameDefinition, type RunResult } from '../games/registry'
+import { Loading } from './Loading'
 
 export function PlayScreen({ webgpuAvailable }: { webgpuAvailable?: boolean }) {
   const { slug } = useParams()
@@ -37,11 +38,7 @@ export function PlayScreen({ webgpuAvailable }: { webgpuAvailable?: boolean }) {
   }
 
   if (settingsLoad.status === 'loading') {
-    return (
-      <div className="grid min-h-screen place-items-center bg-background p-6">
-        <Skeleton className="h-64 w-full max-w-2xl" />
-      </div>
-    )
+    return <Loading slug={game.slug} title={game.title} share={0} />
   }
 
   const defaultLook = settingsLoad.status === 'ready' ? settingsLoad.data.default_look : undefined
@@ -129,13 +126,7 @@ function GameSession({
           </div>
         </div>
       )}
-      <Suspense
-        fallback={
-          <div className="grid min-h-screen place-items-center bg-background p-6">
-            <Skeleton className="h-64 w-full max-w-2xl" />
-          </div>
-        }
-      >
+      <Suspense fallback={<Loading slug={game.slug} title={game.title} share={0} />}>
         <LazyGame
           initialMode={mode}
           initialPack={pack}

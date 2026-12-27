@@ -184,7 +184,18 @@ export const FIRST = [
 export function openShop(room: Room, sound: Sounds): Shop {
   const puffs = openPuffs(room)
   const piece = (name: Piece, on: Block, instead: (on: Block) => void, at: readonly [number, number, number] = [0, 0, 0], scale = 1) =>
-    room.model(pieceUrl(name), { on, at, scale, turn: 180, instead }) // a model faces away, as everything with a turn of 0
+    room.model(pieceUrl(name), {
+      on,
+      at,
+      scale,
+      turn: 180, // a model faces away, as everything with a turn of 0
+      // What stands in for it is given as it is to be seen, so it is turned back. Otherwise the wall is in front of the viewer.
+      instead: turned => {
+        const back = room.group(turned)
+        back.turn(180)
+        instead(back)
+      },
+    })
 
   const fixed = room.group()
   room.model(customerUrl('goat'), { at: [0, -9, 0], instead: () => undefined }) // under the floor, for its bones
@@ -310,7 +321,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
     instead: on => {
       room.add('ball', { on, colour: '#8a6a3c', at: [0, 0.6, 0], size: [0.7, 0.8, 0.6] })
       room.add('ball', { on, colour: '#8a6a3c', at: [0, 1.1, 0], size: [0.55, 0.4, 0.45] })
-      for (const x of [-0.14, 0.14]) room.add('ball', { on, colour: '#ffe9a8', at: [x, 1.28, -0.1], size: [0.14, 0.14, 0.14] })
+      for (const x of [-0.14, 0.14]) room.add('ball', { on, colour: '#ffe9a8', at: [x, 1.28, 0.2], size: [0.14, 0.14, 0.14] })
     },
   })
   let talking = false

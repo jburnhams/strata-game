@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/potion-shop/PotionShopView' // loaded ahead, so no test waits for the lazy import
@@ -93,6 +94,34 @@ describe('Potion Shop', () => {
     for (const name of ['Enter', 'ArrowUp', 'ArrowDown', ' ']) key(name) // too soon, and nothing comes of it
     await waitFor(() => expect(mock.runs.size).toBe(1), SLOW)
     expect(mock.runs.get(1)!.level).toBe(1)
+  })
+
+  it('shows its picture and how far it has got until the shop is there to be seen', async () => {
+    let release!: () => void
+    const held = new Promise<void>(resolve => (release = resolve))
+    server.use(
+      http.get('*/api/etch/v1/models/potion*', async () => {
+        await held
+        return new HttpResponse(null, { status: 404 })
+      }),
+    )
+    const opened = openApp('/games/potion-shop')
+    expect(await opened.findByRole('img', { name: 'Potion Shop' })).toHaveAttribute(
+      'src',
+      expect.stringMatching(/cards\/potion-shop\.jpg$/),
+    )
+    const bar = () => Number(screen.getByRole('meter', { name: 'Loading' }).getAttribute('aria-valuenow'))
+    await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
+    await waitFor(() => expect(bar()).toBeGreaterThan(5), SLOW) // the engine and the two animals, while the shop is held
+    expect(bar()).toBeLessThan(50)
+    release()
+    fireEvent.error(screen.getByRole('img', { name: 'Potion Shop' }))
+    expect(screen.getByRole('heading', { name: 'Potion Shop' })).toBeInTheDocument() // it has no picture
+    await waitFor(() => {
+      play(0.1)
+      expect(screen.queryByRole('meter')).toBeNull()
+    }, SLOW)
+    expect(await screen.findByRole('button', { name: 'Skip' }, SLOW)).toBeInTheDocument()
   })
 
   it('has a wrong potion put right by the same customer', async () => {
