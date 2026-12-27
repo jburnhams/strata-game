@@ -307,7 +307,8 @@ def plays(grid: Grid, at: Place, hand: Sequence[Card], goal: Goal, use_all: bool
         if what == "ok":
             left = list(hand)
             left.remove(card)
-            yield from ([card, *rest] for rest in plays(grid, to, left, goal, use_all))
+            for rest in plays(grid, to, left, goal, use_all):
+                yield [card, *rest]
 
 
 def turns_in(plan: Sequence[Card]) -> int:
@@ -381,7 +382,7 @@ def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]
         more = list(itertools.combinations(deck, 2))
     else:  # there and back, which has to be fitted in somewhere
         more = [("up", "down"), ("right", "left")]
-    dealt = [sorted([*plan, *extra], key=deck.index) for extra in more]
+    dealt: list[list[Card]] = [sorted([*plan, *extra], key=deck.index) for extra in more]
     if recipe.hand == "spare":
         return dealt
     ways = [sum(1 for _ in plays(draft.grid, draft.start, hand, draft.goal, True)) for hand in dealt]
