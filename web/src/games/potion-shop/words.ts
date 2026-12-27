@@ -10,12 +10,15 @@ export function asks(order: Order): string {
   return `${capital(wants.join(' and '))}${warm}, please!`
 }
 
+/** What Bramble says as she pours it herself. */
+export const watch = (order: Order) => `Watch. ${asks(order).replace(', please!', '.')}`
+
 /** Units as they are said. */
 export const spoken = (text: string) => text.replace(/\bml\b/, 'millilitres')
 
 /** An order in the pieces it is recorded in, so that a few hundred clips say every order there is. */
 export const phrases = (text: string) =>
-  text.split(/ (?=of (?:giggles|moonlight|wobble|thunder|rainbow|cloud|feathers|echo)\b|and \d|at \d|please)/)
+  text.split(/(?<=^Watch\.) | (?=of (?:giggles|moonlight|wobble|thunder|rainbow|cloud|feathers|echo)\b|and \d|at \d|please)/)
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -30,9 +33,20 @@ export const NAMES: Record<Thing, string> = {
   echo: 'Echo',
 }
 
-/** What a thing in the picture is called when it is pressed, for players who cannot read yet. */
-export const TOOLS = { ladle: 'Ladle', lever: 'Lever', dragon: 'Dragon', penguin: 'Penguin', help: 'Bramble' } as const
-export const THINGS_ABOUT = { bottle: 'Bottle', book: 'Book', cactus: 'Cactus' } as const
+/** What a thing in the shop is called when it is pressed or a mouse rests on it, for players who cannot read. */
+export const CALLED = {
+  ladle: 'The ladle. It takes some out.',
+  dragon: 'The dragon. He makes it warmer.',
+  penguin: 'The penguin. She makes it colder.',
+  lever: 'The lever. Pull it when the potion is ready.',
+  bramble: 'Bramble. Ask her for help.',
+  bottle: 'A bottle.',
+  book: 'A book.',
+  cactus: 'A cactus.',
+} as const
+
+/** What Bramble says once everyone in a run is served, and the shop is there to play in. */
+export const SERVED = 'Everybody is served! Now mix anything you like, just for fun.'
 
 export const COLD = ['F-f-frosty.', 'I think my potion has gone solid.']
 export const HOT = ['A little warm, that one.', 'I have met your ceiling.']

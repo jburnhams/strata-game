@@ -1,9 +1,9 @@
 import { Box, Info, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, DataView, EmptyState, IconButton, Input, Skeleton, Slider, ToggleGroup, useLoad } from 'strata-react'
-import { HoldToConfirmButton } from 'strata-react/game'
 import { etchBaseUrl, etchPictureUrl } from '../../api'
 import { PhysicsStage3D } from '../../engine'
+import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
 import { formatMass, formatSize, loadWorldCatalog } from '../world'
 import {
@@ -92,7 +92,7 @@ export function Playground3DView({
     <div className="flex min-h-screen flex-col gap-3 bg-background p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+          <HoldButton onHold={onExit}>Games</HoldButton>
           <div>
             <h1 className="type-heading">Physics Playground 3D</h1>
             <p className="type-caption text-muted-foreground">

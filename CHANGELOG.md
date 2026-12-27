@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Potion Shop: Pip, names, and a shop that is out of focus)
+
+**A first potion made with Pip, every line recorded before it is wanted, and a round of fixes from playing it.** Asked: "charcters walk backwards, needs voiceover on items", "feathers dont look like feathers. ladle doesnt look like a ladle", "some voice clips said by browser not generated", "i dont understand closed. make anything. shopkeeper isnt visible. the bottle of ingredients should have some of the coloured liquid at bottom", "a bit more bokeh", "needs an intro / tutorial", "look for opportunities to make common strata-game code".
+
+- **new** `web/src/games/potion-shop/lesson.ts`: Pip says what to press for whatever is asked for, and the player presses it. Only what leads to the potion does anything, and the potion counts as one made with help. It shows by itself once, and again from Show me.
+- **new** `voice.ts`: every line that the shop can say, for any order there is. Only the lines of one run were asked for before, so the next run's were still being made when they were wanted, and the browser's own voice said them. `src/strata_game/speech.py` takes 1000 lines at once, up from 500.
+- `effects.ts`: customers face the way they walk, and feathers are feathers. `shop.ts`: Bramble stands on a barrel, so that she is seen over the counter; each jar has some of its potion in it; the feather model is asked for from Etch.
+- Once everyone is served, Bramble says so and that anything can be mixed, and the button says More customers.
+- **new** `web/src/speech/SayThings.tsx`: names what is under a finger or a resting mouse, and never over what is being said.
+- **new** `web/src/engine/blur.ts`; `room.ts`: a view with `sharpTo` has what is further off out of focus. That is photographed without what is near, blurred, and hung behind it, so near edges stay crisp. A weak device takes the photograph a few times and then keeps it.
+- **new** `web/src/engine/acts.ts`, `web/src/runs/LevelChoice.tsx`, `web/src/screens/HoldButton.tsx`: Potion Shop's queue of acts and its choice of level, and the button held to leave, for any game. All five games use the last. `Tutorial`'s `onAsk` can be left out.
+
 ## 2026-12-27 (a high-spec look, and iPhones get it)
 
 **Capable devices get late-afternoon light: warm sun, cooler shade, longer and softer shadows.** Asked: "I think would nice to have high spec version as well with lighting and shadows etc".

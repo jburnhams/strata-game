@@ -2,9 +2,9 @@
 import { Link2, Play, Pause, RotateCcw, Ticket, Volume2, VolumeX, HelpCircle } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, Slider } from 'strata-react'
-import { HoldToConfirmButton } from 'strata-react/game'
 import { createPlayhead, type Playhead, RoomStage, type Sequence, useSounds } from '../../engine'
 import { usePlay, useRun } from '../../runs'
+import { HoldButton } from '../../screens/HoldButton'
 import { Loading } from '../../screens/Loading'
 import { Narration, SayButtons } from '../../speech'
 import { openTown, OVERVIEW, placeForJob, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
@@ -277,7 +277,7 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
       <SayButtons muted={muted}>
         <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-3 sm:p-4">
           <header className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {!play.flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />}
+            {!play.flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
             <h1 className="type-heading">Turn the Day</h1>
             {run && !freeDay && (
               <span className="rounded-control bg-info-subtle px-2 py-0.5 type-body-sm">

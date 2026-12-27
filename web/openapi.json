@@ -1033,7 +1033,7 @@
        "minLength": 1,
        "type": "string"
       },
-      "maxItems": 500,
+      "maxItems": 1000,
       "title": "Lines",
       "type": "array"
      },
@@ -1044,7 +1044,7 @@
        "minLength": 1,
        "type": "string"
       },
-      "maxItems": 500,
+      "maxItems": 1000,
       "title": "Parts",
       "type": "array"
      }
