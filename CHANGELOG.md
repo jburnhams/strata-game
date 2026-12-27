@@ -13,6 +13,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/runs/Round.tsx`, `RunRound.tsx`: a game's `draw` is told how to go to another puzzle, or which run it is in.
 - Corrected: a jump onto a log landed without a sound (`story.ts`), since the falls below.
 
+## 2026-12-27 (Post Island: full screen)
+
+**The island fills the window and the controls float over it.** Asked: "add full screen mode with floating controls. add toggle, on devices then start full screen by default (landscape)".
+
+- A toggle beside the sound button; the choice is kept. A touch device held sideways starts full screen, and takes the whole screen at the first tap (a browser allows it no sooner; an iPhone not at all).
+- `web/src/screens/immersive.ts` is the switch, for any game to use. `Round` and `RunRound` take `floating`.
+- Not inside Flashtap, whose page decides.
+
 ## 2026-12-27 (Potion Shop: shapes, colours and materials on the shelves)
 
 - The shelves hold five shapes of bottle and four of book, one Etch model each, in place of one copy per colour.
