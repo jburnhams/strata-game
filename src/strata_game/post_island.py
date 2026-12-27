@@ -382,7 +382,7 @@ def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]
         more = list(itertools.combinations(deck, 2))
     else:  # there and back, which has to be fitted in somewhere
         more = [("up", "down"), ("right", "left")]
-    dealt: list[list[Card]] = [sorted([*plan, *extra], key=deck.index) for extra in more]
+    dealt = [[card for card in deck for _ in range([*plan, *extra].count(card))] for extra in more]
     if recipe.hand == "spare":
         return dealt
     ways = [sum(1 for _ in plays(draft.grid, draft.start, hand, draft.goal, True)) for hand in dealt]
