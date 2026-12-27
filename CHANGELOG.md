@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: fewer controls on a phone)
+
+**A phone has the cards, a play button and a bin.** Asked: "I think can simplify controls on a phone. Play icon no word for go. No rewind or timeline, bin icon in dashed new card slot".
+
+- Go is the play picture alone. No rewind, and no Earlier, Later or Take off: cards are dragged into order, or onto the bin.
+- The place for the next card is the bin, which takes off the last card. A picked card still has its own cross.
+- A guessed door no longer says "Rewind and watch.".
+
 ## 2026-12-27 (Post Island: mopping, and things used up)
 
 **Tuppence scrubs the slime away with the mop, and whatever she uses goes pop after its last job on the island.** Asked: "Needs a better animation for using mop to clean up slime. Items should disappear once used", "Same for using feather on dragon", "Actually some levels can have multiple uses of items so consider that", "Once tickled dragon should disappear as when moving can conflict with others".
