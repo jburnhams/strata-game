@@ -417,6 +417,18 @@ describe('Post Island', () => {
     await waitFor(() => expect(screen.queryByText('That go was not saved.')).toBeNull())
   })
 
+  it('does not leave a finished bag whose last go is not saved', async () => {
+    server.use(reportGoFails)
+    const run = made.runs[0] as RunOut
+    mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => ({ ...one, tries: at && 1, done: at > 0 })) })
+    const { user } = openApp('/games/post-island?run=7')
+    await stage('Delivery 1, Next door')
+    await solveIt(user, run, 0)
+    await rest()
+    expect(mock.runs.size).toBe(1)
+    expect(screen.getByRole('heading', { name: '1. Next door' })).toBeInTheDocument()
+  })
+
   it('goes back to the shelf', async () => {
     openApp('/games/post-island')
     fireEvent.click(await screen.findByRole('button', { name: 'Games' }), { detail: 0 })
