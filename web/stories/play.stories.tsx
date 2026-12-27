@@ -3,12 +3,14 @@ import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
 import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
+import { TurnTheDayView } from '../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../src/api'
 import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
 import { clearWorldCatalogCache } from '../src/games/world'
 import { mock, taxonomyConceptsError } from '../src/mocks/handlers'
 import made from '../src/mocks/post-island-runs.json'
 import sillyTheatreMade from '../src/mocks/silly-theatre-runs.json'
+import turnTheDayMade from '../src/mocks/turn-the-day-runs.json'
 import { AppAt } from './app-at'
 
 const postIsland = (route: string) => (
@@ -41,6 +43,29 @@ export const PotionShopFallback: Story = {
   render: () => (
     <MemoryRouter>
       <PotionShopView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TurnTheDayFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TurnTheDayPhone: Story = {
+  tags: ['visual-phone'],
+  render: () => (
+    <MemoryRouter>
+      <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TurnTheDayTickets: Story = {
+  beforeEach: () => void mock.runs.set(1, { ...(turnTheDayMade.runs[8] as RunOut), id: 1 }),
+  render: () => (
+    <MemoryRouter initialEntries={['/?run=1']}>
+      <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} />
     </MemoryRouter>
   ),
 }

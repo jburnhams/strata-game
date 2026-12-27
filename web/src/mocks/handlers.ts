@@ -4,6 +4,7 @@ import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_P
 import postIsland from './post-island-runs.json'
 import potionShop from './potion-shop-runs.json'
 import sillyTheatre from './silly-theatre-runs.json'
+import turnTheDay from './turn-the-day-runs.json'
 import {
   TAXONOMY_COLOUR_FIXTURES,
   TAXONOMY_COLOURING_FIXTURES,
@@ -80,6 +81,7 @@ const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
   'post-island': postIsland.runs as RunOut[],
   'potion-shop': potionShop.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],
+  'turn-the-day': turnTheDay.runs as RunOut[],
 }
 
 async function startRun(slug: string, request: Request) {

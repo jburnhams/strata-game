@@ -677,6 +677,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Bell */
+        Bell: {
+            /** Answer */
+            answer: number;
+            /**
+             * Ask
+             * @enum {string}
+             */
+            ask: "at" | "after" | "before";
+            /**
+             * Gap
+             * @default 0
+             */
+            gap: number;
+            /** Job */
+            job: string;
+            /** Says */
+            says: string;
+            /**
+             * Ticket
+             * @default
+             */
+            ticket: string;
+            /** To */
+            to: number | null;
+        };
         /**
          * ChapterOut
          * @description A chapter of a game's levels. The game has its title, by the id.
@@ -686,6 +712,23 @@ export interface components {
             first: number;
             /** Id */
             id: string;
+        };
+        /** Day */
+        Day: {
+            /** Bells */
+            bells: components["schemas"]["Bell"][];
+            /** Halves */
+            halves: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Start */
+            start: number;
+            /** Step */
+            step: number;
+            /** Steps */
+            steps: number;
         };
         /**
          * Folder
@@ -938,7 +981,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"];
             /** Score */
             score: number | null;
             /** Tries */
