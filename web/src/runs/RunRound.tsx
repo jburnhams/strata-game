@@ -16,6 +16,8 @@ type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   busy: boolean
   /** The game's own controls, first in the row. */
   children?: ReactNode
+  /** See `Round`. */
+  floating?: boolean
 }
 
 /** Says once that every puzzle is done and saved, after a moment to enjoy the last. */
@@ -32,7 +34,7 @@ export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P
   return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
 }
 
-function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, children }: RunRoundProps<P>) {
+function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, children, floating }: RunRoundProps<P>) {
   const client = useQueryClient()
   const flashtap = useFromFlashtap()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
@@ -54,6 +56,7 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, childr
     >
       {run => (
         <Round
+          floating={floating}
           key={run.id}
           turns={run.puzzles}
           doneWord={doneWord}

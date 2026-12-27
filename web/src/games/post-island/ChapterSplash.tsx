@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { type BlockScene, createPlayhead, EngineStage } from '../../engine'
+import { FLOATING } from '../../screens/immersive'
 import { CHAPTERS, opening } from './chapters'
 import { run } from './rules'
 import { buildIsland, type Island } from './scene'
@@ -9,7 +10,7 @@ import { tell } from './story'
 const PAUSE = 1 // seconds between one go of the little show and the next
 
 /** Her little show, over and over, with another ending each time. */
-function Show({ at, webgpuAvailable }: { at: number; webgpuAvailable?: boolean }) {
+function Show({ at, wide, webgpuAvailable }: { at: number; wide: boolean; webgpuAvailable?: boolean }) {
   const { show, plan, title } = CHAPTERS[at]!
   const island = useRef<Island | null>(null)
   const begin = (go: number) => {
@@ -24,7 +25,7 @@ function Show({ at, webgpuAvailable }: { at: number; webgpuAvailable?: boolean }
     <EngineStage
       label={title}
       webgpuAvailable={webgpuAvailable}
-      className="absolute inset-0 min-h-0"
+      className={wide ? 'absolute inset-0 min-h-0 rounded-none border-0' : 'absolute inset-0 min-h-0'}
       onOpen={(scene: BlockScene) => {
         island.current = buildIsland(scene, show)
       }}
@@ -49,16 +50,19 @@ type ChapterSplashProps = {
   choose: boolean
   onGo: (chapter: number) => void
   webgpuAvailable?: boolean
+  /** Whether the game has the whole window. */
+  wide: boolean
 }
 
 /** A chapter's title on a post office sign, over an island where she meets the new thing. */
-export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvailable }: ChapterSplashProps) {
+export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvailable, wide }: ChapterSplashProps) {
   const [at, setAt] = useState(chapter)
   const { id, title, hint } = CHAPTERS[at]!
   useSayOnShow(opening(at), { muted })
   return (
-    <main className="grid grid-rows-[1fr_auto] gap-3">
-      <div className="grid grid-rows-[auto_minmax(13rem,1fr)]">
+    // Full screen, what is new stands beside the picture, as the plan does in a delivery.
+    <main className={wide ? 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)] gap-2' : 'grid grid-rows-[1fr_auto] gap-3'}>
+      <div className={wide ? 'mb-28 grid min-h-0 grid-rows-[auto_minmax(0,1fr)]' : 'grid grid-rows-[auto_minmax(13rem,1fr)]'}>
         {/* An airmail edge round a pillar-box red sign. */}
         <div className="z-10 -mb-8 w-full max-w-xl justify-self-center rounded-surface bg-[repeating-linear-gradient(135deg,#d64545_0_14px,#ffffff_14px_28px,#3b74d9_28px_42px,#ffffff_42px_56px)] p-2 shadow-lg">
           <div className="grid justify-items-center gap-1 rounded-control bg-[#b3262d] px-4 py-3 text-center text-[#ffffff]">
@@ -67,12 +71,12 @@ export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvaila
           </div>
         </div>
         <div className="relative overflow-hidden rounded-surface">
-          <Show key={id} at={at} webgpuAvailable={webgpuAvailable} />
+          <Show key={id} at={at} wide={wide} webgpuAvailable={webgpuAvailable} />
         </div>
       </div>
       <section
         aria-label="What is new"
-        className="grid justify-items-center gap-3 rounded-surface border border-border bg-card p-4 text-center"
+        className={`grid justify-items-center gap-3 p-4 text-center ${wide ? `${FLOATING} max-h-full self-end overflow-y-auto` : 'rounded-surface border border-border bg-card'}`}
       >
         <div className="flex items-center gap-1">
           <p role="status" className="type-title">

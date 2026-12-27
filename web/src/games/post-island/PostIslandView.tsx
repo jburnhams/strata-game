@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Hand,
+  Maximize,
+  Minimize,
   Redo2,
   type LucideIcon,
   Play,
@@ -25,6 +27,7 @@ import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { STATIC } from '../../publish'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
+import { FLOATING, useImmersive } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
@@ -88,6 +91,8 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [opened, setOpened] = useState<number | null>(null)
   const [taught, setTaught] = useTaught('post-island', playerId)
   const play = useSounds(soundUrls, muted)
+  // Flashtap's page decides how much of the screen a game has.
+  const { full, toggle } = useImmersive(!flashtap)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number, toChapter: (chapter: number) => void) =>
     opened === chapter ? (
       <Delivery
@@ -98,6 +103,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
         muted={muted}
         lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
         webgpuAvailable={webgpuAvailable}
+        wide={full}
       />
     ) : (
       <ChapterSplash
@@ -106,6 +112,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
         busy={bag.starting}
         choose={!flashtap}
         webgpuAvailable={webgpuAvailable}
+        wide={full}
         onGo={to => {
           setOpened(to)
           if (to !== chapter) toChapter(to)
@@ -128,9 +135,25 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
   return (
     <Narration game="post-island" lines={LINES}>
       <SayButtons muted={muted}>
-        <div className={`grid min-h-screen gap-3 bg-background p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`}>
+        {/* Full screen, the page is the sky the island sits in, and everything else floats on it. */}
+        <div
+          data-full={full || undefined}
+          className={
+            full
+              ? 'fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto bg-[#2c5fac] p-2'
+              : `grid min-h-screen gap-3 bg-background p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`
+          }
+        >
           {/* Flashtap's page around this one shows the name, and every line of a tablet's height counts. */}
-          <header className={flashtap ? 'sr-only' : 'flex flex-wrap items-center gap-3'}>
+          <header
+            className={
+              flashtap
+                ? 'sr-only'
+                : full
+                  ? `${FLOATING} absolute start-2 bottom-2 z-10 flex items-center gap-2 p-1`
+                  : 'flex flex-wrap items-center gap-3'
+            }
+          >
             {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
             {!flashtap &&
               (STATIC ? (
@@ -140,7 +163,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
               ) : (
                 <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
               ))}
-            <h1 className="type-heading">Post Island</h1>
+            <h1 className={full ? 'sr-only' : 'type-heading'}>Post Island</h1>
             {/* A postbag is made by the server, so the static edition has the ones made by hand only. */}
             {!STATIC && !flashtap && (
               <ToggleGroup
@@ -169,17 +192,24 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
               </p>
             )}
             {!flashtap && sound}
+            {!flashtap && (
+              <Button size="sm" variant="ghost" aria-label="Full screen" data-say="" aria-pressed={full} onClick={toggle}>
+                {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+              </Button>
+            )}
           </header>
           {STATIC || bag.id === null ? (
             <Round
               turns={STARTERS}
               doneWord="delivered"
+              floating={full}
               draw={(level, number, onTry, goTo) => draw(level, number, onTry, chapterOf(level), to => goTo(FIRSTS[to]!))}
             />
           ) : (
             <RunRound<MapOut>
               id={bag.id}
               doneWord="delivered"
+              floating={full}
               // The chapter is the run's own. Some of its maps come from others.
               draw={(level, number, onTry, run) => draw(level, number, onTry, run.chapter!, to => bag.start(run.chapters[to]!.first))}
               onStart={bag.start}
@@ -252,9 +282,11 @@ type DeliveryProps = {
   /** Pip can show how this one is done, and does so unasked until it has been seen or skipped. */
   lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
+  /** Whether the game has the whole window. */
+  wide: boolean
 }
 
-function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry, wide }: DeliveryProps) {
   const [watching, setWatching] = useState(taught?.taught === false && webgpuAvailable !== false)
   const [open, setOpen] = useState(false)
   const page = useRef<HTMLElement>(null)
@@ -395,9 +427,17 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   useSayOnShow(!watching && (finished || untouched) ? said() : null, { muted })
 
   return (
-    <main ref={page} className="grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3">
-      <div>
-        <h2 className="type-title">
+    <main
+      ref={page}
+      // Full screen, the plan stands beside the picture: a phone held sideways has width to spare and no height.
+      className={
+        wide
+          ? 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)] grid-rows-[auto_minmax(0,1fr)] gap-2'
+          : 'grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3'
+      }
+    >
+      <div className={wide ? `${FLOATING} justify-self-start px-3 py-1` : ''}>
+        <h2 className={wide ? 'type-heading' : 'type-title'}>
           {number}. {level.name}
         </h2>
         {watching && open ? (
@@ -424,11 +464,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
-      <div data-teach="island" className="relative min-h-52">
+      <div data-teach="island" className={wide ? 'relative mb-28 min-h-0' : 'relative min-h-52'}>
         <EngineStage
           label={`Delivery ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
-          className="absolute inset-0 min-h-0"
+          className={wide ? 'absolute inset-0 min-h-0 rounded-none border-0' : 'absolute inset-0 min-h-0'}
           onOpen={(scene: BlockScene) => {
             island.current = buildIsland(scene, level)
             setOpen(true)
@@ -436,9 +476,21 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           onFrame={onFrame}
         />
       </div>
-      <section aria-label="Your plan" inert={watching} className="grid gap-3 rounded-surface border border-border bg-card p-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <ol aria-label="Cards in order" className="flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
+      {/* Full screen, its rows run together, so it takes as little of the picture as it can. */}
+      <section
+        aria-label="Your plan"
+        inert={watching}
+        className={
+          wide
+            ? `${FLOATING} col-start-2 row-span-2 row-start-1 flex max-h-full min-h-0 flex-col self-end gap-2 overflow-y-auto p-2`
+            : 'grid gap-3 rounded-surface border border-border bg-card p-3'
+        }
+      >
+        <div className={'flex flex-wrap items-center gap-3'}>
+          <ol
+            aria-label="Cards in order"
+            className={`flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full ${wide ? 'basis-full' : ''}`}
+          >
             {plan.map((card, index) => {
               const Icon = ICONS[card]
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
@@ -493,16 +545,16 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             })}
           </ol>
           {!locked && (
-            <Button size="lg" data-teach="go" disabled={plan.length === 0} onClick={go}>
+            <Button size="lg" className={wide ? 'flex-1' : ''} disabled={plan.length === 0} onClick={go}>
               <Play aria-hidden />
               {show ? 'Go again' : 'Go'}
             </Button>
           )}
         </div>
         {/* Always here, greyed out until they are any use, so the picture never changes size. */}
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div className={`flex flex-wrap items-end gap-x-6 gap-y-3 ${wide ? 'order-last' : ''}`}>
           <div className="grid min-w-48 flex-1 gap-1">
-            <span className="type-caption text-muted-foreground">Rewind</span>
+            <span className={wide ? 'sr-only' : 'type-caption text-muted-foreground'}>Rewind</span>
             <Slider
               aria-label="Rewind"
               hideValue
@@ -518,15 +570,15 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             <div role="group" aria-label="Change the picked card" className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={!picked} onClick={() => shift(picked!, -1)}>
                 <ChevronLeft aria-hidden />
-                Earlier
+                <span className={wide ? 'sr-only' : ''}>Earlier</span>
               </Button>
               <Button variant="outline" disabled={picked === null || picked === plan.length - 1} onClick={() => shift(picked!, 1)}>
-                Later
+                <span className={wide ? 'sr-only' : ''}>Later</span>
                 <ChevronRight aria-hidden />
               </Button>
               <Button variant="outline" disabled={plan.length === 0} onClick={remove}>
                 <Trash2 aria-hidden />
-                Take off
+                <span className={wide ? 'sr-only' : ''}>Take off</span>
               </Button>
             </div>
           )}
@@ -567,7 +619,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                     onClick={() => !drag.dragged() && add(card)}
                   >
                     <Icon aria-hidden />
-                    <span className="max-sm:sr-only">{CARD_NAMES[card]}</span>
+                    <span className={wide ? 'sr-only' : 'max-sm:sr-only'}>{CARD_NAMES[card]}</span>
                   </Button>
                 </div>
               )
