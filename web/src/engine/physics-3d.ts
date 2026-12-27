@@ -9,6 +9,7 @@ import {
   MeshAsset,
   MeshRenderer,
   Model,
+  MODEL_ASSET_TYPE,
   ModelAsset,
   pbrMaterialDefinition,
   Script,
@@ -336,7 +337,7 @@ export function openPhysicsScene3D(app: App, options?: { readonly onFrame?: (dt:
       const standIn = addMeshChild(entity, `${opts.id}-mesh`, opts.shape, opts.size, { x: 0, y: 0, z: 0 }, opts.colour)
       if (opts.modelUrl) {
         const resolved = new URL(opts.modelUrl, document.baseURI).href
-        app.assets.loadAsync<ModelAsset>(resolved).then(
+        app.assets.loadAsync<ModelAsset>(resolved, { type: MODEL_ASSET_TYPE }).then(
           model => {
             if (entity.isDestroyed || disposed) return
             const holder = app.world.createEntity(`${opts.id}-model`, { parent: entity })

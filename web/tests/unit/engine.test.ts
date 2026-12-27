@@ -19,7 +19,7 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createApp, createManualClock, Model, type ModelAsset } from '@ignifx/core'
+import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
 import { standBack, swing } from '../../src/engine/block-scene'
@@ -153,14 +153,15 @@ describe('openBlockScene', () => {
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openBlockScene(app, () => undefined)
     vi.stubGlobal('document', { baseURI: 'http://game/app/' })
-    const asked: { url: string; done: (model: ModelAsset) => void; fail: (why: Error) => void }[] = []
+    const asked: { url: string; options: unknown; done: (model: ModelAsset) => void; fail: (why: Error) => void }[] = []
     vi.spyOn(app.assets, 'loadAsync').mockImplementation(
-      ((url: string) => new Promise<ModelAsset>((done, fail) => asked.push({ url, done, fail }))) as never,
+      ((url: string, options?: unknown) => new Promise<ModelAsset>((done, fail) => asked.push({ url, options, done, fail }))) as never,
     )
     const instead = vi.fn((on: Block) => void scene.add('box', { colour: '#ff0000', on }))
     const there = scene.model('models/1.glb', { scale: 2, at: [1, 0, 0], turn: 90, instead })
     const missing = scene.model('/models/2.glb', { instead })
     expect(asked.map(({ url }) => url)).toEqual(['http://game/app/models/1.glb', 'http://game/models/2.glb'])
+    expect(asked.map(({ options }) => options)).toEqual([{ type: MODEL_ASSET_TYPE }, { type: MODEL_ASSET_TYPE }])
     asked[0]!.done(null as never)
     asked[1]!.fail(new Error('gone'))
     await vi.waitFor(() => expect(instead).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ entity: missing.entity })))
@@ -181,6 +182,18 @@ describe('openBlockScene', () => {
     await Promise.resolve()
     expect(app.world.findByName('body')).toBeNull()
     expect(instead).toHaveBeenCalledOnce()
+    app.dispose()
+  })
+
+  it('loads model URLs carrying query strings via explicit MODEL_ASSET_TYPE', async () => {
+    const fetchSpy = vi.fn(() => Promise.resolve(new Response(new Uint8Array([0x67, 0x6c, 0x54, 0x46]), { status: 200 })))
+    vi.stubGlobal('fetch', fetchSpy)
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const handle = await app.assets.loadAsync<ModelAsset>('http://game/api/etch/v1/models/bear/model.glb?variant=standing&colour=blue', {
+      type: MODEL_ASSET_TYPE,
+    })
+    expect(handle.state).toBe('loaded')
+    expect(fetchSpy).toHaveBeenCalledWith('http://game/api/etch/v1/models/bear/model.glb?variant=standing&colour=blue', expect.anything())
     app.dispose()
   })
 

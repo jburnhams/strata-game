@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (load model URLs with query strings)
+
+**Fixed Etch GLB models with `?variant=` / `?colour=` falling back to stand-ins in real WebGPU** (branch `feat/model-loader-type-fix`).
+
+- `web/src/engine/block-scene.ts`, `web/src/engine/physics-3d.ts`: passed `{ type: MODEL_ASSET_TYPE }` to `app.assets.loadAsync(...)` so `@ignifx/core` routes query-string `.glb?...` URLs to the registered model loader instead of throwing `IGX-0504`.
+- `web/tests/unit/engine.test.ts`: verified explicit `MODEL_ASSET_TYPE` and query-string model loading.
+
 ## 2026-12-26 (3D rigged Silly Theatre, full Etch sounds, and stitched phrase speech)
 
 **Upgraded The Silly Theatre to 3D WebGPU rigged animals, an opening curtain, MST3K silhouette audience, thrown tomatoes on wrong answers, full Etch sound effects, and stitched `strata-models` narration.**
