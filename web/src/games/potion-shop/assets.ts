@@ -23,7 +23,10 @@ export const BOOKS = {
 } as const
 export type Bottle = keyof typeof BOTTLES
 export type Book = keyof typeof BOOKS
-export type Piece = (typeof SHOP)[number] | Bottle | Book
+export type Piece = (typeof SHOP)[number] | Bottle | Book | 'feather'
+
+/** The first is what lies in the jar. */
+export const FEATHERS = ['#ffe3c2', '#ff9d8a', '#ffc98f'] as const
 
 /** What a bottle holds, and what a book is bound in, which is darker. */
 export const LIQUIDS = ['#f9ad50', '#6fcf90', '#ad7ce7', '#61adee', '#ee7ca2'] as const
