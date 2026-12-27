@@ -18,17 +18,42 @@ function useMedia(query: string): boolean {
   )
 }
 
+// Asking is slow: a choice made while the browser is still answering must win.
+let wanted = false
+
+const exit = () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined)
+}
+
 const enter = () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => undefined)
+  wanted = true
+  if (document.fullscreenElement) return
+  document.documentElement
+    .requestFullscreen?.()
+    .then(() => {
+      if (!wanted) exit()
+    })
+    .catch(() => undefined)
 }
 
 const leave = () => {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined)
+  wanted = false
+  exit()
+}
+
+/** Storage that the browser blocks throws; the choice then lasts as long as the game is open. */
+function stored(value?: string): string | null {
+  try {
+    if (value) localStorage.setItem(KEY, value)
+    return localStorage.getItem(KEY)
+  } catch {
+    return value ?? null
+  }
 }
 
 /** Whether the game should take the window, and the toggle for it. Never where `allowed` is false. */
 export function useImmersive(allowed: boolean): { full: boolean; toggle: () => void } {
-  const [chosen, setChosen] = useState(() => localStorage.getItem(KEY))
+  const [chosen, setChosen] = useState(() => stored())
   const touch = useMedia('(pointer: coarse)')
   const sideways = useMedia('(orientation: landscape)')
   const full = allowed && (chosen === null ? touch && sideways : chosen === 'on')
@@ -45,7 +70,7 @@ export function useImmersive(allowed: boolean): { full: boolean; toggle: () => v
 
   const toggle = useCallback(() => {
     const next = full ? 'off' : 'on'
-    localStorage.setItem(KEY, next)
+    stored(next)
     setChosen(next)
     if (next === 'on') enter()
     else leave()

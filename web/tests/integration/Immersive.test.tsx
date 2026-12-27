@@ -125,4 +125,30 @@ describe('full screen', () => {
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)
+
+  it('stays off when it is turned off while the browser is still answering, and where storage is blocked', async () => {
+    device('coarse', 'landscape')
+    let answer!: () => void
+    let held: Element | null = null
+    const { exit } = screenOf(null)
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => held })
+    Object.assign(document.documentElement, { requestFullscreen: () => new Promise<void>(resolve => (answer = resolve)) })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const user = userEvent.setup()
+    render(<Game />)
+    await user.click(button()) // the finger lifts, which asks, and then the click turns it off
+    expect(button()).toHaveAttribute('aria-pressed', 'false')
+    held = document.documentElement
+    await act(() => Promise.resolve(answer()))
+    expect(exit).toHaveBeenCalled()
+    // Already full: there is nothing to ask for.
+    await user.click(button())
+    expect(button()).toHaveAttribute('aria-pressed', 'true')
+    vi.restoreAllMocks()
+  })
 })
