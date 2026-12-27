@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (static edition: a loading screen)
+
+**The first load shows the game's picture and a progress bar, and downloads less.** Asked: "First load is a bit slow, can we display the main graphic with some progress indicators/ bar".
+
+- **new** `web/src/static/Loading.tsx`: the picture and a bar while the code, models and sounds come. `web/pages.html`: the picture before the code has loaded.
+- **new** `web/src/static/shelf.ts`, with `games.ts` and `routes.tsx`: the shelf no longer pulls in the engine.
+- `scripts/deploy-static`: hashed and numbered files are cached for good. `web/tests/integration/Static.test.tsx`: the bar.
+
 ## 2026-12-27 (Post Island fits a tablet inside Flashtap)
 
 **Opened from Flashtap, the game keeps its name to screen readers and puts the sound button beside Back and Next** (branch `claude/frame-fit`).

@@ -2,12 +2,11 @@
 // (a unit test keeps it current) for `game export`, which fetches these and nothing else.
 import { MODELS, SOUND_IDS } from '../games/post-island/assets'
 import { LINES } from '../games/post-island/words'
+import { SHELF } from './shelf'
 
 export const PUBLISHED = [
   {
-    slug: 'post-island',
-    title: 'Post Island',
-    summary: 'Lay out cards to send a robot postie to the right door.',
+    ...SHELF[0],
     models: Object.values(MODELS).map(model => model.id),
     sounds: SOUND_IDS,
     lines: LINES,
