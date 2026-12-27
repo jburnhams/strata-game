@@ -41,3 +41,9 @@ cd web && npx vp preview --outDir dist-pages
 
 The preview server answers every route with the app. A plain file server would not for `/post-island` when it is
 reloaded; Cloudflare serves `404.html`, which is the same page.
+
+## Slow connections and weak devices
+
+`web/src/engine/quality.ts` picks how much to draw; add `?quality=low` or `?quality=high` to an address to try either.
+Cloudflare compresses by content type and `model/gltf-binary` is not on its list, so `scripts/deploy-static` sends models
+as `application/wasm`, which is. The engine does not read the type.

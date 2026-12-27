@@ -19,6 +19,7 @@ import { BoxCollider, physics, Rigidbody, SphereCollider } from '@ignifx/physics
 import havokWasmUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
 import { etchAssets, type EtchService, type FallbackToneKind } from 'strata-react/game'
 import { createKinematicSlideDriver } from 'strata-react/game-physics'
+import { lowSpec } from './quality'
 
 // Doorway wrapping Havok 3D (`@ignifx/physics`) + Babylon Lite (`@ignifx/core`) + `strata-react/game-physics`.
 // Games import from `../../engine` and never from `@ignifx/*` directly (`tests/unit/engine.test.ts`).
@@ -202,7 +203,7 @@ export function openPhysicsScene3D(app: App, options?: { readonly onFrame?: (dt:
   const sun = app.world.createEntity('sun-3d')
   sun.transform.localPosition.set(-3, 7, 4)
   sun.transform.lookAt(TARGET)
-  sun.addComponent(Light, { type: 'directional', intensity: 2.4 }).shadows.enabled = true
+  sun.addComponent(Light, { type: 'directional', intensity: 2.4 }).shadows.enabled = !lowSpec()
   app.world.createEntity('sky-3d').addComponent(Light, { type: 'hemispheric', intensity: 0.95 })
 
   const boxMesh = MeshAsset.box(app, { size: 1 })

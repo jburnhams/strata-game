@@ -204,7 +204,7 @@ def create_app() -> FastAPI:
     def get_card(slug: str) -> FileResponse:
         # The same pictures that `game export` takes. They are kept beside the app, as no asset is kept in the repository.
         card = Path(settings.SETTINGS.home()) / "cards" / f"{slug}.jpg"
-        if not re.fullmatch(r"[a-z0-9-]+", slug) or not card.is_file():
+        if not re.fullmatch(r"[a-z0-9-]{1,60}", slug) or not card.is_file():
             raise KeyError(f"There is no card picture for {slug}.")
         return FileResponse(card, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 

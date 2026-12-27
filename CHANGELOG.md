@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (lighter on slow connections and weak devices)
+
+- The canvas draws at most two pixels for each CSS pixel; phones had been drawing three or more. A weak device (up to
+  4 cores or 2 GB) or a slow or data-saving connection draws 1.5, without shadows or edge smoothing. `?quality=low` or
+  `?quality=high` says which (`web/src/engine/quality.ts`).
+- The static edition sends models compressed, at about half the size.
+
 ## 2026-12-27 (Potion Shop: the shop can be seen, and a loading screen)
 
 **Potion Shop is no longer a black picture while its models wait for approval, and a game shows its picture and a bar while it loads.** Asked: "doesnt load for me", then "have loading screen and progress like post island".
