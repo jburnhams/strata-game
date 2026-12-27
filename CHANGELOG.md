@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (sync animated glTF joint nodes for bone attachments)
+
+**Fixed bone-attached props (hats, glasses, umbrellas) staying at bind-pose height during skeletal animations** (branch `fix/skeletal-bone-attachments`).
+
+- `web/src/engine/block-scene.ts`: added `syncJointNodes` (interpolating `LINEAR` and `STEP` TRS tracks from Babylon Lite's `group._gltfMixer` with shortest-path quaternion blending and rest-pose reset on clip switch) and lazy `ensureJointNodes` so cloned joint `SceneNode`s follow the active pose.
+- `web/tests/unit/engine.test.ts`: covered `syncJointNodes` branches and lazy joint-node binding inside `openBlockScene`.
+
 ## 2026-12-27 (direct strata-taxonomy client, zero built-in world fallbacks)
 
 **Switched Playground 3D and The Silly Theatre directly onto `strata-react/taxonomy` and removed hardcoded fallback catalogues.**

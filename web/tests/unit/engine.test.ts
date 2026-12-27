@@ -22,7 +22,7 @@ import { join } from 'node:path'
 import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
-import { standBack, swing } from '../../src/engine/block-scene'
+import { standBack, swing, syncJointNodes } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
 
 const GAMES = join(import.meta.dirname, '../../src/games')
@@ -258,15 +258,50 @@ describe('openBlockScene', () => {
     await vi.waitFor(() => expect(onLoad).toHaveBeenCalledOnce())
     actor.pose('walk', 0.5)
 
-    // Attach fake animations and nodes to cover mixer + bone attachment + cleanup.
+    // Attach fake animations and nodes to cover mixer + bone attachment + lazy joint-node sync + cleanup.
     const modelComp = app.world.findByName('body')!.getComponent(Model)!
-    const walk = { name: 'walk', duration: 2, loopAnimation: true, weight: 0, currentTime: 0 }
-    const idle = { name: 'idle', duration: 4, loopAnimation: true, weight: 0, currentTime: 0 }
+    const headNode = {
+      position: { set: vi.fn() },
+      rotationQuaternion: { set: vi.fn() },
+      scaling: { set: vi.fn() },
+    }
+    const walk = {
+      name: 'walk',
+      duration: 2,
+      loopAnimation: true,
+      weight: 0,
+      currentTime: 0,
+      targetedAnimations: [
+        { nodeIndex: undefined, targetName: 'head', path: 'rotation' },
+        { nodeIndex: 1, targetName: undefined, path: 'rotation' },
+        { nodeIndex: 2, targetName: 'missing', path: 'rotation' },
+        { nodeIndex: 0, targetName: 'head', path: 'rotation' },
+        { nodeIndex: 0, targetName: 'head', path: 'translation' },
+      ],
+      _gltfMixer: [
+        {
+          channels: [{ nodeIdx: 0, samplerIdx: 0, path: 0 }],
+          samplers: [{ input: [0, 2], output: [0, 1, 0, 0, 3, 0], interpolation: 0 }],
+        },
+        [{ tx: 0, ty: 0.5, tz: 0, rx: 0, ry: 0, rz: 0, rw: 1, sx: 1, sy: 1, sz: 1 }],
+      ],
+    }
+    const idle = {
+      name: 'idle',
+      duration: 4,
+      loopAnimation: true,
+      weight: 0,
+      currentTime: 0,
+      targetedAnimations: [{ nodeIndex: 0, targetName: 'head', path: 'translation' }],
+      _gltfMixer: [{ channels: [], samplers: [] }, [{ tx: 0, ty: 0.5, tz: 0, rx: 0, ry: 0, rz: 0, rw: 1, sx: 1, sy: 1, sz: 1 }]],
+    }
+    let nodesMap = new Map<string, object>()
     Object.defineProperty(app, 'lite', { get: () => ({ engine: {} }), configurable: true })
     Object.defineProperty(modelComp, 'animations', { get: () => [walk, idle], configurable: true })
-    Object.defineProperty(modelComp, 'nodes', { get: () => new Map([['head', {}]]), configurable: true })
+    Object.defineProperty(modelComp, 'nodes', { get: () => nodesMap, configurable: true })
     const attachSpy = vi.spyOn(modelComp, 'attachToNode').mockImplementation(bone => bone === 'head')
 
+    // First pose runs while comp.nodes is empty (lazy ensureJointNodes returns early).
     actor.pose('walk', 1.4) // clamps to 1
     expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
     expect(animMocks.enableAnimationBlending).toHaveBeenCalledOnce()
@@ -275,11 +310,19 @@ describe('openBlockScene', () => {
     expect(animMocks.setAnimationWeight).toHaveBeenCalledWith(walk, 1)
     expect(animMocks.setAnimationWeight).toHaveBeenCalledWith(idle, 0)
     expect(animMocks.updateAnimationManager).toHaveBeenCalled()
+    expect(headNode.position.set).not.toHaveBeenCalled()
 
+    // Populate comp.nodes and pose again: head gets bound lazily and synced.
+    nodesMap = new Map([['head', headNode]])
     actor.pose('missing', 0.2) // unknown clip returns early
-    actor.pose('idle', 0.25) // reuses existing mixer
+    actor.pose('walk', 0.5)
+    expect(headNode.position.set).toHaveBeenCalledWith(0, 2, 0)
+    // Switching to idle resets head to rest pose without re-scanning nodes.
+    headNode.position.set.mockClear()
+    actor.pose('idle', 0.25) // reuses existing mixer and jointNodes
     expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
     expect(idle.currentTime).toBe(1)
+    expect(headNode.position.set).toHaveBeenCalledWith(0, 0.5, 0)
 
     expect(actor.attach('head', hat)).toBe(true) // already attached via flushAttachments
     expect(actor.attach('missing', hat)).toBe(false)
@@ -296,6 +339,105 @@ describe('openBlockScene', () => {
     expect(animMocks.removeAnimationGroup).toHaveBeenCalledTimes(2)
     if (origLite) Object.defineProperty(app, 'lite', origLite)
     app.dispose()
+  })
+})
+
+describe('syncJointNodes', () => {
+  const makeNode = () => ({
+    position: { set: vi.fn() },
+    rotationQuaternion: { set: vi.fn() },
+    scaling: { set: vi.fn() },
+  })
+
+  it('returns early when _gltfMixer or jointNodes is missing/empty', () => {
+    const node = makeNode()
+    const nodes = new Map([[0, node as never]])
+    syncJointNodes({ currentTime: 0 } as never, nodes)
+    syncJointNodes({ currentTime: 0, _gltfMixer: [{ channels: [], samplers: [] }, []] } as never, new Map())
+    expect(node.position.set).not.toHaveBeenCalled()
+  })
+
+  it('resets rest pose, skips unmapped/empty/ignored channels, and interpolates LINEAR and STEP TRS', () => {
+    const head = makeNode()
+    const orphan = makeNode()
+    const nodes = new Map([
+      [0, head as never],
+      [9, orphan as never],
+    ])
+    const rest = [{ tx: 1, ty: 2, tz: 3, rx: 0, ry: 0, rz: 0, rw: 1, sx: 1, sy: 1, sz: 1 }]
+    const group = {
+      currentTime: 0.25,
+      _gltfMixer: [
+        {
+          channels: [
+            { nodeIdx: 99, samplerIdx: 0, path: 0 }, // unmapped node
+            { nodeIdx: 0, samplerIdx: 99, path: 0 }, // missing sampler
+            { nodeIdx: 0, samplerIdx: 4, path: 0 }, // empty sampler
+            { nodeIdx: 0, samplerIdx: 0, path: 3 }, // ignored morph path
+            { nodeIdx: 0, samplerIdx: 0, path: 0 }, // LINEAR translation (4 keys -> binary search)
+            { nodeIdx: 0, samplerIdx: 1, path: 1 }, // LINEAR rotation (negative dot flip)
+            { nodeIdx: 0, samplerIdx: 2, path: 2 }, // STEP scale
+            { nodeIdx: 0, samplerIdx: 3, path: 0 }, // zero-dt translation segment
+          ],
+          samplers: [
+            // 0: translation over [0, 0.5, 1.0, 2.0]
+            { input: [0, 0.5, 1, 2], output: [0, 0, 0, 2, 0, 0, 4, 2, 0, 4, 2, 6], interpolation: 0 },
+            // 1: rotation [0, 1] with dot < 0 (shortest path flips b to (0, 0, 0, 1))
+            { input: [0, 1], output: [0, 0, 0, 1, 0, 0, 0, -1], interpolation: 0 },
+            // 2: STEP scale over [0, 1]
+            { input: [0, 1], output: [2, 2, 2, 5, 5, 5], interpolation: 1 },
+            // 3: zero-dt duplicate timestamps
+            { input: [0, 0.5, 0.5, 1], output: [0, 0, 0, 1, 1, 1, 9, 9, 9, 2, 2, 2], interpolation: 0 },
+            // 4: empty sampler
+            { input: [], output: [], interpolation: 0 },
+          ],
+        },
+        rest,
+      ],
+    }
+
+    // Interior left branch (t = 0.25 in [0, 0.5])
+    syncJointNodes(group as never, nodes)
+    expect(head.position.set).toHaveBeenCalledWith(1, 2, 3) // rest reset
+    expect(head.position.set).toHaveBeenCalledWith(1, 0, 0) // channel 0 at t=0.25
+    expect(head.rotationQuaternion.set).toHaveBeenLastCalledWith(0, 0, 0, 1) // negated & normalized
+    expect(head.scaling.set).toHaveBeenLastCalledWith(2, 2, 2) // STEP holds key 0
+    expect(orphan.position.set).not.toHaveBeenCalled()
+
+    // Interior right branch (t = 1.5 in [1, 2]) + clamp checks (t < 0, t > max)
+    group.currentTime = 1.5
+    syncJointNodes(group as never, nodes)
+    expect(head.position.set).toHaveBeenCalledWith(4, 2, 3)
+
+    // Exact timestamp at duplicate keyframe (t = 0.5 lands on [0.5, 1] -> key 2)
+    group.currentTime = 0.5
+    syncJointNodes(group as never, nodes)
+    expect(head.position.set).toHaveBeenLastCalledWith(9, 9, 9)
+
+    // Before start (t = -1) and past end (t = 5)
+    group.currentTime = -1
+    syncJointNodes(group as never, nodes)
+    expect(head.position.set).toHaveBeenCalledWith(0, 0, 0)
+
+    group.currentTime = 5
+    syncJointNodes(group as never, nodes)
+    expect(head.position.set).toHaveBeenCalledWith(4, 2, 6)
+    expect(head.scaling.set).toHaveBeenLastCalledWith(5, 5, 5)
+
+    // Zero-length quaternion skips rotationQuaternion.set on channel write.
+    head.rotationQuaternion.set.mockClear()
+    const zeroQuatGroup = {
+      currentTime: 0.5,
+      _gltfMixer: [
+        {
+          channels: [{ nodeIdx: 0, samplerIdx: 0, path: 1 }],
+          samplers: [{ input: [0, 1], output: [0, 0, 0, 0, 0, 0, 0, 0], interpolation: 0 }],
+        },
+        rest,
+      ],
+    }
+    syncJointNodes(zeroQuatGroup as never, nodes)
+    expect(head.rotationQuaternion.set).toHaveBeenCalledTimes(1) // rest reset only
   })
 })
 
