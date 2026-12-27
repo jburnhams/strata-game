@@ -1,12 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { etchBestSoundUrl, etchModelMetaUrl, etchModelUrl, etchPictureUrl, taxonomyColouringUrl } from '../../src/api'
+import {
+  etchBestSoundUrl,
+  etchModelMetaUrl,
+  etchModelUrl,
+  etchPictureUrl,
+  taxonomyColouringUrl,
+  type TheatreRequestOut,
+} from '../../src/api'
 import { modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
-import { REQUESTS } from '../../src/games/silly-theatre/requests'
+import { matchRequest, REQUESTS } from '../../src/games/silly-theatre/requests'
 import { displayWord, formatSentence, wordById } from '../../src/games/silly-theatre/vocab'
-import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
+import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, sayWord, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
 import { clearWorldCatalogCache } from '../../src/games/world'
+import sillyRuns from '../../src/mocks/silly-theatre-runs.json'
 import { TAXONOMY_CONCEPT_FIXTURES, THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 
 const partedMeta = {
@@ -57,10 +65,15 @@ describe('vocab, parser, and words', () => {
     expect(formatSentence([], 'present')).toBe('')
   })
 
-  it('keeps phrase chunks within server cap and splits prompts, vocab, and prose cleanly', () => {
+  it('keeps prompts and phrase chunks within server cap and splits prompts, vocab, and prose cleanly', () => {
     expect(PROMPT_LINES).toContain(FREE_STAGE_PROMPT)
+    expect(PROMPT_LINES.length).toBeLessThanOrEqual(500)
     expect(PHRASE_LINES.length).toBeGreaterThan(100)
     expect(PHRASE_LINES.length).toBeLessThanOrEqual(500)
+    expect(sayWord(wordById('.')!, 'present')).toBe('full stop')
+    expect(sayWord(wordById('!')!, 'present')).toBe('exclamation mark')
+    expect(sayWord(wordById('?')!, 'present')).toBe('question mark')
+    expect(sayWord(wordById('jump')!, 'past')).toBe('jumped')
     expect(splitTheatreSpeech('')).toEqual([])
     expect(splitTheatreSpeech(REQUESTS[0]!.ask)).toEqual([REQUESTS[0]!.ask])
     expect(splitTheatreSpeech('The bear jumps slowly.')).toEqual(['the bear', 'jumps slowly'])
@@ -521,7 +534,7 @@ describe('director and requests', () => {
     ).toBe('snail')
   })
 
-  it('matches all 10 progressive audience requests', () => {
+  it('matches all 10 starter requests and agrees with every Python ladder run fixture', () => {
     const samples: Record<string, string[]> = {
       'full-stop': ['the', 'bear', 'jump', '.'],
       'make-sad': ['the', 'bear', 'is', 'sad', '.'],
@@ -536,16 +549,44 @@ describe('director and requests', () => {
     }
     for (const req of REQUESTS) {
       const script = parseScript(samples[req.id]!)
-      const perf = direct(script, baseAssets, req.weather ?? 'sunny')
-      expect(req.match(script, perf.outcomes), req.id).toBe(true)
+      const perf = direct(script, baseAssets, req.weather)
+      expect(matchRequest(req, script, perf.outcomes), req.id).toBe(true)
     }
     const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains', '.'])
-    expect(REQUESTS.at(-1)!.match(rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
+    expect(matchRequest(REQUESTS.at(-1)!, rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
     const comfySit = parseScript(['the', 'frog', 'sit', 'chair', '.'])
-    expect(REQUESTS.find(r => r.id === 'big-crash')!.match(comfySit, direct(comfySit, baseAssets, 'sunny').outcomes)).toBe(true)
+    expect(
+      matchRequest(
+        REQUESTS.find(r => r.id === 'big-crash')!,
+        comfySit,
+        direct(comfySit, baseAssets, 'sunny').outcomes,
+      ),
+    ).toBe(true)
     const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon', '.'])
-    expect(REQUESTS.find(r => r.id === 'because-drop')!.match(noFeeling, [])).toBe(false)
+    expect(
+      matchRequest(
+        REQUESTS.find(r => r.id === 'because-drop')!,
+        noFeeling,
+        [],
+      ),
+    ).toBe(false)
     const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when', '.'])
-    expect(REQUESTS.find(r => r.id === 'weather-check')!.match(missingRain, ['dry'])).toBe(false)
+    expect(
+      matchRequest(
+        REQUESTS.find(r => r.id === 'weather-check')!,
+        missingRain,
+        ['dry'],
+      ),
+    ).toBe(false)
+
+    // Cross-language agreement with `tests/utils/silly_theatre_runs.py`.
+    for (const row of sillyRuns.answers) {
+      const run = sillyRuns.runs.find(r => r.level === row.level)!
+      const req = run.puzzles[row.position]!.puzzle as TheatreRequestOut
+      expect(PROMPT_LINES, req.ask).toContain(req.ask)
+      const script = parseScript(row.tiles)
+      const perf = direct(script, baseAssets, req.weather)
+      expect(matchRequest(req, script, perf.outcomes), `${req.id} ${row.tiles.join(' ')}`).toBe(row.match)
+    }
   })
 })

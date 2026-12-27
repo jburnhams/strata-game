@@ -1,18 +1,57 @@
 // Spoken prompt lines and stitched phrase chunks for The Silly Theatre (`strata-models` via `/api/speech`).
 import { REQUESTS } from './requests'
-import { type VerbTense, WORDS, displayWord } from './vocab'
+import { type VerbTense, type WordDef, WORDS, displayWord } from './vocab'
 
 export const FREE_STAGE_PROMPT = 'Build any silly sentence, then press Go.'
+
+export const PUNCT_SAY: Readonly<Record<string, string>> = {
+  '.': 'full stop',
+  '!': 'exclamation mark',
+  '?': 'question mark',
+}
+
+export const sayWord = (word: WordDef, tense: VerbTense): string => PUNCT_SAY[word.id] ?? displayWord(word, tense)
+
+// Matches the finite pools in `src/strata_game/silly_theatre.py` so every generated request has a pre-made clip.
+const PROGRESSIVE: Readonly<Record<string, string>> = { jump: 'jumping', walk: 'walking', dance: 'dancing' }
+const LADDER_ASKS: readonly string[] = [
+  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor =>
+    ['jump', 'walk', 'dance'].map(verb => `The ${actor} keeps ${PROGRESSIVE[verb]}! Put a full stop at the end.`),
+  ),
+  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor =>
+    ['sad', 'happy', 'angry', 'surprised'].map(mood => `Make the ${actor} ${mood}, then finish with a full stop.`),
+  ),
+  ...['frog', 'bear', 'duck', 'fox'].flatMap(actor =>
+    [
+      ['jump', 'slowly'],
+      ['walk', 'quickly'],
+      ['sing', 'loudly'],
+      ['sing', 'quietly'],
+    ].map(([verb, adv]) => `Make the ${actor} ${verb} ${adv}.`),
+  ),
+  ...['duck', 'bear', 'cat', 'penguin'].flatMap(actor =>
+    ['blue', 'red'].flatMap(colour => ['hat', 'crown'].map(prop => `Give the ${actor} a ${colour} ${prop} to wear.`)),
+  ),
+  ...['cat', 'bear', 'frog', 'fox'].map(actor => `What happens if the ${actor} wears something silly to eat?`),
+]
+
+const CONTROL_LINES =
+  'Games,Requests,Levels,Free stage,Back,Next,Easier,Harder,New set,Next level,Earlier,Later,Take off,Clear,Save it again,Weather,Real-world facts,Now,Before,Happening'.split(
+    ',',
+  )
 
 /** Whole lines generated at normal edge trimming (`edge = None`). */
 export const PROMPT_LINES: readonly string[] = [
   ...new Set([
     ...REQUESTS.map(r => r.ask),
+    ...LADDER_ASKS,
     FREE_STAGE_PROMPT,
     'You did it!',
     'Not quite — try again!',
     'No full stop! Where does the sentence end?',
     'Hmm… is that a question?',
+    ...Object.values(PUNCT_SAY),
+    ...CONTROL_LINES,
   ]),
 ]
 

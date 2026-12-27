@@ -825,7 +825,8 @@ export interface components {
             name: string;
             /** Position */
             position: number;
-            puzzle: components["schemas"]["MapOut"];
+            /** Puzzle */
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"];
             /** Score */
             score: number | null;
             /** Tries */
@@ -1001,6 +1002,63 @@ export interface components {
             version: string;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * TheatreGoal
+         * @description Declarative check for whether a performed sentence satisfies a request.
+         */
+        TheatreGoal: {
+            /** Actor */
+            actor: string | null;
+            /** Adverb */
+            adverb: ("slowly" | "quickly" | "loudly" | "quietly") | null;
+            /** Colour */
+            colour: ("red" | "blue") | null;
+            /** Connector */
+            connector: ("and" | "but" | "because" | "when" | "if") | null;
+            /** Ending */
+            ending: ("." | "!" | "?") | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ending" | "mood" | "adverb" | "colour-wear" | "silly-hat" | "chair-weight" | "connector" | "because-mood" | "rain-umbrella";
+            /** Mood */
+            mood: ("happy" | "sad" | "angry" | "surprised") | null;
+            /** Prop */
+            prop: string | null;
+            /** Verb */
+            verb: string | null;
+        };
+        /**
+         * TheatreRequestOut
+         * @description One audience request, shared in shape by the starter set and the server ladder.
+         */
+        TheatreRequestOut: {
+            /** Ask */
+            ask: string;
+            /** Deck */
+            deck: string[];
+            /** Given */
+            given: string[];
+            goal: components["schemas"]["TheatreGoal"];
+            /** Id */
+            id: string;
+            /**
+             * Is Check
+             * @default false
+             */
+            is_check: boolean;
+            /** Skill */
+            skill: string;
+            /** Title */
+            title: string;
+            /**
+             * Weather
+             * @default sunny
+             * @enum {string}
+             */
+            weather: "sunny" | "rainy";
         };
         /** ValidationError */
         ValidationError: {

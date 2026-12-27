@@ -2,6 +2,7 @@ import { delay, HttpResponse, http } from 'msw'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
+import sillyTheatre from './silly-theatre-runs.json'
 import {
   TAXONOMY_COLOUR_FIXTURES,
   TAXONOMY_COLOURING_FIXTURES,
@@ -73,10 +74,11 @@ export const paths = {
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
 } as const
 
-async function startRun(request: Request) {
+async function startRun(slug: string, request: Request) {
   const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
-  const made = (postIsland.runs as RunOut[]).find(run => run.level === (level ?? 1))
-  if (!made) return refused(`This game has levels 1 to 18, not ${level}.`)
+  const pool = slug === 'silly-theatre' ? (sillyTheatre.runs as RunOut[]) : (postIsland.runs as RunOut[])
+  const made = pool.find(run => run.level === (level ?? 1))
+  if (!made) return refused(`This game has levels 1 to ${pool.length}, not ${level}.`)
   const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
   mock.runs.set(run.id, run)
   return HttpResponse.json(run)
@@ -195,7 +197,7 @@ export const handlers = [
   }),
   // The server's own maps. Choosing the level and scoring are the server's work and tested there (`test_runs.py`): here a run
   // starts at the level asked for or the first, scores the share done, and three done offer the next level.
-  http.post(at(paths.gameRuns), ({ request }) => startRun(request)),
+  http.post(at(paths.gameRuns), ({ params, request }) => startRun(String(params.slug), request)),
   http.get(at(paths.run), ({ params }) => {
     const run = mock.runs.get(Number(params.id))
     return run ? HttpResponse.json(run) : refused(`There is no run ${String(params.id)}.`, 404)
@@ -285,9 +287,9 @@ export const profilesError = http.get(at(paths.profiles), down)
 export const profilesEmpty = http.get(at(paths.profiles), () => HttpResponse.json([]))
 export const scoresEmpty = http.get(at(paths.gameScores), () => HttpResponse.json([]))
 export const startRunAfter = (sent: Promise<void>) =>
-  http.post(at(paths.gameRuns), async ({ request }) => {
+  http.post(at(paths.gameRuns), async ({ params, request }) => {
     await sent
-    return startRun(request)
+    return startRun(String(params.slug), request)
   })
 export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
 export const startRunFails = http.post(at(paths.gameRuns), down)
