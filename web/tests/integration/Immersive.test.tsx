@@ -133,7 +133,6 @@ describe('full screen', () => {
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
     for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
-    await user.click(screen.queryByRole('button', { name: 'Let’s go!' }) ?? document.body)
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
