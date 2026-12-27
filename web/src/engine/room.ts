@@ -150,9 +150,9 @@ export const ROOM_FEATURES = { shadows: true, postProcessing: true }
 const CLEAR = 1
 const REACHED = LayerMask.everything().without(CLEAR)
 
-/** A photo of what is out of focus is this many pixels each way, and blurred this far. It is taken again after this many seconds,
- * since things move there too, and comes in over as many photos. A device that has
- * failed at as many tries is left with a sharp picture. */
+/** A photo of what is out of focus is this many pixels wide and tall, and blurred this far. It is taken again after this many
+ * seconds, since things move there too, and comes in over as many photos. A device that has failed at as many tries is left with a
+ * sharp picture. */
 const PHOTO = { wide: 384, tall: 216, blur: 4, again: 0.12, over: 4, tries: 5 }
 
 const ease = (t: number) => t * t * (3 - 2 * t)
@@ -264,7 +264,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   let photographing = false
   let photographed = Number.NEGATIVE_INFINITY
   const photograph = async (canvas: { readonly width: number; readonly height: number }, far: number, look: number) => {
-    // The film is as wide as it is, so on a wider picture it takes in more above and below to reach the sides.
+    // The film is always the same size, so on a wider picture the lens takes in more above and below to reach the sides.
     const shape = Math.max(1, (canvas.width * PHOTO.tall) / (canvas.height * PHOTO.wide))
     const half = Math.tan((to.fov * Math.PI) / 360) * shape
     lens.fov = (Math.atan(half) * 360) / Math.PI
