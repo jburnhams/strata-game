@@ -51,6 +51,16 @@ describe('the rules', () => {
     expect(run(level('green-6'), [given[0]!, given[1]!, given[3]!, given[2]!]).end).toBe('delivered')
   })
 
+  it('has squares for the quickest way and no more, where they are counted', () => {
+    const counted = LEVELS.filter(found => found.squares)
+    expect(counted).toHaveLength(2)
+    for (const one of counted) expect(solve({ ...one, squares: 0 })).toHaveLength(one.squares!)
+    const over = run(level('green-10'), cards('right up up right right'))
+    expect(ending(level('green-10'), over)).toBe('That way needs more squares than you have. Look for a quicker way.')
+    expect(LINES).toContain(ending(level('green-10'), over))
+    for (const { puzzles } of made.runs) for (const { puzzle } of puzzles) expect(LINES).toContain(ask(puzzle as Level))
+  })
+
   it('green-7 stops at the door it says', () => {
     expect(run(level('green-7'), level('green-7').given).end).toBe('delivered')
     expect(level('green-7').answer).toBe('D')

@@ -142,6 +142,11 @@
       "title": "Name",
       "type": "string"
      },
+     "squares": {
+      "default": 0,
+      "title": "Squares",
+      "type": "integer"
+     },
      "stops": {
       "default": "",
       "title": "Stops",
@@ -158,7 +163,8 @@
      "given",
      "kind",
      "stops",
-     "in_order"
+     "in_order",
+     "squares"
     ],
     "title": "MapOut",
     "type": "object"

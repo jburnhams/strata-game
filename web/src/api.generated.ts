@@ -705,6 +705,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Squares
+             * @default 0
+             */
+            squares: number;
+            /**
              * Stops
              * @default
              */
