@@ -12,6 +12,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `rules.ts`, `src/strata_game/post_island.py`: a thing deals with one hazard and is then gone, so a second hazard of the kind needs another. The square it cleared stays clear. A plank stays where it was laid. Before, a thing was kept and worked on every hazard of its kind.
 - `levels.json`: "Feather, mop, and off" has one slime, as it has one mop. New maps from the postbag follow the rule by themselves; the levels are as hard as they were, so the ladder's version stays.
 
+## 2026-12-27 (a high-spec look, and iPhones get it)
+
+**Capable devices get late-afternoon light: warm sun, cooler shade, longer and softer shadows.** Asked: "I think would nice to have high spec version as well with lighting and shadows etc".
+
+- Safari reports four cores for most iPhones, which had counted as low spec. Only fewer than four does now.
+- A device that draws under 28 frames a second is drawn plainly from the next puzzle on, for as long as the tab is open.
+- Full screen on a phone held sideways, "Go again" reads "Again", which fits.
+
+## 2026-12-27 (Potion Shop: customers walk forwards, things say their names)
+
+- Customers faced the wrong way as they walked in and out.
+- Pressing a jar, the ladle, the lever, the dragon, the penguin or Bramble says its name, as does resting a mouse on
+  it; pressing a bottle, book or cactus on a shelf says what it is.
+
 ## 2026-12-27 (Turn the Day and shared town kit)
 
 **First playable version of Turn the Day (`turn-the-day`) on top of the shared `web/src/town/` kit, with dynamic sun/sky/lamps, geared 3D clock hands, and all 12 levels ported verbatim from `days.py`.** Asked: "import all to etch and start work on game".

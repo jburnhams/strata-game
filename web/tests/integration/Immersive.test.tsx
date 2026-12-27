@@ -130,12 +130,26 @@ describe('full screen', () => {
     // (The second delivery: on the first Pip has the cards.)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Right' }))
+    // In the narrow column beside the picture, going again is said shortly.
+    await user.click(screen.getByRole('button', { name: 'Go' }))
+    expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
     for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
+  }, 60_000)
+
+  it('is the same on a weak device, on the sky it draws', async () => {
+    device('coarse', 'landscape')
+    screenOf(null)
+    // As after a puzzle that drew too slowly.
+    sessionStorage.setItem('strata-game.slow', '1')
+    openApp('/games/post-island')
+    await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
+    expect(document.querySelector('[data-full]')).toHaveClass('bg-[#2c5fac]')
+    sessionStorage.removeItem('strata-game.slow')
   }, 60_000)
 
   it('stays off when it is turned off while the browser is still answering, and where storage is blocked', async () => {

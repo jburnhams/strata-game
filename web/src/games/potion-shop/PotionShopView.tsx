@@ -6,7 +6,7 @@ import { Button, IconButton, useClips } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type Room, RoomStage, useSounds } from '../../engine'
 import { usePlay, useRun } from '../../runs'
-import { Narration } from '../../speech'
+import { Narration, SayButtons } from '../../speech'
 import { Loading } from '../../screens/Loading'
 import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
@@ -14,7 +14,7 @@ import { type Act, arrive, boil, chilled, finish, foomp, leave, reaction } from 
 import { helpFor, helpLines, reads } from './help'
 import { type Jug, judge, ladle, newJug, type Order, pour, strengths, type Thing, THINGS, total, warm } from './rules'
 import { FIRST, openShop, ROOM, type Shop } from './shop'
-import { asks, COLD, GRUMBLES, HAPPY, HOT, NAMES, phrases } from './words'
+import { asks, COLD, GRUMBLES, HAPPY, HOT, NAMES, phrases, THINGS_ABOUT, TOOLS } from './words'
 
 /** The first press pours once. Held longer than this many seconds it is a stream, of this many steps a second. */
 const HOLD = 0.3
@@ -73,6 +73,8 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [phase, setPhase] = useState<Phase>('opening')
   const [jug, setJug] = useState<Jug>({ layers: [], warmth: 10 })
   const [chosen, setChosen] = useState(0)
+  /** The last thing on a shelf to be pressed, to be said. */
+  const [named, setNamed] = useState({ text: '', n: 0 })
   const [said, setSaid] = useState<Said>({ text: '', by: 'customer', n: 0 })
   /** The shop is shut once everyone in this run is served, and this many have come in since. */
   const [shut, setShut] = useState<{ of: number; count: number } | null>(null)
@@ -367,6 +369,8 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     if (!thing) return
     thing.push([0.6, 1.8, 0.4], [2, 1, 3])
     sound('tap')
+    const name = (event.target as Element).closest('button') ? undefined : shop!.nameOf(thing) // a button says its own
+    if (name) setNamed(({ n }) => ({ text: name, n: n + 1 }))
   }
 
   const pouring = phase === 'pouring'
@@ -379,129 +383,163 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   return (
     <Narration
       game={`potion-shop ${run?.id}`}
-      lines={[...LINES, ...orders.flatMap(helpLines)]}
+      lines={[...LINES, ...ITEM_LINES, ...orders.flatMap(helpLines)]}
       parts={[...new Set(orders.flatMap(one => phrases(asks(one))))]}
       split={phrases}
     >
       <Spoken key={said.n} text={said.text} muted={muted} />
-      <main className="relative h-dvh overflow-hidden bg-background" onPointerDown={poke}>
-        <RoomStage
-          label="Potion Shop"
-          room={ROOM}
-          first={FIRST}
-          loading={share => <Loading slug="potion-shop" title="Potion Shop" share={share} />}
-          webgpuAvailable={webgpuAvailable}
-          className="absolute inset-0"
-          onOpen={(room: Room) => setShop(openShop(room, (name, loud) => sound(name, loud)))}
-          onFrame={onFrame}
-        />
-        {pouring && (
-          <>
-            {jars.map((thing, n) => (
-              <button
-                key={thing}
-                ref={spot(thing)}
-                type="button"
-                aria-label={`Pour ${NAMES[thing]}`}
-                {...held(() => {
-                  setChosen(n)
-                  if (holding.current) shop?.tip(thing)
-                  doing.add(thing)
-                })}
-                data-chosen={n === chosen || undefined}
-                className={`${SPOT} data-chosen:border-b-4 data-chosen:border-warning`}
-              />
-            ))}
-            <button ref={spot('ladle')} type="button" aria-label="Take some out" {...held(() => doing.take())} className={SPOT} />
-            {order?.stove && (
-              <>
-                <button ref={spot('dragon')} type="button" aria-label="Warmer" {...held(() => doing.heat(1))} className={SPOT} />
-                <button ref={spot('penguin')} type="button" aria-label="Colder" {...held(() => doing.heat(-1))} className={SPOT} />
-              </>
-            )}
-            {closed === null && (
-              <button ref={spot('help')} type="button" aria-label="Ask Bramble for help" onClick={askBramble} className={SPOT} />
-            )}
-          </>
-        )}
-        {phase !== 'opening' && (
-          <button
-            ref={spot('lever')}
-            type="button"
-            aria-label={pouring ? 'Pull the lever' : 'Skip'}
-            onClick={() => serve()}
-            className={SPOT}
+      <Spoken key={`thing ${named.n}`} text={named.text} muted={muted} />
+      <SayButtons muted={muted}>
+        <main className="relative h-dvh overflow-hidden bg-background" onPointerDown={poke}>
+          <RoomStage
+            label="Potion Shop"
+            room={ROOM}
+            first={FIRST}
+            loading={share => <Loading slug="potion-shop" title="Potion Shop" share={share} />}
+            webgpuAvailable={webgpuAvailable}
+            className="absolute inset-0"
+            onOpen={(room: Room) => setShop(openShop(room, (name, loud) => sound(name, loud)))}
+            onFrame={onFrame}
           />
-        )}
-        {said.text && (said.by === 'bramble' || !pouring) && (
-          <div ref={spot(said.by === 'bramble' ? 'bramble' : 'face')} className="pointer-events-none absolute">
-            <p className="absolute bottom-0 left-0 w-max max-w-64 rounded-surface bg-card px-4 py-2 type-heading">{said.text}</p>
-          </div>
-        )}
-        <p role="status" className="sr-only">
-          {said.text}
-        </p>
-        <p aria-live="polite" className="sr-only">
-          {pouring &&
-            order &&
-            `${reads(order.jug, total(jug), 'The potion', order.guide ? order.parts[0]!.amount : null)} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
-        </p>
-        <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
-          {!play.flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={800} onConfirm={onExit} size="sm" />}
-          {!play.flashtap && run && (
-            <HoldToConfirmButton
-              label={`Level ${run.level}`}
-              holdingLabel="Hold…"
-              holdMs={800}
-              onConfirm={() => setChoosing(!choosing)}
-              size="sm"
-            />
-          )}
-          {!play.flashtap && run && choosing && (
+          {pouring && (
             <>
-              <Button size="sm" variant="outline" disabled={run.level <= 1} onClick={() => go(run.level - 1)}>
-                Easier
-              </Button>
-              <Button size="sm" variant="outline" disabled={run.level >= run.levels} onClick={() => go(run.level + 1)}>
-                Harder
-              </Button>
+              {jars.map((thing, n) => (
+                <button
+                  key={thing}
+                  ref={spot(thing)}
+                  type="button"
+                  data-say={NAMES[thing]}
+                  aria-label={`Pour ${NAMES[thing]}`}
+                  {...held(() => {
+                    setChosen(n)
+                    if (holding.current) shop?.tip(thing)
+                    doing.add(thing)
+                  })}
+                  data-chosen={n === chosen || undefined}
+                  className={`${SPOT} data-chosen:border-b-4 data-chosen:border-warning`}
+                />
+              ))}
+              <button
+                ref={spot('ladle')}
+                type="button"
+                aria-label="Take some out"
+                data-say={TOOLS.ladle}
+                {...held(() => doing.take())}
+                className={SPOT}
+              />
+              {order?.stove && (
+                <>
+                  <button
+                    ref={spot('dragon')}
+                    type="button"
+                    aria-label="Warmer"
+                    data-say={TOOLS.dragon}
+                    {...held(() => doing.heat(1))}
+                    className={SPOT}
+                  />
+                  <button
+                    ref={spot('penguin')}
+                    type="button"
+                    aria-label="Colder"
+                    data-say={TOOLS.penguin}
+                    {...held(() => doing.heat(-1))}
+                    className={SPOT}
+                  />
+                </>
+              )}
+              {closed === null && (
+                <button
+                  ref={spot('help')}
+                  type="button"
+                  aria-label="Ask Bramble for help"
+                  data-say={TOOLS.help}
+                  onClick={askBramble}
+                  className={SPOT}
+                />
+              )}
             </>
           )}
-          <IconButton
-            className="ms-auto"
-            size="sm"
-            variant="outline"
-            label={muted ? 'Turn sound on' : 'Turn sound off'}
-            icon={muted ? VolumeX : Volume2}
-            onClick={() => setMuted(!muted)}
-          />
-        </div>
-        {(failed || play.failed) && (
-          <Notice text="The shop is shut. The orders did not come.">
-            <Button onClick={() => go()}>Try again</Button>
-          </Notice>
-        )}
-        {play.unsaved && (
-          <Notice text="That order was not saved.">
-            <Button variant="outline" onClick={play.unsaved}>
-              Save it again
-            </Button>
-          </Notice>
-        )}
-        {closed !== null && pouring && !play.unsaved && !play.flashtap && !failed && (
-          <Notice>
-            <Button disabled={left === run?.id} onClick={() => go()}>
-              Open the shop
-            </Button>
-          </Notice>
-        )}
-      </main>
+          {phase !== 'opening' && (
+            <button
+              ref={spot('lever')}
+              type="button"
+              aria-label={pouring ? 'Pull the lever' : 'Skip'}
+              data-say={pouring ? TOOLS.lever : ''}
+              onClick={() => serve()}
+              className={SPOT}
+            />
+          )}
+          {said.text && (said.by === 'bramble' || !pouring) && (
+            <div ref={spot(said.by === 'bramble' ? 'bramble' : 'face')} className="pointer-events-none absolute">
+              <p className="absolute bottom-0 left-0 w-max max-w-64 rounded-surface bg-card px-4 py-2 type-heading">{said.text}</p>
+            </div>
+          )}
+          <p role="status" className="sr-only">
+            {said.text}
+          </p>
+          <p aria-live="polite" className="sr-only">
+            {pouring &&
+              order &&
+              `${reads(order.jug, total(jug), 'The potion', order.guide ? order.parts[0]!.amount : null)} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
+          </p>
+          <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
+            {!play.flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={800} onConfirm={onExit} size="sm" />}
+            {!play.flashtap && run && (
+              <HoldToConfirmButton
+                label={`Level ${run.level}`}
+                holdingLabel="Hold…"
+                holdMs={800}
+                onConfirm={() => setChoosing(!choosing)}
+                size="sm"
+              />
+            )}
+            {!play.flashtap && run && choosing && (
+              <>
+                <Button size="sm" variant="outline" disabled={run.level <= 1} onClick={() => go(run.level - 1)}>
+                  Easier
+                </Button>
+                <Button size="sm" variant="outline" disabled={run.level >= run.levels} onClick={() => go(run.level + 1)}>
+                  Harder
+                </Button>
+              </>
+            )}
+            <IconButton
+              className="ms-auto"
+              size="sm"
+              variant="outline"
+              label={muted ? 'Turn sound on' : 'Turn sound off'}
+              icon={muted ? VolumeX : Volume2}
+              onClick={() => setMuted(!muted)}
+            />
+          </div>
+          {(failed || play.failed) && (
+            <Notice text="The shop is shut. The orders did not come.">
+              <Button onClick={() => go()}>Try again</Button>
+            </Notice>
+          )}
+          {play.unsaved && (
+            <Notice text="That order was not saved.">
+              <Button variant="outline" onClick={play.unsaved}>
+                Save it again
+              </Button>
+            </Notice>
+          )}
+          {closed !== null && pouring && !play.unsaved && !play.flashtap && !failed && (
+            <Notice>
+              <Button disabled={left === run?.id} onClick={() => go()}>
+                Open the shop
+              </Button>
+            </Notice>
+          )}
+        </main>
+      </SayButtons>
     </Narration>
   )
 }
 
 const SPOT = 'absolute touch-none rounded-surface border-transparent focus-visible:outline-warning'
 
+const ITEM_LINES = [...Object.values(NAMES), ...Object.values(TOOLS), ...Object.values(THINGS_ABOUT)]
 const LINES = [...HAPPY, ...COLD, ...HOT, ...Object.values(GRUMBLES).flatMap(({ little, much }) => [...little, ...much])]
 
 /** What the customer makes of a potion that is not what they asked for. */

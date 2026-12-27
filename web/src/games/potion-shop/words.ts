@@ -30,6 +30,10 @@ export const NAMES: Record<Thing, string> = {
   echo: 'Echo',
 }
 
+/** What a thing in the picture is called when it is pressed, for players who cannot read yet. */
+export const TOOLS = { ladle: 'Ladle', lever: 'Lever', dragon: 'Dragon', penguin: 'Penguin', help: 'Bramble' } as const
+export const THINGS_ABOUT = { bottle: 'Bottle', book: 'Book', cactus: 'Cactus' } as const
+
 export const COLD = ['F-f-frosty.', 'I think my potion has gone solid.']
 export const HOT = ['A little warm, that one.', 'I have met your ceiling.']
 

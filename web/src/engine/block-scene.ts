@@ -32,7 +32,7 @@ import {
   type ScriptCallbacks,
   Vec3,
 } from '@ignifx/core'
-import { lowSpec } from './quality'
+import { frameWatch, lowSpec } from './quality'
 
 // A 3D scene of plain coloured shapes and of models from Etch, where a shape can stand in for a model that is missing.
 // Units are metres, y is up, and a turn of 0 faces away from the camera with 90 to the right (unless `options.camera` moves it).
@@ -347,19 +347,31 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     eye.transform.localPosition.set(0, away * Math.sin(SLOPE), -away * Math.cos(SLOPE))
     eye.transform.lookAt({ x: 0, y: 0, z: 0 })
   }
+  const low = lowSpec()
+  const watch = frameWatch()
   eye.addComponent(FrameDriver).onFrame = dt => {
+    watch(dt)
     fit()
     onFrame(dt)
   }
   const sun = app.world.createEntity('sun')
-  const sunAt = options.sunAt ?? [-6, 12, -5]
+  // In full the sun is lower, like late afternoon, so things throw longer shadows.
+  const sunAt = options.sunAt ?? (low ? [-6, 12, -5] : [-9, 9, -4])
   sun.transform.localPosition.set(...sunAt)
   sun.transform.lookAt({ x: 0, y: 0, z: 0 })
-  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: options.sunIntensity ?? 2.6 })
-  if (options.sunColour) sunlight.color = srgb(options.sunColour)
-  sunlight.shadows.enabled = !lowSpec()
-  const fill = app.world.createEntity('sky light').addComponent(Light, { type: 'hemispheric', intensity: options.skyIntensity ?? 0.9 })
+  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: (options.sunIntensity ?? 2.6) * (low ? 1 : 1.7) })
+  sunlight.color = srgb(options.sunColour ?? (low ? '#ffffff' : '#ffe6bd'))
+  sunlight.shadows.enabled = !low
+  if (!low) {
+    // Finer, and soft at the edges.
+    sunlight.shadows.technique = 'pcf'
+    sunlight.shadows.mapSize = 2048
+  }
+  const fill = app.world
+    .createEntity('sky light')
+    .addComponent(Light, { type: 'hemispheric', intensity: (options.skyIntensity ?? 0.9) * (low ? 1 : 1.05) })
   if (options.skyColour) fill.color = srgb(options.skyColour)
+  else if (!low) fill.color = srgb('#b9d4ff') // shade is bluer than sunlight
 
   const meshes: Record<BlockShape, AssetHandle<MeshAsset>> = {
     box: MeshAsset.box(app, { size: 1 }),
