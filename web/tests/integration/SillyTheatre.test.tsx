@@ -58,9 +58,9 @@ function answerFor(req: TheatreRequestOut): string[] {
   if (g.kind === 'actor-verb') return ['the', g.actor!, g.verb!]
   if (g.kind === 'mood') return ['the', g.actor!, 'is', g.mood!]
   if (g.kind === 'adverb') return ['the', g.actor!, g.verb!, g.adverb!]
-  if (g.kind === 'colour-wear') return ['the', g.actor!, 'wear', g.colour!, g.prop!]
-  if (g.kind === 'silly-hat') return ['the', g.actor!, 'wear', 'cake']
-  return ['the', req.deck[0]!, 'sit', 'chair']
+  if (g.kind === 'colour-wear') return ['the', g.actor!, 'wear', 'a', g.colour!, g.prop!]
+  if (g.kind === 'silly-hat') return ['the', g.actor!, 'wear', 'the', 'cake']
+  return ['the', req.deck[0]!, 'sit', 'on', 'the', 'chair']
 }
 
 describe('SillyTheatre', () => {
@@ -89,13 +89,26 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
       expect(screen.getByRole('region', { name: 'Real-world facts' })).toBeInTheDocument()
 
+      // Removed controls stay absent; Clear sits directly next to Go.
+      expect(screen.queryByRole('button', { name: 'Weather' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('combobox', { name: 'Backdrop' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('slider', { name: 'Rewind' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Earlier' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Later' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Take off' })).not.toBeInTheDocument()
+      const clearBtn = screen.getByRole('button', { name: 'Clear' })
+      const goBtn = screen.getByRole('button', { name: 'Go' })
+      expect(clearBtn.nextElementSibling).toBe(goBtn)
+
       // Fill blank with a wrong animal -> boo + thrown tomatoes (no endless loop / Stop button!).
       await user.click(within(choices).getByRole('button', { name: 'bear' }))
       expect(screen.getByRole('button', { name: 'Go' })).toBeEnabled()
+      const beforeWrong = speech.clips().length
       await user.click(screen.getByRole('button', { name: 'Go' }))
       expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
       play(4.5)
       expect(screen.getByRole('status')).toHaveTextContent(/Boo! Not quite/i)
+      await waitFor(() => expect(speech.clips().length).toBeGreaterThan(beforeWrong), SLOW)
 
       // Clicking the active filled blank clears it back to `?`; clicking empty blank selects it; Clear empties blanks.
       await user.click(screen.getByRole('button', { name: 'Blank 1, bear' }))
@@ -105,16 +118,14 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Clear' }))
       expect(screen.getByRole('button', { name: 'Blank 1' })).toBeInTheDocument()
 
-      // Refill with the right animal -> applause + You did it! + Rewind enabled.
+      // Refill with the right animal -> applause + You did it! + ending verdict spoken.
       await user.click(within(choices).getByRole('button', { name: 'frog' }))
+      const beforeRight = speech.clips().length
       await user.click(screen.getByRole('button', { name: 'Go' }))
       play(4.0)
       expect(await screen.findByText(/You did it!/)).toBeInTheDocument()
       expect(screen.getByText('1 of 10 played')).toBeInTheDocument()
-
-      const slider = screen.getByRole('slider', { name: 'Rewind' })
-      expect(slider).toBeEnabled()
-      fireEvent.change(slider, { target: { value: '1' } })
+      await waitFor(() => expect(speech.clips().length).toBeGreaterThan(beforeRight + 1), SLOW)
 
       // Navigate to Request 4 (two blanks) to exercise selecting, swapping, and Backspace on blanks.
       await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -199,9 +210,6 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(screen.getByText(/10\. Rainy day \(check\)/)).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Weather' }))
-      await user.click(screen.getByRole('button', { name: 'Weather' }))
-      await user.selectOptions(screen.getByRole('combobox', { name: 'Backdrop' }), 'forest')
       await user.click(screen.getByRole('button', { name: 'duck' }))
       await user.click(screen.getByRole('button', { name: 'Sound' }))
       await user.click(screen.getByRole('button', { name: 'Go' })) // muted Go
@@ -211,13 +219,13 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Back' }))
       expect(screen.getByText(/9\. Two things at once/)).toBeInTheDocument()
 
-      // Free stage: Tense, edit buttons, keyboard shortcuts, drag reorder, full 12-tile replace, chair crash.
+      // Free stage: Tense, TileStrip highlight/replace/clear, keyboard shortcuts, drag reorder, 12-tile replace, chair crash.
       await user.click(screen.getByRole('radio', { name: 'Free stage' }))
       expect(screen.getByRole('group', { name: 'Who' })).toBeInTheDocument()
       expect(screen.getByText(/Add an actor or prop/)).toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: 'Backspace' })
       fireEvent.keyDown(document.body, { key: 'Enter' })
-      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Backdrop' }), { key: 'Backspace' })
+      fireEvent.keyDown(screen.getByRole('radio', { name: 'Requests' }), { key: 'Backspace' })
       fireEvent.keyDown(screen.getByRole('button', { name: 'Clear' }), { key: 'Enter' })
       fireEvent.keyDown(document.body, { key: 'x' })
 
@@ -225,30 +233,33 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'elephant' }))
       await user.click(screen.getByRole('button', { name: 'sat' }))
       await user.click(screen.getByRole('button', { name: 'chair' }))
+      // Highlight word 2 -> tap deck replaces it in place keeping highlight; press again removes it.
       await user.click(screen.getByRole('button', { name: 'Word 2, sat' }))
-      await user.click(screen.getByRole('button', { name: 'Word 2, sat' }))
-      await user.click(screen.getByRole('button', { name: 'Word 2, sat' }))
-      await user.click(screen.getByRole('button', { name: 'Earlier' }))
-      await user.click(screen.getByRole('button', { name: 'Later' }))
-      await user.click(screen.getByRole('button', { name: 'Next word' }))
-      await user.click(screen.getByRole('button', { name: 'Word 1, elephant' }))
+      expect(screen.getByRole('button', { name: 'Word 2, sat' })).toHaveAttribute('aria-pressed', 'true')
       await user.click(screen.getByRole('button', { name: 'cat' }))
-      expect(screen.getByRole('button', { name: 'Word 2, cat' })).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Take off' }))
-      await user.click(screen.getByRole('button', { name: 'Word 1, elephant' }))
-      await user.click(screen.getByRole('button', { name: 'Take off' }))
-      await user.click(screen.getByRole('button', { name: 'elephant' }))
-      await user.click(screen.getByRole('button', { name: 'Earlier' }))
-      await user.click(screen.getByRole('button', { name: 'Earlier' }))
+      expect(screen.getByRole('button', { name: 'Word 2, cat' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(screen.getByRole('button', { name: 'Word 2, cat' }))
+      expect(screen.queryByRole('button', { name: 'Word 2, cat' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Next word' }))
       fireEvent.keyDown(document.body, { key: 'Backspace' })
+      expect(screen.queryByRole('button', { name: 'Word 2, chair' })).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Word 1, elephant' }))
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      await user.click(screen.getByRole('button', { name: 'Clear' }))
       await user.click(screen.getByRole('button', { name: 'elephant' }))
       await user.click(screen.getByRole('button', { name: 'sat' }))
+      await user.click(screen.getByRole('button', { name: 'on' }))
+      await user.click(screen.getByRole('button', { name: 'the' }))
       await user.click(screen.getByRole('button', { name: 'chair' }))
       await user.click(screen.getByRole('button', { name: 'Go' }))
       play(4.5)
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/squashed/i))
+      await user.click(screen.getByRole('button', { name: '?' }))
+      await user.click(screen.getByRole('button', { name: 'Go' }))
+      play(4.5)
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Hmm… is that a question?'))
 
-      // Free-build drag: reorder, same-slot drop, insert from tray (< 12), replace at full (12).
+      // Free-build drag: reorder, same-slot drop, replace on occupied slot, append on empty slot, replace at full (12).
       const place2 = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         const at = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
         return new DOMRect(at * 60, 0, 56, 56)
@@ -270,11 +281,16 @@ describe('SillyTheatre', () => {
       drag2(screen.getByRole('button', { name: /Word 3, bear/ }), 140)
       await settle()
       drag2(screen.getByRole('button', { name: '.' }), 20)
+      expect(screen.getByRole('button', { name: 'Word 1, .' })).toBeInTheDocument()
       await settle()
       while (screen.queryAllByRole('button', { name: /^Word \d+,/ }).length < 12) {
         await user.click(screen.getByRole('button', { name: 'bear' }))
       }
-      drag2(screen.getByRole('button', { name: '!' }).parentElement!, 20)
+      expect(screen.getByRole('button', { name: '!' })).toBeDisabled()
+      // Highlighting a tile at max=12 re-enables deck buttons for in-place replacement.
+      await user.click(screen.getByRole('button', { name: 'Word 1, .' }))
+      expect(screen.getByRole('button', { name: '!' })).toBeEnabled()
+      await user.click(screen.getByRole('button', { name: '!' }))
       expect(screen.getByRole('button', { name: 'Word 1, !' })).toBeInTheDocument()
       place2.mockRestore()
 
@@ -407,20 +423,19 @@ describe('SillyTheatre', () => {
     }
 
     const fallbackView = render(
-      <TheatreStage3D label="No GPU" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" webgpuAvailable={false} />,
+      <TheatreStage3D label="No GPU" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} webgpuAvailable={false} />,
     )
     fallbackView.rerender(
       <TheatreStage3D
         label="No GPU"
         pose={{ ...basePose, sepia: false }}
         metaByName={THEATRE_MODEL_META_FIXTURES}
-        backdrop="park"
         webgpuAvailable={false}
       />,
     )
     fallbackView.unmount()
 
-    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
+    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} />)
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
     const loaded = { address: 'loaded', value: { lite: {} } } // as much of a loaded model as is looked at
     const loadSpy = vi.spyOn(app!.assets, 'loadAsync')
@@ -444,7 +459,7 @@ describe('SillyTheatre', () => {
       sepia: false,
       actors: [...basePose.actors, { ...baseActor, key: 'a4', concept: 'unknown', tint: null, attached: null, prop: null }],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="park" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={THEATRE_MODEL_META_FIXTURES} />)
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -453,9 +468,7 @@ describe('SillyTheatre', () => {
       ...rebuiltPose,
       actors: [{ ...baseActor, key: 'a5', tint: null, attached: null, prop: null }],
     }
-    view.rerender(
-      <TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />,
-    )
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={THEATRE_MODEL_META_FIXTURES} />)
     resolveStaleStage()
     await act(async () => {
       await Promise.resolve()
@@ -478,7 +491,7 @@ describe('SillyTheatre', () => {
         },
       ],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={THEATRE_MODEL_META_FIXTURES} />)
     await waitFor(() => expect(stageCall).toBeGreaterThanOrEqual(3), SLOW)
     await act(async () => {
       await Promise.resolve()

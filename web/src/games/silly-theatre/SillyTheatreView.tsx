@@ -1,18 +1,19 @@
-import { ChevronLeft, ChevronRight, CloudRain, Info, Play, Sun, Trash2, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Info, Play, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
   Button,
   DataView,
   EmptyState,
-  NativeSelect,
   SayAgain,
   Skeleton,
-  Slider,
   stopSpeaking,
+  TileStrip,
+  TileStripChoice,
+  TileStripTrack,
+  type TileTemplatePart,
   ToggleGroup,
   useClips,
   useLoad,
-  usePickPlace,
   useSayOnShow,
 } from 'strata-react'
 import { etchPictureUrl, type TheatreRequestOut } from '../../api'
@@ -26,17 +27,7 @@ import { direct, type Performance, type Verdict } from './director'
 import { parseScript } from './parser'
 import { BLANK, matchRequest, REQUESTS } from './requests'
 import { TheatreStage3D } from './TheatreStage3D'
-import {
-  type BackdropName,
-  BACKDROPS,
-  displayWord,
-  formatSentence,
-  TRAY_GROUPS,
-  type VerbTense,
-  wordById,
-  type WordDef,
-  wordPicture,
-} from './vocab'
+import { displayWord, formatSentence, TRAY_GROUPS, type VerbTense, wordById, type WordDef, wordPicture } from './vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, sayWord, splitTheatreSpeech } from './words'
 
 type TileHints = TheatreRequestOut['hints']
@@ -49,18 +40,19 @@ const EMPTY_ASSETS: TheatreAssets = {
 }
 
 const STARTERS = REQUESTS.map(puzzle => ({ puzzle, tries: 0, done: false }))
-const SLOT = 'rounded-control data-over:ring-4 data-over:ring-primary'
-const TILE =
-  'flex cursor-grab touch-none items-center gap-1.5 rounded-control border-2 border-border bg-background px-3 py-1.5 type-label aria-pressed:border-primary data-dragging:opacity-30'
-const FIXED_TILE = 'flex cursor-pointer items-center gap-1.5 rounded-control border-2 border-transparent bg-muted/60 px-3 py-1.5 type-label'
-const BLANK_SLOT =
-  'grid min-h-12 min-w-16 cursor-pointer place-items-center rounded-control border-2 border-dashed border-border bg-background px-3 py-1.5 type-title text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary'
+const GHOST_TILE =
+  'inline-flex rotate-3 items-center gap-1.5 rounded-control border-2 border-primary bg-background px-3 py-1.5 type-label shadow-lg'
 
 /** Whether the focused control handles this key itself so keyboard shortcuts never hijack buttons, inputs, or toggles. */
 const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, select, [role=radiogroup]') !== null
 
-type Show = { readonly performance: Performance; readonly head: Playhead; readonly verdict: Verdict }
+type Show = {
+  readonly performance: Performance
+  readonly head: Playhead
+  readonly verdict: Verdict
+  readonly resultText: string
+}
 
 function WordTileContent({
   word,
@@ -104,8 +96,6 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
   const run = useRun('silly-theatre', playerId)
   const flashtap = useFromFlashtap()
   const [freeStage, setFreeStage] = useState(false)
-  const [weather, setWeather] = useState<'sunny' | 'rainy'>('sunny')
-  const [backdrop, setBackdrop] = useState<BackdropName>('stage')
   const [muted, setMuted] = useState(false)
   const [showFacts, setShowFacts] = useState(false)
 
@@ -115,7 +105,6 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
   })
   const assets = assetsLoad.status === 'ready' ? assetsLoad.data : EMPTY_ASSETS
   const playSound = useSounds(theatreSoundUrls, muted)
-  const onWeatherDefault = useCallback((next: 'sunny' | 'rainy') => setWeather(next), [])
 
   useEffect(() => () => stopSpeaking(), [])
 
@@ -139,9 +128,6 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
       number={number}
       assets={assets}
       defaultLook={defaultLook}
-      weather={weather}
-      onWeatherDefault={onWeatherDefault}
-      backdrop={backdrop}
       muted={muted}
       showFacts={showFacts}
       playSound={playSound}
@@ -199,28 +185,6 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
               )}
               <Button
                 size="sm"
-                variant="outline"
-                aria-label="Weather"
-                aria-pressed={weather === 'rainy'}
-                onClick={() => setWeather(w => (w === 'sunny' ? 'rainy' : 'sunny'))}
-              >
-                {weather === 'rainy' ? <CloudRain aria-hidden /> : <Sun aria-hidden />}
-                <span className="max-sm:sr-only">{weather === 'rainy' ? 'Rainy' : 'Sunny'}</span>
-              </Button>
-              <NativeSelect
-                aria-label="Backdrop"
-                value={backdrop}
-                onChange={e => setBackdrop(e.target.value as BackdropName)}
-                className="w-28"
-              >
-                {BACKDROPS.map(name => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Button
-                size="sm"
                 variant="ghost"
                 className="ms-auto"
                 aria-label="Real-world facts"
@@ -241,7 +205,7 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
             empty={<EmptyState title="No concepts available" />}
             skeleton={
               <div role="status" aria-label="Loading stage" className="grid gap-3">
-                <Skeleton className="mx-auto h-64 w-full max-w-2xl" />
+                <Skeleton className="h-72 w-full" />
                 <Skeleton className="h-24 w-full" />
               </div>
             }
@@ -253,9 +217,6 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
                   number={0}
                   assets={assets}
                   defaultLook={defaultLook}
-                  weather={weather}
-                  onWeatherDefault={onWeatherDefault}
-                  backdrop={backdrop}
                   muted={muted}
                   showFacts={showFacts}
                   playSound={playSound}
@@ -281,9 +242,6 @@ type TheatreActProps = {
   readonly number: number
   readonly assets: TheatreAssets
   readonly defaultLook: string
-  readonly weather: 'sunny' | 'rainy'
-  readonly onWeatherDefault: (weather: 'sunny' | 'rainy') => void
-  readonly backdrop: BackdropName
   readonly muted: boolean
   readonly showFacts: boolean
   readonly playSound: (name: TheatreSoundName) => void
@@ -291,37 +249,34 @@ type TheatreActProps = {
   readonly webgpuAvailable?: boolean
 }
 
-function TheatreAct({
-  request,
-  number,
-  assets,
-  defaultLook,
-  weather,
-  onWeatherDefault,
-  backdrop,
-  muted,
-  showFacts,
-  playSound,
-  onTry,
-  webgpuAvailable,
-}: TheatreActProps) {
+function TheatreAct({ request, number, assets, defaultLook, muted, showFacts, playSound, onTry, webgpuAvailable }: TheatreActProps) {
   const hints: TileHints = request?.hints ?? 'mixed'
+  const weather = request?.weather ?? 'sunny'
   const blankPositions = useMemo(() => (request ? request.given.flatMap((tok, idx) => (tok === BLANK ? [idx] : [])) : []), [request])
   const isBlank = blankPositions.length > 0
+  const template = useMemo<TileTemplatePart<string>[]>(() => {
+    if (!request || !isBlank) return []
+    let k = 0
+    return request.given.map((tok, i) =>
+      tok === BLANK ? { kind: 'blank', key: `blank-${k}`, index: k++ } : { kind: 'fixed', key: `fixed-${i}`, value: tok },
+    )
+  }, [request, isBlank])
 
   const [tense, setTense] = useState<VerbTense>('present')
   const [fills, setFills] = useState<readonly (string | null)[]>(() => blankPositions.map(() => null))
-  const [activeBlank, setActiveBlank] = useState(0)
+  const [activeBlank, setActiveBlank] = useState<number | null>(0)
   const [tiles, setTiles] = useState<readonly string[]>(() => (isBlank ? [] : (request?.given ?? [])))
   const [picked, setPicked] = useState<number | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [untouched, setUntouched] = useState(true)
   const [statusText, setStatusText] = useState(() => request?.ask ?? FREE_STAGE_PROMPT)
 
   const clips = useClips()
   const promptText = request?.ask ?? FREE_STAGE_PROMPT
-  useSayOnShow(promptText, { muted })
+  useSayOnShow(finished ? statusText : untouched ? promptText : null, { muted })
 
   const playSoundRef = useRef(playSound)
   playSoundRef.current = playSound
@@ -330,21 +285,18 @@ function TheatreAct({
   const playingRef = useRef(playing)
   playingRef.current = playing
 
-  useEffect(() => {
-    onWeatherDefault(request?.weather ?? 'sunny')
-  }, [request?.id, request?.weather, onWeatherDefault])
-
   const stopLoop = () => {
     showRef.current?.head.pause()
     setPlaying(false)
   }
 
-  useEffect(() => {
-    showRef.current?.head.pause()
-    setPlaying(false)
+  const clearShow = () => {
+    stopLoop()
     setShow(null)
     setTime(0)
-  }, [weather])
+    setFinished(false)
+    setUntouched(false)
+  }
 
   const effectiveTiles = useMemo(() => {
     if (!isBlank) return tiles
@@ -366,24 +318,10 @@ function TheatreAct({
   // Curtain stays closed while building the sentence and opens when Go is pressed.
   const pose = activePerf.story.sample(show ? time : 0)
 
-  const clearShow = () => {
-    stopLoop()
-    setShow(null)
-    setTime(0)
-  }
-
   const resetTiles = (nextTiles: readonly string[], nextPicked: number | null = null) => {
     clearShow()
     setTiles(nextTiles)
     setPicked(nextPicked)
-  }
-
-  const setBlank = (idx: number, wordId: string) => {
-    clearShow()
-    const next = fills.with(idx, wordId)
-    setFills(next)
-    const nextEmpty = next.findIndex(f => f === null)
-    setActiveBlank(nextEmpty >= 0 ? nextEmpty : idx)
   }
 
   const clearBlank = (idx: number) => {
@@ -403,59 +341,6 @@ function TheatreAct({
     }
   }
 
-  const chooseWord = (id: string) => {
-    if (isBlank) {
-      setBlank(activeBlank, id)
-      return
-    }
-    const at = picked === null ? tiles.length : picked + 1
-    resetTiles([...tiles.slice(0, at), id, ...tiles.slice(at)], picked === null ? null : at)
-  }
-
-  const removeTile = (at: number) => resetTiles(tiles.toSpliced(at, 1), null)
-  const shiftTile = (at: number, by: 1 | -1) => {
-    const next = [...tiles]
-    next.splice(at + by, 0, ...next.splice(at, 1))
-    resetTiles(next, at + by)
-  }
-
-  const drag = usePickPlace({
-    locked: false,
-    snap: () => 56,
-    onDrop: (what, slot) => {
-      const from = Number(what)
-      const to = Number(slot)
-      if (isBlank) {
-        if (Number.isNaN(from)) {
-          setBlank(to, what)
-          return
-        }
-        if (from === to) return
-        clearShow()
-        const next = [...fills]
-        const tmp = next[from]!
-        next[from] = next[to]!
-        next[to] = tmp
-        setFills(next)
-        const nextEmpty = next.findIndex(f => f === null)
-        setActiveBlank(nextEmpty >= 0 ? nextEmpty : to)
-        return
-      }
-      if (Number.isNaN(from)) {
-        const next = tiles.length < 12 ? tiles.toSpliced(to, 0, what) : tiles.toSpliced(Math.min(to, tiles.length - 1), 1, what)
-        resetTiles(next, null)
-        return
-      }
-      const dest = Math.min(to, tiles.length - 1)
-      if (from === dest) return
-      const next = [...tiles]
-      next.splice(dest, 0, ...next.splice(from, 1))
-      resetTiles(next, null)
-    },
-  })
-  const dragIdx = drag.drag ? Number(drag.drag.id) : NaN
-  const heldWord = drag.drag ? wordById(Number.isNaN(dragIdx) ? drag.drag.id : isBlank ? fills[dragIdx]! : tiles[dragIdx]!) : undefined
-
   const runShow = () => {
     stopLoop()
     const script = parseScript(effectiveTiles)
@@ -465,16 +350,26 @@ function TheatreAct({
     const performance = direct(script, assets, weather, tense, verdict)
     const head = createPlayhead(performance.story.duration)
     head.play()
-    const nextShow: Show = { performance, head, verdict }
+    const summary = performance.notes.join(' ')
+    const resultText =
+      verdict === 'right'
+        ? `${summary} You did it!`
+        : verdict === 'wrong'
+          ? 'Boo! Not quite — try again!'
+          : script.ending === '?'
+            ? 'Hmm… is that a question?'
+            : summary
+    const nextShow: Show = { performance, head, verdict, resultText }
     showRef.current = nextShow
     setShow(nextShow)
     setTime(0)
     setPlaying(true)
+    setFinished(false)
+    setUntouched(false)
     setPicked(null)
+    setActiveBlank(null)
     if (!muted) clips.say(formatSentence(effectiveTiles, tense))
-
-    const summary = performance.notes.join(' ')
-    setStatusText(verdict === 'right' ? `${summary} You did it!` : verdict === 'wrong' ? 'Boo! Not quite — try again!' : summary)
+    setStatusText(resultText)
   }
 
   const onStageFrame = (dt: number) => {
@@ -488,26 +383,22 @@ function TheatreAct({
     setTime(current.head.time)
     if (ended) {
       setPlaying(false)
+      setFinished(true)
+      setStatusText(current.resultText)
       onTry?.(current.verdict === 'right')
     }
-  }
-
-  const seekTo = (to: number) => {
-    stopLoop()
-    show!.head.seek(to)
-    setTime(show!.head.time)
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (keepsKey(event.target, event.key)) return
     if (event.key === 'Backspace') {
       if (isBlank) {
-        const at = fills[activeBlank] !== null ? activeBlank : fills.findLastIndex(f => f !== null)
+        const at = activeBlank !== null && fills[activeBlank] !== null ? activeBlank : fills.findLastIndex(f => f !== null)
         if (at < 0) return
         clearBlank(at)
       } else {
         if (tiles.length === 0) return
-        removeTile(picked ?? tiles.length - 1)
+        resetTiles(tiles.toSpliced(picked ?? tiles.length - 1, 1), null)
       }
     } else if (event.key === 'Enter' && canGo) {
       runShow()
@@ -525,277 +416,193 @@ function TheatreAct({
   const sentence = formatSentence(effectiveTiles, tense)
   const deckButtonClass = hints === 'pictures' ? 'h-auto min-h-18 min-w-18 flex-col px-3 py-2' : 'min-h-12 px-4'
 
-  let blankCursor = 0
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2">
+      <Button
+        variant="outline"
+        disabled={isBlank ? fills.every(f => f === null) : tiles.length === 0}
+        className="h-12 px-4 sm:h-(--control-h-lg)"
+        onClick={clearAll}
+      >
+        Clear
+      </Button>
+      <Button size="lg" variant="default" data-say="" disabled={!canGo} className="max-sm:h-12 max-sm:px-5" onClick={runShow}>
+        <Play aria-hidden />
+        {show ? 'Go again' : 'Go'}
+      </Button>
+    </div>
+  )
+
+  const tenseControls = request === null && (
+    <div className="flex flex-wrap items-center gap-3">
+      <ToggleGroup
+        label="Tense"
+        value={tense}
+        onChange={val => {
+          clearShow()
+          setTense(val as VerbTense)
+        }}
+        options={[
+          { value: 'present', label: 'Now' },
+          { value: 'past', label: 'Before' },
+          { value: 'progressive', label: 'Happening' },
+        ]}
+      />
+      {sentence && <p className="type-body-sm text-muted-foreground">{sentence}</p>}
+    </div>
+  )
+
+  const deck = request ? (
+    <div className="grid gap-2">
+      {hints === 'words' && <p className="type-caption text-muted-foreground">Hover or tap any word to hear it.</p>}
+      <div role="group" aria-label="Add a word" className="flex flex-wrap gap-2">
+        {request.deck.map(id => {
+          const word = wordById(id)!
+          return (
+            <TileStripChoice key={id} value={id}>
+              {({ disabled, onClick }) => (
+                <Button variant="outline" data-say={sayWord(word, tense)} disabled={disabled} className={deckButtonClass} onClick={onClick}>
+                  <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} />
+                </Button>
+              )}
+            </TileStripChoice>
+          )
+        })}
+      </div>
+    </div>
+  ) : (
+    <div className="grid gap-2">
+      {TRAY_GROUPS.map(group => (
+        <div key={group.id} role="group" aria-label={group.title} className="flex flex-wrap items-center gap-1.5">
+          <span className="w-20 shrink-0 type-caption text-muted-foreground">{group.title}</span>
+          {group.words.map(word => (
+            <TileStripChoice key={word.id} value={word.id}>
+              {({ disabled, onClick }) => (
+                <Button size="sm" variant="outline" data-say={sayWord(word, tense)} disabled={disabled} onClick={onClick}>
+                  <WordTileContent word={word} tense={tense} hints="mixed" defaultLook={defaultLook} />
+                </Button>
+              )}
+            </TileStripChoice>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+
+  const renderGhost = (id: string) => <span className={GHOST_TILE}>{displayWord(wordById(id)!, tense)}</span>
 
   return (
-    <div className="grid gap-1.5 sm:gap-2">
-      {request && (
-        <div className="flex flex-wrap items-center gap-2">
-          <div>
+    <div className="grid h-full grid-rows-[auto_minmax(14rem,1fr)_auto] gap-1.5 sm:gap-2">
+      <div className="grid gap-0.5">
+        {request && (
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <h2 className="type-title">
               {number}. {request.title}
               {request.is_check ? ' (check)' : ''}
             </h2>
             <p className="type-body-sm text-muted-foreground">{request.skill}</p>
           </div>
-          <SayAgain text={request.ask} />
+        )}
+        <div className="flex flex-wrap items-center gap-1">
+          <p role="status" className="type-body">
+            {playing ? pose.caption : statusText}
+          </p>
+          {(request || finished) && <SayAgain text={finished ? statusText : promptText} />}
         </div>
-      )}
+      </div>
 
-      <p role="status" className="type-body">
-        {playing ? pose.caption : statusText}
-      </p>
-
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="relative min-h-56 w-full sm:min-h-72">
         <TheatreStage3D
           label={sentence ? `Stage showing: ${sentence}` : 'Empty theatre stage'}
           pose={pose}
           metaByName={activePerf.metaByName}
-          backdrop={backdrop}
           onFrame={onStageFrame}
           webgpuAvailable={webgpuAvailable}
         />
       </div>
 
-      {showFacts && (
-        <section aria-label="Real-world facts" className="grid gap-1 rounded-surface border border-border bg-card p-3 type-body-sm">
-          <p className="type-label">
-            {assets.live ? 'Live strata-taxonomy & strata-etch facts' : 'Live strata-taxonomy facts (Etch metadata unavailable)'}
-          </p>
-          {activePerf.factsUsed.length > 0 ? (
-            <ul className="list-inside list-disc text-muted-foreground">
-              {activePerf.factsUsed.map(fact => (
-                <li key={fact}>{fact}</li>
-              ))}
-            </ul>
+      <div className="grid gap-1.5 sm:gap-2">
+        {showFacts && (
+          <section aria-label="Real-world facts" className="grid gap-1 rounded-surface border border-border bg-card p-3 type-body-sm">
+            <p className="type-label">
+              {assets.live ? 'Live strata-taxonomy & strata-etch facts' : 'Live strata-taxonomy facts (Etch metadata unavailable)'}
+            </p>
+            {activePerf.factsUsed.length > 0 ? (
+              <ul className="list-inside list-disc text-muted-foreground">
+                {activePerf.factsUsed.map(fact => (
+                  <li key={fact}>{fact}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">Add an actor or prop to see the facts driving it.</p>
+            )}
+          </section>
+        )}
+
+        <section aria-label="Your sentence" className="grid gap-1.5 rounded-surface border border-border bg-card p-2.5 sm:gap-2 sm:p-3">
+          {isBlank ? (
+            <TileStrip
+              slots={fills}
+              template={template}
+              picked={activeBlank}
+              onPick={setActiveBlank}
+              ghostTestId="held-word"
+              renderGhost={renderGhost}
+              onChange={(nextSlots, nextPicked) => {
+                clearShow()
+                setFills(nextSlots)
+                setActiveBlank(nextPicked)
+              }}
+            >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <TileStripTrack<string, string>
+                  label="Words in order"
+                  className="flex-1"
+                  itemLabel={(id, k) => `Blank ${k + 1}, ${displayWord(wordById(id)!, tense)}`}
+                  itemSay={id => sayWord(wordById(id)!, tense)}
+                  itemClassName={() => (hints === 'pictures' ? 'min-h-18 min-w-18 flex-col px-3 py-2' : '')}
+                  renderItem={id => <WordTileContent word={wordById(id)!} tense={tense} hints={hints} defaultLook={defaultLook} />}
+                  blankLabel={k => `Blank ${k + 1}`}
+                  blankClassName={hints === 'pictures' ? 'min-h-18 min-w-18' : 'min-h-12 min-w-16'}
+                  fixedSay={tok => sayWord(wordById(tok)!, tense)}
+                  fixedClassName="bg-muted/60"
+                  renderFixed={tok => <WordTileContent word={wordById(tok)!} tense={tense} hints={hints} defaultLook={defaultLook} />}
+                />
+                {actions}
+              </div>
+              {tenseControls}
+              {deck}
+            </TileStrip>
           ) : (
-            <p className="text-muted-foreground">Add an actor or prop to see the facts driving it.</p>
+            <TileStrip
+              items={tiles}
+              max={12}
+              picked={picked}
+              onPick={setPicked}
+              ghostTestId="held-word"
+              renderGhost={renderGhost}
+              onChange={(nextTiles, nextPicked) => resetTiles(nextTiles, nextPicked)}
+            >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <TileStripTrack<string>
+                  label="Words in order"
+                  className="flex-1"
+                  itemLabel={(id, i) => `Word ${i + 1}, ${displayWord(wordById(id)!, tense)}`}
+                  itemSay={id => sayWord(wordById(id)!, tense)}
+                  renderItem={id => <WordTileContent word={wordById(id)!} tense={tense} hints={hints} defaultLook={defaultLook} />}
+                  nextLabel="Next word"
+                  emptySay=""
+                  emptyClassName="h-9 min-w-10 px-2 type-caption"
+                  renderNext={empty => (empty ? 'Tap or drop words' : '+')}
+                />
+                {actions}
+              </div>
+              {tenseControls}
+              {deck}
+            </TileStrip>
           )}
         </section>
-      )}
-
-      <section aria-label="Your sentence" className="grid gap-1.5 rounded-surface border border-border bg-card p-2.5 sm:gap-2 sm:p-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <ol aria-label="Words in order" className="flex min-h-14 flex-1 flex-wrap items-center gap-2">
-            {isBlank ? (
-              request!.given.map((tok, i) => {
-                if (tok !== BLANK) {
-                  const word = wordById(tok)!
-                  return (
-                    <li key={`fixed-${i}`}>
-                      <button type="button" data-say={sayWord(word, tense)} className={FIXED_TILE}>
-                        <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} />
-                      </button>
-                    </li>
-                  )
-                }
-                const k = blankCursor++
-                const filled = fills[k]!
-                const slot = drag.target(String(k))
-                if (filled !== null) {
-                  const word = wordById(filled)!
-                  return (
-                    <li key={`blank-${k}`} ref={slot.ref} data-over={slot['data-over']} className={SLOT}>
-                      <button
-                        type="button"
-                        aria-label={`Blank ${k + 1}, ${displayWord(word, tense)}`}
-                        data-say={sayWord(word, tense)}
-                        aria-pressed={activeBlank === k}
-                        data-dragging={drag.drag?.id === String(k) || undefined}
-                        onPointerDown={drag.source(String(k)).onPointerDown}
-                        onClick={() => !drag.dragged() && (activeBlank === k ? clearBlank(k) : setActiveBlank(k))}
-                        className={`${TILE} ${hints === 'pictures' ? 'min-h-18 min-w-18 flex-col px-3 py-2' : ''}`}
-                      >
-                        <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} />
-                      </button>
-                    </li>
-                  )
-                }
-                return (
-                  <li key={`blank-${k}`} ref={slot.ref} data-over={slot['data-over']} className={SLOT}>
-                    <button
-                      type="button"
-                      aria-label={`Blank ${k + 1}`}
-                      data-say=""
-                      aria-pressed={activeBlank === k}
-                      onClick={() => setActiveBlank(k)}
-                      className={`${BLANK_SLOT} ${hints === 'pictures' ? 'min-h-18 min-w-18' : ''}`}
-                    >
-                      ?
-                    </button>
-                  </li>
-                )
-              })
-            ) : (
-              <>
-                {tiles.map((id, i) => {
-                  const word = wordById(id)!
-                  const slot = drag.target(String(i))
-                  return (
-                    <li key={`${i}-${id}`} ref={slot.ref} data-over={slot['data-over']} className={SLOT}>
-                      <button
-                        type="button"
-                        aria-label={`Word ${i + 1}, ${displayWord(word, tense)}`}
-                        data-say={sayWord(word, tense)}
-                        aria-pressed={picked === i}
-                        data-dragging={drag.drag?.id === String(i) || undefined}
-                        onPointerDown={drag.source(String(i)).onPointerDown}
-                        onClick={() => !drag.dragged() && setPicked(picked === i ? null : i)}
-                        className={TILE}
-                      >
-                        <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} />
-                      </button>
-                    </li>
-                  )
-                })}
-                {tiles.length < 12 &&
-                  (() => {
-                    const slot = drag.target(String(tiles.length))
-                    return (
-                      <li ref={slot.ref} data-over={slot['data-over']} className={SLOT}>
-                        <button
-                          type="button"
-                          aria-label="Next word"
-                          data-say=""
-                          aria-pressed={picked === null}
-                          onClick={() => setPicked(null)}
-                          className="block h-9 min-w-10 cursor-pointer rounded-control border-2 border-dashed border-border px-2 type-caption text-muted-foreground aria-pressed:border-primary"
-                        >
-                          {tiles.length === 0 ? 'Tap or drop words' : '+'}
-                        </button>
-                      </li>
-                    )
-                  })()}
-              </>
-            )}
-          </ol>
-          <Button size="lg" data-say="" disabled={!canGo} className="max-sm:h-12" onClick={runShow}>
-            <Play aria-hidden />
-            {show ? 'Go again' : 'Go'}
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-          <div className="grid min-w-44 flex-1 gap-1">
-            <span className="type-caption text-muted-foreground">Rewind</span>
-            <Slider
-              aria-label="Rewind"
-              hideValue
-              disabled={!show}
-              min={0}
-              max={show?.performance.story.duration ?? 1}
-              step={0.01}
-              value={time}
-              onChange={seekTo}
-            />
-          </div>
-          <div role="group" aria-label="Change the picked word" className="flex flex-wrap gap-2">
-            {!isBlank && (
-              <>
-                <Button size="sm" variant="outline" disabled={!picked} onClick={() => shiftTile(picked!, -1)}>
-                  <ChevronLeft aria-hidden />
-                  Earlier
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={picked === null || picked === tiles.length - 1}
-                  onClick={() => shiftTile(picked!, 1)}
-                >
-                  Later
-                  <ChevronRight aria-hidden />
-                </Button>
-                <Button size="sm" variant="outline" disabled={picked === null} onClick={() => removeTile(picked!)}>
-                  <Trash2 aria-hidden />
-                  Take off
-                </Button>
-              </>
-            )}
-            <Button size="sm" variant="outline" disabled={isBlank ? fills.every(f => f === null) : tiles.length === 0} onClick={clearAll}>
-              Clear
-            </Button>
-          </div>
-        </div>
-
-        {request === null && (
-          <div className="flex flex-wrap items-center gap-3">
-            <ToggleGroup
-              label="Tense"
-              value={tense}
-              onChange={val => {
-                clearShow()
-                setTense(val as VerbTense)
-              }}
-              options={[
-                { value: 'present', label: 'Now' },
-                { value: 'past', label: 'Before' },
-                { value: 'progressive', label: 'Happening' },
-              ]}
-            />
-            {sentence && <p className="type-body-sm text-muted-foreground">{sentence}</p>}
-          </div>
-        )}
-
-        {request ? (
-          <div className="grid gap-2">
-            {hints === 'words' && <p className="type-caption text-muted-foreground">Hover or tap any word to hear it.</p>}
-            <div role="group" aria-label="Add a word" className="flex flex-wrap gap-2">
-              {request.deck.map(id => {
-                const word = wordById(id)!
-                return (
-                  <div key={id} role="presentation" className="flex touch-none" onPointerDownCapture={drag.source(id).onPointerDown}>
-                    <Button
-                      variant="outline"
-                      data-say={sayWord(word, tense)}
-                      disabled={!isBlank && tiles.length >= 12}
-                      className={deckButtonClass}
-                      onClick={() => !drag.dragged() && chooseWord(id)}
-                    >
-                      <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} />
-                    </Button>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="grid gap-2">
-            {TRAY_GROUPS.map(group => (
-              <div key={group.id} role="group" aria-label={group.title} className="flex flex-wrap items-center gap-1.5">
-                <span className="w-20 shrink-0 type-caption text-muted-foreground">{group.title}</span>
-                {group.words.map(word => (
-                  <div
-                    key={word.id}
-                    role="presentation"
-                    className="flex touch-none"
-                    onPointerDownCapture={drag.source(word.id).onPointerDown}
-                  >
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-say={sayWord(word, tense)}
-                      disabled={tiles.length >= 12}
-                      onClick={() => !drag.dragged() && chooseWord(word.id)}
-                    >
-                      <WordTileContent word={word} tense={tense} hints="mixed" defaultLook={defaultLook} />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-      {heldWord && (
-        <span
-          data-testid="held-word"
-          aria-hidden
-          className={`${TILE} pointer-events-none z-50 -translate-1/2 rotate-3 border-primary shadow-lg`}
-          style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
-        >
-          {displayWord(heldWord, tense)}
-        </span>
-      )}
+      </div>
     </div>
   )
 }

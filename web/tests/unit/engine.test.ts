@@ -20,7 +20,7 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { acquireTexture, releaseTexture, type Texture2D } from '@babylonjs/lite'
-import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
+import { Camera, createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
@@ -151,6 +151,11 @@ describe('openBlockScene', () => {
       group.turn(way, -90)
       expect(ball.entity.transform.position.y).toBeCloseTo(1)
     }
+    scene.setCamera([0, 2, 5], [0, 1, 0])
+    expect(scene.camera.transform.localPosition.z).toBeCloseTo(5)
+    scene.setCamera([0, 1.5, 4], [0, 1, 0], 30)
+    expect(scene.camera.transform.localPosition.z).toBeCloseTo(4)
+    expect(scene.camera.getComponent(Camera)?.fov).toBeCloseTo(30)
     await app.start()
     clock.advance(16)
     app.step(1 / 60)
@@ -563,6 +568,55 @@ describe('openSounds', () => {
     expect(contexts[0]!.resume).toHaveBeenCalledTimes(4)
     sounds.close()
     expect(contexts[0]!.close).toHaveBeenCalledOnce()
+  })
+
+  it('plays varied clip pools without repeating the previous clip and handles failed pools silently', async () => {
+    const { started, contexts } = fakeAudio()
+    const bufA = { id: 'a' }
+    const bufB = { id: 'b' }
+    const seenBuffers: unknown[] = []
+    vi.stubGlobal('fetch', (url: string) => {
+      if (url === 'bad') return Promise.resolve(new Response(null, { status: 404 }))
+      if (url === 'err') return Promise.reject(new Error('network'))
+      return Promise.resolve(new Response(url))
+    })
+    let decodeIdx = 0
+    const rand = vi.spyOn(Math, 'random').mockReturnValue(0)
+    const sounds = openSounds({
+      pool: () => Promise.resolve(['clip-a', 'clip-b', 'bad', 'err']),
+      empty: () => Promise.resolve([]),
+      broken: () => Promise.reject(new Error('offline')),
+    })
+    const ctx = contexts[0]!
+    ctx.decodeAudioData.mockImplementation(() => {
+      decodeIdx += 1
+      return Promise.resolve(decodeIdx === 1 ? bufA : bufB)
+    })
+    ctx.createBufferSource = (() => {
+      const node = {
+        buffer: null as unknown,
+        playbackRate: { value: 1 },
+        connect: <T>(to: T) => to,
+        start: () => seenBuffers.push(node.buffer),
+      }
+      return node
+    }) as typeof ctx.createBufferSource
+    await vi.waitFor(() => expect(ctx.decodeAudioData).toHaveBeenCalledTimes(2))
+    await Promise.resolve()
+    await Promise.resolve()
+
+    sounds.play('empty')
+    sounds.play('broken')
+    expect(started()).toBe(0)
+
+    // random=0 picks 0 (bufA); second random=0 sees last=0 so wraps to 1 (bufB); random=0.1 picks 0 !== 1 directly.
+    sounds.play('pool')
+    sounds.play('pool')
+    rand.mockReturnValue(0.1)
+    sounds.play('pool')
+    expect(seenBuffers).toEqual([bufA, bufB, bufA])
+    rand.mockRestore()
+    sounds.close()
   })
 
   it('does nothing where the browser has no sound', () => {
