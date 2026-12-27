@@ -130,9 +130,9 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
 }
 
 const CARD =
-  'relative grid size-14 place-items-center rounded-control border-2 outline-offset-2 aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
+  'relative grid size-14 place-items-center rounded-control border-2 outline-offset-2 aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
 
-const PLAIN = 'border-border bg-background'
+const PLAIN = 'border-border bg-background aria-[current=step]:bg-info-subtle'
 
 /** Her own cards are in her colour, so they are not taken for the ones that go by the map. */
 const HERS = 'bg-[#cdeeea] text-[#134e4a] border-[#2f9d92]'
@@ -229,7 +229,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
       else if (from !== Math.min(to, plan.length - 1)) change(moved(plan, from, to), null)
     },
   })
-  const Held = drag.drag && ICONS[plan[Number(drag.drag.id)] ?? (drag.drag.id as Card)]
+  const held = drag.drag && (plan[Number(drag.drag.id)] ?? (drag.drag.id as Card))
+  const Held = held && ICONS[held]
   const spaces = locked ? 0 : level.squares ? level.squares - plan.length : full ? 0 : 1
   const go = () => {
     if (plan.length === 0) return
@@ -266,8 +267,9 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
       if (show.head.playing || ended) {
         setTime(show.head.time)
         const [was, is] = [before === 0 ? -1 : show.story.clipAt(before), show.story.clipAt(show.head.time)]
-        // On the first levels with her own cards, each is said as she does it.
-        if (level.compass && !muted && is !== was && plan[is]) clips.say(CARD_NAMES[plan[is]])
+        // On the first levels with her own cards, each is said as she does it. How it ends is a clip too, with no move.
+        const move = is !== was && show.run.moves[is]
+        if (level.compass && !muted && move) clips.say(CARD_NAMES[move.card])
         for (const name of show.story.cuesIn(before, show.head.time)) play(name as SoundName)
       }
       if (ended) {
@@ -472,11 +474,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
           </div>
         )}
       </section>
-      {Held && (
+      {held && Held && (
         <span
           data-testid="held-card"
           aria-hidden
-          className={`${CARD} bg-background pointer-events-none z-50 -translate-1/2 rotate-6 border-primary shadow-lg`}
+          className={`${CARD} ${isHers(held) ? HERS : PLAIN} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
           style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
         >
           <Held />
