@@ -215,6 +215,14 @@
     "She stopped at the yellow door. Rewind and watch.",
     "Yes, the purple door!",
     "She stopped at the purple door. Rewind and watch.",
+    "Hello! I am Pip, the helpful glove. Watch me post a parcel!",
+    "This is Tuppence, the post robot.",
+    "Her parcel goes here, on the red doormat.",
+    "I tap a card, and Tuppence gets a step. Boop!",
+    "And another step. Boop!",
+    "Now for my favourite button. Go!",
+    "Off she trots. Good luck, Tuppence!",
+    "Ta-da! Parcel delivered. Now it is your turn!",
     "Chapter 1. First deliveries. Tell Tuppence the way, one card at a time.",
     "Chapter 2. So many parcels. There is more than one door now. Look out for the colours!",
     "Chapter 3. Something nasty. Something is waiting on the island. Can you find a way round?",
@@ -254,7 +262,9 @@
     "Next level",
     "Save it again",
     "Chapters",
-    "Let’s go!"
+    "Let’s go!",
+    "Show me",
+    "Skip"
    ]
   }
  ]

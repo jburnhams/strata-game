@@ -15,7 +15,6 @@ import {
   SHADER_ASSET_TYPE,
   type ShaderAsset,
   TextureAsset,
-  Vec3,
 } from '@ignifx/core'
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
 import { type Block, type BlockScene, openBlockScene, srgb } from './block-scene'
@@ -99,8 +98,6 @@ export type Room = BlockScene & {
     draw: (on: CanvasRenderingContext2D) => void,
     on?: Block,
   ) => Board
-  /** Where a place in the room is in the picture, as shares of its width and height, or null when it is behind the viewer. */
-  readonly onPicture: (x: number, y: number, z: number) => readonly [left: number, top: number] | null
   /** The loose thing seen at a point of the picture, given in shares of its width and height. */
   readonly under: (left: number, top: number) => Loose | null
 }
@@ -216,7 +213,6 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
 
   const loose = new Map<object | undefined, Loose>()
   const ray = createRay()
-  const point = new Vec3()
   const plane = MeshAsset.plane(app, { width: 1, height: 1 })
 
   return {
@@ -344,11 +340,6 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       block.scale(size[0], -size[1], 1) // a canvas counts from the top, and a picture on a shape from the bottom
       block.entity.addComponent(MeshRenderer, { mesh: plane, materials: [material] })
       return { block, redraw: () => picture.value.update(pixels()) }
-    },
-    onPicture: (x, y, z) => {
-      const canvas = app.renderer.surface
-      if (!canvas || !camera.worldToScreen({ x, y, z }, point)) return null
-      return [point.x / canvas.width, point.y / canvas.height]
     },
     under: (left, top) => {
       const canvas = app.renderer.surface
