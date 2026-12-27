@@ -64,8 +64,8 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     scene.model(modelUrl(name), { scale: MODELS[name].scale, at: [x, y, z], turn, instead })
   scene.frame(width + 0.5, depth + 0.5)
   scene.add('box', { colour: '#2f8fc4', at: [0, SEA - 0.25, 0], size: [60, 0.5, 60] })
-  // High cliffs, so that falling off is a long way down.
-  scene.add('box', { colour: '#c9a46a', at: [0, SEA / 2 - 0.11, 0], size: [width + 0.5, -SEA - 0.22, depth + 0.5] })
+  // High cliffs, so that falling off is a long way down, and hardly any rim, so one step past the last square is off.
+  scene.add('box', { colour: '#c9a46a', at: [0, SEA / 2 - 0.11, 0], size: [width + 0.06, -SEA - 0.22, depth + 0.06] })
 
   const flags: Block[] = []
   const parcels: Block[] = []

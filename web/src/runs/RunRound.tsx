@@ -43,6 +43,10 @@ function OneRun({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
           turns={run.puzzles}
           doneWord={doneWord}
           onGo={go => report.mutate(go)}
+          onEnd={() => {
+            // The next level is only known once the last go is saved.
+            if (!busy && !report.isPending && !report.isError) onStart(run.next_level)
+          }}
           draw={(puzzle, number, onTry) => draw(puzzle, number, onTry)}
         >
           <Button size="sm" variant="outline" disabled={busy || run.level === 1} onClick={() => onStart(run.level - 1)}>

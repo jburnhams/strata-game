@@ -1,8 +1,8 @@
 // Puzzles one after another, for any game: moving between them, counting tries, and how many are done. The game draws one
 // puzzle and calls `onTry` at the end of each go.
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
-import { Button } from 'strata-react'
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
+import { Button, useSearchParam } from 'strata-react'
 
 /** A puzzle, and how it has gone so far. */
 export type Turn<P> = { readonly puzzle: P; readonly tries: number; readonly done: boolean }
@@ -18,11 +18,16 @@ type RoundProps<P> = {
   draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
   /** Told after each go until the puzzle is done. Playing a done one again is for fun. */
   onGo?: (go: Go) => void
+  /** Told when it would go on to the next puzzle and every one is done. */
+  onEnd?: () => void
   /** The controls that choose which puzzles these are. */
   children?: ReactNode
 }
 
-export function Round<P extends { readonly id: string }>({ turns, doneWord, draw, onGo, children }: RoundProps<P>) {
+/** Milliseconds to enjoy a finished puzzle, and hear what is said about it, before the next. */
+export const REST = 2500
+
+export function Round<P extends { readonly id: string }>({ turns, doneWord, draw, onGo, onEnd, children }: RoundProps<P>) {
   const [record, setRecord] = useState(() => turns.map(({ tries, done }) => ({ tries, done })))
   // Someone coming back goes on from the first puzzle they have not done.
   const [position, setPosition] = useState(() =>
@@ -32,7 +37,31 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
     ),
   )
   const { puzzle } = turns[position]!
+  // Flashtap opens a game with `?from=flashtap`, and decides itself what comes next.
+  const [from] = useSearchParam<string>('from', { default: '' })
+  const [leaving, setLeaving] = useState(false)
+  const goOn = useEffectEvent(() => {
+    setLeaving(false)
+    const later = record.findIndex(({ done }, at) => at > position && !done)
+    const next = later < 0 ? record.findIndex(({ done }) => !done) : later
+    if (next < 0) onEnd?.()
+    else setPosition(next)
+  })
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => goOn(), REST)
+    // Someone who does anything first, such as rewinding to watch it again, stays.
+    const stay = () => setLeaving(false)
+    window.addEventListener('pointerdown', stay, true)
+    window.addEventListener('keydown', stay, true)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointerdown', stay, true)
+      window.removeEventListener('keydown', stay, true)
+    }
+  }, [leaving])
   const onTry = (done: boolean, helped = false) => {
+    if (done && from !== 'flashtap') setLeaving(true)
     const before = record[position]!
     if (before.done) return
     const after = { tries: before.tries + 1, done }

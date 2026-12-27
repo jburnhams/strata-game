@@ -6,6 +6,7 @@ import { fakeAudio } from '../utils/audio'
 import { mock, reportGoFails, startRunAfter, startRunFails, startRunWaits } from '../../src/mocks/handlers'
 import made from '../../src/mocks/post-island-runs.json'
 import type { RunOut } from '../../src/api'
+import { REST } from '../../src/runs/Round'
 import { type Level, solve } from '../../src/games/post-island/rules'
 import { ASK, LINES } from '../../src/games/post-island/words'
 import { server } from '../utils/server'
@@ -54,6 +55,16 @@ const plan = () =>
     .map(card => card.getAttribute('aria-label')!.replace(/^Card \d, /, ''))
 const key = (name: string) => fireEvent.keyDown(document.body, { key: name })
 
+/** Longer than a finished delivery stays before the next. */
+const rest = () => act(() => new Promise(done => setTimeout(done, REST + 300)))
+const WORDS = { up: 'Up', right: 'Right', down: 'Down', left: 'Left' } as Record<string, string>
+const solveIt = async (user: ReturnType<typeof openApp>['user'], run: RunOut, at: number) => {
+  for (const card of solve(run.puzzles[at]!.puzzle as Level)!) await user.click(button(WORDS[card]!))
+  await user.click(button('Go'))
+  play(8)
+  expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+}
+
 describe('Post Island', () => {
   it('delivers, counts it, and rewinds', async () => {
     const { user } = openApp('/games/post-island')
@@ -82,6 +93,50 @@ describe('Post Island', () => {
     await user.click(button('Go again'))
     play(0.1)
     expect(screen.getByRole('status')).toHaveTextContent('Lay out the cards')
+  })
+
+  const deliver = async (user: ReturnType<typeof openApp>['user']) => {
+    await user.click(button('Right'))
+    await user.click(button('Right'))
+    await user.click(button('Go'))
+    play(7)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+  }
+
+  it('goes on to the next delivery by itself, unless something is pressed first', async () => {
+    const { user } = openApp('/games/post-island')
+    await stage('Delivery 1, Next door')
+    await deliver(user)
+    act(() => screen.getByRole('slider', { name: 'Rewind' }).focus())
+    await user.keyboard('{Home}')
+    await rest()
+    expect(button('Card 1, Right')).toBeInTheDocument()
+    await user.click(button('Go again'))
+    play(7)
+    expect(await screen.findByRole('heading', { name: /^2\. / }, SLOW)).toBeInTheDocument()
+  })
+
+  it('goes back for a delivery that was skipped', async () => {
+    const run = made.runs[0] as RunOut
+    mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => ({ ...one, tries: 1, done: at !== 1 && at !== 4 })) })
+    const { user } = openApp('/games/post-island?run=7')
+    await stage('Delivery 2, Next door')
+    for (let at = 2; at < 5; at += 1) await user.click(button('Next'))
+    await stage('Delivery 5, Next door')
+    await solveIt(user, run, 4)
+    expect(await screen.findByRole('heading', { name: '2. Next door' }, SLOW)).toBeInTheDocument()
+    // With them all done, on to the next set.
+    await stage('Delivery 2, Next door')
+    await solveIt(user, run, 1)
+    await waitFor(() => expect(mock.runs.size).toBe(2), SLOW)
+  })
+
+  it('stays where it is when it was opened from Flashtap', async () => {
+    const { user } = openApp('/games/post-island?from=flashtap')
+    await stage('Delivery 1, Next door')
+    await deliver(user)
+    await rest()
+    expect(screen.getByRole('heading', { name: '1. Next door' })).toBeInTheDocument()
   })
 
   it('edits the plan with buttons', async () => {
@@ -360,6 +415,18 @@ describe('Post Island', () => {
     await user.click(button('Save it again'))
     await waitFor(() => expect(mock.runs.get(1)!.puzzles[0]!.tries).toBe(1))
     await waitFor(() => expect(screen.queryByText('That go was not saved.')).toBeNull())
+  })
+
+  it('does not leave a finished bag whose last go is not saved', async () => {
+    server.use(reportGoFails)
+    const run = made.runs[0] as RunOut
+    mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => ({ ...one, tries: at && 1, done: at > 0 })) })
+    const { user } = openApp('/games/post-island?run=7')
+    await stage('Delivery 1, Next door')
+    await solveIt(user, run, 0)
+    await rest()
+    expect(mock.runs.size).toBe(1)
+    expect(screen.getByRole('heading', { name: '1. Next door' })).toBeInTheDocument()
   })
 
   it('goes back to the shelf', async () => {
