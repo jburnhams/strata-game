@@ -182,6 +182,19 @@ describe('the rest of a serving', () => {
     expect(heard).toEqual(['door', 'door', 'lever', 'foomp', 'bell'])
   })
 
+  it('has a lever that is pulled towards the player, and goes back', async () => {
+    await open()
+    // More than nothing leans away from the player, and less leans towards them.
+    const leans = () => app.app.world.findAllByName('group').map(group => group.transform.localRotation.x)
+    const rest = leans()
+    shop.lever(1)
+    const arm = leans().findIndex((lean, n) => lean !== rest[n])
+    expect(rest[arm]).toBeGreaterThan(0)
+    expect(leans()[arm]).toBeLessThan(0)
+    shop.lever(0)
+    expect(leans()).toEqual(rest)
+  })
+
   it('has the customer walk the way they face, in and out', async () => {
     await open()
     // They look at the viewer, which is towards -z, when nothing has turned them.
@@ -307,6 +320,24 @@ describe('the shop', () => {
     shop.hint('stove', {})
     app.step(0.1)
     expect(shop.spots().map(([name]) => name)).toEqual(['echo', 'lever', 'ladle', 'dragon', 'penguin', 'help', 'bramble', 'sign', 'face'])
+  })
+
+  it('has a question mark beside Bramble while there is something to help with', async () => {
+    await open(level(4))
+    const mark = () =>
+      app.app.world
+        .findAllByName('group')
+        .filter(({ transform }) => transform.localPosition.z === 0.78 && transform.localPosition.x > 2.5)[0]!
+    const spot = (name: string) => shop.spots().find(([one]) => one === name)!
+    app.step(0.1)
+    expect(mark().active).toBe(false)
+    shop.sign(true)
+    app.step(0.1)
+    expect(mark().active).toBe(true)
+    expect(spot('help')[1][0]).toBeCloseTo(mark().transform.localPosition.x)
+    shop.welcome({ ...level(4), parts: [] }, ['echo'], newJug(level(4))) // a shop that is shut
+    app.step(0.1)
+    expect(mark().active).toBe(false)
   })
 
   it('draws plain feathers where there is no model of one', async () => {

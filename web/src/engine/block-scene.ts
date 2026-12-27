@@ -1,4 +1,5 @@
 import {
+  acquireTexture,
   addAnimationGroup,
   type AnimationGroup,
   type AnimationManager,
@@ -11,6 +12,7 @@ import {
   setAnimationWeight,
   setPbrEmissive,
   stopAnimation,
+  type Texture2D,
   updateAnimationManager,
 } from '@babylonjs/lite'
 import {
@@ -293,21 +295,38 @@ type Coat = {
   readonly lit: readonly [number, number, number]
 }
 
-/** The materials of a model that is not on show yet, made ready to shine: that cannot be added to one that has been drawn. */
-function coatsOf(model: ModelAsset): Coat[] {
-  const found = new Map<unknown, Coat>()
-  const look = (node: LiteSceneNode & { material?: unknown }) => {
-    if (node.material && !found.has(node.material)) {
-      const material = node.material as PbrMaterialProps
-      const lit = (material as { _emissiveColor?: [number, number, number] })._emissiveColor ?? [0, 0, 0]
-      const shine: [number, number, number] = [...lit]
-      setPbrEmissive(material, shine)
-      found.set(material, { material, own: material.baseColorFactor ?? [1, 1, 1, 1], shine, lit: [...lit] })
-    }
+/** Every material of a model. */
+function materialsOf(model: ModelAsset): Set<PbrMaterialProps> {
+  const found = new Set<PbrMaterialProps>()
+  const look = (node: LiteSceneNode & { material?: PbrMaterialProps }) => {
+    if (node.material) found.add(node.material)
     for (const child of node.children) look(child)
   }
   for (const entity of model.lite.container?.entities ?? []) if ('children' in entity) look(entity)
-  return [...found.values()]
+  return found
+}
+
+const kept = new WeakSet<ModelAsset>()
+
+/** Keeps a loaded model's textures for as long as the model is kept. The renderer counts only the things on show that use one, and
+ * throws it away with the last of them, so the next one to be shown would use a texture that is gone. Every frame with that in it
+ * is refused, and the picture is black. */
+function keep(model: ModelAsset) {
+  if (kept.has(model)) return
+  kept.add(model)
+  for (const material of materialsOf(model))
+    for (const value of Object.values(material) as unknown[])
+      if (value && typeof value === 'object' && 'texture' in value && 'view' in value) acquireTexture(value as Texture2D)
+}
+
+/** The materials of a model that is not on show yet, made ready to shine: that cannot be added to one that has been drawn. */
+function coatsOf(model: ModelAsset): Coat[] {
+  return Array.from(materialsOf(model), material => {
+    const lit = (material as { _emissiveColor?: [number, number, number] })._emissiveColor ?? [0, 0, 0]
+    const shine: [number, number, number] = [...lit]
+    setPbrEmissive(material, shine)
+    return { material, own: material.baseColorFactor ?? [1, 1, 1, 1], shine, lit: [...lit] }
+  })
 }
 
 type Part = Pick<LiteSceneNode, 'position' | 'rotationQuaternion'>
@@ -548,6 +567,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       app.assets.loadAsync<ModelAsset>(resolved.href, { type: MODEL_ASSET_TYPE }).then(
         model => {
           if (block.entity.isDestroyed) return // the level changed while it loaded
+          keep(model.value)
           const body = make('body', block)
           body.scale(scale, scale, scale)
           if (unique) state.coats = coatsOf(model.value)
