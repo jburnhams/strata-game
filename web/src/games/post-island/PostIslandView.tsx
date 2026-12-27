@@ -312,7 +312,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   // What Pip has asked for, which is then all that works.
   const [asked, setAsked] = useState<string | null>(null)
   const off = (what: string) => watching && asked !== what
-  // A phone has the cards, Go and a bin, and nothing else: cards are still dragged into order.
+  // A phone has the cards, Go and the bin, and nothing else: cards are still dragged into order.
   const phone = useMedia(PHONE)
   const page = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
@@ -356,16 +356,16 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     onDrop: (what, square) => {
       const [from, to] = [Number(what), Number(square)]
       if (Number.isNaN(from)) change(plan.toSpliced(to, 1, what as Card), null)
-      else if (phone && to === plan.length) change(plan.toSpliced(from, 1), null) // dropped in the bin
+      else if (to === plan.length) change(plan.toSpliced(from, 1), null) // dropped in the bin
       else if (from !== Math.min(to, plan.length - 1)) change(moved(plan, from, to), null)
     },
   })
   const held = drag.drag && (plan[Number(drag.drag.id)] ?? (drag.drag.id as Card))
   const Held = held && ICONS[held]
   const spaces = locked ? 0 : level.squares ? level.squares - plan.length : full ? 0 : 1
-  // On a phone the place for the next card is also the bin, unless a card is picked; a full plan has a bin of its own.
-  const bin = phone && !locked && !watching && plan.length > 0 && picked === null
-  const binOnly = phone && !locked && spaces === 0 && plan.length > 0
+  // The place for the next card is also the bin, unless a card is picked; a full plan has a bin of its own.
+  const bin = !locked && !watching && plan.length > 0 && picked === null
+  const binOnly = !locked && spaces === 0 && plan.length > 0
   // On a phone held sideways there is room for only a few cards between the buttons in the corners, so more go below.
   const crowded = phone && plan.length + (binOnly ? 1 : spaces) > 4
   const go = () => {
@@ -656,10 +656,6 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 <Button variant="outline" disabled={picked === null || picked === plan.length - 1} onClick={() => shift(picked!, 1)}>
                   <span className={wide ? 'sr-only' : ''}>Later</span>
                   <ChevronRight aria-hidden />
-                </Button>
-                <Button variant="outline" disabled={watching || plan.length === 0} onClick={remove}>
-                  <Trash2 aria-hidden />
-                  <span className={wide ? 'sr-only' : ''}>Take off</span>
                 </Button>
               </div>
             )}

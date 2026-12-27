@@ -3,7 +3,6 @@
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
 ## 2026-12-27 (The Treasure Maze: a new game)
-- After review: no trap in the rooms next to the start; a run in the address (Flashtap's) is played and reported; the hero and camera turn at each bend; the trail freshens on the way back; the whole view fits its own angle (`standBack` takes a slope); the chest lid opens upwards; the level test checks soundness, not sameness with the maker.
 
 **Find the treasure in a hedge maze, from above and then from inside it.** Asked: "ok, ready to start building it for real?", with a generator by difficulty, curated levels in chapters as Post Island has them, and the same tutorial. The spec is learning-research `games/treasure-maze/README.md`.
 
@@ -13,6 +12,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/engine/block-scene.ts`: a scene with its own camera can move it (`aim`) and ask the picture's shape (`aspect`).
 - **new** tests: `tests/unit/test_treasure_maze.py`, `tests/utils/treasure_maze_levels.py`, `web/tests/{unit,integration}/` for the maze. Shelf baselines moved, for the new card.
 - Not in yet: the shared chapter screens, first person, keys and clues, and models made for it in Etch (plain shapes stand in).
+- After review: no trap in the rooms next to the start; a run in the address (Flashtap's) is played and reported; the hero and camera turn at each bend; the trail freshens on the way back; the whole view fits its own angle (`standBack` takes a slope); the chest lid opens upwards; the level test checks soundness, not sameness with the maker.
+
+## 2026-12-27 (Post Island: the bin on every screen)
+
+**The next card's place is the bin on all screens.** Asked: "Have the bin on that place on all screens".
+
+- The separate Take off button has gone. Rewind, Earlier and Later stay on larger screens.
+
+## 2026-12-27 (Post Island: the island comes to life)
+
+**Surf, ripples, two boats, gulls, butterflies and swaying trees on capable devices.** Asked: "ok there's a tiny shadow, but i think we could be a lot more impressive!".
+
+- **new** `web/src/games/post-island/ambient.ts`. Weak devices draw none of it, and it stays still where less motion is asked for.
 
 ## 2026-12-27 (Post Island: a richer island on capable devices)
 
