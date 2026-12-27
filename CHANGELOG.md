@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: more ways to go wrong)
+
+**Logs and blocked jumps have falls of their own, and every wrong move has more of them.** Asked: "add more animations for wrong moves - ie falling over log, a jump into an obstacle (ie one is on landing spot so attempts jump and then falls over). have more comical fall options".
+
+- `web/src/games/post-island/story.ts`: she really trips on a log (a headstand, a long wobble, see-sawing on her tummy), and a jump with something on its landing square really leaves the ground: onto a log she runs on top of it and slips, into a tree or a house she is flattened, bounces off, slides down it or sees stars. `crashOf` says which of these a move is.
+- More endings for a tree or house walked into, the edge, the water and a hole. They take turns, as before, and use the sounds she already had.
+- `scene.ts`: she can be squashed flat front to back, and stars circle her head.
+
 ## 2026-12-27 (static edition: a loading screen)
 
 **The first load shows the game's picture and a progress bar, and downloads less.** Asked: "First load is a bit slow, can we display the main graphic with some progress indicators/ bar".
