@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
-import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence } from '../../engine'
+import { type BlockScene, createPlayhead, EngineStage } from '../../engine'
 import { CHAPTERS, opening } from './chapters'
 import { run } from './rules'
 import { buildIsland, type Island } from './scene'
-import { type Pose, tell } from './story'
+import { tell } from './story'
 
 const PAUSE = 1 // seconds between one go of the little show and the next
 
@@ -12,13 +12,14 @@ const PAUSE = 1 // seconds between one go of the little show and the next
 function Show({ at, webgpuAvailable }: { at: number; webgpuAvailable?: boolean }) {
   const { show, plan, title } = CHAPTERS[at]!
   const island = useRef<Island | null>(null)
-  const now = useRef<{ story: Sequence<Pose>; head: Playhead; go: number; wait: number } | null>(null)
-  const start = (go: number) => {
+  const begin = (go: number) => {
     const story = tell(run(show, plan), go)
     const head = createPlayhead(story.duration)
     head.play()
-    now.current = { story, head, go, wait: PAUSE }
+    return { story, head, go, wait: PAUSE }
   }
+  const [first] = useState(() => begin(0))
+  const now = useRef(first)
   return (
     <EngineStage
       label={title}
@@ -26,16 +27,14 @@ function Show({ at, webgpuAvailable }: { at: number; webgpuAvailable?: boolean }
       className="absolute inset-0 min-h-0"
       onOpen={(scene: BlockScene) => {
         island.current = buildIsland(scene, show)
-        start(0)
       }}
       onFrame={dt => {
         const showing = now.current
-        if (!showing) return
         showing.head.tick(dt)
         island.current?.show(showing.story.sample(showing.head.time))
         if (showing.head.playing) return
         showing.wait -= dt
-        if (showing.wait <= 0) start(showing.go + 1)
+        if (showing.wait <= 0) now.current = begin(showing.go + 1)
       }}
     />
   )
