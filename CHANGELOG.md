@@ -8,6 +8,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - **new** `web/src/tutorial/`: `Tutorial` takes any game's steps (what to say, what to point at by its `data-teach`, what to do there), with Skip always beside the words. `useTaught` remembers on the device which players have seen it. Without voice it waits long enough to read; with less motion asked for, Pip stays still between places.
 - **new** `web/src/games/post-island/lesson.ts`: Pip's words, and the steps through a delivery, worked out from its map, so they fit a fresh one from the postbag too. It shows by itself once, and again from Show me. Nothing Pip does counts as a go.
+- `web/src/screens/immersive.ts` holds the look of a floating panel, which the splash screens use too when full screen.
 - `web/src/engine/block-scene.ts`: any scene can say where a place is in its picture (`onPicture`), which only a room could before.
 
 ## 2026-12-27 (Post Island: chapters)
