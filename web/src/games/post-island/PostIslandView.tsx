@@ -545,7 +545,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             })}
           </ol>
           {!locked && (
-            <Button size="lg" className={wide ? 'flex-1' : ''} disabled={plan.length === 0} onClick={go}>
+            <Button size="lg" data-teach="go" className={wide ? 'flex-1' : ''} disabled={plan.length === 0} onClick={go}>
               <Play aria-hidden />
               {show ? 'Go again' : 'Go'}
             </Button>
