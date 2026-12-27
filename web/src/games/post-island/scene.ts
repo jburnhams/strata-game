@@ -1,3 +1,4 @@
+import { surround } from './ambient'
 import { lowSpec } from '../../engine/quality'
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
@@ -304,6 +305,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
 
   const doors: { mark: string; flag: Block; parcel: Block }[] = []
   const bars: Block[] = []
+  const trees: [Block, number][] = []
   const buttons: Block[] = []
   const foes: Foe[] = []
   const items: { thing: string; block: Block; x: number; z: number }[] = []
@@ -324,10 +326,12 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       if (tile === 'p') pile = [px, pz]
       if (water) pond = [px, pz]
       if (tile === 'T') {
-        put((x * 3 + y) % 2 ? 'pine' : 'tree', px, 0, pz, (x * 5 + y * 3) * 40, on => {
+        const turn = (x * 5 + y * 3) * 40
+        const tree = put((x * 3 + y) % 2 ? 'pine' : 'tree', px, 0, pz, turn, on => {
           scene.add('post', { colour: '#8a5a35', at: [0, 0.2, 0], size: [0.16, 0.4, 0.16], on })
           scene.add('cone', { colour: '#3f8f4d', at: [0, 0.75, 0], size: [0.75, 0.9, 0.75], on })
         })
+        trees.push([tree, turn])
       }
       if (tile === 'H') {
         // Every house has a doormat, and faces it.
@@ -441,7 +445,9 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
   )
   const drops = Array.from({ length: 8 }, () => scene.add('ball', { colour: '#d8f1ff', size: [0, 0, 0] }))
 
+  const around = lowSpec() ? null : surround(scene, { width, depth, trees })
   const show = (pose: Pose) => {
+    around?.(performance.now() / 1000)
     const [px, pz] = at(pose.x, pose.y)
     middle.place(px, pose.lift + MIDDLE, pz)
     middle.turn(pose.turn, pose.tilt)
