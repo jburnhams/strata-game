@@ -458,12 +458,15 @@ describe('Potion Shop', () => {
     expect(book.filter(({ transform }, n) => transform.position.y > before[n]! + 0.05).length).toBeGreaterThan(2)
     const heard = () => speech.said.map(({ text }) => text)
     await waitFor(() => expect(heard().filter(text => /^(Bottle|Book|Cactus)$/.test(text))).not.toEqual([]), SLOW)
-    // With a thing behind it, a button says its own name and not the thing's.
+    // Touching a button with a thing behind it does not say the thing.
     const things = heard().length
     const lever = button('Pull the lever')
     for (let x = 2; x < 100; x += 3) for (let y = 2; y < 100; y += 5) fireEvent.pointerDown(lever, { clientX: x, clientY: y })
     play(0.3)
     expect(heard()).toHaveLength(things)
+    press('Pull the lever') // nothing is in the jug, so pulling it only says what it is
+    await waitFor(() => expect(heard()).toHaveLength(things + 1), SLOW)
+    expect(heard().at(-1)).toBe('Lever')
     press('Pour Echo') // and what can be pressed says what it is
     await waitFor(() => expect(heard()).toContain('Echo'), SLOW)
     await user.click(button('Turn sound off'))
