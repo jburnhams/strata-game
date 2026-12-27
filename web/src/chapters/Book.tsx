@@ -59,16 +59,13 @@ type LevelsProps<L extends ChapterLevel> = {
   onLeave: (praised: boolean) => void
 }
 
-/** The levels of one chapter in a row, with its bonus ones once it has opened the next. */
+/** The levels of one chapter in a row. Its bonus ones are among them only for someone who picked one, or has done the rest. */
 function Levels<L extends ChapterLevel>({ levels, done, from, doneWord, wide, draw, onDone, onLeave }: LevelsProps<L>) {
-  // As they were on arrival, so that a bonus level does not turn up in the middle.
-  const [turns] = useState(() =>
-    [...levels.main, ...(levels.left === 0 ? levels.bonus : [])].map(level => ({
-      puzzle: level,
-      tries: 0,
-      done: done.includes(level.id),
-    })),
-  )
+  const { main, bonus } = levels
+  const [turns] = useState(() => {
+    const extra = bonus.some(({ id }) => id === from) || main.every(({ id }) => done.includes(id))
+    return (extra ? [...main, ...bonus] : main).map(level => ({ puzzle: level, tries: 0, done: done.includes(level.id) }))
+  })
   return (
     <Round
       turns={turns}
