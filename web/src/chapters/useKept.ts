@@ -51,7 +51,7 @@ export function useKept(slug: string, playerId?: number, storage?: StorageBacken
     }
   }, [shared])
   const change = (to: (kept: Kept) => Kept) => {
-    const next = to(latest.current ?? NOTHING)
+    const next = to(latest.current!) // nothing can be changed until it has come
     latest.current = next
     setKept(next)
     if (!shared) return void onDevice(name, JSON.stringify(next))
