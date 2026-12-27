@@ -122,6 +122,10 @@ describe('full screen', () => {
     const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(document.querySelector('[data-full]')).not.toBeNull()
+    // The splash screen and then the delivery have what they need beside the picture.
+    await user.click(screen.getByRole('button', { name: 'Let’s go!' }))
+    expect(screen.getByRole('heading', { name: '1. Next door' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Your plan' })).toContainElement(screen.getByRole('button', { name: 'Go' }))
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)
