@@ -6,7 +6,7 @@ import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-
 import data from '../../src/games/post-island/levels.json'
 import { CHAPTERS, FIRSTS, opening } from '../../src/games/post-island/chapters'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
-import { ENDINGS, SEA, tell } from '../../src/games/post-island/story'
+import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
 import { ask, ending, guessed, LINES } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
@@ -328,11 +328,20 @@ describe('the story', () => {
   it('deals with each hazard once, which uses up what it was done with', () => {
     const twice = tell(run(small(['SrRG'], {}), cards('right right left right right')))
     const once = tell(run(small(['Sr.G'], {}), cards('right right left right right')))
-    expect(twice.duration - once.duration).toBeCloseTo(1.8)
-    expect(twice.cuesIn(0, twice.duration).filter(name => name === 'giggle')).toHaveLength(1)
+    expect(twice.duration - once.duration).toBeCloseTo(3.4)
+    expect(twice.cuesIn(0, twice.duration).filter(name => name === 'giggle')).toHaveLength(3)
     expect(twice.sample(0.65)).toMatchObject({ kit: '', taking: 'r' })
     expect(twice.sample(1.5)).toMatchObject({ kit: 'r', foe: '(2,0)', done: '' })
     expect(twice.sample(twice.duration)).toMatchObject({ kit: '', used: 'r', done: '(2,0)' })
+  })
+
+  it('tickles a dragon in three places while it laughs harder, and the feather goes', () => {
+    const [tummy, side, chin] = [0.2, 0.45, 0.68].map(tickling)
+    expect(tummy).toMatchObject({ side: 0, chin: 0 })
+    expect(side).toMatchObject({ side: 1, chin: 0 })
+    expect(chin).toMatchObject({ side: 0, chin: 1 })
+    expect(chin!.laughing).toBeGreaterThan(side!.laughing)
+    expect(tickling(1).laughing).toBe(0)
   })
 
   it('mops from side to side, and the mop goes when the slime has', () => {

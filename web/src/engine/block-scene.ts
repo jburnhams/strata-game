@@ -108,6 +108,14 @@ export type ModelBlock = Block & {
   readonly dim: (share: number) => void
 }
 
+export type SunState = {
+  readonly at: readonly [number, number, number]
+  readonly intensity: number
+  readonly colour: string
+  readonly skyColour?: string
+  readonly skyIntensity?: number
+}
+
 export type BlockScene = {
   /** What the picture is seen from. */
   readonly camera: Entity
@@ -124,6 +132,8 @@ export type BlockScene = {
   readonly onPicture: (x: number, y: number, z: number) => readonly [left: number, top: number] | null
   /** Updates the camera clear colour (`#rrggbb`). */
   readonly setSky: (colour: string) => void
+  /** Updates the main directional light and optional hemispheric fill light. */
+  readonly setSun: (state: SunState) => void
   /** Removes every block. */
   readonly clear: () => void
 }
@@ -464,14 +474,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     entity,
     place: (x, y, z) => entity.transform.localPosition.set(x, y, z),
     turn: (degrees, tilt = 0, roll = 0) => {
-      if (roll !== 0) {
-        entity.transform.localEulerAngles = { x: tilt, y: degrees, z: roll } // reading it gives a copy, so it has to be assigned
-        return
-      }
-      // Not as Euler angles: the engine would turn a tilted block about its tilted upright.
-      const [yaw, pitch] = [(degrees * Math.PI) / 360, (tilt * Math.PI) / 360]
-      const [sy, cy, sx, cx] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)]
-      entity.transform.localRotation.set(cy * sx, sy * cx, -sy * sx, cy * cx)
+      // Not as Euler angles: the engine would turn a tilted block about its tilted upright. This rolls it first, then tilts it, then turns it.
+      const [yaw, pitch, bank] = [(degrees * Math.PI) / 360, (tilt * Math.PI) / 360, (roll * Math.PI) / 360]
+      const [sy, cy, sx, cx, sz, cz] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch), Math.sin(bank), Math.cos(bank)]
+      const [x, y, z, w] = [cy * sx, sy * cx, -sy * sx, cy * cx]
+      entity.transform.localRotation.set(x * cz + y * sz, y * cz - x * sz, z * cz + w * sz, w * cz - z * sz)
     },
     scale: (x, y, z) => entity.transform.localScale.set(x, y, z),
     visible: shown => {
@@ -579,6 +586,14 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     },
     setSky: colour => {
       camera.clearColor = hexColor(colour)
+    },
+    setSun: state => {
+      sun.transform.localPosition.set(...state.at)
+      sun.transform.lookAt({ x: 0, y: 0, z: 0 })
+      sunlight.intensity = state.intensity
+      sunlight.color = srgb(state.colour)
+      if (state.skyColour !== undefined) fill.color = srgb(state.skyColour)
+      if (state.skyIntensity !== undefined) fill.intensity = state.skyIntensity
     },
     clear: () => {
       for (const mixer of mixers) disposeMixer(mixer)

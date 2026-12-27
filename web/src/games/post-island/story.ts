@@ -808,10 +808,26 @@ export function mopping(calm: number) {
   return { clean: t, side: fade(t, 0.06) * wave(t, STROKES) }
 }
 
+/** From when to when she tickles. */
+const TICKLING = [0.14, 0.72] as const
+
+/** Tickling: how far through it is, how hard it is laughing, where the feather is (tummy, side, then chin), and how it flicks. */
+export function tickling(calm: number) {
+  const t = part(calm, ...TICKLING)
+  const [side, chin] = [ease(part(t, 0.3, 0.4)) - ease(part(t, 0.62, 0.72)), ease(part(t, 0.62, 0.72))]
+  return { tickled: t, laughing: ease(t) * (1 - ease(part(calm, 0.86, 1))), side, chin, flick: fade(t, 0.06) * wave(t, 11) }
+}
+
+/** Seconds it takes to deal with each hazard. */
+const TAKES: Record<Hazard, number> = { R: 3.4, F: 1.8, P: 1.8, M: 3 }
+
 /** What is heard as each hazard is dealt with. */
 const DEALT: Record<Hazard, readonly (readonly [at: number, name: SoundName])[]> = {
   R: [
-    [0.1, 'giggle'],
+    [0.16, 'giggle'],
+    [0.35, 'giggle'],
+    [0.54, 'giggle'],
+    [0.74, 'whistle'],
     [VANISH, 'pop'],
   ],
   F: [
@@ -828,7 +844,7 @@ const DEALT: Record<Hazard, readonly (readonly [at: number, name: SoundName])[]>
 
 /** She faces the hazard, stops at `facing` through the clip to deal with it, and then goes on. */
 function dealing(clip: SequenceClip<Pose>, facing: number, { x, y, kind }: Spot): SequenceClip<Pose> {
-  const takes = kind === 'M' ? 3 : 1.8
+  const takes = TAKES[kind]
   const seconds = clip.seconds + takes
   const [stop, on] = [(facing * clip.seconds) / seconds, (facing * clip.seconds + takes) / seconds]
   const foe = spot(x, y)
@@ -860,6 +876,21 @@ function dealing(clip: SequenceClip<Pose>, facing: number, { x, y, kind }: Spot)
           squash: 1 - 0.07 * Math.abs(side),
           left: busy * (75 + 30 * side),
           right: busy * (75 - 30 * side),
+        }
+      }
+      if (kind === 'R') {
+        // On her toes, with a wicked wiggle of her own.
+        const { flick, chin } = tickling(calm)
+        return {
+          ...before,
+          foe,
+          calm,
+          notice: ease(part(calm, 0, 0.1)) - ease(part(calm, 0.74, 0.95)),
+          tilt: 9 * busy,
+          rock: 7 * flick,
+          lift: 0.12 * chin * busy,
+          left: busy * (60 + 15 * flick),
+          right: busy * (100 + 35 * flick),
         }
       }
       return {

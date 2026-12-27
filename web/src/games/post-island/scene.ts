@@ -1,7 +1,7 @@
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
 import { type Hazard, isHazard, ITEMS, type Level, spot, startOf, tileAt } from './rules'
-import { CALM, degrees, ease, mix, mopping, part, type Pose, SEA, VANISH } from './story'
+import { CALM, degrees, ease, mix, mopping, part, type Pose, SEA, tickling, VANISH } from './story'
 
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
@@ -190,12 +190,14 @@ function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
   const calm = pose.done.includes(key) ? 1 : now ? pose.calm : 0
   const act = now ? pose.act : 0
   if (kind === 'R') {
-    const laugh = Math.sin(calm * 60) * Math.sin(Math.PI * calm)
-    const up = Math.max(0, (calm - 0.45) / 0.55)
+    // Shaking and hopping with laughter, more and more, until it is so light that it floats away head over heels.
+    const { laughing, flick, side } = tickling(calm)
+    const shake = Math.sin(calm * 95) * laughing
+    const up = ease(part(calm, 0.72, 1))
     const towards = (((pose.turn % 360) + 540) % 360) - 180 // from facing the player to facing her
-    block.place(x, GIGGLE * up * up * (3 - 2 * up), z)
-    block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 14 * Math.sin(Math.PI * calm), 14 * laugh)
-    block.scale(1 + 0.22 * act, 1 - 0.08 * act + 0.05 * laugh, 1 + 0.22 * act)
+    block.place(x + 0.03 * flick, GIGGLE * up + 0.14 * Math.abs(shake) * (1 - up), z)
+    block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 20 * laughing - 360 * up, 14 * shake + 14 * side)
+    block.scale(1 + 0.22 * act - 0.05 * shake, 1 - 0.08 * act + 0.12 * shake, 1 + 0.22 * act - 0.05 * shake)
   } else if (kind === 'M') {
     // Wiped thinner from side to side, pushed about by the mop.
     const { clean, side } = mopping(calm)
@@ -432,6 +434,21 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         block.turn(pose.turn, -24 * down, 9 * side * down)
         continue
       }
+      if (using && thing === 'r') {
+        // Held out to the dragon with its tip on it, and flicked.
+        const { side, chin, flick } = tickling(pose.calm)
+        const out = ease(part(pose.calm, 0, 0.12)) * (1 - ease(part(pose.calm, 0.74, VANISH)))
+        const [way, across] = [(pose.turn * Math.PI) / 180, 0.3 * side + 0.07 * flick]
+        const near = 0.56 // of a square from it
+        block.place(
+          mix(px, foe.x - near * Math.sin(way) + across * Math.cos(way), out),
+          mix(above(thing), 0.28 + 0.12 * side + 0.32 * chin + 0.03 * Math.abs(flick), out),
+          mix(pz, foe.z - near * Math.cos(way) - across * Math.sin(way), out),
+        )
+        block.turn(pose.turn, 48 * out, 26 * flick * out)
+        block.scale(size * (1 + 0.5 * out), size * (1 + 0.5 * out), size * (1 + 0.5 * out)) // so its tip is seen to get there
+        continue
+      }
       block.place(mix(x, px, at), mix(0.03, above(thing) + 0.03, at) + hop, mix(z, pz, at))
       const swung = using ? Math.sin(Math.PI * pose.calm) : 0
       block.turn(0, swung * (55 + 35 * Math.sin(pose.calm * 30)))
@@ -451,7 +468,16 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     }
     // Suds fly off the mop, and float up when the floor is clean.
     const mop = foe?.kind === 'M' ? mopping(pose.calm) : null
+    // The same drops are the dragon's tears of laughter, which fly out all round its head.
+    const cry = foe?.kind === 'R' ? tickling(pose.calm).laughing * (1 - part(pose.calm, 0.7, 0.8)) : 0
     suds.forEach((bubble, i) => {
+      if (cry) {
+        const age = (pose.calm * 6 + i / suds.length) % 1
+        const [angle, out] = [i * 2.4, 0.15 + 0.45 * age]
+        const size = 0.09 * cry * Math.sin(Math.PI * age)
+        bubble.place(foe!.x + out * Math.sin(angle), 0.85 + 0.5 * age - 1.1 * age * age, foe!.z + out * Math.cos(angle))
+        return bubble.scale(size, size * 1.3, size)
+      }
       if (!mop) return bubble.scale(0, 0, 0)
       const age = (pose.calm * 4 + i / suds.length) % 1
       const size = (0.07 + 0.05 * (i % 3)) * Math.sin(Math.PI * age) * part(mop.clean, 0, 0.15) * (1 - part(pose.calm, 0.9, 1))
