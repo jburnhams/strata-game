@@ -28,7 +28,11 @@ def test_district_slice_structure_and_refs() -> None:
     assert len(instance_ids) == len(set(instance_ids))
     for b in district.buildings:
         assert b.door.approach_node_id in node_ids
-        assert b.interior_loaded is False
+
+    river = next(p for p in district.terrain if p.id == "river")
+    for p in district.terrain:
+        if p.surface == "grass":
+            assert not (abs(10.0 - p.x) <= p.width_m * 0.5 and abs(18.5 - p.z) <= p.depth_m * 0.5 and p.y > river.y)
 
     # Deep-copy isolation: mutating a returned slice never alters the master constant.
     district.name = "Changed"

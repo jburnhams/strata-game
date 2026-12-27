@@ -13,12 +13,22 @@
     "depth_m": 64.0,
     "terrain": [
       {
-        "id": "ground",
+        "id": "ground_north",
         "surface": "grass",
         "x": 0.0,
-        "z": 0.0,
+        "z": -7.75,
         "width_m": 64.0,
-        "depth_m": 64.0,
+        "depth_m": 48.5,
+        "y": -0.02,
+        "walkable": true
+      },
+      {
+        "id": "ground_south",
+        "surface": "grass",
+        "x": 0.0,
+        "z": 26.25,
+        "width_m": 64.0,
+        "depth_m": 11.5,
         "y": -0.02,
         "walkable": true
       },
@@ -354,7 +364,6 @@
         },
         "enterable": false,
         "contents_known": false,
-        "interior_loaded": false,
         "summary": "Central town landmark that will host Turn the Day.",
         "game_slug": "turn-the-day",
         "etch_model": null
@@ -383,7 +392,6 @@
         },
         "enterable": true,
         "contents_known": true,
-        "interior_loaded": false,
         "summary": "Terraced home with a hallway, kitchen, articulated drawer cabinet, and six forks.",
         "game_slug": null,
         "etch_model": null
@@ -412,7 +420,6 @@
         },
         "enterable": true,
         "contents_known": true,
-        "interior_loaded": false,
         "summary": "Neighbouring terraced home with an interchangeable cabinet and known empty drawer.",
         "game_slug": null,
         "etch_model": null
@@ -441,7 +448,6 @@
         },
         "enterable": false,
         "contents_known": false,
-        "interior_loaded": false,
         "summary": "Exterior school hall completing the north edge of the square.",
         "game_slug": null,
         "etch_model": null
@@ -470,7 +476,6 @@
         },
         "enterable": false,
         "contents_known": false,
-        "interior_loaded": false,
         "summary": "Sorting office linked conceptually to Post Island.",
         "game_slug": null,
         "etch_model": null
@@ -499,7 +504,6 @@
         },
         "enterable": true,
         "contents_known": true,
-        "interior_loaded": false,
         "summary": "Warm corner bakery with display counter, bread shelf, and brick oven.",
         "game_slug": null,
         "etch_model": null
@@ -528,7 +532,6 @@
         },
         "enterable": false,
         "contents_known": false,
-        "interior_loaded": false,
         "summary": "Quiet stone library on the east side of the cobble square.",
         "game_slug": null,
         "etch_model": null
@@ -557,7 +560,6 @@
         },
         "enterable": true,
         "contents_known": true,
-        "interior_loaded": false,
         "summary": "Enter to peek inside or launch the standalone Potion Shop game.",
         "game_slug": "potion-shop",
         "etch_model": null
@@ -586,7 +588,6 @@
         },
         "enterable": true,
         "contents_known": false,
-        "interior_loaded": false,
         "summary": "Cross the stone bridge to inspect an unpopulated house (`contents_known = false`).",
         "game_slug": null,
         "etch_model": null
@@ -1106,7 +1107,7 @@
         }
       ],
       "game_slug": null,
-      "notes": "Six stainless forks sit inside drawer-4201 (limits 0.00\u20130.35 m; 40% open = 0.14 m)."
+      "notes": "Six stainless forks sit inside drawer-4201 (limits 0.00-0.35 m; 40% open = 0.14 m)."
     },
     "house_43": {
       "world_id": "market-town",

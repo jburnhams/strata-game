@@ -1401,11 +1401,6 @@ export interface components {
             /** Instance Id */
             instance_id: string;
             /**
-             * Interior Loaded
-             * @default false
-             */
-            interior_loaded: boolean;
-            /**
              * Kind
              * @enum {string}
              */

@@ -1,9 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { renderWithStrata } from 'strata-react/testing'
 import { WorldExplorerView } from '../../src/games/world-explorer/WorldExplorerView'
 import { worldInteriorError, worldTownError } from '../../src/mocks/handlers'
+import worldFixtures from '../../src/mocks/worldFixtures.json'
 import { openApp } from '../utils/render'
 import { server } from '../utils/server'
 
@@ -155,11 +157,15 @@ describe('WorldExplorerView', () => {
     await waitFor(() => expect(lastApp).not.toBeNull())
     const stageHost = screen.getByLabelText('Market Town 3D world explorer').parentElement!
 
-    // Drag to orbit & wheel zoom into Street View.
+    // Drag to orbit & wheel zoom into Street View (covering pointer capture + pointer leave).
+    const captureSpy = vi.fn()
+    Object.defineProperty(stageHost, 'setPointerCapture', { value: captureSpy, configurable: true })
     fireEvent.pointerMove(stageHost, { clientX: 50, clientY: 50 }) // move without down (no-op)
-    fireEvent.pointerDown(stageHost, { clientX: 100, clientY: 100 })
+    fireEvent.pointerDown(stageHost, { clientX: 100, clientY: 100, pointerId: 1 })
+    expect(captureSpy).toHaveBeenCalledWith(1)
     fireEvent.pointerMove(stageHost, { clientX: 140, clientY: 110 })
     fireEvent.pointerUp(stageHost, { clientX: 140, clientY: 110 })
+    fireEvent.pointerLeave(stageHost)
     fireEvent.pointerCancel(stageHost)
 
     // Click picks building, ground, and null cleanly in Bird's Eye.
@@ -233,6 +239,19 @@ describe('WorldExplorerView', () => {
     first.unmount()
     lastApp = null
 
+    // Pressing W in interior mode while interior payload failed to load is safely ignored.
+    server.use(worldInteriorError)
+    const errInt = openApp('/games/world?mode=interior&pack=house_42')
+    await waitFor(() => expect(lastApp).not.toBeNull())
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await lastApp!.start()
+    fireEvent.keyDown(window, { key: 'w' })
+    lastApp!.step(0.05)
+    fireEvent.keyUp(window, { key: 'w' })
+    errInt.unmount()
+    lastApp = null
+    server.resetHandlers()
+
     let releaseCreateApp!: () => void
     createAppGate = new Promise<void>(resolve => {
       releaseCreateApp = resolve
@@ -251,11 +270,20 @@ describe('WorldExplorerView', () => {
     lastApp!.step(0.1)
     fireEvent.keyUp(window, { key: 'w' })
 
-    // Clicking the exit door pick target returns to Street View.
+    // Clicking a furniture pick target stays indoors; clicking exit door returns to Street View.
     const { Camera } = await import('@ignifx/core')
     const surfaceSpy = vi.spyOn(lastApp!.renderer, 'surface', 'get').mockReturnValue({ width: 800, height: 600 } as never)
     const cam = lastApp!.world.findByName('camera')!.getComponent(Camera)!
     const raySpy = vi.spyOn(cam, 'screenToRay').mockImplementation((_x, _y, out) => {
+      Object.assign(out!.origin, { x: 0, y: 0.45, z: -2.0 })
+      Object.assign(out!.direction, { x: 0, y: 0, z: -1 })
+      return out!
+    })
+    fireEvent.pointerDown(stageHost, { clientX: 200, clientY: 200 })
+    fireEvent.pointerUp(stageHost, { clientX: 200, clientY: 200 })
+    expect(screen.getByText('42 Market Row · Hallway')).toBeInTheDocument()
+
+    raySpy.mockImplementation((_x, _y, out) => {
       Object.assign(out!.origin, { x: 0, y: 1.1, z: 0 })
       Object.assign(out!.direction, { x: 0, y: 0, z: 1 })
       return out!
@@ -266,13 +294,98 @@ describe('WorldExplorerView', () => {
     // Re-enter while the live stage is already mounted so enterBuilding rebuilds the interior scene immediately.
     await userEvent.click(screen.getByRole('button', { name: 'Open & Enter' }))
     expect(await screen.findByText('42 Market Row · Hallway')).toBeInTheDocument()
-    // Pressing W while in Bird's Eye is ignored by handleFrame.
+    // Pressing W while in Bird's Eye is ignored by handleFrame; blur & visibilitychange clear held keys.
     await userEvent.click(screen.getByRole('button', { name: 'Step Outside' }))
     await userEvent.click(screen.getByRole('radio', { name: "Bird's Eye" }))
+    fireEvent.keyDown(window, { key: 'w' })
+    fireEvent.blur(window)
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    lastApp!.step(0.05)
+    // Pressing W while in Bird's Eye is ignored by handleFrame.
     fireEvent.keyDown(window, { key: 'w' })
     lastApp!.step(0.05)
     fireEvent.keyUp(window, { key: 'w' })
     raySpy.mockRestore()
     surfaceSpy.mockRestore()
+  }, 15000)
+
+  it('validates initialPack, preserves playerId in links, guards null drag, keeps selection on error, and drops superseded fetches', async () => {
+    // Unknown initialPack in interior mode falls back cleanly to Bird's Eye.
+    const invalid = renderWithStrata(
+      <WorldExplorerView initialMode="interior" initialPack="market-town" webgpuAvailable={false} onExit={() => undefined} />,
+    )
+    expect(await screen.findByText('Market Town')).toBeInTheDocument()
+    expect(screen.getAllByText("Bird's Eye").length).toBeGreaterThan(0)
+    invalid.unmount()
+
+    // Active playerId is preserved in both game links (absent for guests).
+    const withPlayer = openApp('/games/world?player=7')
+    expect(await screen.findByText('Market Town')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Clock Tower/ }))
+    expect(screen.getByRole('link', { name: 'Play Turn the Day' })).toHaveAttribute('href', '/games/turn-the-day?player=7')
+    await userEvent.click(screen.getByRole('button', { name: /Bramble's Potion Shop/ }))
+    expect(screen.getByRole('link', { name: 'Play Potion Shop' })).toHaveAttribute('href', '/games/potion-shop?player=7')
+    withPlayer.unmount()
+
+    // Drag while interior state is null does not crash; superseded responses/errors are ignored.
+    let resolveStale!: (res: Response) => void
+    let resolveStaleErr!: (res: Response) => void
+    let call = 0
+    server.use(
+      http.get('/api/world/buildings/:buildingId/interior', ({ params }) => {
+        call += 1
+        const id = String(params.buildingId)
+        if (call === 1) {
+          return new Promise<Response>(resolve => {
+            resolveStale = resolve
+          })
+        }
+        if (call === 2) {
+          return new Promise<Response>(resolve => {
+            resolveStaleErr = resolve
+          })
+        }
+        if (id === 'house_43') return HttpResponse.json({ detail: 'Simulated failure' }, { status: 503 })
+        return HttpResponse.json((worldFixtures.interiors as Record<string, object>)[id]!)
+      }),
+    )
+    const raced = renderWithStrata(
+      <WorldExplorerView initialMode="interior" initialPack="house_42" webgpuAvailable={false} onExit={() => undefined} />,
+    )
+    expect(await screen.findByText('Market Town')).toBeInTheDocument()
+    const host = screen.getByLabelText('Market Town 3D world explorer').parentElement!
+    fireEvent.pointerDown(host, { clientX: 50, clientY: 50 })
+    fireEvent.pointerMove(host, { clientX: 70, clientY: 60 })
+    fireEvent.pointerUp(host, { clientX: 70, clientY: 60 })
+
+    // Supersede the pending house_42 load by starting bakery load, then leaving to Bird's Eye.
+    await userEvent.click(screen.getByRole('button', { name: /Corner Bakery/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Clock Tower/ }))
+    resolveStale(HttpResponse.json(worldFixtures.interiors.house_42))
+    resolveStaleErr(HttpResponse.json({ detail: 'stale error' }, { status: 503 }))
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(screen.getAllByText("Bird's Eye").length).toBeGreaterThan(0)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    // Enter house_42 successfully, then fail switching to house_43 -> selection stays on 42 Market Row.
+    await userEvent.click(screen.getByRole('button', { name: /42 Market Row/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open & Enter' }))
+    expect(await screen.findByText('42 Market Row · Hallway')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /43 Market Row/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('503')
+    expect(screen.getByRole('heading', { level: 3, name: '42 Market Row' })).toBeInTheDocument()
+
+    // MSW mock distinguishes exterior-only (400) from unknown building (404).
+    server.resetHandlers()
+    const extRes = await fetch('/api/world/buildings/clock_tower/interior')
+    expect(extRes.status).toBe(400)
+    expect(await extRes.json()).toEqual({ detail: 'Clock Tower has no enterable interior yet.' })
+    const missingRes = await fetch('/api/world/buildings/ghost/interior')
+    expect(missingRes.status).toBe(404)
+    raced.unmount()
   }, 15000)
 })

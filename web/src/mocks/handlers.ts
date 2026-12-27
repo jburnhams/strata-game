@@ -326,8 +326,10 @@ export const handlers = [
   http.get(at(paths.worldTown), () => HttpResponse.json(worldFixtures.town)),
   http.get(at(paths.worldInterior), ({ params }) => {
     const id = String(params.buildingId)
+    const building = worldFixtures.town.buildings.find(b => b.id === id)
+    if (!building) return refused(`There is no building named '${id}'.`, 404)
     const interiors = worldFixtures.interiors as Record<string, object>
-    if (!(id in interiors)) return refused(`There is no building named '${id}'.`, 404)
+    if (!(id in interiors)) return refused(`${building.name} has no enterable interior yet.`, 400)
     return HttpResponse.json(interiors[id])
   }),
 ]

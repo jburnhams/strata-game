@@ -96,7 +96,6 @@ class WorldBuildingSummary(ApiModel):
     door: WorldDoorway
     enterable: bool
     contents_known: bool
-    interior_loaded: bool = False
     summary: str
     game_slug: str | None = None
     etch_model: str | None = None
@@ -244,7 +243,9 @@ WORLD_REVISION = "v1"
 
 def _build_district() -> WorldDistrictSlice:
     terrain = [
-        WorldTerrainPatch(id="ground", surface="grass", x=0.0, z=0.0, width_m=64.0, depth_m=64.0, y=-0.02),
+        # Split the grass plane around the river channel (z = 16.5..20.5) so opaque grass never covers the water.
+        WorldTerrainPatch(id="ground_north", surface="grass", x=0.0, z=-7.75, width_m=64.0, depth_m=48.5, y=-0.02),
+        WorldTerrainPatch(id="ground_south", surface="grass", x=0.0, z=26.25, width_m=64.0, depth_m=11.5, y=-0.02),
         WorldTerrainPatch(id="square", surface="cobble", x=0.0, z=-2.0, width_m=22.0, depth_m=13.0, y=0.0),
         WorldTerrainPatch(id="main_street", surface="road", x=0.0, z=6.5, width_m=60.0, depth_m=4.0, y=0.01),
         WorldTerrainPatch(id="bridge_path", surface="cobble", x=0.0, z=16.5, width_m=6.0, depth_m=16.0, y=0.02),

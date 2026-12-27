@@ -35,7 +35,7 @@ export type WorldSceneOptions = {
   readonly onLampGlow?: (glow: number) => void
 }
 
-export type WorldScene = BlockScene & {
+export type WorldScene = Omit<BlockScene, 'setCamera'> & {
   readonly setCamera: (from: Vec3Tuple, at: Vec3Tuple, fov?: number, smoothSeconds?: number) => void
   readonly setTimeOfDay: (minutes: number) => DaylightState
   readonly registerPickTarget: (target: WorldPickTarget) => void

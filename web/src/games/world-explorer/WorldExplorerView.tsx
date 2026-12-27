@@ -53,7 +53,13 @@ function buildingBadge(b: WorldBuildingSummary): { name: string; slot: number } 
   return b.contents_known ? { name: 'Enterable', slot: 1 } : { name: 'Unpopulated', slot: 3 }
 }
 
-export function WorldExplorerView({ initialMode = 'birdseye', initialPack = 'market-town', onExit, webgpuAvailable }: GameComponentProps) {
+export function WorldExplorerView({
+  initialMode = 'birdseye',
+  initialPack = 'market-town',
+  playerId,
+  onExit,
+  webgpuAvailable,
+}: GameComponentProps) {
   const townLoad = useLoad({
     queryKey: keys.worldTown,
     queryFn: fetchTown,
@@ -81,6 +87,7 @@ export function WorldExplorerView({ initialMode = 'birdseye', initialPack = 'mar
           slice={slice}
           initialMode={initialMode === 'street' ? 'street' : initialMode === 'interior' ? 'interior' : 'birdseye'}
           initialBuildingId={initialMode === 'interior' ? initialPack : null}
+          playerId={playerId}
           onExit={onExit}
           webgpuAvailable={webgpuAvailable}
         />
@@ -93,14 +100,16 @@ type WorldExplorerLoadedProps = {
   slice: WorldDistrictSlice
   initialMode: ExplorerMode
   initialBuildingId: string | null
+  playerId?: number
   onExit: () => void
   webgpuAvailable?: boolean
 }
 
-function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, webgpuAvailable }: WorldExplorerLoadedProps) {
-  const [mode, setMode] = useState<ExplorerMode>(initialMode)
+function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, playerId, onExit, webgpuAvailable }: WorldExplorerLoadedProps) {
+  const validInitialBuildingId = initialBuildingId && slice.buildings.some(b => b.id === initialBuildingId) ? initialBuildingId : null
+  const [mode, setMode] = useState<ExplorerMode>(initialMode === 'interior' && !validInitialBuildingId ? 'birdseye' : initialMode)
   const [showPlaces, setShowPlaces] = useState(true)
-  const [selectedId, setSelectedId] = useState<string>(initialBuildingId ?? 'house_42')
+  const [selectedId, setSelectedId] = useState<string>(validInitialBuildingId ?? 'house_42')
   const [minutes, setMinutes] = useState(660)
   const [birdsEye, setBirdsEye] = useState<BirdsEyeState>(initialBirdsEye)
   const [street, setStreet] = useState<StreetState>(() => streetStartState(slice))
@@ -112,6 +121,7 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
   const sceneRef = useRef<WorldScene | null>(null)
   const exteriorCtrlRef = useRef<ExteriorSceneController | null>(null)
   const interiorCtrlRef = useRef<InteriorSceneController | null>(null)
+  const requestSeqRef = useRef(0)
   const keysDownRef = useRef<Set<string>>(new Set())
   const modeRef = useRef(mode)
   const streetRef = useRef(street)
@@ -128,10 +138,12 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
   const nearbyDoor = useMemo(() => nearbyEnterableDoor(street, slice.buildings), [street, slice.buildings])
 
   const enterBuilding = useCallback(async (buildingId: string) => {
+    const seq = ++requestSeqRef.current
     setInteriorLoading(true)
     setInteriorError(null)
     try {
       const payload = await fetchInterior(buildingId)
+      if (seq !== requestSeqRef.current) return
       const nextState = enterBuildingState(payload)
       setInteriorPayload(payload)
       setInterior(nextState)
@@ -143,14 +155,17 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
         setPose(scene, interiorCameraPose(nextState), 0)
       }
     } catch (err) {
+      if (seq !== requestSeqRef.current) return
       setInteriorError((err as Error).message)
     } finally {
-      setInteriorLoading(false)
+      if (seq === requestSeqRef.current) setInteriorLoading(false)
     }
   }, [])
 
   const leaveToExterior = useCallback(
     (targetMode: 'birdseye' | 'street', focusBuilding: WorldBuildingSummary) => {
+      requestSeqRef.current += 1
+      setInteriorLoading(false)
       const scene = sceneRef.current
       if (scene) {
         exteriorCtrlRef.current = buildTownExterior(scene, slice)
@@ -177,10 +192,13 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
   )
 
   useEffect(() => {
-    if (initialBuildingId) {
-      void enterBuilding(initialBuildingId)
+    if (validInitialBuildingId) {
+      void enterBuilding(validInitialBuildingId)
     }
-  }, [initialBuildingId, enterBuilding])
+    return () => {
+      requestSeqRef.current += 1
+    }
+  }, [validInitialBuildingId, enterBuilding])
 
   const onMove = useCallback(
     (forward: number, right: number, turn = 0) => {
@@ -209,23 +227,33 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
     const onKeyUp = (e: KeyboardEvent) => {
       keysDownRef.current.delete(e.key.toLowerCase())
     }
+    const clearKeys = () => {
+      keysDownRef.current.clear()
+    }
+    const onVisibility = () => {
+      if (document.hidden) clearKeys()
+    }
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', clearKeys)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', clearKeys)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [slice.buildings, enterBuilding])
 
   const handleReady = useCallback(
     (scene: WorldScene) => {
       sceneRef.current = scene
+      const day = scene.setTimeOfDay(minutesRef.current)
       if (modeRef.current === 'interior' && payloadRef.current && interiorRef.current) {
         interiorCtrlRef.current = buildBuildingInterior(scene, payloadRef.current, interiorRef.current.openness)
         setPose(scene, interiorCameraPose(interiorRef.current), 0)
       } else {
         exteriorCtrlRef.current = buildTownExterior(scene, slice)
-        const day = scene.setTimeOfDay(minutesRef.current)
         exteriorCtrlRef.current.setLampGlow(day.lampGlow)
         const pose = modeRef.current === 'street' ? streetCameraPose(streetRef.current) : birdsEyeCameraPose(birdsEye)
         setPose(scene, pose, 0)
@@ -269,7 +297,8 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
       })
     } else {
       setInterior(prev => {
-        const next = { ...prev!, yawDeg: prev!.yawDeg - dx * 0.28, pitchDeg: Math.max(-35, Math.min(35, prev!.pitchDeg - dy * 0.2)) }
+        if (!prev) return null
+        const next = { ...prev, yawDeg: prev.yawDeg - dx * 0.28, pitchDeg: Math.max(-35, Math.min(35, prev.pitchDeg - dy * 0.2)) }
         setPose(sceneRef.current, interiorCameraPose(next), 0)
         return next
       })
@@ -304,7 +333,7 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
           setBirdsEye(next)
           setPose(sceneRef.current, birdsEyeCameraPose(next), 0.6)
         }
-      } else {
+      } else if (hit.target.kind === 'door' && hit.target.id === 'exit_door') {
         leaveToExterior('street', selectedBuilding)
       }
     },
@@ -414,15 +443,19 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
                       key={b.id}
                       type="button"
                       onClick={() => {
-                        setSelectedId(b.id)
                         if (mode === 'interior') {
                           if (b.enterable) void enterBuilding(b.id)
-                          else leaveToExterior('birdseye', b)
+                          else {
+                            setSelectedId(b.id)
+                            leaveToExterior('birdseye', b)
+                          }
                         } else if (mode === 'birdseye') {
+                          setSelectedId(b.id)
                           const next = focusOnBuilding(birdsEye, b)
                           setBirdsEye(next)
                           setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65)
                         } else {
+                          setSelectedId(b.id)
                           const next = streetStartState(slice, b.door.approach_node_id)
                           setStreet(next)
                           setPose(sceneRef.current, streetCameraPose(next), 0.55)
@@ -464,7 +497,11 @@ function WorldExplorerLoaded({ slice, initialMode, initialBuildingId, onExit, we
                   </Button>
                 )}
                 {selectedBuilding.game_slug && (
-                  <ButtonLink size="sm" to={`/games/${selectedBuilding.game_slug}`} variant="outline">
+                  <ButtonLink
+                    size="sm"
+                    to={`/games/${selectedBuilding.game_slug}${playerId ? `?player=${playerId}` : ''}`}
+                    variant="outline"
+                  >
                     {selectedBuilding.game_slug === 'turn-the-day' ? 'Play Turn the Day' : 'Play Potion Shop'}
                   </ButtonLink>
                 )}

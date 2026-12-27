@@ -47,6 +47,11 @@ export function WorldStage({
     <div
       className={className}
       onPointerDown={e => {
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId)
+        } catch {
+          // Synthetic pointers or environments without an active pointer ID fall back to pointerleave cleanup.
+        }
         dragRef.current = { x: e.clientX, y: e.clientY, moved: 0 }
       }}
       onPointerMove={e => {
@@ -70,6 +75,9 @@ export function WorldStage({
         if (hit) onPick(hit)
       }}
       onPointerCancel={() => {
+        dragRef.current = null
+      }}
+      onPointerLeave={() => {
         dragRef.current = null
       }}
       onWheel={e => {

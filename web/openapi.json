@@ -1833,11 +1833,6 @@
       "title": "Instance Id",
       "type": "string"
      },
-     "interior_loaded": {
-      "default": false,
-      "title": "Interior Loaded",
-      "type": "boolean"
-     },
      "kind": {
       "enum": [
        "landmark",
@@ -1917,7 +1912,6 @@
      "door",
      "enterable",
      "contents_known",
-     "interior_loaded",
      "summary",
      "game_slug",
      "etch_model"

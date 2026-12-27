@@ -64,6 +64,7 @@ export const BIRDS_EYE_MAX_DIST = 64
 export const STREET_DROP_THRESHOLD = 10.5
 const DEG = Math.PI / 180
 const PLAYER_RADIUS = 0.45
+const PLAYER_HEIGHT = 1.75
 const WALK_SPEED = 4.2
 const INTERIOR_SPEED = 2.6
 
@@ -112,7 +113,7 @@ export function zoomBirdsEye(state: BirdsEyeState, deltaY: number): { state: Bir
   const nextDist = clamp(state.distance + deltaY * 0.03, BIRDS_EYE_MIN_DIST, BIRDS_EYE_MAX_DIST)
   return {
     state: { ...state, distance: nextDist },
-    shouldEnterStreet: nextDist <= STREET_DROP_THRESHOLD && deltaY > 0 === false,
+    shouldEnterStreet: nextDist <= STREET_DROP_THRESHOLD && deltaY < 0,
   }
 }
 
@@ -352,6 +353,8 @@ function isInteriorBlocked(x: number, z: number, payload: WorldInteriorPayload):
   const halfD = payload.depth_m * 0.5 - 0.35
   if (Math.abs(x) > halfW || Math.abs(z) > halfD) return true
   for (const w of payload.walls) {
+    // Skip overhead doorway lintels so players can walk cleanly between rooms.
+    if (w.y - w.height_m * 0.5 >= PLAYER_HEIGHT) continue
     if (Math.abs(x - w.x) < w.width_m * 0.5 + 0.25 && Math.abs(z - w.z) < w.depth_m * 0.5 + 0.25) return true
   }
   return false

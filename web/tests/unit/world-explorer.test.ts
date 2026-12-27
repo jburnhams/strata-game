@@ -211,6 +211,8 @@ describe('navigation pure logic', () => {
     const zOut = zoomBirdsEye({ ...start, distance: 60 }, 500)
     expect(zOut.state.distance).toBe(BIRDS_EYE_MAX_DIST)
     expect(zOut.shouldEnterStreet).toBe(false)
+    const zZero = zoomBirdsEye({ ...start, distance: 9 }, 0)
+    expect(zZero.shouldEnterStreet).toBe(false)
     const zIn = zoomBirdsEye({ ...start, distance: 12 }, -200)
     expect(zIn.state.distance).toBe(BIRDS_EYE_MIN_DIST)
     expect(zIn.shouldEnterStreet).toBe(true)
@@ -261,6 +263,14 @@ describe('navigation pure logic', () => {
     const turnedRight = stepStreetWalk({ x: 0, z: 6.5, yawDeg: 180, pitchDeg: 0 }, { forward: 0, right: 0, turn: 1 }, 0.2, slice)
     expect(turnedRight.yawDeg).toBeLessThan(180)
 
+    // Grass ground is split around the river so opaque grass never covers the water at (10, 18.5).
+    expect(slice.terrain.map(p => p.id)).toEqual(expect.arrayContaining(['ground_north', 'ground_south']))
+    const river = slice.terrain.find(p => p.id === 'river')!
+    for (const p of slice.terrain.filter(t => t.surface === 'grass')) {
+      const coversRiver = Math.abs(10 - p.x) <= p.width_m * 0.5 && Math.abs(18.5 - p.z) <= p.depth_m * 0.5 && p.y > river.y
+      expect(coversRiver).toBe(false)
+    }
+
     // Walk onto the bridge (allowed across river) vs straight into water (blocked).
     const onBridge = stepStreetWalk({ x: 0, z: 16, yawDeg: 0, pitchDeg: 0 }, { forward: 1, right: 0 }, 0.6, slice)
     expect(onBridge.z).toBeGreaterThan(16)
@@ -284,11 +294,14 @@ describe('navigation pure logic', () => {
     expect(currentRoomOf(state, house42).id).toBe('hallway')
     const moved = stepInteriorWalk(state, { forward: 1, right: 0, turn: 0.5 }, 0.5, house42)
     expect(moved.z).toBeLessThan(state.z)
-    // Blocked by exterior wall & partition wall
+    // Blocked by exterior wall & partition wall, but walks cleanly under doorway lintel into kitchen.
     const wallBlocked = stepInteriorWalk({ ...state, x: 0, z: 3.3, yawDeg: 0 }, { forward: 1, right: 0 }, 0.5, house42)
     expect(wallBlocked.z).toBeLessThan(3.45)
     const partBlocked = stepInteriorWalk({ ...state, x: -2, z: 0.4, yawDeg: 180 }, { forward: 1, right: 0 }, 0.5, house42)
     expect(partBlocked.z).toBeGreaterThan(0.3)
+    let walked = { ...state, x: 0, z: 2.3, yawDeg: 180 }
+    for (let i = 0; i < 40; i++) walked = stepInteriorWalk(walked, { forward: 1, right: 0 }, 0.05, house42)
+    expect(currentRoomOf(walked, house42).id).toBe('kitchen')
     expect(currentRoomOf({ ...state, x: 99, z: 99 }, house42).id).toBe('hallway')
     expect(enterBuildingState({ ...house42, spawn_yaw_deg: 90 }).yawDeg).toBe(90)
 
