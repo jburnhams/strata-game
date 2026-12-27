@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (card picture: its things as models)
+
+**The sign, pillar box, envelope and title scene are in Etch.** Asked: put the models and scene for the title graphic in Etch.
+
+- `scripts/render_card.py`: **new** `--models <folder>` writes them as GLB files.
+
 ## 2026-12-27 (static edition: a loading screen)
 
 **The first load shows the game's picture and a progress bar, and downloads less.** Asked: "First load is a bit slow, can we display the main graphic with some progress indicators/ bar".

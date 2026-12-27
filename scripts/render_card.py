@@ -149,6 +149,7 @@ def island(etch: Etch, rows: list[str]) -> None:
     # She is on her way, a square along from the start, looking a little towards us.
     etch.put("tuppence", ((1 - (width - 1) / 2), (depth - 1) / 2 - 1 - 0.12, 0.0), 125)
     sea = box((0, -3, -1.75), (60, 24, 0.3), "#1f7fb5", bevel=0, roughness=0.12)
+    sea.name = "sea"
     bumps = sea.data.materials[0].node_tree
     noise = bumps.nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 90
@@ -295,43 +296,83 @@ def postbox(at) -> None:
     box((x, y - 0.172, z + 0.4), (0.13, 0.02, 0.16), CREAM, bevel=0.005)
 
 
+def scene(etch: Etch, font: Path, rows: list[str]) -> None:
+    """Everything in the picture that is a thing: the island with its models, the sign, the pillar box and the post."""
+    island(etch, rows)
+    sign("Post Island", font, (len(rows) + 1) / 2)
+    postbox((len(rows[0]) / 2 - 0.55, (len(rows) + 1) / 2 - 0.45, 0))
+    for at, size, roll, yaw in (
+        ((-3.35, 0.2, 2.0), 0.55, -18, 20),
+        ((3.4, 0.6, 1.75), 0.5, 16, -22),
+        ((3.05, -0.4, 2.75), 0.36, -10, -12),
+    ):
+        envelope(at, size, roll, yaw)
+
+
+def write_models(folder: Path, etch: Etch, font: Path, rows: list[str]) -> None:
+    """The picture's own things as GLB files, each alone and all together, to be filed in Etch."""
+    folder.mkdir(parents=True, exist_ok=True)
+    pieces = {
+        "sign": lambda: sign("Post Island", font, 0),
+        "pillar-box": lambda: postbox((0, 0, 0)),
+        "envelope": lambda: envelope((0, 0, 0.16), 0.5, 0, 0),
+        "title-scene": lambda: scene(etch, font, rows),
+    }
+    for name, build in pieces.items():
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        build()
+        for thing in list(bpy.data.objects):
+            if thing.name == "sea" or thing.type == "LIGHT":  # the setting, not the things in it
+                bpy.data.objects.remove(thing)
+        # Lettering is a curve until it is made into a mesh, which is all a GLB holds.
+        curves = [thing for thing in bpy.data.objects if thing.type == "FONT"]
+        if curves:
+            bpy.ops.object.select_all(action="DESELECT")
+            for thing in curves:
+                thing.select_set(True)
+            bpy.context.view_layer.objects.active = curves[0]
+            bpy.ops.object.convert(target="MESH")
+        bpy.ops.export_scene.gltf(
+            filepath=str((folder / f"{name}.glb").resolve()), export_format="GLB", export_apply=True
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--etch", default="http://127.0.0.1:8376")
     parser.add_argument("--font", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, help="the picture to render")
+    parser.add_argument("--models", type=Path, help="write the picture's things as GLB files into this folder instead")
     parser.add_argument("--samples", type=int, default=160)
     parser.add_argument("--width", type=int, default=1200)
     args = parser.parse_args()
     levels = json.loads((ROOT / "web/src/games/post-island/levels.json").read_text())["levels"]
     rows = next(level["map"] for level in levels if level["id"] == LEVEL)
 
+    if not args.out and not args.models:
+        parser.error("give --out or --models")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     with tempfile.TemporaryDirectory() as folder:
-        island(Etch(args.etch, Path(folder)), rows)
+        etch = Etch(args.etch, Path(folder))
+        if args.models:
+            write_models(args.models, etch, args.font, rows)
+            return
+        scene(etch, args.font, rows)
         sky()
         sun(3.6, (1.0, 0.74, 0.45), 55, -50, 2)  # low and warm from the left
         sun(1.6, (0.5, 0.65, 1.0), 60, 140, 8)  # cool rim from behind
-        sign("Post Island", args.font, (len(rows) + 1) / 2)
-        postbox((len(rows[0]) / 2 - 0.55, (len(rows) + 1) / 2 - 0.45, 0))
-        for at, size, roll, yaw in (
-            ((-3.35, 0.2, 2.0), 0.55, -18, 20),
-            ((3.4, 0.6, 1.75), 0.5, 16, -22),
-            ((3.05, -0.4, 2.75), 0.36, -10, -12),
-        ):
-            envelope(at, size, roll, yaw)
         camera((0.9, -10.1, 5.1), (0, 0.4, 1.0), 44)
 
-        scene = bpy.context.scene
-        scene.render.engine = "CYCLES"
-        scene.cycles.samples = args.samples
-        scene.cycles.use_denoising = True
-        scene.render.resolution_x, scene.render.resolution_y = args.width, args.width * 630 // 1200
-        scene.render.image_settings.file_format = "JPEG"
-        scene.render.image_settings.quality = 90
-        scene.view_settings.look = "AgX - Medium High Contrast"
+        shot = bpy.context.scene
+        shot.render.engine = "CYCLES"
+        shot.cycles.samples = args.samples
+        shot.cycles.use_denoising = True
+        shot.render.resolution_x, shot.render.resolution_y = args.width, args.width * 630 // 1200
+        shot.render.image_settings.file_format = "JPEG"
+        shot.render.image_settings.quality = 90
+        shot.view_settings.look = "AgX - Medium High Contrast"
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        scene.render.filepath = str(args.out.resolve())
+        shot.render.filepath = str(args.out.resolve())
         bpy.ops.render.render(write_still=True)
 
 
