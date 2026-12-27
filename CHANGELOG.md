@@ -17,6 +17,21 @@ Asked: Potion Shop built on the engine and more of a game than a web page, with 
 - `web/openapi.json`, `web/src/api.ts`, `web/src/api.generated.ts`: an order as a kind of puzzle. `README.md`, `AGENTS.md`, `docs/overview.md`: the game and the room.
 - Nobody has listened to its sounds yet, and it has been drawn only by a software renderer, so its speed on a real device is not known.
 
+## 2026-12-27 (static edition: a loading screen)
+
+**The first load shows the game's picture and a progress bar, and downloads less.** Asked: "First load is a bit slow, can we display the main graphic with some progress indicators/ bar".
+
+- **new** `web/src/static/Loading.tsx`: the picture and a bar while the code, models and sounds come. `web/pages.html`: the picture before the code has loaded.
+- **new** `web/src/static/shelf.ts`, with `games.ts` and `routes.tsx`: the shelf no longer pulls in the engine.
+- `scripts/deploy-static`: hashed and numbered files are cached for good. `web/tests/integration/Static.test.tsx`: the bar.
+
+## 2026-12-27 (Post Island fits a tablet inside Flashtap)
+
+**Opened from Flashtap, the game keeps its name to screen readers and puts the sound button beside Back and Next** (branch `claude/frame-fit`).
+Found playing it there on a tablet's size of screen: the cards to add were just off the bottom.
+
+- `RunRound` takes a game's own controls as `children`. The picture may shrink to 13rem on a short screen, from 16, so a phone needs less scrolling too.
+
 ## 2026-12-27 (Post Island: the name is a sign on the island)
 
 **The card picture's title is part of the scene, with a post office look.** Asked: the text more part of the scene, and more postal service branding.

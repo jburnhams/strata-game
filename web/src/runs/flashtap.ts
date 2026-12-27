@@ -2,11 +2,12 @@
 // no choice of level and says when the run is over, as `usePlay` does for Potion Shop, and a game hides its own way out by
 // asking `useFromFlashtap`, as Post Island does (The Silly Theatre does not yet). Flashtap reads the score from the server.
 import { useSearchParam } from 'strata-react'
+import { useRunParam } from './useRun'
 
 /** False without a run: there would be nothing to play and no way out. */
 export function useFromFlashtap(): boolean {
   const [from] = useSearchParam<string>('from', { default: '' })
-  const [run] = useSearchParam<string>('run', { default: '' })
+  const [run] = useRunParam()
   return from === 'flashtap' && run !== ''
 }
 
