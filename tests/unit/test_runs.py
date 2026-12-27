@@ -84,7 +84,7 @@ def test_a_run_opens_at_its_level_and_ends_on_an_easier_one():
 
 def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, player: int):
     first = runs.start(db_session, GAME, player)
-    assert (first.level, first.levels, first.name, first.score) == (1, 18, "Next door", None)
+    assert (first.level, first.levels, first.name, first.score) == (1, 22, "Next door", None)
     done = play(db_session, first, (1, True), (1, True), (1, True))
     assert (done.score, done.next_level) == (1.0, 3)
 
@@ -139,8 +139,8 @@ def test_the_api(client: TestClient):
     assert client.get("/api/runs/999").status_code == 404
     assert client.post("/api/games/boing-box/runs", json={}).status_code == 404
     assert client.post(f"/api/games/{GAME}/runs", json={"profile_id": 999}).status_code == 404
-    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 19})
-    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 18, not 19.")
+    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 23})
+    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 22, not 23.")
     player = client.post("/api/profiles", json={"name": "Fox"}).json()["id"]
     client.post(f"/api/games/{GAME}/runs", json={"profile_id": player})
     assert client.get(f"/api/profiles/{player}/progress").json()[0]["runs"] == 1

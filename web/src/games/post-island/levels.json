@@ -72,6 +72,12 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "green-10", "name": "Only five squares", "cards": "point", "facing": "right",
+      "map": [".....", "..T..", "S.~GH", "....T"],
+      "given": [], "kind": "deliver", "squares": 5,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "village-1", "name": "On the spot", "cards": "turn", "facing": "right",
       "map": ["T.HT", "TTGT", "S..T"],
       "given": [], "kind": "deliver",
@@ -93,6 +99,12 @@
       "id": "village-4", "name": "The post round", "cards": "turn", "facing": "right",
       "map": ["..HA.", "S....", "T.B.T", ".TH.T"],
       "given": [], "kind": "deliver", "stops": "AB", "in_order": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
+      "id": "village-5", "name": "The short cut", "cards": "turn", "facing": "right", "jump": true,
+      "map": ["T.GH", "..LT", "SL.T"],
+      "given": [], "kind": "deliver", "squares": 3,
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.quarter_half_turns"]
     }
   ]

@@ -21,6 +21,8 @@ export type Level = {
   /** The doors to visit when there are several, in their order if they have one. */
   readonly stops?: string
   readonly in_order?: boolean
+  /** The most cards the plan may have, each with a square to fill, or 0 for as many as the strip holds. */
+  readonly squares?: number
 }
 
 /** Where the robot is: column, row from the far side, the way it faces, whether it has stepped on the button, and which of
@@ -51,8 +53,8 @@ export type Run = {
 }
 
 export const HEADINGS: readonly Heading[] = ['up', 'right', 'down', 'left']
-/** What the strip holds: longer for several doors. */
-export const maxCards = (level: Level) => (level.stops ? 12 : 8)
+/** What the strip holds: the squares there are, or else more for several doors. */
+export const maxCards = (level: Level) => level.squares || (level.stops ? 12 : 8)
 export const LEVELS = data.levels as readonly Level[]
 const DECKS = data.cards as Record<Level['cards'], readonly Card[]>
 export const deckOf = (level: Level): readonly Card[] => (level.jump ? [...DECKS[level.cards], 'jump'] : DECKS[level.cards])
@@ -73,6 +75,9 @@ export type Solid = (typeof SOLID)[number]
 
 /** The button opens every gate, and they stay open. */
 const blocks = (tile: string, open: boolean): tile is Solid => (SOLID as readonly string[]).includes(tile) && !(tile === 'X' && open)
+
+/** The plan with one card moved to another place; the ones between close up. */
+export const moved = (plan: readonly Card[], from: number, to: number) => plan.toSpliced(from, 1).toSpliced(to, 0, plan[from]!)
 
 export function step(level: Level, from: Place, card: Card): Move {
   if (card === 'turn_left' || card === 'turn_right') {

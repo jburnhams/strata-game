@@ -73,13 +73,16 @@ class Recipe:
     length: tuple[int, int]  # the shortest plan, fewest and most cards
     turns: tuple[int, int] = (0, 0)  # changes of direction in it
     detour: int = 0  # steps more than if nothing were in the way
-    jump: bool = False  # there is a jump card, and no plan of eight cards does without it
+    jump: bool = (
+        False  # there is a jump card, and no plan of eight cards does without it (or with `squares`, none that fits)
+    )
     button: bool = False  # there is a gate, and no plan of eight cards goes round it
     facing_up: bool = False  # she starts facing away, so her left is the player's left
     routes: int = 2  # the most shortest plans there may be: fewer right answers, harder
     clutter: float = 0.3  # the share of squares with something on them
     doors: int = 1
     in_order: bool = False  # the doors have an order, and it is not the one the shortest way round would take
+    squares: bool = False  # only as many cards as the shortest plan has, and there is a longer way that does not fit
 
 
 # Easiest first. Each brings in one thing, then the next uses it with what came before. A first guess: what players
@@ -89,19 +92,23 @@ LADDER: tuple[Recipe, ...] = (
     Recipe("Round the corner", 5, 4, "point", (3, 4), turns=(1, 1)),
     Recipe("Two parcels", 5, 4, "point", (4, 6), turns=(1, 3), routes=4, doors=2),
     Recipe("Mind the pond", 5, 4, "point", (5, 6), turns=(2, 3), detour=2),
+    Recipe("Just enough squares", 5, 4, "point", (5, 6), turns=(2, 4), detour=2, routes=1, clutter=0.4, squares=True),
     Recipe("This one, then that one", 5, 4, "point", (5, 8), turns=(1, 4), routes=4, doors=2, in_order=True),
     Recipe("Three parcels", 6, 5, "point", (7, 10), turns=(2, 6), routes=4, doors=3),
     Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
     Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True),
     Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2)),
     Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
+    Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
     Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
     Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
+    Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
     Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1),
     Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
     Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35),
     Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
     Recipe("Everything at once", 6, 6, "turn", (8, 8), turns=(2, 4), button=True, jump=True, routes=1, clutter=0.4),
+    Recipe("The clever round", 6, 5, "turn", (9, 12), turns=(2, 6), doors=3, squares=True),
     Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True),
 )
 
@@ -119,6 +126,7 @@ class MapOut(ApiModel):
     kind: Literal["deliver"]
     stops: str = ""  # the doors to visit when there are several, in their order if they have one
     in_order: bool = False
+    squares: int = 0  # the most cards the plan may have, or 0 for as many as the strip holds
 
 
 def tile(grid: Grid, x: int, y: int) -> str:
@@ -175,12 +183,14 @@ def run(grid: Grid, start: Place, plan: Sequence[Card], goal: Goal = ONE_DOOR) -
     return at, "delivered" if _home(grid, at, goal) else "stopped short"
 
 
-def solve(grid: Grid, start: Place, deck: Sequence[Card], goal: Goal = ONE_DOOR) -> tuple[int, int, list[Card]] | None:
+def solve(
+    grid: Grid, start: Place, deck: Sequence[Card], goal: Goal = ONE_DOOR, limit: int | None = None
+) -> tuple[int, int, list[Card]] | None:
     """The fewest cards that deliver, how many plans of that length there are, and one of them."""
     ways: dict[Place, int] = {start: 1}
     came: dict[Place, tuple[Place, Card]] = {}
     seen = {start}
-    for length in range(goal.limit + 1):
+    for length in range((limit or goal.limit) + 1):
         ends = [at for at in ways if _home(grid, at, goal)]
         if ends:
             plan: list[Card] = []
@@ -227,6 +237,26 @@ def _outside(value: int, span: tuple[int, int]) -> int:
     return max(span[0] - value, value - span[1], 0)
 
 
+def longer_way(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> bool:
+    """Whether there is a way that takes more cards than this shortest plan, to be tempted by when they are counted.
+
+    With a jump that is the way without it. With several doors it is any other order. Otherwise it is another way round.
+    """
+    grid, start, goal = draft.grid, draft.start, draft.goal
+    if recipe.jump:
+        dry = solve(grid, start, DECKS[recipe.cards], goal)
+        return dry is not None and dry[0] > len(plan)
+    if goal.stops:
+        orders = (Goal("".join(order), in_order=True) for order in itertools.permutations(goal.stops))
+        return sum(solve(grid, start, deck_of(recipe), order, len(plan)) is not None for order in orders) == 1
+    at, passed = start, set[tuple[int, int]]()
+    for card in plan[:-1]:
+        at, _ = step(grid, at, card, goal)
+        passed.add((at.x, at.y))
+    around = (solve(_write(grid, {square: TREE}), start, deck_of(recipe), goal) for square in passed - {start[:2]})
+    return any(way is not None and way[0] > len(plan) for way in around)
+
+
 def fault(recipe: Recipe, draft: Draft) -> float:
     """How far a map is from its recipe: 0 when it fits exactly. The parts add up, so the search can feel its way."""
     grid, start, goal = draft.grid, draft.start, draft.goal
@@ -246,7 +276,9 @@ def fault(recipe: Recipe, draft: Draft) -> float:
         bad += 0.8 * max(0, recipe.detour - (moves - abs(mat[0] - start.x) - abs(mat[1] - start.y)))
     # A new thing that can be done without teaches nothing. These cost a second search, so they wait for a near miss.
     if bad < 2:
-        if recipe.jump:
+        if recipe.squares:
+            bad += 2 * (not longer_way(recipe, draft, plan))
+        elif recipe.jump:
             bad += 2 * (solve(grid, start, DECKS[recipe.cards], goal) is not None)
         if recipe.button:
             shut = tuple(row.replace(GATE, TREE) for row in grid)
@@ -255,7 +287,7 @@ def fault(recipe: Recipe, draft: Draft) -> float:
             anyhow = solve(grid, start, deck_of(recipe), Goal(goal.stops))
             bad += 2 * (anyhow is not None and anyhow[0] == length)
     else:
-        bad += 2 * (recipe.jump + recipe.button + recipe.in_order)
+        bad += 2 * ((recipe.squares or recipe.jump) + recipe.button + recipe.in_order)
     return bad
 
 
@@ -368,6 +400,7 @@ def make(level: int, seed: int) -> MapOut:
     draft = next(drafts(recipe, random.Random(f"{level}:{seed}")), None)  # noqa: S311  (a repeatable map, not security)
     if draft is None:
         raise RuntimeError(f"No map for {recipe.name}, seed {seed}, in {WALKS} searches.")
+    found = solve(draft.grid, draft.start, deck_of(recipe), draft.goal) if recipe.squares else None
     return MapOut(
         id=f"made-{level}-{seed}",
         name=recipe.name,
@@ -379,4 +412,5 @@ def make(level: int, seed: int) -> MapOut:
         kind="deliver",
         stops=draft.goal.stops,
         in_order=draft.goal.in_order,
+        squares=found[0] if found else 0,
     )

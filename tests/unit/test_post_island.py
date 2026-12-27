@@ -93,8 +93,12 @@ def test_every_map_fits_its_recipe(level: int):
         assert recipe.length[0] <= length <= recipe.length[1]
         assert routes <= recipe.routes
         assert run(grid, start, plan, goal)[1] == "delivered"
-        if recipe.jump:
+        assert made.squares == (length if recipe.squares else 0)
+        if recipe.squares:
+            assert post_island.longer_way(recipe, post_island.Draft(grid, start.heading, goal), plan)
+        elif recipe.jump:
             assert solve(grid, start, DECKS[recipe.cards], goal) is None
+        if recipe.jump:
             assert "jump" in plan
         if recipe.button:
             assert solve(tuple(r.replace("X", "T") for r in grid), start, deck_of(recipe)) is None
@@ -134,6 +138,24 @@ def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
     )
 
 
-def test_there_are_eighteen_levels():
-    with pytest.raises(ValueError, match="levels 1 to 18, not 19"):
-        make(19, 0)
+def longer(*grid: str, recipe: Recipe, goal: Goal = post_island.ONE_DOOR) -> bool:
+    draft = post_island.Draft(grid, 1, goal)
+    found = solve(grid, draft.start, deck_of(recipe), goal)
+    assert found
+    return post_island.longer_way(recipe, draft, found[2])
+
+
+def test_counted_squares_need_a_longer_way_to_be_tempted_by():
+    point = Recipe("t", 5, 3, "point", (1, 12), squares=True)
+    assert longer("S..G", "....", recipe=point)
+    assert not longer("S..G", "TTTT", recipe=point)  # no other way at all
+    jump = Recipe("t", 5, 3, "turn", (1, 12), jump=True, squares=True)
+    assert longer("SLG", "...", recipe=jump)
+    assert not longer("SLG", "TTT", recipe=jump)
+    assert longer("AS.B", recipe=point, goal=Goal("AB"))
+    assert not longer("ASB", recipe=point, goal=Goal("AB"))  # either door first is as quick
+
+
+def test_there_are_twenty_two_levels():
+    with pytest.raises(ValueError, match="levels 1 to 22, not 23"):
+        make(23, 0)

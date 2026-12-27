@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: only so many cards, and dragging them)
+
+**Some deliveries have a set number of squares to fill, just enough for the quickest way, and cards can be dragged** (branch `claude/card-squares`).
+Asked: levels with only so many cards, drawn as squares to fill in, and dragging moves to reorder them.
+
+- `src/strata_game/post_island.py`: `squares` on a map is the most cards its plan may have. Four new levels make twenty-two. Each of those maps has a longer way that does not fit: another way round, the way without the jump, or the doors in any other order. `ladders.py`: the ladder is version 3, so levels start again for every player.
+- `web/src/games/post-island/`: every empty square is drawn, and a plan that fills them without arriving is told to look for a quicker way. On every map to plan, a card can be dragged along the strip, or up from below onto a square, with strata-react's `usePickPlace`; "Earlier" and "Later" do the same without dragging. Two more maps in `levels.json`.
+
 ## 2026-12-27 (Post Island: rounds of several doors, clearer questions, spoken buttons)
 
 **Tuppence can have a parcel for several doors, "which door?" is answered with coloured buttons, and buttons say their names** (branch `claude/many-doors`).

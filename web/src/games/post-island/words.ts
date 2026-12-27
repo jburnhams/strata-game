@@ -12,10 +12,16 @@ const DELIVER_ALL = 'There is a parcel for every coloured doormat. Visit them al
 const inOrder = (stops: readonly string[]) =>
   `Take the parcels in this order: first the ${stops.map(door).join(', then the ')}. Lay out the cards, then press Go.`
 
+const squaresFor = (squares: number, all: boolean) =>
+  all
+    ? `You only have ${squares} squares for cards. Every coloured doormat gets a parcel. Find the quickest way round, then press Go.`
+    : `You only have ${squares} squares for cards. Find the quickest way to the red doormat, then press Go.`
+
 /** What to do. */
-export function ask({ kind, stops, in_order }: Level): string {
+export function ask({ kind, stops, in_order, squares }: Level): string {
   if (kind === 'fix') return FIX
   if (kind === 'predict') return PREDICT
+  if (squares) return squaresFor(squares, Boolean(stops))
   if (!stops) return DELIVER
   return in_order ? inOrder(stops.split('')) : DELIVER_ALL
 }
@@ -24,6 +30,7 @@ const DELIVERED = 'Delivered!'
 const DELIVERED_ALL = 'Every parcel delivered!'
 const SHORT = 'The cards ran out, and she is not on the red doormat yet.'
 const SHORT_ALL = 'The cards ran out, and there are still parcels to deliver.'
+const FULL = 'That way needs more squares than you have. Look for a quicker way.'
 const PAST = 'Every parcel is delivered, but she walked on. Stop on the last doormat.'
 const SPLASH = 'Splash! She went in the water.'
 const REMINDERS = {
@@ -41,10 +48,11 @@ const BUMPED: Record<Solid, string> = {
 const tooSoon = (went: string, due: string) => `Not the ${door(went)} yet! The ${door(due)} comes first.`
 
 /** What happened, and after a miss, what was in the way and where the parcel goes. */
-export function ending({ stops, in_order }: Level, { end, moves, mat, place }: Run): string {
+export function ending({ stops, in_order, squares }: Level, { end, moves, mat, place }: Run): string {
   if (end === 'delivered') return stops ? DELIVERED_ALL : DELIVERED
   if (end === 'too soon') return tooSoon(mat, stops![place.got.length]!)
   if (end === 'stopped short') {
+    if (moves.length === squares) return FULL
     if (!stops) return SHORT
     return place.got.length === stops.length ? PAST : SHORT_ALL
   }
@@ -69,7 +77,9 @@ export const CARD_NAMES: Record<Card, string> = {
 
 /** The other buttons on the screen. */
 const BUTTONS =
-  'Go,Go again,Next card,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again'.split(',')
+  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again'.split(
+    ',',
+  )
 
 /** Every way to pick doors one after another, from two to three of them. */
 const MARKS = Object.keys(DOORS)
@@ -84,6 +94,8 @@ export const LINES: readonly string[] = [
   DELIVER_ALL,
   DELIVERED,
   DELIVERED_ALL,
+  ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(squares => [squaresFor(squares, false), squaresFor(squares, true)]),
+  FULL,
   SHORT,
   SHORT_ALL,
   PAST,

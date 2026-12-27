@@ -18,14 +18,14 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, SayAgain, Slider, ToggleGroup, useSayOnShow } from 'strata-react'
+import { Button, SayAgain, Slider, ToggleGroup, usePickPlace, useSayOnShow } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { Round, RunRound, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
-import { type Card, deckOf, type Level, LEVELS, maxCards, type Run, run } from './rules'
+import { type Card, deckOf, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
 import { ask, CARD_NAMES, ending, guessed, LINES } from './words'
@@ -114,6 +114,9 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
 const CARD =
   'relative grid size-14 place-items-center rounded-control border-2 border-border bg-background outline-offset-2 aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
 
+/** A place in the strip, lit while a card is held over it. */
+const SQUARE = 'rounded-control data-over:ring-4 data-over:ring-primary'
+
 /** The colour of a door, with words that show up on it. */
 const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], color: mark === 'C' ? '#1c1917' : '#ffffff' })
 
@@ -173,11 +176,19 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     change(picked === null ? [...plan, card] : plan.with(picked, card), picked)
   }
   const remove = () => change(plan.toSpliced(picked ?? -1, 1), null) // the last one, if none is picked
-  const shift = (index: number, by: 1 | -1) => {
-    const next = [...plan]
-    next.splice(index + by, 0, ...next.splice(index, 1))
-    change(next, index + by)
-  }
+  const shift = (index: number, by: 1 | -1) => change(moved(plan, index, index + by), index + by)
+  // A card of the strip goes where it is dropped. One from below takes the place of what is there, or goes on the end.
+  const drag = usePickPlace({
+    locked,
+    snap: () => 64,
+    onDrop: (what, square) => {
+      const [from, to] = [Number(what), Number(square)]
+      if (Number.isNaN(from)) change(plan.toSpliced(to, 1, what as Card), null)
+      else if (from !== Math.min(to, plan.length - 1)) change(moved(plan, from, to), null)
+    },
+  })
+  const Held = drag.drag && ICONS[plan[Number(drag.drag.id)] ?? (drag.drag.id as Card)]
+  const spaces = locked ? 0 : level.squares ? level.squares - plan.length : full ? 0 : 1
   const go = () => {
     if (plan.length === 0) return
     const result = run(level, plan)
@@ -278,13 +289,14 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
       </div>
       <section aria-label="Your plan" className="grid gap-3 rounded-surface border border-border bg-card p-3">
         <div className="flex flex-wrap items-center gap-3">
-          <ol aria-label="Cards in order" className="flex min-h-16 flex-1 flex-wrap items-center gap-2">
+          <ol aria-label="Cards in order" className="flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
             {plan.map((card, index) => {
               const Icon = ICONS[card]
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
               const now = clip === index ? 'step' : undefined
+              const square = drag.target(String(index))
               return (
-                <li key={`${index}-${card}`}>
+                <li key={`${index}-${card}`} ref={square.ref} data-over={square['data-over']} className={SQUARE}>
                   {locked ? (
                     <span role="img" aria-label={name} aria-current={now} className={CARD}>
                       <Icon aria-hidden />
@@ -297,8 +309,10 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
                       aria-pressed={picked === index}
                       aria-description={picked === index ? 'Press again to take it off' : undefined}
                       aria-current={now}
-                      onClick={() => pick(index)}
-                      className={`${CARD} group cursor-pointer aria-pressed:border-primary`}
+                      data-dragging={drag.drag?.id === String(index) || undefined}
+                      onPointerDown={drag.source(String(index)).onPointerDown}
+                      onClick={() => !drag.dragged() && pick(index)}
+                      className={`${CARD} group cursor-grab touch-none aria-pressed:border-primary data-dragging:opacity-30`}
                     >
                       <Icon aria-hidden />
                       {picked === index && (
@@ -312,17 +326,20 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
                 </li>
               )
             })}
-            {!locked && !full && (
-              <li>
-                <button
-                  type="button"
-                  aria-label="Next card"
-                  aria-pressed={picked === null}
-                  onClick={() => setPicked(null)}
-                  className="block size-14 cursor-pointer rounded-control border-2 border-dashed border-border outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle"
-                />
-              </li>
-            )}
+            {Array.from({ length: spaces }, (_, space) => {
+              const square = drag.target(String(plan.length + space))
+              return (
+                <li key={`space-${plan.length + space}`} ref={square.ref} data-over={square['data-over']} className={SQUARE}>
+                  <button
+                    type="button"
+                    aria-label={space === 0 ? 'Next card' : 'Empty square'}
+                    aria-pressed={space === 0 ? picked === null : undefined}
+                    onClick={() => setPicked(null)}
+                    className="block size-14 cursor-pointer rounded-control border-2 border-dashed border-border outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle"
+                  />
+                </li>
+              )
+            })}
           </ol>
           {!locked && (
             <Button size="lg" disabled={plan.length === 0} onClick={go}>
@@ -383,22 +400,39 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
             {deckOf(level).map(card => {
               const Icon = ICONS[card]
               return (
-                <Button
+                // Round the button, so a card can still be dragged onto another when there is no room for more.
+                <div
                   key={card}
-                  size="lg"
-                  variant="outline"
-                  className="min-w-fit flex-1 px-4"
-                  disabled={full && picked === null}
-                  onClick={() => add(card)}
+                  role="presentation"
+                  className="flex flex-1 touch-none"
+                  onPointerDownCapture={drag.source(card).onPointerDown}
                 >
-                  <Icon aria-hidden />
-                  <span className="max-sm:sr-only">{CARD_NAMES[card]}</span>
-                </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="min-w-fit flex-1 px-4"
+                    disabled={full && picked === null}
+                    onClick={() => !drag.dragged() && add(card)}
+                  >
+                    <Icon aria-hidden />
+                    <span className="max-sm:sr-only">{CARD_NAMES[card]}</span>
+                  </Button>
+                </div>
               )
             })}
           </div>
         )}
       </section>
+      {Held && (
+        <span
+          data-testid="held-card"
+          aria-hidden
+          className={`${CARD} pointer-events-none z-50 -translate-1/2 rotate-6 border-primary shadow-lg`}
+          style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
+        >
+          <Held />
+        </span>
+      )}
     </main>
   )
 }
