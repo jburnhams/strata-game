@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { createApp, createManualClock, Model, type ModelAsset } from '@ignifx/core'
+import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createPhysics3DExtensions, openPhysicsScene3D } from '../../src/engine'
 import { computeBodySpec3D, computeSpatialRelations3D, createPlayground3D, type PositionedItem3D } from '../../src/games/playground-3d'
@@ -151,9 +151,9 @@ describe('Playground3D headless Havok simulation', () => {
       settings: { physics: { gravity: { x: 0, y: -9.81, z: 0 } } },
     })
 
-    const asked: { url: string; done: (model: ModelAsset) => void; fail: (err: Error) => void }[] = []
+    const asked: { url: string; options: unknown; done: (model: ModelAsset) => void; fail: (err: Error) => void }[] = []
     vi.spyOn(app.assets, 'loadAsync').mockImplementation(
-      ((url: string) => new Promise<ModelAsset>((done, fail) => asked.push({ url, done, fail }))) as never,
+      ((url: string, options?: unknown) => new Promise<ModelAsset>((done, fail) => asked.push({ url, options, done, fail }))) as never,
     )
 
     const scene = openPhysicsScene3D(app)
@@ -196,6 +196,9 @@ describe('Playground3D headless Havok simulation', () => {
 
     // Exercise async model upgrade success & failure branches (and post-destroy guard).
     expect(asked.length).toBeGreaterThan(0)
+    for (const { options } of asked) {
+      expect(options).toEqual({ type: MODEL_ASSET_TYPE })
+    }
     asked[0]!.done(null as never)
     asked[1]!.fail(new Error('missing model'))
     await Promise.resolve()
