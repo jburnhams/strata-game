@@ -44,6 +44,6 @@ reloaded; Cloudflare serves `404.html`, which is the same page.
 
 ## Slow connections and weak devices
 
-`web/src/engine/quality.ts` picks how much to draw; add `?quality=low` or `?quality=high` to an address to try either.
+`web/src/engine/quality.ts` picks how much to draw (in full unless the device or its connection is weak, or it is seen to be slow); add `?quality=low` or `?quality=high` to an address to try either.
 Cloudflare compresses by content type and `model/gltf-binary` is not on its list, so `scripts/deploy-static` sends models
 as `application/wasm`, which is. The engine does not read the type.

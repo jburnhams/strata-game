@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (a high-spec look, and iPhones get it)
+
+**Capable devices get late-afternoon light: warm sun, cooler shade, longer and softer shadows.** Asked: "I think would nice to have high spec version as well with lighting and shadows etc".
+
+- Safari reports four cores for most iPhones, which had counted as low spec. Only fewer than four does now.
+- A device that draws under 28 frames a second is drawn plainly from the next puzzle on, for as long as the tab is open.
+- Full screen on a phone held sideways, "Go again" reads "Again", which fits.
+
 ## 2026-12-27 (Post Island: the plan stays on one row full screen)
 
 **A long plan narrows instead of wrapping.** Asked: "cards at top or bottom ... so remain a full row - gets confusing when they wrap onto second row".

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { lowSpec, rendering } from '../../src/engine/quality'
+import { frameWatch, lowSpec, rendering, tooSlow } from '../../src/engine/quality'
 
 const device = (hints: object) => vi.stubGlobal('navigator', { hardwareConcurrency: 8, ...hints })
 
@@ -16,7 +16,7 @@ describe('quality', () => {
   it('draws plainly on a weak device or a slow or metered connection', () => {
     for (const hints of [
       { deviceMemory: 2 },
-      { hardwareConcurrency: 4 },
+      { hardwareConcurrency: 2 },
       { connection: { saveData: true } },
       { connection: { effectiveType: '3g' } },
     ]) {
@@ -39,6 +39,38 @@ describe('quality', () => {
     vi.stubGlobal('navigator', undefined)
     expect(lowSpec()).toBe(false)
     device({ hardwareConcurrency: 0 })
+    expect(lowSpec()).toBe(false)
+  })
+
+  it('takes the four cores Safari reports for an iPhone as nothing against it', () => {
+    device({ hardwareConcurrency: 4 })
+    expect(lowSpec()).toBe(false)
+  })
+
+  it('draws plainly once a device has been seen to be slow', () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+    })
+    device({})
+    const run = (dt: number) => {
+      const watch = frameWatch()
+      for (let i = 0; i < 200; i += 1) watch(dt)
+      watch(1) // a pause says nothing
+    }
+    run(1 / 60)
+    expect(lowSpec()).toBe(false)
+    run(1 / 20)
+    expect(lowSpec()).toBe(true)
+    run(1 / 20) // already plain: nothing more to learn
+    expect(lowSpec()).toBe(true)
+  })
+
+  it('carries on where storage is blocked', () => {
+    vi.stubGlobal('sessionStorage', undefined)
+    device({})
+    tooSlow()
     expect(lowSpec()).toBe(false)
   })
 })
