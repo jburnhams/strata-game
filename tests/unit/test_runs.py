@@ -90,11 +90,11 @@ def test_a_run_has_one_other_level_for_a_change_unless_something_comes_back():
 def test_chapters_say_where_a_level_is_and_what_goes_with_it():
     ladder = LADDERS[GAME]
     firsts = [first for _, first in ladder.chapters]
-    assert (firsts[0], len(firsts)) == (1, 10)
+    assert (firsts[0], len(firsts)) == (1, 12)
     assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 11]
     for chapter, first in enumerate(firsts):
         size = [ladder.chapter(level) for level in range(1, len(ladder.levels) + 1)].count(chapter)
-        assert 4 <= size <= 6
+        assert 4 <= size <= 7
         assert list(ladder.mates(first + 2)) == [first]  # from the same chapter
         assert set(ladder.mates(first)) == set(range(firsts[max(0, chapter - 1)], first - 1))  # or the last one
     assert LADDERS["silly-theatre"].chapter(1) is None
@@ -103,7 +103,7 @@ def test_chapters_say_where_a_level_is_and_what_goes_with_it():
 
 def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, player: int):
     first = runs.start(db_session, GAME, player)
-    assert (first.level, first.levels, first.name, first.score) == (1, 52, "Next door", None)
+    assert (first.level, first.levels, first.name, first.score) == (1, 65, "Next door", None)
     done = play(db_session, first, (1, True), (1, True), (1, True))
     assert (done.score, done.next_level) == (1.0, 3)
 
@@ -171,8 +171,8 @@ def test_the_api(client: TestClient):
     assert client.get("/api/runs/999").status_code == 404
     assert client.post("/api/games/boing-box/runs", json={}).status_code == 404
     assert client.post(f"/api/games/{GAME}/runs", json={"profile_id": 999}).status_code == 404
-    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 53})
-    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 52, not 53.")
+    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 66})
+    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 65, not 66.")
     player = client.post("/api/profiles", json={"name": "Fox"}).json()["id"]
     client.post(f"/api/games/{GAME}/runs", json={"profile_id": player})
     assert client.get(f"/api/profiles/{player}/progress").json()[0]["runs"] == 1
