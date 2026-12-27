@@ -1,0 +1,165 @@
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { playBellNote, soundUrls } from '../../src/games/turn-the-day/assets'
+import { helpFor } from '../../src/games/turn-the-day/help'
+import {
+  type Day,
+  formatClock,
+  judge,
+  jumpHour,
+  late,
+  looseBells,
+  slip,
+  spokenTime,
+  stepTime,
+  toggleHalf,
+} from '../../src/games/turn-the-day/rules'
+import { planOutcome, tellDay } from '../../src/games/turn-the-day/story'
+import made from '../../src/mocks/turn-the-day-runs.json'
+import { TURN_THE_DAY_TOWN } from '../../src/town'
+
+describe('Turn the Day rules parity with Python', () => {
+  it('matches every judged row in turn-the-day-runs.json', () => {
+    for (const row of made.judged) {
+      const run = made.runs[row.level - 1]!
+      const day = run.puzzles[row.day]!.puzzle as unknown as Day
+      expect(judge(day, row.plan)).toEqual(row.late)
+      expect(day.bells.map((_b, idx) => slip(day, idx, row.plan))).toEqual(row.slips)
+    }
+  })
+
+  it('handles looseBells, stepTime, jumpHour, toggleHalf, formatClock, and spokenTime', () => {
+    const chain: Day = {
+      id: 'c',
+      name: 'Chain',
+      bells: [
+        { job: 'Breakfast', says: 'Breakfast is at eight.', answer: 480, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'The market opens', says: 'Market an hour after breakfast.', answer: 540, ask: 'after', ticket: '', to: 0, gap: 60 },
+      ],
+      step: 30,
+      halves: false,
+      start: 0,
+      steps: 2,
+    }
+    expect(looseBells(chain, [540, 600])).toEqual([0])
+    expect(looseBells(chain, [480, 480])).toEqual([1])
+    expect(late(chain, chain.bells[0]!, 480)).toBe(0)
+    expect(stepTime(0, -1, 30, false)).toBe(690)
+    expect(stepTime(1410, 1, 30, true)).toBe(0)
+    expect(jumpHour(0, -1, false)).toBe(660)
+    expect(jumpHour(1380, 1, true)).toBe(0)
+    expect(toggleHalf(480)).toBe(1200)
+    expect(toggleHalf(1200)).toBe(480)
+    expect(formatClock(0, true)).toBe('12:00 am')
+    expect(formatClock(720, true)).toBe('12:00 pm')
+    expect(formatClock(1165, true)).toBe('7:25 pm')
+    expect(formatClock(480, false)).toBe('8:00')
+    expect(spokenTime(480)).toBe("eight o'clock")
+    expect(spokenTime(495)).toBe('quarter past eight')
+    expect(spokenTime(492)).toBe('12 minutes past eight')
+    expect(spokenTime(525)).toBe('quarter to nine')
+    expect(spokenTime(528)).toBe('12 minutes to nine')
+  })
+
+  it('covers all edge branches of helpFor', () => {
+    const d: Day = {
+      id: 'h',
+      name: 'Help',
+      bells: [
+        { job: 'Breakfast', says: 'Breakfast at eight.', answer: 480, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'Tea', says: 'Tea at four.', answer: 240, ask: 'at', ticket: '', to: null, gap: 0 },
+      ],
+      step: 30,
+      halves: true,
+      start: 0,
+      steps: 1,
+    }
+    expect(helpFor(d, [480, 240], 1).say).toBe('All bells look ready — pull the lever!')
+    expect(helpFor(d, [480, 300], 1).say).toContain('One bell')
+    expect(helpFor(d, [540, 300], 1).say).toContain('2 bells')
+    expect(helpFor(d, [1200, 240], 2).visual).toBe('sun_moon')
+    expect(helpFor(d, [60, 240], 2).visual).toBe('none')
+    expect(helpFor(d, [540, 240], 3).demoTime).toBe(480)
+    expect(helpFor(d, [540, 240], 4).solvedPlan).toEqual([480, 240])
+  })
+
+  it('classifies outcomes and builds pure rewindable story sequences', () => {
+    const d: Day = {
+      id: 's',
+      name: 'Story',
+      bells: [
+        { job: 'The bakery opens', says: 'a', answer: 420, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'School starts', says: 'b', answer: 540, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'The ferry sails', says: 'c', answer: 660, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'The show starts', says: 'd', answer: 1140, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'Football', says: 'e', answer: 900, ask: 'at', ticket: '', to: null, gap: 0 },
+      ],
+      step: 5,
+      halves: true,
+      start: 360,
+      steps: 1,
+    }
+    const rightOutcomes = planOutcome(d, [420, 540, 660, 1140, 900], TURN_THE_DAY_TOWN)
+    expect(rightOutcomes.every(o => o.kind === 'right')).toBe(true)
+    const rightStory = tellDay(d, [420, 540, 660, 1140, 900], TURN_THE_DAY_TOWN)
+    expect(rightStory.sample(0).beat.walker?.mood).toBe('walk')
+    expect(rightStory.sample(2.0).beat.walker?.mood).toBe('pleased')
+    expect(rightStory.sample(rightStory.duration).headline).toBe('Every bell rang right on time!')
+
+    const wrongOutcomes = planOutcome(d, [420, 560, 480, 420, 565], TURN_THE_DAY_TOWN)
+    expect(wrongOutcomes.map(o => o.kind)).toEqual(['right', 'clash', 'early', 'clash', 'clash'])
+    const lateWrong = planOutcome({ ...d, halves: false }, [420, 560, 660, 1140, 960], TURN_THE_DAY_TOWN)
+    expect(lateWrong.map(o => o.kind)).toEqual(['right', 'late', 'right', 'right', 'late'])
+    const wrongHalf = planOutcome(d, [420, 540, 660, 420 + 0, 900], TURN_THE_DAY_TOWN)
+    expect(wrongHalf[3]!.kind).toBe('clash')
+    const pureWrongHalf = planOutcome(d, [420, 540, 660, 300, 900], TURN_THE_DAY_TOWN)
+    expect(pureWrongHalf[3]!.kind).toBe('wrong_half')
+
+    const wrongStory = tellDay(d, [420, 560, 480, 300, 900], TURN_THE_DAY_TOWN)
+    expect(wrongStory.sample(wrongStory.duration).headline).toBe('Fix the loose bells and pull again.')
+    expect(wrongStory.sample(2.0).beat.walker?.mood).toBe('startled')
+    expect(wrongStory.sample(4.2).beat.walker?.mood).toBe('pleased')
+    expect(wrongStory.sample(6.4).beat.walker?.mood).toBe('yawn')
+    expect(wrongStory.sample(8.6).beat.walker?.mood).toBe('grumpy')
+  })
+
+  it('builds sound URLs and plays notes gracefully with or without AudioContext', () => {
+    expect(soundUrls().lever).toContain('/api/etch/v1/sounds/best.wav')
+    playBellNote('C4', true)
+    playBellNote('C4', false)
+
+    const close = vi.fn(() => Promise.reject(new Error('closed')))
+    const hook: { onended: (() => void) | null } = { onended: null }
+    class FakeCtx {
+      currentTime = 0
+      destination = {}
+      createOscillator() {
+        return {
+          type: '',
+          frequency: { value: 0 },
+          connect() {
+            return this
+          },
+          start() {},
+          stop() {},
+          set onended(fn: () => void) {
+            hook.onended = fn
+          },
+        }
+      }
+      createGain() {
+        return {
+          gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          connect() {
+            return this
+          },
+        }
+      }
+      close = close
+    }
+    vi.stubGlobal('AudioContext', FakeCtx)
+    playBellNote('Z9', false)
+    hook.onended?.()
+    expect(close).toHaveBeenCalledTimes(1)
+    vi.unstubAllGlobals()
+  })
+})

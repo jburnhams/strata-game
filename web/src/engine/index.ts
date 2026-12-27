@@ -10,6 +10,7 @@ export {
   type ModelBlock,
   type ModelOptions,
   openBlockScene,
+  type SunState,
 } from './block-scene'
 export { EngineStage, type EngineStageProps } from './EngineStage'
 export { openSounds, type PlaySound, type Sounds, useSounds } from './sounds'

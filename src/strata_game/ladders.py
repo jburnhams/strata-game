@@ -8,9 +8,9 @@ import itertools
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from strata_game import post_island, potion_shop, silly_theatre
+from strata_game import post_island, potion_shop, silly_theatre, turn_the_day
 
-Puzzle = post_island.MapOut | silly_theatre.TheatreRequestOut | potion_shop.Order
+Puzzle = post_island.MapOut | silly_theatre.TheatreRequestOut | potion_shop.Order | turn_the_day.Day
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,7 @@ LADDERS = {
         ),
         Ladder("silly-theatre", 2, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
         Ladder("potion-shop", 1, tuple(recipe.name for recipe in potion_shop.LADDER), potion_shop.make),
+        Ladder("turn-the-day", 1, tuple(recipe.name for recipe in turn_the_day.LADDER), turn_the_day.make),
     )
 }
 

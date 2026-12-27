@@ -1,6 +1,63 @@
 {
  "components": {
   "schemas": {
+   "Bell": {
+    "properties": {
+     "answer": {
+      "title": "Answer",
+      "type": "integer"
+     },
+     "ask": {
+      "enum": [
+       "at",
+       "after",
+       "before"
+      ],
+      "title": "Ask",
+      "type": "string"
+     },
+     "gap": {
+      "default": 0,
+      "title": "Gap",
+      "type": "integer"
+     },
+     "job": {
+      "title": "Job",
+      "type": "string"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     },
+     "ticket": {
+      "default": "",
+      "title": "Ticket",
+      "type": "string"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To"
+     }
+    },
+    "required": [
+     "job",
+     "says",
+     "answer",
+     "ask",
+     "ticket",
+     "to",
+     "gap"
+    ],
+    "title": "Bell",
+    "type": "object"
+   },
    "ChapterOut": {
     "description": "A chapter of a game's levels. The game has its title, by the id.",
     "properties": {
@@ -18,6 +75,52 @@
      "first"
     ],
     "title": "ChapterOut",
+    "type": "object"
+   },
+   "Day": {
+    "properties": {
+     "bells": {
+      "items": {
+       "$ref": "#/components/schemas/Bell"
+      },
+      "title": "Bells",
+      "type": "array"
+     },
+     "halves": {
+      "title": "Halves",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "integer"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "steps": {
+      "title": "Steps",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "bells",
+     "step",
+     "halves",
+     "start",
+     "steps"
+    ],
+    "title": "Day",
     "type": "object"
    },
    "Folder": {
@@ -642,6 +745,9 @@
        },
        {
         "$ref": "#/components/schemas/Order"
+       },
+       {
+        "$ref": "#/components/schemas/Day"
        }
       ],
       "title": "Puzzle"
