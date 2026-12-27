@@ -6,11 +6,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **Find the treasure in a hedge maze, from above and then from inside it.** Asked: "ok, ready to start building it for real?", with a generator by difficulty, curated levels in chapters as Post Island has them, and the same tutorial. The spec is learning-research `games/treasure-maze/README.md`.
 
+- `pyproject.toml`, `uv.lock`: strata-python 1.8.4, for `games.maze`.
 - **new** `src/strata_game/treasure_maze.py`: the six chapters' recipes and the maze maker over `strata_python.games.maze`; registered as the `treasure-maze` ladder in `ladders.py`.
 - **new** `web/src/games/treasure-maze/`: 18 mazes (`levels.json`), chapter words (`chapters.json`), the rules, the camera (whole maze, closer, behind the hero), the blocks it is built from, the little map, the screen and Pip's lesson; added to `games/registry.ts`.
 - `web/src/engine/block-scene.ts`: a scene with its own camera can move it (`aim`) and ask the picture's shape (`aspect`).
 - **new** tests: `tests/unit/test_treasure_maze.py`, `tests/utils/treasure_maze_levels.py`, `web/tests/{unit,integration}/` for the maze. Shelf baselines moved, for the new card.
 - Not in yet: the shared chapter screens, first person, keys and clues, and models made for it in Etch (plain shapes stand in).
+
+## 2026-12-27 (Post Island: a richer island on capable devices)
+
+**Deeper shadows, grass and flowers, and layered cliffs.** Asked: "i not seeing shadows, much lighting, and low res poly on pc - a lot of scope to make graphics better please".
+
+- A stronger sun against less sky light, and darker shadows.
+- Tufts, flowers and pebbles round the edges of empty squares, and earth and stones in the cliff. Weak devices get neither.
 
 ## 2026-12-27 (Potion Shop: no more black picture, and a question mark for help)
 

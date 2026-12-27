@@ -6,23 +6,16 @@ import { etchModelUrl } from '../../api'
 import { type Block, type BlockScene, type BlockSceneOptions, EngineStage } from '../../engine'
 import { type ModelMetaSummary, modelVariantOf } from './assets'
 import type { StageActor, StagePose } from './director'
-import type { BackdropName } from './vocab'
 
 export type TheatreStage3DProps = {
   readonly label: string
   readonly pose: StagePose
   readonly metaByName: Readonly<Record<string, ModelMetaSummary>>
-  readonly backdrop: BackdropName
   readonly onFrame?: (dt: number) => void
   readonly webgpuAvailable?: boolean
 }
 
-const BACKDROP_SKY: Record<BackdropName, string> = {
-  stage: '#241a2e',
-  forest: '#3d5d3f',
-  park: '#6da8db',
-  pond: '#5aa6b8',
-}
+const STAGE_SKY = '#241a2e'
 
 const ACTOR_TINT_HEX: Record<string, string> = {
   bear: '#7b4d2b',
@@ -40,9 +33,37 @@ const FALLBACK_COLOUR: Record<'red' | 'blue', string> = {
   blue: '#1565c0',
 }
 
+/** World Z offset of the `theatre stage` GLB so its local `z = +0.65` curtain sits well ahead of standing actors at `z = 0`. */
+export const STAGE_Z = 0.3
+/** World Z of fallback curtain panels matching the `theatre stage` GLB curtain plane (`0.65 + STAGE_Z`). */
+export const FALLBACK_CURTAIN_Z = 0.95
+
+const CLOSED_CAMERA = { position: [0, 1.44, 6.7] as const, lookAt: [0, 1.06, 0] as const, fov: 38 }
+const OPEN_CAMERA = { position: [0, 1.24, 4.9] as const, lookAt: [0, 1.04, 0] as const, fov: 32 }
+
+/** Smoothly zooms from the closed establishing shot into the open stage as `curtain` goes from 0 to 1. */
+export function stageCamera(curtain: number) {
+  const t = Math.max(0, Math.min(1, curtain))
+  const z = t * t * (3 - 2 * t)
+  const lerp = (a: number, b: number) => a + (b - a) * z
+  return {
+    position: [
+      lerp(CLOSED_CAMERA.position[0], OPEN_CAMERA.position[0]),
+      lerp(CLOSED_CAMERA.position[1], OPEN_CAMERA.position[1]),
+      lerp(CLOSED_CAMERA.position[2], OPEN_CAMERA.position[2]),
+    ] as const,
+    lookAt: [
+      lerp(CLOSED_CAMERA.lookAt[0], OPEN_CAMERA.lookAt[0]),
+      lerp(CLOSED_CAMERA.lookAt[1], OPEN_CAMERA.lookAt[1]),
+      lerp(CLOSED_CAMERA.lookAt[2], OPEN_CAMERA.lookAt[2]),
+    ] as const,
+    fov: lerp(CLOSED_CAMERA.fov, OPEN_CAMERA.fov),
+  }
+}
+
 const THEATRE_SCENE_OPTIONS: BlockSceneOptions = {
-  sky: BACKDROP_SKY.stage,
-  camera: { position: [0, 1.35, 6.2], lookAt: [0, 0.95, 0], fov: 36 },
+  sky: STAGE_SKY,
+  camera: CLOSED_CAMERA,
   sunAt: [-3, 6, 5],
   skyIntensity: 1.05,
 }
@@ -96,11 +117,13 @@ function castSignature(actors: readonly StageActor[]): string {
     .join('|')
 }
 
-function applyPose(handles: StageHandles, pose: StagePose): void {
+function applyPose(scene: BlockScene, handles: StageHandles, pose: StagePose): void {
   const open = Math.max(0, Math.min(1, pose.curtain))
+  const cam = stageCamera(open)
+  scene.setCamera(cam.position, cam.lookAt, cam.fov)
   handles.stage.pose('open', open)
-  handles.curtainL.place(-1.2 - open * 1.45, 1.3, 0.65)
-  handles.curtainR.place(1.2 + open * 1.45, 1.3, 0.65)
+  handles.curtainL.place(-1.2 - open * 1.45, 1.3, FALLBACK_CURTAIN_Z)
+  handles.curtainR.place(1.2 + open * 1.45, 1.3, FALLBACK_CURTAIN_Z)
   handles.curtainL.visible(handles.useFallbackCurtain && open < 0.99)
   handles.curtainR.visible(handles.useFallbackCurtain && open < 0.99)
 
@@ -156,7 +179,7 @@ function applyPose(handles: StageHandles, pose: StagePose): void {
   }
 }
 
-export function TheatreStage3D({ label, pose, backdrop, onFrame, webgpuAvailable }: TheatreStage3DProps) {
+export function TheatreStage3D({ label, pose, onFrame, webgpuAvailable }: TheatreStage3DProps) {
   const sceneRef = useRef<BlockScene | null>(null)
   const handlesRef = useRef<StageHandles | null>(null)
   const poseRef = useRef(pose)
@@ -167,7 +190,7 @@ export function TheatreStage3D({ label, pose, backdrop, onFrame, webgpuAvailable
   const rebuild = (scene: BlockScene, currentPose: StagePose, nextSig: string) => {
     scene.clear()
     const stage = scene.model(modelUrl('theatre stage'), {
-      at: [0, 0, -0.3],
+      at: [0, 0, STAGE_Z],
       onLoad: () => {
         // `block-scene` drops stale callbacks when `scene.clear()` destroys the block.
         handlesRef.current!.useFallbackCurtain = false
@@ -177,10 +200,10 @@ export function TheatreStage3D({ label, pose, backdrop, onFrame, webgpuAvailable
       instead: on => buildFallbackStage(scene, on),
     })
     // Fallback curtain panels show only until/unless the real animated curtain GLB loads.
-    const curtainL = scene.add('box', { colour: '#8f1d2c', at: [-1.2, 1.3, 0.65], size: [2.4, 2.6, 0.08] })
-    const curtainR = scene.add('box', { colour: '#8f1d2c', at: [1.2, 1.3, 0.65], size: [2.4, 2.6, 0.08] })
+    const curtainL = scene.add('box', { colour: '#8f1d2c', at: [-1.2, 1.3, FALLBACK_CURTAIN_Z], size: [2.4, 2.6, 0.08] })
+    const curtainR = scene.add('box', { colour: '#8f1d2c', at: [1.2, 1.3, FALLBACK_CURTAIN_Z], size: [2.4, 2.6, 0.08] })
     const audience = scene.model(modelUrl('theatre audience'), {
-      at: [0, -0.45, 3.25],
+      at: [0, -0.35, 2.55],
       turn: 180,
       unique: true,
       instead: on => buildFallbackAudience(scene, on),
@@ -236,14 +259,14 @@ export function TheatreStage3D({ label, pose, backdrop, onFrame, webgpuAvailable
 
     handlesRef.current = { stage, curtainL, curtainR, useFallbackCurtain: true, audience, spotlight, rainDrops, tomatoes, actors }
     builtSigRef.current = nextSig
-    applyPose(handlesRef.current, currentPose)
+    applyPose(scene, handlesRef.current, currentPose)
   }
 
   useLayoutEffect(() => {
     const scene = sceneRef.current
     if (!scene) return
-    scene.setSky(pose.sepia ? '#6e5c45' : BACKDROP_SKY[backdrop])
-  }, [backdrop, pose.sepia])
+    scene.setSky(pose.sepia ? '#6e5c45' : STAGE_SKY)
+  }, [pose.sepia])
 
   useLayoutEffect(() => {
     const scene = sceneRef.current
@@ -251,24 +274,24 @@ export function TheatreStage3D({ label, pose, backdrop, onFrame, webgpuAvailable
     if (builtSigRef.current !== sig) {
       rebuild(scene, poseRef.current, sig)
     } else {
-      applyPose(handlesRef.current!, pose)
+      applyPose(scene, handlesRef.current!, pose)
     }
   }, [sig, pose])
 
   return (
-    <div className="aspect-video w-full overflow-hidden rounded-surface border border-border bg-card">
+    <div className="relative size-full min-h-56 overflow-hidden rounded-surface border border-border bg-card">
       <EngineStage
         label={label}
         sceneOptions={THEATRE_SCENE_OPTIONS}
         webgpuAvailable={webgpuAvailable}
-        className="size-full"
+        className="absolute inset-0 size-full min-h-0"
         onOpen={scene => {
           sceneRef.current = scene
-          scene.setSky(poseRef.current.sepia ? '#6e5c45' : BACKDROP_SKY[backdrop])
+          scene.setSky(poseRef.current.sepia ? '#6e5c45' : STAGE_SKY)
           rebuild(scene, poseRef.current, sig)
         }}
         onFrame={dt => {
-          applyPose(handlesRef.current!, poseRef.current)
+          applyPose(sceneRef.current!, handlesRef.current!, poseRef.current)
           onFrame?.(dt)
         }}
       />

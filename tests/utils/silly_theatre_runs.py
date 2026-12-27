@@ -31,18 +31,18 @@ def _wrong_answer(request: TheatreRequestOut) -> list[str]:
         return ["the", g.actor or "frog", g.verb or "jump", wrong]
     if g.kind == "colour-wear":
         wrong = "red" if g.colour == "blue" else "blue"
-        return ["the", g.actor or "duck", "wear", wrong, g.prop or "hat"]
+        return ["the", g.actor or "duck", "wear", "a", wrong, g.prop or "hat"]
     if g.kind == "silly-hat":
-        return ["the", g.actor or "cat", "wear", "hat"]
+        return ["the", g.actor or "cat", "wear", "the", "hat"]
     if g.kind == "chair-weight":
-        return ["the", request.deck[1], "sit", "chair"]
+        return ["the", request.deck[1], "sit", "on", "the", "chair"]
     if g.kind == "connector" and g.connector == "and":
         return ["the", request.deck[1], request.deck[3]]
     if g.kind == "connector":
         return ["the", request.deck[1], "sleep"]
     if g.kind == "because-mood":
-        return ["the", request.deck[1], "is", "sad"]
-    return ["the", request.deck[1], "wear", "hat", "when", "it-rains"]
+        return ["the", request.deck[2], "is", "sad"]
+    return ["the", request.deck[3], "wear", "a", "hat", "when", "it-rains"]
 
 
 def made(level: int) -> RunOut:

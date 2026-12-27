@@ -436,6 +436,28 @@ describe('the story', () => {
 })
 
 describe('the island', () => {
+  it('leaves the grass and the cliffs bare on a weak device', async () => {
+    const [width, near] = [LEVELS[0]!.map[0]!.length, (size: number, want: number) => Math.abs(size - want) < 1e-4]
+    /** How many blades of grass and layers of earth there are, which are boxes of a size of their own. */
+    const count = async () => {
+      const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+      buildIsland(
+        openBlockScene(app, () => undefined),
+        LEVELS[0]!,
+      )
+      const sizes = app.world.findAllByName('box').map(box => box.transform.localScale)
+      app.dispose()
+      return [sizes.filter(size => near(size.x, 0.015)).length, sizes.filter(size => near(size.x, width + 0.02)).length]
+    }
+    vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
+    const [blades, layers] = await count()
+    expect(blades).toBeGreaterThan(0)
+    expect(layers).toBe(3)
+    vi.stubGlobal('location', { search: '?quality=low' })
+    expect(await count()).toEqual([0, 0])
+    vi.unstubAllGlobals()
+  })
+
   it('builds every level and shows a pose, even with no models to be had', async () => {
     vi.stubGlobal('document', { baseURI: 'http://game/', querySelector: () => null })
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })

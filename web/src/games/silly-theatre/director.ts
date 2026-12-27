@@ -105,6 +105,8 @@ export type Performance = {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 const ease = (t: number) => t * t * (3 - 2 * t)
 const arc = (t: number) => Math.sin(Math.PI * t)
+const indefinite = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`
+const cap = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`
 
 const HIDDEN_TOMATOES: readonly TomatoFlight[] = [
   { x: 0, y: -2, z: 3, spin: 0, visible: false },
@@ -247,14 +249,14 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
   let prop: StageProp | null = null
   let sillyMark: StageActor['sillyMark'] = 'none'
   let clip: RigClip = moodToClip(mood)
-  let note = `${clause.subject.word.label} takes the stage.`
+  let note = `The ${clause.subject.word.label} takes the stage.`
 
-  if (mood === 'sad') note = `${clause.subject.word.label} looks very sad.`
-  if (mood === 'angry') note = `${clause.subject.word.label} looks cross!`
-  if (mood === 'happy') note = `${clause.subject.word.label} beams happily.`
-  if (mood === 'surprised') note = `${clause.subject.word.label} gasps in surprise!`
+  if (mood === 'sad') note = `The ${clause.subject.word.label} looks very sad.`
+  if (mood === 'angry') note = `The ${clause.subject.word.label} looks cross!`
+  if (mood === 'happy') note = `The ${clause.subject.word.label} beams happily.`
+  if (mood === 'surprised') note = `The ${clause.subject.word.label} gasps in surprise!`
 
-  if (verbId === 'wear' && objName) {
+  if ((verbId === 'wear' || verbId === 'hold') && objName) {
     const wearable = Boolean(objWorld?.affordances.includes('wearable'))
     const slot = objWorld?.wear_slot
     clip = 'wear'
@@ -262,18 +264,21 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
       attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'hand.R', tilt: 0, scale: objSizeScale }
       cues.push({ at: 0.15, name: 'umbrella_open' })
       note = rain
-        ? `${clause.subject.word.label} stays dry under the umbrella!`
-        : `${clause.subject.word.label} holds the umbrella up ready.`
+        ? `The ${clause.subject.word.label} stays dry under the umbrella!`
+        : `The ${clause.subject.word.label} holds the umbrella up ready.`
       if (rain) outcomes.push('dry')
+    } else if (verbId === 'hold') {
+      attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'hand.R', tilt: 0, scale: objSizeScale }
+      note = `The ${clause.subject.word.label} holds the ${rawObjColour ? `${rawObjColour} ` : ''}${objWord!.label}.`
     } else if (wearable && (slot === 'head' || slot === 'eyes')) {
       attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'head', tilt: 0, scale: objSizeScale }
-      note = `${clause.subject.word.label} wears the ${rawObjColour ? `${rawObjColour} ` : ''}${objWord!.label}.`
+      note = `The ${clause.subject.word.label} wears the ${rawObjColour ? `${rawObjColour} ` : ''}${objWord!.label}.`
     } else {
       attached = { concept: objName, ...(objColour ? { colour: objColour } : {}), bone: 'head', tilt: 22, scale: objSizeScale }
       sillyMark = objWorld?.affordances.includes('edible') ? 'splat' : 'none'
       cues.push({ at: 0.35, name: propImpactSound(objName) })
       outcomes.push('silly-hat')
-      note = `Silly! A ${objWord!.label} is not a hat!`
+      note = `Silly! ${cap(indefinite(objWord!.label))} is not a hat!`
     }
   } else if (verbId === 'eat' && objName) {
     const actorCanEat = Boolean(actorWorld?.actions?.includes('eat'))
@@ -295,15 +300,15 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
       sillyMark = 'spark'
       outcomes.push('cannot-eat')
       cues.push({ at: 0.3, name: 'thud' })
-      note = `Oops! A ${clause.subject.word.label} cannot eat!`
+      note = `Oops! ${cap(indefinite(clause.subject.word.label))} cannot eat!`
     } else if (!edible) {
       sillyMark = 'clank'
       outcomes.push('cannot-eat')
       cues.push({ at: 0.3, name: propImpactSound(objName) })
-      note = `Clank! You cannot eat a ${objWord!.label}!`
+      note = `Clank! You cannot eat ${objWord!.id === 'glasses' ? 'glasses' : indefinite(objWord!.label)}!`
     } else {
       cues.push({ at: 0.35, name: objName === 'apple' ? 'apple_crunch' : 'chew' })
-      note = `Yum! ${clause.subject.word.label} munches the ${objWord!.label}.`
+      note = `Yum! The ${clause.subject.word.label} munches the ${objWord!.label}.`
     }
   } else if ((verbId === 'sit' || verbId === 'ride') && objName) {
     const actorMass = actorWorld?.mass_kg ?? 10
@@ -324,11 +329,11 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
     if (heavy) {
       outcomes.push('squash')
       cues.push({ at: 0.45, name: 'break' })
-      note = `CRASH! ${formatMass(actorMass)} squashed the ${objWord!.label}!`
+      note = `Crash! The ${clause.subject.word.label} squashed the ${objWord!.label}!`
     } else {
       outcomes.push('comfy-seat')
       if (verbId === 'ride' && objName === 'bicycle') cues.push({ at: 0.3, name: 'bell' })
-      note = `${clause.subject.word.label} ${verbId === 'ride' ? 'rides' : 'sits on'} the ${objWord!.label}.`
+      note = `The ${clause.subject.word.label} ${verbId === 'ride' ? 'rides' : 'sits on'} the ${objWord!.label}.`
     }
   } else if (verbId === 'drop' && objName) {
     const mass = objWorld?.mass_kg
@@ -349,27 +354,27 @@ function buildPlan(clause: Clause, idx: number, total: number, assets: TheatreAs
     if (floats) {
       outcomes.push('float')
       cues.push({ at: 0.3, name: 'pop' })
-      note = `Wheee! Only ${formatMass(mass)}, so the ${objWord!.label} floats up!`
+      note = `Wheee! The ${objWord!.label} floats right up!`
     } else {
       cues.push({ at: 0.55, name: propImpactSound(objName) })
       if (objName === 'shortcake') sillyMark = 'splat'
-      note = `Plop! ${clause.subject.word.label} drops the ${objWord!.label}.`
+      note = `Plop! The ${clause.subject.word.label} drops the ${objWord!.label}.`
     }
   } else if (verbId === 'sing') {
     clip = 'talk'
     sillyMark = 'notes'
     const v = vocalSound(actorName)
     if (v) cues.push({ at: 0.25, name: v })
-    note = `${clause.subject.word.label} sings ${adverb ?? 'sweetly'}!`
+    note = `The ${clause.subject.word.label} sings ${adverb ?? 'sweetly'}!`
   } else if (verbId === 'jump' || verbId === 'walk' || verbId === 'dance') {
     clip = verbId
     const v = verbId === 'jump' ? vocalSound(actorName) : objName === 'drum' ? 'drum' : null
     if (v) cues.push({ at: 0.25, name: v })
-    note = `${clause.subject.word.label} ${clause.verb!.label}${adverb ? ` ${adverb}` : ''}!`
+    note = `The ${clause.subject.word.label} ${clause.verb!.label}${adverb ? ` ${adverb}` : ''}!`
   } else if (verbId === 'sleep') {
     clip = 'sleep'
     cues.push({ at: 0.25, name: 'snore' })
-    note = `${clause.subject.word.label} snoozes peacefully.`
+    note = `The ${clause.subject.word.label} snoozes peacefully.`
   } else {
     const v = vocalSound(actorName)
     if (v) cues.push({ at: 0.2, name: v })
