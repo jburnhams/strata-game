@@ -36,6 +36,7 @@ DECKS: dict[Cards, tuple[Card, ...]] = {
     "both": ("up", "right", "down", "left"),  # the turning cards too, but no plan is shorter for them
     "turn": ("forward", "turn_left", "turn_right"),
 }
+THERE_AND_BACK: tuple[tuple[Card, ...], ...] = (("up", "down"), ("right", "left"))
 OPEN, START, MAT, HOUSE, TREE, WATER, LOG, BUTTON, GATE = ".", "S", "G", "H", "T", "~", "L", "o", "X"
 COLOURS = "ABCD"  # the doormats when there are several doors: red, blue, yellow and purple
 MATS = frozenset((MAT, *COLOURS))
@@ -381,8 +382,10 @@ def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]
     elif recipe.hand == "spare":
         more = list(itertools.combinations(deck, 2))
     else:  # there and back, which has to be fitted in somewhere
-        more = [("up", "down"), ("right", "left")]
-    dealt = [[card for card in deck for _ in range([*plan, *extra].count(card))] for extra in more]
+        more = list(THERE_AND_BACK)
+    dealt: list[list[Card]] = [
+        [card for card in deck for _ in range(plan.count(card) + extra.count(card))] for extra in more
+    ]
     if recipe.hand == "spare":
         return dealt
     ways = [sum(1 for _ in plays(draft.grid, draft.start, hand, draft.goal, True)) for hand in dealt]
