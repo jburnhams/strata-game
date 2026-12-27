@@ -198,10 +198,12 @@ type Ware = {
 
 const SCALES = [1, 0.8, 1.15, 0.9]
 const SHAPES = { b: Object.keys(BOTTLES) as Bottle[], k: Object.keys(BOOKS) as Book[] }
-const sizeOf = (shape: Bottle | Book) => ({ ...BOTTLES, ...BOOKS })[shape]
+export const sizeOf = (shape: Bottle | Book) => ({ ...BOTTLES, ...BOOKS })[shape]
+/** The tallest and deepest a thing on a shelf can be: more and it starts inside the shelf above, or the wall. */
+const ROOM_FOR = { tall: 0.62, deep: 0.34 }
 
 /** Everything loose: the bottles and books, and where each cactus stands. */
-function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } {
+export function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } {
   const wares: Ware[] = []
   const cactuses: Place[] = []
   // Each shelf, left to right: b a bottle, k a book, c a cactus, and a space.
@@ -214,9 +216,11 @@ function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } {
       if (what === 'b' || what === 'k') {
         const n = count[what]++
         const shape = SHAPES[what][(n * 2 + shelf) % SHAPES[what].length]!
-        const colour = (what === 'b' ? LIQUIDS : COVERS)[(n * 3 + shelf) % LIQUIDS.length]!
-        const scale = SCALES[(n + shelf) % SCALES.length]!
-        const material = what === 'b' ? VESSELS[(n + shelf * 3) % VESSELS.length]! : BINDINGS[(n + shelf) % BINDINGS.length]!
+        const colours = what === 'b' ? LIQUIDS : COVERS
+        const colour = colours[(n * 2 + shelf) % colours.length]!
+        const [, tall, deep] = sizeOf(shape)
+        const scale = Math.min(SCALES[(n + shelf * 2) % SCALES.length]!, ROOM_FOR.tall / tall, ROOM_FOR.deep / deep)
+        const material = what === 'b' ? VESSELS[n % VESSELS.length]! : BINDINGS[(n + shelf) % BINDINGS.length]!
         const wide = sizeOf(shape)[0] * scale
         wares.push({ shape, colour, material, scale, at: [x + wide / 2, y, 2.17] })
         x += wide + (what === 'b' ? 0.09 : 0.012)
