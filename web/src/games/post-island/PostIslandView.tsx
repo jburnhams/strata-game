@@ -137,6 +137,8 @@ const PLAIN = 'border-border bg-background aria-[current=step]:bg-info-subtle'
 /** Her own cards are in her colour, so they are not taken for the ones that go by the map. */
 const HERS = 'bg-[#cdeeea] text-[#134e4a] border-[#2f9d92]'
 
+const lookOf = (card: Card) => `${CARD} ${isHers(card) ? HERS : PLAIN}`
+
 /** Which way she faces after a card, in its corner. */
 function Faces({ way }: { way: Heading }) {
   const Icon = ICONS[way]
@@ -344,7 +346,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
               const now = clip === index ? 'step' : undefined
               const square = drag.target(String(index))
-              const look = `${CARD} ${isHers(card) ? HERS : PLAIN}`
+              const look = lookOf(card)
               return (
                 <li key={`${index}-${card}`} ref={square.ref} data-over={square['data-over']} className={SQUARE}>
                   {locked ? (
@@ -478,7 +480,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
         <span
           data-testid="held-card"
           aria-hidden
-          className={`${CARD} ${isHers(held) ? HERS : PLAIN} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
+          className={`${lookOf(held)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
           style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
         >
           <Held />
