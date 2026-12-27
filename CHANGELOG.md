@@ -10,6 +10,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The place for the next card is the bin, which takes off the last card. A picked card still has its own cross.
 - A guessed door no longer says "Rewind and watch.".
 
+## 2026-12-27 (Post Island: mopping, and things used up)
+
+**Tuppence scrubs the slime away with the mop, and whatever she uses goes pop after its last job on the island.** Asked: "Needs a better animation for using mop to clean up slime. Items should disappear once used", "Same for using feather on dragon", "Actually some levels can have multiple uses of items so consider that", "Once tickled dragon should disappear as when moving can conflict with others".
+
+- `web/src/games/post-island/story.ts`, `scene.ts`: she bends over the slime and sways as the mop goes over it four times, squelching, with suds; the slime is pushed about and wiped away. The mop is bigger and has a handle that can be seen.
+- The feather comes down to the dragon and tickles its tummy, its side and its chin. It squirms, laughs harder at each, cries with laughter, and floats up head over heels until it is gone. It used to hang in the air, where it got in the way.
+- `web/src/engine/block-scene.ts`: a block that is tilted and rolled at once now rolls and tilts about its own sides whichever way it faces.
+- `story.ts`: a thing goes when there is no other hazard of its kind left, and she keeps it until then. The rules are as they were: one mop does for every slime. A plank stays where it was laid.
+
 ## 2026-12-27 (Potion Shop: Pip, names, and a shop that is out of focus)
 
 **A first potion made with Pip, every line recorded before it is wanted, and a round of fixes from playing it.** Asked: "charcters walk backwards, needs voiceover on items", "feathers dont look like feathers. ladle doesnt look like a ladle", "some voice clips said by browser not generated", "i dont understand closed. make anything. shopkeeper isnt visible. the bottle of ingredients should have some of the coloured liquid at bottom", "a bit more bokeh", "needs an intro / tutorial", "look for opportunities to make common strata-game code".

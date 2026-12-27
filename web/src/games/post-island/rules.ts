@@ -55,6 +55,8 @@ export type Move = {
   /** The hazards on the way that what she carries deals with, though she may have done so before. */
   readonly deals?: readonly Spot[]
 }
+/** A square, as the story and the scene write it. */
+export const spot = (x: number, y: number) => `(${x},${y})`
 export type Spot = { readonly x: number; readonly y: number; readonly kind: Hazard }
 /** `mat` is the square she ends on. */
 export type Run = {
@@ -63,6 +65,8 @@ export type Run = {
   readonly place: Place
   readonly end: End
   readonly mat: string
+  /** Every hazard on the island, which says when a thing has nothing left to do. */
+  readonly wild: readonly Spot[]
 }
 
 export const HEADINGS: readonly Heading[] = ['up', 'right', 'down', 'left']
@@ -148,17 +152,18 @@ export function step(level: Level, from: Place, card: Card): Move {
 /** A bump, a splash, a hazard or a door too soon ends the run. Delivered means stopped on the (last) doormat after the last card. */
 export function run(level: Level, plan: readonly Card[]): Run {
   const start = startOf(level)
+  const wild = level.map.flatMap((row, y) => row.split('').flatMap((kind, x) => (isHazard(kind) ? [{ x, y, kind }] : [])))
   const moves: Move[] = []
   let place = start
   for (const card of plan) {
     const move = step(level, place, card)
     moves.push(move)
     place = move.to
-    if (move.what !== 'ok') return { start, moves, place, end: move.what, mat: tileAt(level, place.x, place.y) }
+    if (move.what !== 'ok') return { start, moves, place, end: move.what, mat: tileAt(level, place.x, place.y), wild }
   }
   const mat = tileAt(level, place.x, place.y)
   const home = level.stops ? level.stops.includes(mat) && place.got.length === level.stops.length : mat === (level.answer || 'G')
-  return { start, moves, place, end: home ? 'delivered' : 'stopped short', mat }
+  return { start, moves, place, end: home ? 'delivered' : 'stopped short', mat, wild }
 }
 
 /** One shortest plan that delivers, or null when the strip is too short for any. */

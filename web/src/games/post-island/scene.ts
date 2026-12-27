@@ -1,7 +1,7 @@
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
-import { type Hazard, isHazard, ITEMS, type Level, startOf, tileAt } from './rules'
-import { CALM, degrees, ease, mix, type Pose, SEA, spot } from './story'
+import { type Hazard, isHazard, ITEMS, type Level, spot, startOf, tileAt } from './rules'
+import { CALM, degrees, ease, mix, mopping, part, type Pose, SEA, tickling, VANISH } from './story'
 
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
@@ -79,6 +79,11 @@ function buildItem(scene: BlockScene, thing: Thing): Block {
       scene.add('box', { colour: '#e2b06f', at: [0, 0.002, end * 1.12], size: [PLANK[0], PLANK[1], 0.03], on: block })
       scene.add('ball', { colour: '#6b5b4a', at: [0, PLANK[1] / 2, end], size: [0.07, 0.03, 0.07], on: block })
     }
+  }
+  // The mop's own handle is as thin as a hair from up here.
+  if (thing === 'm') {
+    scene.add('post', { colour: '#e0a052', at: [0, 0.62, 0], size: [0.08, 0.96, 0.08], on: block })
+    scene.add('post', { colour: '#d64545', at: [0, 0.2, 0], size: [0.17, 0.12, 0.17], on: block })
   }
   return block
 }
@@ -177,7 +182,7 @@ function buildHazard(scene: BlockScene, kind: Hazard, x: number, z: number, gras
   return block
 }
 
-const GIGGLE = 1.35 // metres up, where a tickled dragon is out of the way
+const GIGGLE = 1.35 // metres up, how far a tickled dragon floats before it is gone
 
 /** How a hazard looks, at `calm` through being dealt with. The rest of the pose is about it only if it is the one she is at. */
 function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
@@ -185,13 +190,25 @@ function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
   const calm = pose.done.includes(key) ? 1 : now ? pose.calm : 0
   const act = now ? pose.act : 0
   if (kind === 'R') {
-    const laugh = Math.sin(calm * 60) * Math.sin(Math.PI * calm)
-    const up = Math.max(0, (calm - 0.45) / 0.55)
+    // Shaking and hopping with laughter, more and more, until it is so light that it floats away head over heels, and is gone.
+    const { laughing, flick, side } = tickling(calm)
+    const shake = Math.sin(calm * 95) * laughing
+    const up = ease(part(calm, 0.72, 1))
     const towards = (((pose.turn % 360) + 540) % 360) - 180 // from facing the player to facing her
-    block.place(x, GIGGLE * up * up * (3 - 2 * up), z)
-    block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 14 * Math.sin(Math.PI * calm), 14 * laugh)
-    block.scale(1 + 0.22 * act, 1 - 0.08 * act + 0.05 * laugh, 1 + 0.22 * act)
-  } else if (kind !== 'P') {
+    block.place(x + 0.03 * flick, GIGGLE * up + 0.14 * Math.abs(shake) * (1 - up), z)
+    block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 20 * laughing - 360 * up, 14 * shake + 14 * side)
+    const left = 1 - ease(part(calm, 0.82, 1))
+    const wide = left * (1 + 0.22 * act - 0.05 * shake)
+    block.scale(wide, left * (1 - 0.08 * act + 0.12 * shake), wide)
+  } else if (kind === 'M') {
+    // Wiped thinner from side to side, pushed about by the mop.
+    const { clean, side } = mopping(calm)
+    const left = 1 - ease(clean)
+    const way = (pose.turn * Math.PI) / 180
+    const push = now ? 0.14 * side * left : 0
+    block.place(x + push * Math.cos(way), 0, z - push * Math.sin(way))
+    block.scale(left * (1 + 0.2 * act + 0.12 * Math.abs(push)), left * (1 - 0.3 * act), left * (1 + 0.2 * act))
+  } else if (kind === 'F') {
     const left = 1 - calm
     const wide = left * (1 + 0.2 * act)
     block.scale(wide, left * (1 - 0.3 * act), wide)
@@ -360,6 +377,9 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     scene.add('box', { colour: '#fff3c4', at: [-0.09, 0, 0.8], size: [0.12, 0.03, 0.34], on: compass }).turn(45)
     scene.add('box', { colour: '#fff3c4', at: [0.09, 0, 0.8], size: [0.12, 0.03, 0.34], on: compass }).turn(-45)
   }
+  const suds = Array.from({ length: 12 }, (_, i) =>
+    scene.add('ball', { colour: ['#ffffff', '#d8f1ff', '#ffd9f2'][i % 3]!, size: [0, 0, 0] }),
+  )
   const drops = Array.from({ length: 8 }, () => scene.add('ball', { colour: '#d8f1ff', size: [0, 0, 0] }))
 
   const show = (pose: Pose) => {
@@ -388,29 +408,87 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     }
     for (const foe of foes) showFoe(foe, pose)
     const foe = foes.find(({ key }) => key === pose.foe)
+    // Above her head, one over another; those over the one being used come down as it goes.
+    const above = (thing: string) => {
+      const place = pose.kit.indexOf(thing)
+      const under = foe && pose.kit.slice(0, place).includes(ITEMS[foe.kind]) ? pose.spent : 0
+      return pose.lift + 0.95 + 0.4 * (Math.max(0, place) - under)
+    }
     for (const { thing, block, x, z } of items) {
-      // Above her head once she has it, one over another, and swung about as it is used.
       const at = pose.kit.includes(thing) ? 1 : thing === pose.taking ? pose.taken : 0
-      const over = 0.95 + 0.4 * Math.max(0, pose.kit.indexOf(thing))
+      const using = foe && thing === ITEMS[foe.kind]
       const hop = 0.5 * Math.sin(Math.PI * at)
-      block.place(x + (px - x) * at, 0.03 + (pose.lift + over) * at + hop, z + (pz - z) * at)
-      const used = foe && thing === ITEMS[foe.kind] ? Math.sin(Math.PI * pose.calm) : 0
-      block.turn(0, used * (55 + 35 * Math.sin(pose.calm * 30)))
-      const size = at === 1 ? pose.size : 1
+      const left = pose.used.includes(thing) ? 0 : using ? 1 - pose.spent : 1
+      const size = left * (1 + 0.6 * Math.sin(Math.PI * (1 - left))) * (at === 1 ? pose.size : 1)
       block.scale(size, size, size)
+      if (using && thing === 'm') {
+        // Down on the slime with its handle to her, over and back across it.
+        const { clean, side } = mopping(pose.calm)
+        const down = ease(part(pose.calm, 0, 0.14)) * (1 - ease(part(pose.calm, 0.8, VANISH)))
+        const [way, across] = [(pose.turn * Math.PI) / 180, 0.34 * side * down]
+        const far = 0.12 * Math.sin(clean * 9) * down
+        block.place(
+          mix(px, foe.x, down) + across * Math.cos(way) + far * Math.sin(way),
+          mix(above(thing), 0.03 + 0.2 * (1 - ease(clean)), down),
+          mix(pz, foe.z, down) - across * Math.sin(way) + far * Math.cos(way),
+        )
+        block.turn(pose.turn, -24 * down, 9 * side * down)
+        continue
+      }
+      if (using && thing === 'r') {
+        // Held out to the dragon with its tip on it, and flicked.
+        const { side, chin, flick } = tickling(pose.calm)
+        const out = ease(part(pose.calm, 0, 0.12)) * (1 - ease(part(pose.calm, 0.74, VANISH)))
+        const [way, across] = [(pose.turn * Math.PI) / 180, 0.3 * side + 0.07 * flick]
+        const near = 0.56 // of a square from it
+        block.place(
+          mix(px, foe.x - near * Math.sin(way) + across * Math.cos(way), out),
+          mix(above(thing), 0.28 + 0.12 * side + 0.32 * chin + 0.03 * Math.abs(flick), out),
+          mix(pz, foe.z - near * Math.cos(way) - across * Math.sin(way), out),
+        )
+        block.turn(pose.turn, 48 * out, 26 * flick * out)
+        block.scale(size * (1 + 0.5 * out), size * (1 + 0.5 * out), size * (1 + 0.5 * out)) // so its tip is seen to get there
+        continue
+      }
+      block.place(mix(x, px, at), mix(0.03, above(thing) + 0.03, at) + hop, mix(z, pz, at))
+      const swung = using ? Math.sin(Math.PI * pose.calm) : 0
+      block.turn(0, swung * (55 + 35 * Math.sin(pose.calm * 30)))
     }
     for (const [index, { hole, block }] of planks.entries()) {
       const held = pose.kit.includes('p') ? 1 : pose.taking === 'p' ? pose.taken : 0
-      const down = pose.done.includes(hole.key) ? 1 : pose.foe === hole.key ? ease(Math.min(1, Math.max(0, (pose.calm - 0.15) / 0.55))) : 0
+      const down = pose.done.includes(hole.key) ? 1 : pose.foe === hole.key ? ease(part(pose.calm, 0.15, 0.7)) : 0
       const way = pose.laid[hole.key] ?? pose.turn
       const [x, z] = [mix(pile![0], px, held), mix(pile![1], pz, held)]
-      const high = 0.07 + index * PLANK[1] + (pose.lift + 0.95 + 0.4 * Math.max(0, pose.kit.indexOf('p'))) * held
+      const high = 0.07 + index * PLANK[1] + above('p') * held
       const hop = 0.5 * Math.sin(Math.PI * held) + 0.35 * Math.sin(Math.PI * down)
       block.place(mix(x, hole.x, down), mix(high, 0.05, down) + hop, mix(z, hole.z, down))
       block.turn(mix(25, way, held), 22 * Math.sin(Math.PI * down))
       const size = held === 1 ? mix(pose.size, 1, down) : 1
       block.scale(size, size, size)
     }
+    // Suds fly off the mop, and float up when the floor is clean.
+    const mop = foe?.kind === 'M' ? mopping(pose.calm) : null
+    // The same drops are the dragon's tears of laughter, which fly out all round its head.
+    const cry = foe?.kind === 'R' ? tickling(pose.calm).laughing * (1 - part(pose.calm, 0.7, 0.8)) : 0
+    suds.forEach((bubble, i) => {
+      if (cry) {
+        const age = (pose.calm * 6 + i / suds.length) % 1
+        const [angle, out] = [i * 2.4, 0.15 + 0.45 * age]
+        const size = 0.09 * cry * Math.sin(Math.PI * age)
+        bubble.place(foe!.x + out * Math.sin(angle), 0.85 + 0.5 * age - 1.1 * age * age, foe!.z + out * Math.cos(angle))
+        return bubble.scale(size, size * 1.3, size)
+      }
+      if (!mop) return bubble.scale(0, 0, 0)
+      const age = (pose.calm * 4 + i / suds.length) % 1
+      const size = (0.07 + 0.05 * (i % 3)) * Math.sin(Math.PI * age) * part(mop.clean, 0, 0.15) * (1 - part(pose.calm, 0.9, 1))
+      const angle = i * 2.4
+      bubble.place(
+        foe!.x + (0.15 + 0.3 * age) * Math.sin(angle) + 0.25 * mop.side,
+        0.06 + 0.55 * age,
+        foe!.z + (0.15 + 0.3 * age) * Math.cos(angle),
+      )
+      bubble.scale(size, size, size)
+    })
     breath.forEach((ball, i) => {
       const far = (i + 1) / breath.length // from the dragon's mouth to all over her
       const flicker = 1 + 0.25 * Math.sin(pose.flame * 9 + i * 2.4)
