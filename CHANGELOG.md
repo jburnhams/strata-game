@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (Post Island is funnier when it goes wrong)
+
+**Tuppence falls on her back and waggles, has a tantrum or topples into the sea, and dances when she delivers** (branch `claude/funny-mistakes`).
+Asked: make mistakes funnier, with a few variants, annoyed noises and an electronic scream for the fall, and add a victory dance.
+
+- `web/src/games/post-island/story.ts`: `ENDINGS` holds two or three ways to tell each end, taken in turn by `tell(run, go)`. A pose is still worked out from the time alone, so rewind is exact. Walking off the edge is now a fall instead of a bump.
+- `scene.ts`: she tips about her middle, her arms swing, and the island has cliffs with the sea at the bottom.
+- `web/src/engine/block-scene.ts`: `swing` on a model turns one of its named parts about a joint.
+- `assets.ts`: five new sounds from Etch (scream, huff, grumble, stuck, dance).
+- `words.ts`: "She fell off the edge of the island."
+
 ## 2026-12-26 (Physics Playground 3D and bounded upstream proxy)
 
 **Added Physics Playground 3D (Havok 3D behind `web/src/engine/`) alongside Post Island and bounded reverse-proxy reads** (branch `feat/playground-3d`).

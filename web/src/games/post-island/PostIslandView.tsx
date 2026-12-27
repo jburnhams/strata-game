@@ -117,6 +117,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
   const [time, setTime] = useState(0)
   const [finished, setFinished] = useState(false)
   const [untouched, setUntouched] = useState(true)
+  const goes = useRef(number) // so each go, and each delivery, ends in a different way
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
   const rest = useMemo(() => waiting(level), [level])
@@ -147,7 +148,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
   const go = () => {
     if (!ready) return
     const result = run(level, plan)
-    const story = tell(result)
+    const story = tell(result, goes.current)
+    goes.current += 1
     const head = createPlayhead(story.duration)
     head.play()
     setShow({ run: result, story, head })

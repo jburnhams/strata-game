@@ -1,7 +1,7 @@
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
 import { type Level, startOf, tileAt } from './rules'
-import { degrees, type Pose } from './story'
+import { CALM, degrees, type Pose, SEA } from './story'
 
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
@@ -13,7 +13,7 @@ export type Island = { readonly show: (pose: Pose) => void }
 /** The robot as it waits at the start. */
 export function waiting(level: Level): Pose {
   const { x, y, heading } = startOf(level)
-  return { x, y, turn: degrees(heading), lift: 0, squash: 1, door: 0, splash: 0, open: 0 }
+  return { x, y, turn: degrees(heading), ...CALM }
 }
 
 /** A house that stands in front of its doormat is drawn as a frame, so the mat and Tuppence can be seen through it. */
@@ -25,6 +25,10 @@ const SIDES = [
   [0, 1],
   [-1, 0],
 ] as const // up, right, down, left: a quarter turn apart
+
+/** Where she tips about, up from the ground, and where her left arm joins on, in her model's own metres. */
+const MIDDLE = 0.38
+const SHOULDER = [0.22, 0.35] as const
 
 const TIMBER = '#fff8ea'
 
@@ -59,8 +63,9 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
   const put = (name: ModelName, x: number, y: number, z: number, turn: number, instead: (on: Block) => void) =>
     scene.model(modelUrl(name), { scale: MODELS[name].scale, at: [x, y, z], turn, instead })
   scene.frame(width + 0.5, depth + 0.5)
-  scene.add('box', { colour: '#2f8fc4', at: [0, -0.75, 0], size: [60, 0.5, 60] })
-  scene.add('box', { colour: '#c9a46a', at: [0, -0.42, 0], size: [width + 0.5, 0.4, depth + 0.5] })
+  scene.add('box', { colour: '#2f8fc4', at: [0, SEA - 0.25, 0], size: [60, 0.5, 60] })
+  // High cliffs, so that falling off is a long way down.
+  scene.add('box', { colour: '#c9a46a', at: [0, SEA / 2 - 0.11, 0], size: [width + 0.5, -SEA - 0.22, depth + 0.5] })
 
   const flags: Block[] = []
   const parcels: Block[] = []
@@ -159,29 +164,47 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     })
   }
 
-  const robot = put('tuppence', 0, 0, 0, 0, on => {
-    scene.add('ball', { colour: '#1fa39a', at: [0, 0.36, 0], size: [0.6, 0.6, 0.6], on })
-    scene.add('ball', { colour: '#fff3b0', at: [-0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
-    scene.add('ball', { colour: '#fff3b0', at: [0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
-    scene.add('box', { colour: '#b0713a', at: [0, 0.38, -0.32], size: [0.36, 0.32, 0.16], on })
-    scene.add('ball', { colour: '#f2c230', at: [-0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
-    scene.add('ball', { colour: '#3b74d9', at: [0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
+  const middle = scene.group() // she tips over about her middle, not her wheels
+  const robot = scene.model(modelUrl('tuppence'), {
+    scale: MODELS.tuppence.scale,
+    at: [0, -MIDDLE, 0],
+    on: middle,
+    instead: on => {
+      scene.add('ball', { colour: '#1fa39a', at: [0, 0.36, 0], size: [0.6, 0.6, 0.6], on })
+      scene.add('ball', { colour: '#fff3b0', at: [-0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
+      scene.add('ball', { colour: '#fff3b0', at: [0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
+      scene.add('box', { colour: '#b0713a', at: [0, 0.38, -0.32], size: [0.36, 0.32, 0.16], on })
+      scene.add('ball', { colour: '#f2c230', at: [-0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
+      scene.add('ball', { colour: '#3b74d9', at: [0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
+    },
   })
   const drops = Array.from({ length: 8 }, () => scene.add('ball', { colour: '#d8f1ff', size: [0, 0, 0] }))
 
   const show = (pose: Pose) => {
     const [px, pz] = at(pose.x, pose.y)
-    robot.place(px, pose.lift, pz)
-    robot.turn(pose.turn)
+    middle.place(px, pose.lift + MIDDLE, pz)
+    middle.turn(pose.turn, pose.tilt)
+    robot.turn(pose.rock)
+    robot.place(0, -MIDDLE, 0)
     robot.scale(1, pose.squash, 1)
+    for (const [side, raised] of [
+      ['left', pose.left],
+      ['right', pose.right],
+    ] as const) {
+      const out = side === 'left' ? 1 : -1
+      for (const part of ['arm', 'hand']) robot.swing(`${side} ${part}`, [out * SHOULDER[0], SHOULDER[1]], out * raised)
+    }
     for (const flag of flags) flag.scale(1 + pose.door * 0.5, 1 + pose.door, 1 + pose.door * 0.5)
     for (const parcel of parcels) parcel.scale(pose.door, pose.door, pose.door)
     for (const gate of bars) gate.scale(1, 1 - pose.open * 0.95, 1) // down into the ground
     for (const button of buttons) button.scale(0.52, 0.12 - pose.open * 0.08, 0.52)
+    const sea = pose.lift < SEA / 2 // a bigger splash, a long way down
+    const [foot, height, wide] = sea ? [SEA, 2.6, 0.7] : [0, 0.9, 0.3]
     drops.forEach((drop, i) => {
       const angle = (i / drops.length) * 2 * Math.PI
-      const size = pose.splash * 0.18
-      drop.place(px + Math.sin(angle) * (0.25 + pose.splash * 0.3), pose.splash * 0.9, pz + Math.cos(angle) * (0.25 + pose.splash * 0.3))
+      const size = pose.splash * (sea ? 0.32 : 0.18)
+      const out = 0.25 + pose.splash * wide
+      drop.place(px + Math.sin(angle) * out, foot + pose.splash * height, pz + Math.cos(angle) * out)
       drop.scale(size, size, size)
     })
   }

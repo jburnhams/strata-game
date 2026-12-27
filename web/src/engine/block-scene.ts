@@ -5,6 +5,7 @@ import {
   createMaterialAsset,
   type Entity,
   Light,
+  type LiteSceneNode,
   type MaterialAsset,
   MeshAsset,
   MeshRenderer,
@@ -42,14 +43,20 @@ export type ModelOptions = {
 export type Block = {
   readonly entity: Entity
   readonly place: (x: number, y: number, z: number) => void
+  /** Faces it this way, then leans it forwards by `tilt` the way it faces. */
   readonly turn: (degrees: number, tilt?: number) => void
   readonly scale: (x: number, y: number, z: number) => void
+}
+
+export type ModelBlock = Block & {
+  /** Swings the named part of the model about a point in the model's own metres, anticlockwise as seen from its front. */
+  readonly swing: (part: string, about: readonly [x: number, y: number], degrees: number) => void
 }
 
 export type BlockScene = {
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
-  readonly model: (url: string, options: ModelOptions) => Block
+  readonly model: (url: string, options: ModelOptions) => ModelBlock
   /** An unseen point that other blocks can sit on. */
   readonly group: () => Block
   /** Points the camera at a floor of this size, and keeps all of it in view as the canvas changes shape. */
@@ -84,6 +91,17 @@ export function standBack(width: number, depth: number, aspect: number, height =
   const back = ((depth / 2) * up + height * along) / reach - near + height * up
   const sides = width / 2 / (reach * aspect) + near
   return Math.max(front, back, sides) * 1.05
+}
+
+type Part = Pick<LiteSceneNode, 'position' | 'rotationQuaternion'>
+
+/** Turns a part whose own origin is the model's about another point. There is nothing to turn until the model has loaded. */
+export function swing(part: Part | undefined, x: number, y: number, degrees: number) {
+  if (!part) return
+  const angle = (degrees * Math.PI) / 180
+  const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
+  part.rotationQuaternion.set(0, 0, Math.sin(angle / 2), Math.cos(angle / 2))
+  part.position.set(x - (x * cos - y * sin), y - (x * sin + y * cos), 0)
 }
 
 export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockScene {
@@ -133,7 +151,10 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
     entity,
     place: (x, y, z) => entity.transform.localPosition.set(x, y, z),
     turn: (degrees, tilt = 0) => {
-      entity.transform.localEulerAngles = { x: tilt, y: degrees, z: 0 } // reading it gives a copy, so it has to be assigned
+      // Not as Euler angles: the engine would turn a tilted block about its tilted upright.
+      const [yaw, pitch] = [(degrees * Math.PI) / 360, (tilt * Math.PI) / 360]
+      const [sy, cy, sx, cx] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)]
+      entity.transform.localRotation.set(cy * sx, sy * cx, -sy * sx, cy * cx)
     },
     scale: (x, y, z) => entity.transform.localScale.set(x, y, z),
   })
@@ -155,19 +176,23 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void): BlockSc
       const block = make('model', on)
       block.place(...at)
       block.turn(turn)
+      let loaded: Model | undefined
       // The asset service would look for a relative address in its own folder, not beside the page.
       app.assets.loadAsync<ModelAsset>(new URL(url, document.baseURI).href).then(
         model => {
           if (block.entity.isDestroyed) return // the level changed while it loaded
           const body = make('body', block)
           body.scale(scale, scale, scale)
-          body.entity.addComponent(Model, { model, castShadows: true, receiveShadows: true })
+          loaded = body.entity.addComponent(Model, { model, castShadows: true, receiveShadows: true })
         },
         () => {
           if (!block.entity.isDestroyed) instead(block)
         },
       )
-      return block
+      return {
+        ...block,
+        swing: (part, [x, y], degrees) => swing(loaded?.nodes.get(part), x, y, degrees),
+      }
     },
     group: () => make('group'),
     frame: (width, depth) => {

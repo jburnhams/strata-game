@@ -5,7 +5,7 @@ import made from '../../src/mocks/post-island-runs.json'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
-import { tell } from '../../src/games/post-island/story'
+import { ENDINGS, SEA, tell } from '../../src/games/post-island/story'
 import { ASK, ending, guessed, LINES } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
@@ -61,7 +61,7 @@ describe('the rules', () => {
     ['SH.G', 'jump', 'H', 'A house was in the way.'],
     ['S.LG', 'jump', 'L', 'A log was in the way.'],
     ['SLXG', 'jump', 'X', 'The gate was shut.'],
-    ['SG', 'turn_left forward', 'edge', 'That is the edge of the island.'],
+    ['SG', 'turn_left forward', 'edge', 'She fell off the edge of the island.'],
   ])('%s: %s bumps against %s', (row, plan, hit, said) => {
     const bump = run(small([row], { cards: 'turn', jump: true }), cards(plan))
     expect(bump.moves.at(-1)!.hit).toBe(hit)
@@ -135,6 +135,47 @@ describe('the story', () => {
     }
   })
 
+  const plans = {
+    delivered: [['SG'], 'right'],
+    'stopped short': [['S.G'], 'right'],
+    bump: [['STG'], 'right'],
+    edge: [['S.G'], 'right left left'],
+    splash: [['S~G'], 'right'],
+  } as const satisfies Record<keyof typeof ENDINGS, readonly [readonly string[], string]>
+  const told = (kind: keyof typeof ENDINGS, go: number) => tell(run(small([...plans[kind][0]]), cards(plans[kind][1])), go)
+  const each = (Object.keys(ENDINGS) as (keyof typeof ENDINGS)[]).flatMap(kind => ENDINGS[kind].map((_, go) => [kind, go] as const))
+
+  it.each(each)('moves smoothly through ending %s %i', (kind, go) => {
+    const story = told(kind, go)
+    let last = story.sample(0)
+    for (let time = 0; time < story.duration; time += 0.01) {
+      const pose = story.sample(time)
+      expect(Math.hypot(pose.x - last.x, pose.y - last.y, pose.lift - last.lift)).toBeLessThan(0.15)
+      for (const angle of ['turn', 'tilt', 'rock', 'left', 'right'] as const) expect(Math.abs(pose[angle] - last[angle])).toBeLessThan(25)
+      last = pose
+    }
+  })
+
+  it('ends in a different way each go, and comes round again', () => {
+    for (const kind of Object.keys(ENDINGS) as (keyof typeof ENDINGS)[]) {
+      const ways = ENDINGS[kind].length
+      const looks = Array.from({ length: ways }, (_, go) => JSON.stringify(told(kind, go).sample(told(kind, go).duration - 1)))
+      expect(new Set(looks).size).toBe(ways)
+      expect(told(kind, ways).duration).toBe(told(kind, 0).duration)
+    }
+  })
+
+  it('falls on her back after a bump, and off the edge into the sea', () => {
+    const bump = told('bump', 0)
+    expect(bump.sample(bump.duration - 0.5).tilt).toBeLessThan(-80)
+    for (const go of [0, 1]) {
+      const fall = told('edge', go)
+      expect(fall.sample(fall.duration).lift).toBeLessThan(SEA)
+      expect(fall.cuesIn(0, fall.duration)).toEqual(expect.arrayContaining(['scream', 'splash']))
+      expect(fall.sample(fall.duration).x).toBeLessThan(-0.5)
+    }
+  })
+
   it('turns the short way both ways round', () => {
     const map = ['...', '.S.', '..G']
     const left = tell(run(small(map, { facing: 'up' }), cards('left')))
@@ -156,8 +197,8 @@ describe('the story', () => {
       return story.cuesIn(0, story.duration)
     }
     expect(heard(['SG'], 'right')).toEqual(['whir', 'bell', 'cheer'])
-    expect(heard(['STG'], 'right')).toEqual(['whir', 'bump', 'puzzled'])
-    expect(heard(['S~G'], 'right')).toEqual(['whir', 'splash'])
+    expect(heard(['STG'], 'right')).toEqual(['whir', 'bump', 'bump', 'stuck'])
+    expect(heard(['S~G'], 'right')).toEqual(['whir', 'splash', 'grumble'])
   })
 
   it('jumps high over a log, and opens the gate as she lands on the button', () => {
@@ -195,7 +236,7 @@ describe('the island', () => {
         row.split('').filter((tile, x) => tile === 'H' && /[ABCDG]/.test(one.map[y - 1]?.[x] ?? '')),
       )
       app.step(1 / 60)
-      expect(app.world.findAllByName('group')).toHaveLength(doors + frames.length)
+      expect(app.world.findAllByName('group')).toHaveLength(doors + frames.length + 1) // she is on one too
       // A plain tree has the only cone.
       await vi.waitFor(() => expect(app.world.findAllByName('cone')).toHaveLength((one.map.join('').match(/T/g) ?? []).length))
     }
@@ -210,6 +251,13 @@ describe('the island', () => {
     const [groups, posts] = heights()
     expect(groups!.filter((height, i) => height < shut[0]![i]! / 10)).toHaveLength(1)
     expect(posts!.filter((height, i) => height < shut[1]![i]!)).toHaveLength(1)
+    // The splash at the foot of the cliffs is bigger than one in a pond.
+    const drop = () => app.world.findAllByName('ball').at(-1)!.transform
+    island.show({ ...waiting(gated), splash: 1 })
+    const pond = drop().localScale.x
+    expect(drop().position.y).toBeGreaterThan(0.5)
+    island.show({ ...waiting(gated), splash: 1, lift: SEA })
+    expect(drop().localScale.x).toBeGreaterThan(pond)
     app.dispose()
     vi.unstubAllGlobals()
   })
