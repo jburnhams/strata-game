@@ -436,6 +436,30 @@ describe('the story', () => {
 })
 
 describe('the island', () => {
+  it('moves the sea and what is on it round the island, unless less motion is asked for', async () => {
+    vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined)
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    const where = () => app.world.findAllByName('group').map(group => group.transform.localPosition.x)
+    const island = buildIsland(scene, LEVELS[0]!)
+    island.show(waiting(LEVELS[0]!))
+    const first = where()
+    clock.mockReturnValue(9000)
+    island.show(waiting(LEVELS[0]!))
+    expect(where()).not.toEqual(first)
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const still = buildIsland(scene, LEVELS[0]!)
+    still.show(waiting(LEVELS[0]!))
+    const rest = where()
+    clock.mockReturnValue(20_000)
+    still.show(waiting(LEVELS[0]!))
+    expect(where()).toEqual(rest)
+    app.dispose()
+    clock.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
   it('leaves the grass and the cliffs bare on a weak device', async () => {
     const [width, near] = [LEVELS[0]!.map[0]!.length, (size: number, want: number) => Math.abs(size - want) < 1e-4]
     /** How many blades of grass and layers of earth there are, which are boxes of a size of their own. */
@@ -459,6 +483,8 @@ describe('the island', () => {
   })
 
   it('builds every level and shows a pose, even with no models to be had', async () => {
+    // Bare, so that the only cones are those of plain trees and fires.
+    vi.stubGlobal('location', { search: '?quality=low' })
     vi.stubGlobal('document', { baseURI: 'http://game/', querySelector: () => null })
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('Etch is not reachable.'))
