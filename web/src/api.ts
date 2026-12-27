@@ -2,6 +2,7 @@
 import { createTypedApi } from 'strata-react'
 import type { paths, Schema } from './api.generated'
 
+export type { Schema }
 export type Settings = Schema<'GameSettings'>
 export type ProfileOut = Schema<'ProfileOut'>
 export type ScoreOut = Schema<'ScoreOut'>

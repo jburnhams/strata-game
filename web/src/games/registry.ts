@@ -52,6 +52,16 @@ export const GAMES: readonly GameDefinition[] = [
     load: () => import('./post-island'),
   },
   {
+    slug: 'potion-shop',
+    title: 'Potion Shop',
+    summary: 'Pour what odd customers ask for, up to the right mark, and see what it does to them.',
+    coverName: 'potion',
+    modes: [{ id: 'shop', title: 'Open shop' }],
+    packs: [{ id: 'jars', title: 'Eight jars' }],
+    launchActions: [{ label: 'Play Potion Shop', mode: 'shop', pack: 'jars' }],
+    load: () => import('./potion-shop'),
+  },
+  {
     slug: 'silly-theatre',
     title: 'The Silly Theatre',
     summary: 'Build a sentence from word tiles and watch the puppets act it out literally.',

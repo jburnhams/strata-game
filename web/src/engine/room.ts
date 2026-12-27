@@ -1,0 +1,357 @@
+import {
+  type App,
+  Camera,
+  createMaterialAsset,
+  createRay,
+  customEffect,
+  LayerMask,
+  Light,
+  MeshAsset,
+  MeshRenderer,
+  pbrMaterialDefinition,
+  PostProcessStack,
+  Script,
+  type ScriptCallbacks,
+  SHADER_ASSET_TYPE,
+  type ShaderAsset,
+  TextureAsset,
+  Vec3,
+} from '@ignifx/core'
+import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
+import { type Block, type BlockScene, openBlockScene, srgb } from './block-scene'
+import paintUrl from './paint.post.wgsl?url&no-inline'
+
+// A room to look into, for games that happen in one place: lamps, things that fall over, a camera that moves between
+// views, and the whole picture painted. It is a block scene with physics in it, so anything a block scene can draw can be
+// made loose. Metres, y up; the viewer looks along z.
+
+type Place = readonly [x: number, y: number, z: number]
+
+export type View = { readonly from: Place; readonly at: Place; readonly fov: number }
+
+export type LampOptions = {
+  readonly at: Place
+  readonly colour: string
+  readonly strength: number
+  /** Metres to where its light ends. */
+  readonly reach?: number
+  /** Shines in a cone this wide, in degrees, towards a point, and casts shadows. Without it the light goes everywhere. */
+  readonly cone?: { readonly degrees: number; readonly towards: Place }
+}
+
+export type Lamp = {
+  readonly place: (x: number, y: number, z: number) => void
+  readonly shine: (strength: number) => void
+  readonly remove: () => void
+}
+
+export type LooseOptions = {
+  readonly at: Place
+  readonly turn?: number
+  /** What it is to bump into: a box, an upright cylinder or a ball, standing on `at`. */
+  readonly shape: 'box' | 'post' | 'ball'
+  readonly size: Place
+  readonly mass: number
+  /** 0 for a dead thump, 1 for a perfect ball. */
+  readonly bounce?: number
+  readonly grip?: number
+  /** Told when it hits something, with how fast in metres a second. */
+  readonly onLand?: (speed: number) => void
+}
+
+export type Loose = {
+  /** Draw it on this. */
+  readonly block: Block
+  readonly where: () => Place
+  readonly speed: () => number
+  /** Adds to how fast it goes, in metres a second, and how fast it spins, in turns of a radian a second. */
+  readonly push: (by: Place, spin?: Place) => void
+  /** Puts it back as it was made. */
+  readonly tidy: () => void
+}
+
+export type Board = {
+  readonly block: Block
+  readonly redraw: () => void
+}
+
+export type Room = BlockScene & {
+  /** Looks from here, at once or over some seconds. */
+  readonly look: (view: View, seconds?: number) => void
+  /** Shakes the picture by this many metres, dying away. */
+  readonly shake: (metres: number) => void
+  /** Tips the picture this many degrees, until told otherwise. */
+  readonly sway: (degrees: number) => void
+  /** How fast time goes for everything in it, 1 for as usual. */
+  readonly pace: (share: number) => void
+  /** The picture's width over its height. */
+  readonly shape: () => number
+  readonly lamp: (options: LampOptions) => Lamp
+  readonly loose: (options: LooseOptions) => Loose
+  /** Something that loose things stop at. It is not drawn. One that is `clear` can be reached through to what is behind. */
+  readonly solid: (at: Place, size: Place, clear?: boolean) => void
+  readonly gravity: (metresPerSecondSquared: number) => void
+  /** A flat picture in the room, drawn as on a canvas, `pixels` wide and high. It faces the viewer. */
+  readonly board: (
+    size: readonly [number, number],
+    pixels: readonly [number, number],
+    draw: (on: CanvasRenderingContext2D) => void,
+    on?: Block,
+  ) => Board
+  /** Where a place in the room is in the picture, as shares of its width and height, or null when it is behind the viewer. */
+  readonly onPicture: (x: number, y: number, z: number) => readonly [left: number, top: number] | null
+  /** The loose thing seen at a point of the picture, given in shares of its width and height. */
+  readonly under: (left: number, top: number) => Loose | null
+}
+
+export type RoomOptions = {
+  readonly view: View
+  /** The colour of what is not lit by any lamp. */
+  readonly dusk?: string
+  readonly duskStrength?: number
+  /** A light through the window: from where, and what colour. */
+  readonly moon?: { readonly from: Place; readonly colour: string; readonly strength: number }
+}
+
+class Landing extends Script.define({}) implements ScriptCallbacks {
+  static typeId = 'strata/Landing'
+  onLand!: (speed: number) => void
+  body!: Rigidbody
+  // Havok tells of a hit once it has stopped things, so how hard it was is what the hit took away. A hit is told of once
+  // for every corner that touched.
+  private before: readonly [x: number, y: number, z: number] = [0, 0, 0]
+  private told = true
+
+  fixedUpdate(): void {
+    const { x, y, z } = this.body.linearVelocity
+    this.before = [x, y, z]
+    this.told = false
+  }
+
+  onCollisionEnter(): void {
+    if (this.told) return
+    this.told = true
+    const { x, y, z } = this.body.linearVelocity
+    this.onLand(Math.hypot(x - this.before[0], y - this.before[1], z - this.before[2]))
+  }
+}
+
+/** What the canvas has to be opened with, since it cannot be changed after. */
+export const ROOM_FEATURES = { shadows: true, postProcessing: true }
+
+/** Which of the engine's layers holds what is there to stop things but not a finger. */
+const CLEAR = 1
+const REACHED = LayerMask.everything().without(CLEAR)
+
+const ease = (t: number) => t * t * (3 - 2 * t)
+const mix = (a: Place, b: Place, t: number): Place => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+
+export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomOptions): Room {
+  app.registerComponents([Landing])
+  let gravity: number | null = null
+  const late: (() => void)[] = []
+  let [from, to, taken, over] = [options.view, options.view, 1, 1]
+  let shaking = 0
+  let tipped = 0
+  // Someone who has asked their device for less movement gets a picture that keeps still. Things in it still fall.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let level = true
+  let clock = 0
+
+  const scene = openBlockScene(
+    app,
+    dt => {
+      if (gravity !== null) {
+        app.physics.gravity = { x: 0, y: gravity, z: 0 } // the world to pull on is only there once the engine has started
+        gravity = null
+      }
+      for (const push of late.splice(0)) push()
+      onFrame(dt)
+      moveCamera(dt)
+    },
+    {
+      sky: '#0b0a12',
+      camera: { position: options.view.from, lookAt: options.view.at, fov: options.view.fov },
+      sunAt: options.moon?.from,
+      sunIntensity: options.moon?.strength,
+      sunColour: options.moon?.colour,
+      skyIntensity: options.duskStrength,
+      skyColour: options.dusk,
+    },
+  )
+  const eye = scene.camera
+  const camera = eye.getComponent(Camera)!
+  const moveCamera = (dt: number) => {
+    clock += dt
+    if (taken >= over && shaking === 0 && tipped === 0 && level) return
+    level = tipped === 0
+    taken = Math.min(over, taken + dt)
+    shaking = shaking > 0.001 ? shaking * Math.exp(-6 * dt) : 0
+    const t = ease(taken / over)
+    const [x, y, z] = mix(from.from, to.from, t)
+    const [ax, ay, az] = mix(from.at, to.at, t)
+    const [dx, dy] = [Math.sin(clock * 71) * shaking, Math.sin(clock * 53 + 1) * shaking]
+    eye.transform.localPosition.set(x + dx, y + dy, z)
+    eye.transform.lookAt({ x: ax + dx, y: ay + dy, z: az })
+    if (!level) {
+      const { x: rx, y: ry, z: rz, w } = eye.transform.localRotation
+      const [s, c] = [Math.sin((tipped * Math.PI) / 360), Math.cos((tipped * Math.PI) / 360)]
+      eye.transform.localRotation.set(rx * c + ry * s, ry * c - rx * s, rz * c + w * s, w * c - rz * s) // about the way it looks
+    }
+    camera.fov = from.fov + (to.fov - from.fov) * t
+  }
+
+  // The paint goes on when its shader has loaded. Without it the room is only less pretty.
+  app.assets.loadAsync<ShaderAsset>(new URL(paintUrl, document.baseURI).href, { type: SHADER_ASSET_TYPE }).then(
+    shader => {
+      if (eye.isDestroyed) return
+      const stack = eye.addComponent(PostProcessStack, { custom: [customEffect({ shader, values: {}, order: 5 })] })
+      stack.bloom.enabled = true
+      stack.bloom.threshold = 0.72
+      stack.bloom.weight = 0.3
+    },
+    () => undefined,
+  )
+
+  const loose = new Map<unknown, Loose>()
+  const ray = createRay()
+  const point = new Vec3()
+  const plane = MeshAsset.plane(app, { width: 1, height: 1 })
+
+  return {
+    ...scene,
+    look: (view, over_ = 0) => {
+      const seconds = calm ? 0 : over_ // it cuts and does not slide
+      from =
+        taken >= over
+          ? to
+          : { from: mix(from.from, to.from, ease(taken / over)), at: mix(from.at, to.at, ease(taken / over)), fov: camera.fov }
+      to = view
+      over = Math.max(seconds, 0.001)
+      taken = seconds > 0 ? 0 : over
+      if (seconds === 0) {
+        eye.transform.localPosition.set(...view.from)
+        eye.transform.lookAt({ x: view.at[0], y: view.at[1], z: view.at[2] })
+        camera.fov = view.fov
+      }
+    },
+    pace: share => {
+      app.time.timeScale = share
+    },
+    shape: () => {
+      const canvas = app.renderer.surface
+      return canvas ? canvas.width / canvas.height : 16 / 9
+    },
+    sway: degrees => {
+      tipped = calm ? 0 : degrees
+    },
+    shake: metres => {
+      if (calm) return
+      shaking = Math.max(shaking, metres)
+    },
+    lamp: ({ at, colour, strength, reach = 8, cone }) => {
+      const entity = app.world.createEntity('lamp')
+      entity.transform.localPosition.set(...at)
+      const light = entity.addComponent(Light, { type: cone ? 'spot' : 'point', color: srgb(colour), intensity: strength, range: reach })
+      if (cone) {
+        entity.transform.lookAt({ x: cone.towards[0], y: cone.towards[1], z: cone.towards[2] })
+        light.spotAngle = cone.degrees
+        light.shadows.enabled = true
+      }
+      return {
+        place: (x, y, z) => entity.transform.localPosition.set(x, y, z),
+        shine: value => {
+          light.intensity = value
+        },
+        remove: () => entity.destroy(),
+      }
+    },
+    loose: ({ at, turn = 0, shape, size, mass, bounce = 0.2, grip = 0.6, onLand }) => {
+      const block = scene.group()
+      block.place(...at)
+      block.turn(turn)
+      const { entity } = block
+      const inlineMaterial = { friction: grip, staticFriction: grip, restitution: bounce }
+      const center = { x: 0, y: size[1] / 2, z: 0 }
+      if (shape === 'ball') entity.addComponent(SphereCollider, { radius: size[1] / 2, center, inlineMaterial })
+      else if (shape === 'post') entity.addComponent(CylinderCollider, { radius: size[0] / 2, height: size[1], center, inlineMaterial })
+      else entity.addComponent(BoxCollider, { size: { x: size[0], y: size[1], z: size[2] }, center, inlineMaterial })
+      const body = entity.addComponent(Rigidbody, { mass, collisionEvents: onLand ? 'auto' : undefined })
+      if (onLand) Object.assign(entity.addComponent(Landing), { onLand, body })
+      const home = { x: at[0], y: at[1], z: at[2] }
+      const { x: fx, y: fy, z: fz, w: fw } = entity.transform.localRotation // it is not a plain object, so `...` copies nothing
+      const facing = { x: fx, y: fy, z: fz, w: fw }
+      const made: Loose = {
+        block,
+        where: () => [entity.transform.position.x, entity.transform.position.y, entity.transform.position.z],
+        speed: () => {
+          const v = body.linearVelocity
+          return Math.hypot(v.x, v.y, v.z)
+        },
+        push: ([x, y, z], spin = [0, 0, 0]) => {
+          if (!body.lite.body) {
+            late.push(() => block.entity.isDestroyed || made.push([x, y, z], spin)) // it only becomes solid at the next step
+            return
+          }
+          const [v, w] = [body.linearVelocity, body.angularVelocity]
+          body.linearVelocity = { x: v.x + x, y: v.y + y, z: v.z + z }
+          body.angularVelocity = { x: w.x + spin[0], y: w.y + spin[1], z: w.z + spin[2] }
+        },
+        tidy: () => {
+          body.teleport(home, facing)
+          body.linearVelocity = { x: 0, y: 0, z: 0 }
+          body.angularVelocity = { x: 0, y: 0, z: 0 }
+        },
+      }
+      loose.set(entity, made)
+      return made
+    },
+    solid: (at, size, clear = false) => {
+      const entity = app.world.createEntity('solid')
+      if (clear) entity.layer = CLEAR
+      entity.transform.localPosition.set(...at)
+      entity.addComponent(BoxCollider, { size: { x: size[0], y: size[1], z: size[2] } })
+    },
+    gravity: value => {
+      gravity = value
+    },
+    board: (size, [width, height], draw, on) => {
+      const block = scene.group(on)
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const pen = canvas.getContext('2d', { willReadFrequently: true })
+      const pixels = () => {
+        if (!pen) return new Uint8Array(width * height * 4) // where there is no canvas, as in tests
+        pen.clearRect(0, 0, width, height)
+        draw(pen)
+        return new Uint8Array(pen.getImageData(0, 0, width, height).data.buffer)
+      }
+      const picture = TextureAsset.fromPixels(app, 'board', pixels(), width, height, { srgb: true, filter: 'linear', wrap: 'clamp' })
+      const material = createMaterialAsset(
+        app,
+        pbrMaterialDefinition({
+          name: 'board',
+          unlit: true,
+          alphaMode: 'blend',
+          doubleSided: true,
+          textures: { baseColorTexture: picture.address },
+        }),
+        [picture],
+      )
+      block.scale(size[0], -size[1], 1) // a canvas counts from the top, and a picture on a shape from the bottom
+      block.entity.addComponent(MeshRenderer, { mesh: plane, materials: [material] })
+      return { block, redraw: () => picture.value.update(pixels()) }
+    },
+    onPicture: (x, y, z) => {
+      const canvas = app.renderer.surface
+      if (!canvas || !camera.worldToScreen({ x, y, z }, point)) return null
+      return [point.x / canvas.width, point.y / canvas.height]
+    },
+    under: (left, top) => {
+      const canvas = app.renderer.surface
+      if (!canvas || !camera.screenToRay(left * canvas.width, top * canvas.height, ray)) return null
+      return loose.get(app.physics.raycast(ray.origin, ray.direction, 30, { layerMask: REACHED })?.entity) ?? null
+    },
+  }
+}

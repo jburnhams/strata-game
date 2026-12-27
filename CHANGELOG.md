@@ -2,6 +2,20 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Potion Shop, a new game in 3D)
+
+**A shop at night where the potion that was asked for, measured out, does something silly to the customer** (branch `claude/project-thread-jrxoyv`).
+Asked: Potion Shop built on the engine and more of a game than a web page, with jokes made of effects, physics and sound; later, in 3D and not 2D.
+
+- **new** `src/strata_game/potion_shop.py`: the orders, at 12 levels, and what is wrong with a jug that is served. `ladders.py`: the game's ladder, version 1.
+- **new** `web/src/games/potion-shop/`: `PotionShopView.tsx` (the screen and its few controls), `shop.ts` (the room, the jars, the jug, the customers), `effects.ts` (eight jokes, each stronger the more was poured), `rules.ts` (the same rules as the server), `help.ts` and `words.ts` (all that is said, through `Narration`), `assets.ts` (what comes from Etch), `index.ts`. `registry.ts` puts it on the shelf.
+- **new** `web/src/engine/room.ts`, `RoomStage.tsx`, `puffs.ts`, `paint.post.wgsl`: a lit room with physics, throwaway bits, and a painted finish. `block-scene.ts`: a scene's light can be coloured, shapes can shine or be seen through, a model of its own can be painted and dimmed, and models can be loaded ahead. `sounds.ts`: a sound can be played louder, softer, higher or lower. `index.ts` exports them.
+- **new** `web/src/runs/usePlay.ts`: a run for a game that fills the screen and has no bar of buttons, where `RunRound` has one.
+- Mistakes found by the tests before this was ever played by anyone else: a thing that fell was nearly silent, as its speed was read after it had stopped; moonlight and thunder left their lamps behind; things knocked off a shelf did not go back; the unseen wall at the front stopped anything being poked; and finishing an order and asking for the next in the same moment forgot the first.
+- Tests: **new** `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_runs.py` (writes **new** `web/src/mocks/potion-shop-runs.json`, which holds both sets of rules to the same answers), `web/tests/unit/potion-shop.test.ts`, `web/tests/integration/room.test.ts`, `potion-shop-room.test.ts`, `PotionShop.test.tsx`, `web/tests/utils/room.ts`. Changed: `web/tests/utils/audio.ts`, `web/tests/unit/engine.test.ts`, `web/tests/integration/SillyTheatre.test.tsx` (its stand-in for a loaded model is now a model with no parts, as every one is looked through for its colours), `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`. Baselines: the shelf has one more card, and one new story.
+- `web/openapi.json`, `web/src/api.ts`, `web/src/api.generated.ts`: an order as a kind of puzzle. `README.md`, `AGENTS.md`, `docs/overview.md`: the game and the room.
+- Nobody has listened to its sounds yet, and it has been drawn only by a software renderer, so its speed on a real device is not known.
+
 ## 2026-12-27 (Post Island: from map arrows to her own turns)
 
 **The turning cards come in beside the map arrows, and show and say which way she goes** (branch `claude/turning`).

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
+import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
 import type { RunOut } from '../src/api'
 import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
@@ -35,6 +36,13 @@ export const PostIslandPhone: Story = { tags: ['visual-phone'] }
 export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 }),
   render: () => postIsland('/?run=1'),
+}
+export const PotionShopFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <PotionShopView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
 }
 export const SillyTheatreRequests: Story = {
   render: () => sillyTheatre('/'),

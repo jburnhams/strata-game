@@ -29,6 +29,15 @@ const GAMES = join(import.meta.dirname, '../../src/games')
 
 afterEach(() => vi.unstubAllGlobals())
 
+const modelBytes = () => Promise.resolve(new Response(new Uint8Array([0x67, 0x6c, 0x54, 0x46])))
+
+/** For an app made while `modelBytes` is the page's `fetch`: a loaded model as the engine hands it over, with these parts in it. */
+async function loaded(app: Awaited<ReturnType<typeof createApp>>, entities?: readonly object[]) {
+  const handle = await app.assets.loadAsync<ModelAsset>(`http://game/${entities?.length ?? 'none'}.glb`, { type: MODEL_ASSET_TYPE })
+  Object.defineProperty(handle, 'value', { value: { lite: entities ? { container: { entities } } : {} } })
+  return handle as never
+}
+
 describe('the engine doorway', () => {
   it('is the only way a new game reaches ignifx', () => {
     const games = readdirSync(GAMES, { withFileTypes: true }).filter(entry => entry.isDirectory())
@@ -215,6 +224,7 @@ describe('openBlockScene', () => {
   })
 
   it('supports fixed camera, sky, turn roll, visibility, unique URLs, pose playback, and bone attachments', async () => {
+    vi.stubGlobal('fetch', modelBytes)
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openBlockScene(app, () => undefined, {
       sky: '#241a2e',
@@ -232,6 +242,7 @@ describe('openBlockScene', () => {
     expect(box.attach('head', box)).toBe(false) // no-op on plain shape
 
     vi.stubGlobal('document', { baseURI: 'http://game/app/' })
+    const handle = await loaded(app)
     const asked: { url: string; done: (model: ModelAsset) => void }[] = []
     vi.spyOn(app.assets, 'loadAsync').mockImplementation(
       ((url: string) => new Promise<ModelAsset>(done => asked.push({ url, done }))) as never,
@@ -254,7 +265,7 @@ describe('openBlockScene', () => {
     // Without engine or animations, mixer stays empty cleanly.
     const origLite = Object.getOwnPropertyDescriptor(app, 'lite')
     Object.defineProperty(app, 'lite', { get: () => ({ engine: null }), configurable: true })
-    asked[0]!.done(null as never)
+    asked[0]!.done(handle)
     await vi.waitFor(() => expect(onLoad).toHaveBeenCalledOnce())
     actor.pose('walk', 0.5)
 
@@ -338,6 +349,48 @@ describe('openBlockScene', () => {
     expect(animMocks.stopAnimation).toHaveBeenCalledTimes(2)
     expect(animMocks.removeAnimationGroup).toHaveBeenCalledTimes(2)
     if (origLite) Object.defineProperty(app, 'lite', origLite)
+    app.dispose()
+  })
+})
+
+describe('a model of its own', () => {
+  it('is painted, shines and dims without losing the colours it came with', async () => {
+    vi.stubGlobal('fetch', modelBytes)
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined, { sunColour: '#ff0000', skyColour: '#0000ff', sunIntensity: 1 })
+    vi.stubGlobal('document', { baseURI: 'http://game/app/' })
+    const plain = { baseColorFactor: undefined as number[] | undefined }
+    const lamp = { baseColorFactor: [0.5, 0.5, 0.5, 0.8], _emissiveColor: [1, 0.5, 0] }
+    const nodes = [
+      { material: plain, children: [{ material: lamp, children: [] }] },
+      { material: lamp, children: [] },
+    ]
+    const [full, empty] = [await loaded(app, [...nodes, {}]), await loaded(app)]
+    const load = vi.spyOn(app.assets, 'loadAsync').mockResolvedValue(full)
+    const onLoad = vi.fn()
+    const model = scene.model('a.glb', { unique: true, onLoad, instead: () => undefined })
+    model.paint(['#ffffff'], 0.5) // before it has come
+    await vi.waitFor(() => expect(onLoad).toHaveBeenCalledOnce())
+    const shine = (of: object) => (of as { _emissiveColor: number[] })._emissiveColor
+    expect(plain.baseColorFactor).toEqual([1, 1, 1, 1])
+    expect(shine(plain)).toEqual([0.5, 0.5, 0.5])
+    expect(lamp.baseColorFactor).toEqual([1, 1, 1, 0.8])
+
+    model.paint(['#000000'], 1, 1) // only the first part
+    expect(plain.baseColorFactor).toEqual([0, 0, 0, 1])
+    expect(lamp.baseColorFactor).toEqual([0.5, 0.5, 0.5, 0.8])
+    model.paint([], 0)
+    expect(plain.baseColorFactor).toEqual([1, 1, 1, 1])
+    model.dim(0.5)
+    expect(shine(lamp)).toEqual([0.5, 0.25, 0])
+    expect(shine(plain)).toEqual([0, 0, 0])
+
+    load.mockResolvedValue(empty) // one with nothing in it
+    scene.model('b.glb', { unique: true, onLoad, instead: () => undefined }).paint(['#ffffff'], 1)
+    await vi.waitFor(() => expect(onLoad).toHaveBeenCalledTimes(2))
+    await scene.ready('a.glb')
+    load.mockRejectedValue(new Error('gone'))
+    await scene.ready('c.glb') // a missing one keeps nobody waiting
     app.dispose()
   })
 })

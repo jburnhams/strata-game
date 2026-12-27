@@ -1,0 +1,85 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { api, keys, type RunOut } from '../api'
+import type { Go } from './Round'
+
+type Record = { readonly tries: number; readonly done: boolean }
+
+/**
+ * A run for a game that fills the screen and draws everything itself, where `RunRound` draws a bar of buttons over a page.
+ * The game says how each go went, and asks for the next puzzle when it has finished showing off about the last.
+ */
+export function usePlay<P>(id: number | null, start: (level?: number) => void) {
+  const client = useQueryClient()
+  const load = useQuery({
+    queryKey: keys.run(id ?? 0),
+    queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id! } }),
+    enabled: id !== null,
+    staleTime: Infinity, // a refresh in the middle of a game must not take anything back
+  })
+  const run = load.data
+  const [state, setState] = useState<{ of: number; position: number; record: readonly Record[] }>()
+  let now = state
+  if (run && now?.of !== run.id) {
+    const record = run.puzzles.map(({ tries, done }) => ({ tries, done }))
+    // Someone coming back goes on from the first puzzle they have not done.
+    now = {
+      of: run.id,
+      position: Math.max(
+        0,
+        record.findIndex(({ done }) => !done),
+      ),
+      record,
+    }
+    setState(now)
+  }
+  const report = useMutation({
+    mutationFn: ({ run, position, ...go }: Go & { run: number }) =>
+      api.put('/api/runs/{run_id}/puzzles/{position}', { path: { run_id: run, position }, json: go }),
+    retry: 2,
+    scope: { id: `run-${id}` }, // one at a time, so an earlier go never lands on a later one
+    onSuccess: (after: RunOut) => {
+      client.setQueryData(keys.run(after.id), after)
+      void client.invalidateQueries({ queryKey: keys.progress(after.profile_id) })
+    },
+  })
+  const place = now?.of === run?.id ? now : undefined
+  // A game answers seconds after the press that led to it, and says how a go went and asks for the next in one breath, so
+  // both work from what is so then and not from what was so when they were made.
+  const latest = useRef(place)
+  latest.current = place
+  const set = (next: NonNullable<typeof place>) => {
+    latest.current = next
+    setState(next)
+  }
+  return {
+    run,
+    failed: load.isError,
+    /** A go that could not be saved, with a way to try again. */
+    unsaved: report.isError ? () => report.mutate(report.variables) : null,
+    /** The puzzle to play. */
+    puzzle: run && place ? (run.puzzles[place.position]!.puzzle as unknown as P) : null,
+    position: place?.position ?? 0,
+    tries: place?.record[place.position]?.tries ?? 0,
+    done: place?.record.filter(({ done }) => done).length ?? 0,
+    onTry: (done: boolean, helped = false) => {
+      const place = latest.current!
+      const before = place.record[place.position]!
+      if (before.done) return // playing it again is for fun
+      const after = { tries: before.tries + 1, done }
+      set({ ...place, record: place.record.with(place.position, after) })
+      report.mutate({ run: place.of, position: place.position, helped, ...after })
+    },
+    /** On to the next puzzle that is not done. Answers false when there is none, and the run is over. */
+    next: () => {
+      const place = latest.current!
+      const later = place.record.findIndex(({ done }, at) => at > place.position && !done)
+      const position = later < 0 ? place.record.findIndex(({ done }) => !done) : later
+      if (position < 0) return false
+      set({ ...place, position })
+      return true
+    },
+    /** Another run: at this level, or at the one that comes next. */
+    again: (level?: number) => start(level ?? run?.next_level),
+  }
+}

@@ -731,6 +731,45 @@ export interface components {
              */
             stops: string;
         };
+        /** Order */
+        Order: {
+            /**
+             * Customer
+             * @enum {string}
+             */
+            customer: "bear" | "goat" | "frog" | "owl" | "penguin" | "hedgehog" | "cow" | "fox";
+            /** Guide */
+            guide: boolean;
+            /** Id */
+            id: string;
+            jug: components["schemas"]["Scale"];
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: components["schemas"]["Part"][];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "tall" | "wide" | "small";
+            /** Start */
+            start: number;
+            stove: components["schemas"]["Scale"] | null;
+            /** Warmth */
+            warmth: number | null;
+        };
+        /** Part */
+        Part: {
+            /** Amount */
+            amount: number;
+            /** Asked */
+            asked: string;
+            /**
+             * Thing
+             * @enum {string}
+             */
+            thing: "giggles" | "moonlight" | "wobble" | "thunder" | "rainbow" | "cloud" | "feathers" | "echo";
+        };
         /** ProfileCreateIn */
         ProfileCreateIn: {
             /**
@@ -837,7 +876,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"];
             /** Score */
             score: number | null;
             /** Tries */
@@ -851,6 +890,19 @@ export interface components {
             profile_id?: number | null;
             /** Seed */
             seed?: number | null;
+        };
+        /** Scale */
+        Scale: {
+            /** Mark */
+            mark: number;
+            /** Number */
+            number: number;
+            /** Step */
+            step: number;
+            /** Top */
+            top: number;
+            /** Unit */
+            unit: string;
         };
         /** ScoreCreateIn */
         ScoreCreateIn: {

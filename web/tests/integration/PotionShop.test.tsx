@@ -1,0 +1,306 @@
+import { fireEvent } from '@testing-library/react'
+import { installFakeSpeech } from 'strata-react/testing'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import '../../src/games/potion-shop/PotionShopView' // loaded ahead, so no test waits for the lazy import
+import type { RunOut } from '../../src/api'
+import type { Order } from '../../src/games/potion-shop/rules'
+import { HAPPY } from '../../src/games/potion-shop/words'
+import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
+import made from '../../src/mocks/potion-shop-runs.json'
+import { act, openApp, screen, waitFor } from '../utils/render'
+import { havokBytes, picture } from '../utils/room'
+import { server } from '../utils/server'
+
+let app: import('@ignifx/core').App | null = null
+let clock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
+
+vi.mock('@ignifx/physics', async importOriginal => {
+  const actual = await importOriginal<typeof import('@ignifx/physics')>()
+  return { ...actual, physics: () => actual.physics({ wasmBinary: havokBytes() }) }
+})
+vi.mock('@ignifx/core', async importOriginal => {
+  const actual = await importOriginal<typeof import('@ignifx/core')>()
+  return {
+    ...actual,
+    createApp: async (options: import('@ignifx/core').CreateAppOptions) => {
+      clock = actual.createManualClock()
+      app = await actual.createApp({ ...options, canvas: undefined, headless: true, clock, logLevel: 'error' })
+      return app
+    },
+  }
+})
+
+let speech: ReturnType<typeof installFakeSpeech>
+beforeEach(() => {
+  Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
+  speech = installFakeSpeech()
+  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockReturnValue() // there is no real finger to follow
+})
+afterEach(() => {
+  speech.uninstall()
+  vi.restoreAllMocks()
+})
+// A whole engine starts for each test, which takes seconds on a busy machine.
+const SLOW = { timeout: 20_000 }
+vi.setConfig({ testTimeout: 60_000 })
+
+/** Lets time pass, with React catching up ten times a second. */
+const play = (seconds: number) => {
+  for (let tenth = 0; tenth < seconds * 10; tenth += 1)
+    act(() => {
+      for (let i = 0; i < 6; i += 1) {
+        clock!.advance(1000 / 60)
+        app!.step(1 / 60)
+      }
+    })
+}
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const shut = (name: string) => screen.queryByRole('button', { name })
+const press = (name: string | RegExp, times = 1) => {
+  for (let i = 0; i < times; i += 1) fireEvent.click(button(name))
+}
+const key = (name: string) => fireEvent.keyDown(document.body, { key: name })
+const status = () => screen.getByRole('status').textContent
+const PAST = 15 // longer than any potion lasts, in seconds
+
+/** Opens the game on a run whose orders are these, and waits for the first customer to have asked. */
+async function open(orders: readonly Partial<Order>[], { level = 4, done = 0, query = '' } = {}) {
+  const run = made.runs[level - 1] as unknown as RunOut
+  const puzzles = run.puzzles.map((one, at) => ({
+    ...one,
+    tries: Number(at < done),
+    done: at < done,
+    puzzle: { ...one.puzzle, start: 0, ...orders[at % orders.length] } as Order,
+  }))
+  mock.runs.set(9, { ...run, id: 9, puzzles })
+  const opened = openApp(`/games/potion-shop?run=9${query}`)
+  const region = await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
+  await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
+  await waitFor(() => expect(shut('Skip')).not.toBeNull(), SLOW) // somebody is on the way in
+  play(2)
+  return opened
+}
+const goes = () => mock.runs.get(9)!.puzzles.map(({ tries, done, helped }) => ({ tries, done, helped }))
+const TWO: Partial<Order> = { parts: [{ thing: 'echo', amount: 2, asked: '2 scoops' }] }
+const THREE: Partial<Order> = { parts: [{ thing: 'cloud', amount: 3, asked: '3 scoops' }] }
+
+describe('Potion Shop', () => {
+  it('starts a run by itself, with nothing to choose first', async () => {
+    openApp('/games/potion-shop')
+    await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
+    for (const name of ['Enter', 'ArrowUp', 'ArrowDown', ' ']) key(name) // too soon, and nothing comes of it
+    await waitFor(() => expect(mock.runs.size).toBe(1), SLOW)
+    expect(mock.runs.get(1)!.level).toBe(1)
+  })
+
+  it('has a wrong potion put right by the same customer', async () => {
+    await open([TWO, THREE])
+    expect(status()).toBe('2 scoops of echo, please!')
+    await waitFor(() => expect(speech.said.map(({ text }) => text)).toContain('2 scoops'), SLOW)
+
+    press('Pull the lever') // nothing is in the jug, so nobody drinks it
+    expect(shut('Pull the lever')).not.toBeNull()
+    press('Pour Echo')
+    expect(screen.getByText('The potion is at 1.')).toBeInTheDocument()
+    press('Pull the lever')
+    expect(shut('Pour Echo')).toBeNull()
+    play(PAST)
+    await waitFor(() => expect(goes()[0]).toEqual({ tries: 1, done: false, helped: false }))
+    expect(screen.getByText('The potion is at 1.')).toBeInTheDocument()
+
+    press('Pour Echo', 2)
+    press('Take some out')
+    expect(screen.getByText('The potion is at 2.')).toBeInTheDocument()
+    press('Pull the lever')
+    play(8.5)
+    expect(HAPPY).toContain(status())
+    play(PAST)
+    expect(status()).toBe('3 scoops of cloud, please!')
+    await waitFor(() => expect(goes()[0]).toEqual({ tries: 2, done: true, helped: false }))
+  })
+
+  it('pours while a jar is held, and stops when it is let go or the jug is full', async () => {
+    await open([TWO])
+    const jar = button('Pour Echo')
+    fireEvent.pointerDown(jar)
+    play(1)
+    fireEvent.pointerUp(jar)
+    const after = screen.getByText(/^The potion is at \d/).textContent!.trim()
+    expect(after).toMatch(/at [4-6]\./)
+    play(1)
+    expect(screen.getByText(after)).toBeInTheDocument()
+    fireEvent.pointerDown(jar)
+    play(3)
+    fireEvent.pointerCancel(jar)
+    expect(screen.getByText('The potion is at the top.')).toBeInTheDocument()
+  })
+
+  it('is played with the keyboard alone', async () => {
+    const jug = { top: 10, mark: 1, number: 1, step: 1, unit: 'scoops' }
+    const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    const order = { ...TWO, jug, stove, warmth: 20 }
+    await open([order, THREE])
+    key('z') // not one of its keys
+    for (let i = 0; i < 3 && !button('Pour Echo').hasAttribute('data-chosen'); i += 1) key('ArrowRight')
+    expect(button('Pour Echo')).toHaveAttribute('data-chosen')
+    key('ArrowLeft')
+    expect(button('Pour Echo')).not.toHaveAttribute('data-chosen')
+    key('ArrowRight')
+    for (const name of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'W', 'w', 'w', 'c']) key(name)
+    expect(screen.getByText(/^The potion is at 2\. The thermometer is at 20\.$/)).toBeInTheDocument()
+    await act(() => new Promise(done => setTimeout(done, 300))) // the jar goes back by itself
+    key(' ')
+    expect(status()).toBe('2 scoops of echo, at 20 degrees, please!')
+    fireEvent.keyDown(button('Pull the lever'), { key: 'Enter' }) // the button does that itself
+    fireEvent.keyDown(button('Pull the lever'), { key: ' ' })
+    expect(shut('Pull the lever')).not.toBeNull()
+    key('Enter')
+    expect(shut('Skip')).not.toBeNull()
+    key('ArrowUp') // nothing pours, warms or is taken out while somebody drinks
+    key('ArrowDown')
+    key('w')
+    key('Enter')
+    await waitFor(() => expect(goes()[0]).toEqual({ tries: 1, done: true, helped: false }))
+  })
+
+  it.each([
+    ['Warmer', 14, 'too hot'],
+    ['Colder', 2, 'too cold'],
+  ])('minds how warm it is: %s', async (name, times) => {
+    const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    await open([{ ...TWO, stove, warmth: 30 }])
+    press('Pour Echo', 2)
+    press(name, times)
+    press('Pull the lever')
+    play(PAST)
+    await waitFor(() => expect(goes()[0]).toEqual({ tries: 1, done: false, helped: false }))
+  })
+
+  it('has Bramble help a little more each time, and pour it herself in the end', async () => {
+    await open([TWO, THREE])
+    press('Ask Bramble for help')
+    expect(status()).toBe('It needs more echo.')
+    press('Ask Bramble for help')
+    expect(status()).toBe('Look for 2 on the jug.')
+    press('Ask Bramble for help')
+    expect(status()).toBe('Count up: 1, 2. Stop at the line.')
+    press('Ask Bramble for help')
+    expect(status()).toBe('Watch. 2 scoops of echo.')
+    play(3.5)
+    expect(shut('Pour Echo')).toBeNull()
+    play(PAST)
+    await waitFor(() => expect(goes()[0]).toEqual({ tries: 1, done: true, helped: true }))
+    expect(status()).toBe('3 scoops of cloud, please!')
+  })
+
+  it('offers help by itself after the second miss', async () => {
+    await open([TWO])
+    press('Pour Echo', 3)
+    for (const _ of [1, 2]) {
+      press('Pull the lever')
+      press('Skip')
+    }
+    expect(status()).toBe('2 scoops of echo, please!')
+    await waitFor(() => expect(status()).toBe('That is too much echo. Take some out with the ladle.'), { timeout: 5000 })
+  })
+
+  it('lets anything be made once everyone is served, and opens again at the next level', async () => {
+    await open([TWO], { done: 4 })
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    await waitFor(() => expect(shut('Open the shop')).not.toBeNull())
+    expect(status()).toBe('')
+    expect(shut('Ask Bramble for help')).toBeNull()
+    key(' ')
+    for (const name of ['ArrowUp', 'ArrowUp', 'Enter']) key(name)
+    play(PAST)
+    expect(goes()[4]).toEqual({ tries: 1, done: true, helped: false }) // it counts for nothing
+    fireEvent.pointerDown(button('Open the shop').parentElement!) // pressing beside a button pokes nothing
+    press('Open the shop')
+    await waitFor(() => expect(mock.runs.size).toBe(2))
+    expect(mock.runs.get(2)!.level).toBe(5)
+  })
+
+  it('can be played again when a finished run is opened, and counts nothing', async () => {
+    await open([TWO], { done: 5 })
+    const before = goes()
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    expect(shut('Open the shop')).not.toBeNull()
+    expect(goes()).toEqual(before)
+  })
+
+  it('goes easier or harder when the level is held', async () => {
+    const { user, router } = await open([TWO])
+    const hold = () => fireEvent.click(button(/^Level/), { detail: 0 }) // as a screen reader does it
+    hold()
+    expect(button('Easier')).toBeEnabled()
+    hold()
+    expect(shut('Easier')).toBeNull()
+    hold()
+    await user.click(button('Harder'))
+    await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
+    hold()
+    await user.click(button('Easier'))
+    await waitFor(() => expect(mock.runs.get(3)?.level).toBe(4))
+    mock.runs.set(8, { ...(made.runs[6] as unknown as RunOut), id: 8 })
+    await act(() => router.navigate('/games/potion-shop?run=8')) // another run, from a link
+    await screen.findByRole('button', { name: 'Level 7' })
+  })
+
+  it('stops after each order for Flashtap, which decides what comes next', async () => {
+    await open([TWO, THREE], { query: '&from=flashtap' })
+    expect(screen.queryByRole('button', { name: /^Level/ })).toBeNull()
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    press('Next customer')
+    play(2)
+    await waitFor(() => expect(status()).toBe('3 scoops of cloud, please!'))
+  })
+
+  it('says so when the orders do not come, or one is not saved', async () => {
+    server.use(startRunFails)
+    const { user, unmount } = openApp('/games/potion-shop')
+    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('The orders did not come.')
+    server.resetHandlers()
+    await user.click(button('Try again'))
+    await waitFor(() => expect(mock.runs.size).toBe(1))
+    unmount()
+
+    server.use(reportGoFails)
+    await open([TWO])
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    await screen.findByText('That order was not saved.', {}, SLOW)
+    server.resetHandlers()
+    press('Save it again')
+    await waitFor(() => expect(goes()[0]!.done).toBe(true))
+  })
+
+  it('lets the things in the shop be poked, and the sound be turned off', async () => {
+    const { user } = await open([TWO])
+    const main = screen.getByRole('main')
+    fireEvent.pointerDown(button('Games').parentElement!)
+    fireEvent.pointerDown(main, { clientX: 1, clientY: 1 }) // nothing there
+    picture(app!, 1, 1)
+    vi.spyOn(main, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100))
+    press('Ask Bramble for help')
+    play(0.2)
+    expect(screen.getByText('It needs more echo.', { selector: '.pointer-events-none p' }).parentElement!.style.left).toBe('12px')
+    expect(button('Pour Echo').style.left).toMatch(/%$/)
+    const book = app!.world.findAllByName('group')
+    const before = book.map(({ transform }) => transform.position.y)
+    for (let x = 2; x < 100; x += 3) for (let y = 2; y < 100; y += 5) fireEvent.pointerDown(main, { clientX: x, clientY: y })
+    play(0.3)
+    expect(book.filter(({ transform }, n) => transform.position.y > before[n]! + 0.05).length).toBeGreaterThan(2)
+    await user.click(button('Turn sound off'))
+    const said = speech.said.length
+    press('Ask Bramble for help')
+    expect(speech.said).toHaveLength(said)
+    await user.click(button('Turn sound on'))
+  })
+})

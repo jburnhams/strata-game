@@ -1,0 +1,230 @@
+import { describe, expect, it } from 'vite-plus/test'
+import made from '../../src/mocks/potion-shop-runs.json'
+import { countTo, helpFor, helpLines, reads } from '../../src/games/potion-shop/help'
+import {
+  type Jug,
+  judge,
+  ladle,
+  newJug,
+  type Order,
+  pour,
+  poured,
+  type Scale,
+  SHOP_WARMTH,
+  slip,
+  stops,
+  strengths,
+  total,
+  type Thing,
+  warm,
+} from '../../src/games/potion-shop/rules'
+import { fitted } from '../../src/games/potion-shop/shop'
+import { asks, phrases } from '../../src/games/potion-shop/words'
+
+const RUNS = made.runs.map(({ puzzles }) => puzzles.map(({ puzzle }) => puzzle as unknown as Order))
+const ORDERS = RUNS.flat()
+const SCOOPS: Scale = { top: 10, mark: 1, number: 1, step: 1, unit: 'scoops' }
+const PLAIN: Scale = { top: 8, mark: 8, number: 0, step: 1, unit: '' }
+const FINE: Scale = { top: 200, mark: 10, number: 50, step: 5, unit: 'ml' }
+
+const order = (jug: Scale, parts: Order['parts'], more: Partial<Order> = {}): Order => ({
+  id: 'a',
+  name: 'A',
+  customer: 'goat',
+  shape: 'tall',
+  jug,
+  start: 0,
+  guide: false,
+  parts,
+  stove: null,
+  warmth: null,
+  ...more,
+})
+const jugOf = (parts: Partial<Record<Thing, number>>, warmth = SHOP_WARMTH): Jug => ({
+  layers: Object.entries(parts).map(([thing, amount]) => ({ thing: thing as Thing, amount })),
+  warmth,
+})
+
+describe('the rules', () => {
+  it('say the same as the server about every jug', () => {
+    for (const { level, order: at, poured: what, warmth, wrong, slip: why } of made.served) {
+      const asked = RUNS[level - 1]![at]!
+      const jug = jugOf(what, warmth)
+      expect([level, at, judge(asked, jug), slip(asked, jug)]).toEqual([level, at, wrong, why])
+    }
+  })
+
+  it('pour in layers, and a full jug takes no more', () => {
+    let jug = newJug(order(SCOOPS, [{ thing: 'echo', amount: 5, asked: '5 scoops' }]))
+    for (const thing of ['echo', 'echo', 'cloud', 'echo'] as const) jug = pour(jug, thing, SCOOPS)
+    expect(jug.layers).toEqual([
+      { thing: 'echo', amount: 2 },
+      { thing: 'cloud', amount: 1 },
+      { thing: 'echo', amount: 1 },
+    ])
+    expect(poured(jug)).toEqual({ echo: 3, cloud: 1 })
+    for (let i = 0; i < 20; i += 1) jug = pour(jug, 'echo', SCOOPS)
+    expect(total(jug)).toBe(10)
+    expect(pour(jug, 'cloud', SCOOPS)).toBe(jug)
+  })
+
+  it('ladle off the top, and only what is there', () => {
+    let jug = jugOf({ echo: 1, cloud: 2 })
+    jug = ladle(jug, SCOOPS)
+    expect(poured(jug)).toEqual({ echo: 1, cloud: 1 })
+    jug = ladle(ladle(jug, SCOOPS), SCOOPS)
+    expect(jug.layers).toEqual([])
+    expect(ladle(jug, SCOOPS)).toBe(jug)
+  })
+
+  it('warm between the ends of the thermometer', () => {
+    const stove: Scale = { top: 50, mark: 2, number: 10, step: 1, unit: '°C' }
+    expect(warm(jugOf({}, 50), stove, 1).warmth).toBe(50)
+    expect(warm(jugOf({}, 0), stove, -1).warmth).toBe(0)
+    expect(warm(jugOf({}, 20), stove, -1).warmth).toBe(19)
+  })
+
+  it('work as strongly as they were poured, up to three times', () => {
+    const asked = order(SCOOPS, [{ thing: 'echo', amount: 2, asked: '2 scoops' }])
+    expect(strengths(asked, jugOf({ echo: 1 }))).toEqual([{ thing: 'echo', strength: 0.5 }])
+    expect(strengths(asked, jugOf({ echo: 9 }))).toEqual([{ thing: 'echo', strength: 3 }])
+    expect(strengths(asked, jugOf({ cloud: 5 }))).toEqual([{ thing: 'cloud', strength: 1 }])
+  })
+})
+
+describe('help', () => {
+  it('leads to the right potion, whatever the order, one thing at a time', () => {
+    for (const asked of ORDERS) {
+      let jug = newJug(asked)
+      if (total(jug) > asked.parts[0]!.amount) jug = { ...jug, layers: [] } // it says to take some out first
+      for (const [n, { thing }] of asked.parts.entries()) {
+        expect(helpFor(asked, jug, 1).say).toBe(`It needs more ${thing}.`)
+        const { on, hint } = helpFor(asked, jug, 3)
+        expect([on, hint.line]).toEqual(['jug', stops(asked)[n]])
+        while (total(jug) < hint.line!) jug = pour(jug, thing, asked.jug)
+      }
+      if (asked.stove) {
+        const { on, hint } = helpFor(asked, jug, 3)
+        expect([on, hint.line]).toEqual(['stove', asked.warmth])
+        jug = { ...jug, warmth: hint.line! }
+      }
+      expect(judge(asked, jug)).toEqual({})
+      expect(helpFor(asked, jug, 1).say).toBe('That looks right to me. Pull the lever.')
+    }
+  })
+
+  const scoops = (amount: number, more?: Partial<Order>) => order(SCOOPS, [{ thing: 'echo', amount, asked: `${amount} scoops` }], more)
+
+  it('speaks to what went wrong', () => {
+    const two = order(SCOOPS, [
+      { thing: 'echo', amount: 2, asked: '2 scoops' },
+      { thing: 'cloud', amount: 5, asked: '5 scoops' },
+    ])
+    expect(helpFor(two, jugOf({ echo: 2, cloud: 3 }), 2)).toEqual({
+      say: 'There were 2 scoops in already. Pour 5 scoops more on top.',
+      on: 'jug',
+      hint: { line: 2 },
+    })
+    expect(helpFor(two, jugOf({ echo: 2, wobble: 3 }), 1).say).toBe('Nobody asked for wobble. Take it out with the ladle.')
+    expect(helpFor(two, jugOf({ echo: 4 }), 1).say).toBe('That is too much echo. Take some out with the ladle.')
+    const half = order(FINE, [{ thing: 'echo', amount: 40, asked: 'half of 80 ml' }])
+    expect(helpFor(half, jugOf({ echo: 80 }), 2).say).toBe('That is all 80. Now share it into two.')
+    const quarter = order(FINE, [{ thing: 'echo', amount: 20, asked: 'a quarter of 80 ml' }])
+    expect(helpFor(quarter, jugOf({ echo: 80 }), 2).say).toBe('That is all 80. Now share it into four.')
+    // Sixty is one mark above fifty, and somebody who thinks each mark is one pours ten of them.
+    const fine = order(FINE, [{ thing: 'echo', amount: 60, asked: '60 ml' }])
+    expect(helpFor(fine, jugOf({ echo: 150 }), 2)).toEqual({
+      say: 'From 50 to 100 there are 5 spaces. So each space is 10.',
+      on: 'jug',
+      hint: { spaces: [50, 100] },
+    })
+  })
+
+  it('says where to look before it shows', () => {
+    expect(helpFor(scoops(4), jugOf({ echo: 1 }), 2)).toEqual({ say: 'Look for 4 on the jug.', on: 'jug', hint: { glow: 4 } })
+    const fine = order(FINE, [{ thing: 'echo', amount: 90, asked: '90 ml' }])
+    expect(helpFor(fine, jugOf({}), 2)).toEqual({ say: 'It is close to 100 on the jug.', on: 'jug', hint: { glow: 100 } })
+    expect(helpFor(fine, jugOf({}), 3).say).toBe('Count up: 50, 60, 70, 80, 90. Stop at the line.')
+    expect(helpFor(scoops(1), jugOf({}), 3).say).toBe('The first mark is 1. Stop at the line.')
+    const line = order(PLAIN, [{ thing: 'echo', amount: 3, asked: 'up to the line' }], { guide: true })
+    expect(helpFor(line, jugOf({}), 2).say).toBe('Stop at the red line.')
+    expect(helpFor(line, jugOf({}), 3)).toEqual({ say: 'Here is a line. Stop there.', on: 'jug', hint: { line: 3 } })
+    const share = (amount: number) => helpFor(order(PLAIN, [{ thing: 'echo', amount, asked: 'half a jug' }]), jugOf({}), 2).say
+    expect([2, 4, 6, 8].map(share)).toEqual([
+      'Find half way up. Then half of that.',
+      'Half full has as much potion as empty space.',
+      'Find half way up. Then half of what is left above it.',
+      'Fill it right to the top.',
+    ])
+  })
+
+  it('sees to the warmth last', () => {
+    const stove: Scale = { top: 100, mark: 5, number: 10, step: 5, unit: '°C' }
+    const asked = scoops(2, { stove, warmth: 35 })
+    expect(helpFor(asked, jugOf({ echo: 2 }), 1).say).toBe('It is too cold. Poke the dragon.')
+    expect(helpFor(asked, jugOf({ echo: 2 }, 60), 1).say).toBe('It is too hot. Poke the penguin.')
+    expect(helpFor(asked, jugOf({ echo: 2 }), 2)).toEqual({ say: 'Look for 40 on the thermometer.', on: 'stove', hint: { glow: 40 } })
+    expect(helpFor(asked, jugOf({ echo: 2 }), 3).say).toBe('Count up: 30, 35. Stop at the line.')
+  })
+
+  it('counts from the last number that is not past it', () => {
+    expect(countTo(FINE, 60)).toEqual([50, 60])
+    expect(countTo(FINE, 150)).toEqual([50, 100, 150])
+    expect(countTo(FINE, 30)).toEqual([10, 20, 30])
+  })
+
+  it('can be recorded before it is needed', () => {
+    for (const asked of ORDERS) {
+      const lines = helpLines(asked)
+      if (asked.start === 0) for (const stage of [1, 2, 3]) expect(lines).toContain(helpFor(asked, newJug(asked), stage).say)
+    }
+  })
+})
+
+describe('what a screen reader hears of a scale', () => {
+  it('is where the top is against the marks, and never a number nobody can see', () => {
+    expect([0, 50, 60, 80, 85, 55, 200].map(value => reads(FINE, value))).toEqual([
+      'The potion is at the bottom.',
+      'The potion is at 50.',
+      'The potion is 1 mark above 50.',
+      'The potion is 3 marks above 50.',
+      'The potion is 3 and a half marks above 50.',
+      'The potion is less than a mark above 50.',
+      'The potion is at the top.',
+    ])
+    expect([2, 4, 6].map(value => reads(PLAIN, value, 'It'))).toEqual([
+      'It is below half way up.',
+      'It is half way up.',
+      'It is above half way up.',
+    ])
+  })
+})
+
+describe('what is said', () => {
+  it('asks for everything on the order', () => {
+    const stove: Scale = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    const parts: Order['parts'] = [
+      { thing: 'echo', amount: 200, asked: 'half of 400 ml' },
+      { thing: 'cloud', amount: 300, asked: '300 ml' },
+    ]
+    const text = asks(order(FINE, parts, { stove, warmth: 40 }))
+    expect(text).toBe('Half of 400 millilitres of echo and 300 millilitres of cloud, at 40 degrees, please!')
+    expect(phrases(text)).toEqual(['Half of 400 millilitres', 'of echo', 'and 300 millilitres', 'of cloud,', 'at 40 degrees,', 'please!'])
+    expect(asks(order(PLAIN, [{ thing: 'echo', amount: 3, asked: 'up to the line' }]))).toBe('Echo up to the line, please!')
+  })
+
+  it('needs few enough pieces to record them all', () => {
+    for (const asked of ORDERS) expect(phrases(asks(asked)).join(' ')).toBe(asks(asked))
+    expect(new Set(ORDERS.flatMap(asked => phrases(asks(asked)))).size).toBeLessThan(120)
+  })
+})
+
+describe('the views', () => {
+  it('stand back until all of it fits a narrow picture', () => {
+    const view = { from: [0, 2, -4], at: [0, 1, 0], fov: 40, across: 3 } as const
+    expect(fitted(view, 4).from).toEqual([0, 2, -4])
+    const { from } = fitted(view, 0.5)
+    expect(2 * -from[2] * Math.tan((40 * Math.PI) / 360) * 0.5).toBeCloseTo(3)
+    expect((from[1] - 1) / from[2]).toBeCloseTo(1 / -4) // looking the same way
+  })
+})

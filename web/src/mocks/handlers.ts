@@ -2,6 +2,7 @@ import { delay, HttpResponse, http } from 'msw'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
+import potionShop from './potion-shop-runs.json'
 import sillyTheatre from './silly-theatre-runs.json'
 import {
   TAXONOMY_COLOUR_FIXTURES,
@@ -76,6 +77,7 @@ export const paths = {
 
 const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
   'post-island': postIsland.runs as RunOut[],
+  'potion-shop': potionShop.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],
 }
 
