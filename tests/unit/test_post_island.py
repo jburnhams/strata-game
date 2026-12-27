@@ -68,6 +68,8 @@ def test_a_thing_is_used_up_and_what_it_cleared_stays_clear():
     assert row("SrRRG", "forward", "jump") == (3, "caught")
     back = ("right", "right", "left", "left", "right", "right", "right")
     assert row("SmMG", *back) == (3, "delivered")
+    # The square the mop came from stays bare, so there is none for the second slime.
+    assert row("SmMMG", "right", "right", "left", "right", "right") == (3, "caught")
 
 
 def visits(cells: str, goal: Goal, *plan: post_island.Card) -> tuple[int, str, str]:

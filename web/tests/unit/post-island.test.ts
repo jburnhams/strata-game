@@ -357,6 +357,7 @@ describe('the story', () => {
   it('has one thing for one hazard, and a cleared square stays clear', () => {
     const end = (map: string, plan: string, more: Partial<Level> = {}) => run(small([map], more), cards(plan)).end
     expect(end('SmMMG', 'right right right right')).toBe('caught')
+    expect(end('SmMMG', 'right right left right right')).toBe('caught') // no other mop where that one was
     expect(end('SmM.G', 'right right right left left right right right')).toBe('delivered')
     expect(end('SrRRG', 'forward jump', { cards: 'turn', jump: true })).toBe('caught')
   })
