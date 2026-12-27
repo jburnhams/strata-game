@@ -82,7 +82,7 @@ export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvaila
       </div>
       <section
         aria-label="What is new"
-        className={`grid justify-items-center gap-2 text-center ${wide ? `${FLOATING} max-h-full self-end overflow-y-auto p-2` : 'rounded-surface border border-border bg-card p-4'}`}
+        className={`grid justify-items-center text-center ${wide ? `${FLOATING} max-h-full gap-2 self-end overflow-y-auto p-2` : 'gap-3 rounded-surface border border-border bg-card p-4'}`}
       >
         <div className="flex items-center gap-1">
           <p role="status" className={wide ? 'type-heading' : 'type-title'}>
