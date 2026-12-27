@@ -22,6 +22,7 @@ import {
   MeshAsset,
   MeshRenderer,
   Model,
+  MODEL_ASSET_TYPE,
   ModelAsset,
   pbrMaterialDefinition,
   Script,
@@ -338,7 +339,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       // The asset service would look for a relative address in its own folder, not beside the page.
       const resolved = new URL(url, document.baseURI)
       if (unique) resolved.hash = `inst=${++uniqueSeq}`
-      app.assets.loadAsync<ModelAsset>(resolved.href).then(
+      app.assets.loadAsync<ModelAsset>(resolved.href, { type: MODEL_ASSET_TYPE }).then(
         model => {
           if (block.entity.isDestroyed) return // the level changed while it loaded
           const body = make('body', block)
