@@ -26,6 +26,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOnShow } from 'strata-react'
 import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
+import { lowSpec } from '../../engine/quality'
 import { STATIC } from '../../publish'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { FLOATING, useImmersive } from '../../screens/immersive'
@@ -143,7 +144,8 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
           data-full={full || undefined}
           className={
             full
-              ? 'fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto bg-[#2c5fac] p-2'
+              ? // The page is the colour the sky comes out as under the light the device can manage.
+                `fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto p-2 ${lowSpec() ? 'bg-[#2c5fac]' : 'bg-[#2d59a4]'}`
               : `grid min-h-screen gap-3 bg-background p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`
           }
         >
@@ -597,12 +599,12 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             <Button
               size="lg"
               data-teach="go"
-              className={`${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''}`}
+              className={`${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''}`}
               disabled={plan.length === 0 || off('go')}
               onClick={go}
             >
               <Play aria-hidden />
-              {show ? 'Go again' : 'Go'}
+              {show ? (wide ? 'Again' : 'Go again') : 'Go'}
             </Button>
           )}
         </div>

@@ -121,6 +121,15 @@ describe('createPlayhead', () => {
 })
 
 describe('openBlockScene', () => {
+  it('lights a scene plainly on a weak device', async () => {
+    vi.stubGlobal('location', { search: '?quality=low' })
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    openBlockScene(app, () => undefined, { skyColour: '#ffffff', sunColour: '#ffffff' })
+    openBlockScene(app, () => undefined)
+    expect(app.world.findAllByName('sun')).toHaveLength(2)
+    app.dispose()
+  })
+
   it('places blocks, clears them, and calls back each frame', async () => {
     const clock = createManualClock()
     const app = await createApp({ headless: true, clock, logLevel: 'error' })
