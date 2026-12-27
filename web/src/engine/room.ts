@@ -3,6 +3,7 @@ import {
   Camera,
   createMaterialAsset,
   createRay,
+  type Entity,
   customEffect,
   LayerMask,
   Light,
@@ -17,6 +18,7 @@ import {
   TextureAsset,
 } from '@ignifx/core'
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
+import { blurred } from './blur'
 import { type Block, type BlockScene, openBlockScene, srgb } from './block-scene'
 import paintUrl from './paint.post.wgsl?url&no-inline'
 import { lowSpec } from './quality'
@@ -27,7 +29,13 @@ import { lowSpec } from './quality'
 
 type Place = readonly [x: number, y: number, z: number]
 
-export type View = { readonly from: Place; readonly at: Place; readonly fov: number }
+export type View = {
+  readonly from: Place
+  readonly at: Place
+  readonly fov: number
+  /** Whatever is more than this many metres away is out of focus once the camera has come to rest there. */
+  readonly sharpTo?: number
+}
 
 export type LampOptions = {
   readonly at: Place
@@ -141,6 +149,10 @@ export const ROOM_FEATURES = { shadows: true, postProcessing: true }
 const CLEAR = 1
 const REACHED = LayerMask.everything().without(CLEAR)
 
+/** A photo of what is out of focus is this many pixels high, and blurred this far. It is taken again after this many seconds,
+ * since things move there too, and comes in over as many photos. */
+const PHOTO = { tall: 216, blur: 4, again: 0.12, over: 4 }
+
 const ease = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: Place, b: Place, t: number): Place => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
@@ -181,6 +193,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const camera = eye.getComponent(Camera)!
   const moveCamera = (dt: number) => {
     clock += dt
+    if (taken >= over) defocus()
     if (taken >= over && shaking === 0 && tipped === 0 && level) return
     level = tipped === 0
     taken = Math.min(over, taken + dt)
@@ -214,11 +227,91 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const loose = new Map<object | undefined, Loose>()
   const ray = createRay()
   const plane = MeshAsset.plane(app, { width: 1, height: 1 })
+  /** A flat picture, given as RGBA pixels with the top row first. */
+  const panel = (entity: Entity, size: readonly [number, number], width: number, height: number, pixels: Uint8Array) => {
+    const picture = TextureAsset.fromPixels(app, 'board', pixels, width, height, { srgb: true, filter: 'linear', wrap: 'clamp' })
+    const material = createMaterialAsset(
+      app,
+      pbrMaterialDefinition({
+        name: 'board',
+        unlit: true,
+        alphaMode: 'blend',
+        doubleSided: true,
+        textures: { baseColorTexture: picture.address },
+      }),
+      [picture],
+    )
+    entity.transform.localScale.set(size[0], -size[1], 1) // a picture counts from the top, and one on a shape from the bottom
+    entity.addComponent(MeshRenderer, { mesh: plane, materials: [material] })
+    return picture.value
+  }
+
+  // What is far off is photographed through a camera that sees nothing near, blurred, and hung behind what is near. So the edges
+  // of what is near stay crisp, which blurring the finished picture cannot do, and it is the same on any device.
+  type Backdrop = {
+    readonly view: View
+    readonly wide: number
+    photos: number
+    readonly take: () => Promise<void>
+    readonly remove: () => void
+  }
+  let backdrop: Backdrop | null = null
+  let photographing = false
+  let photographed = 0
+  const defocus = () => {
+    const canvas = app.renderer.surface
+    if (!canvas || to.sharpTo === undefined || photographing) return
+    const wide = Math.max(1, Math.round((PHOTO.tall * canvas.width) / canvas.height))
+    const same = backdrop?.view === to && backdrop.wide === wide
+    if (same && (clock - photographed < PHOTO.again || (lowSpec() && backdrop!.photos > PHOTO.over))) return
+    if (!same) {
+      backdrop?.remove()
+      const far = to.sharpTo
+      const second = app.world.createEntity('second eye', { parent: eye })
+      const lens = second.addComponent(Camera, { fov: to.fov, near: far + 0.02, priority: -1 })
+      const film = app.renderer.createRenderTexture(wide, PHOTO.tall)
+      const hang = app.world.createEntity('backdrop', { parent: second })
+      hang.transform.localPosition.set(0, 0, far) // a place given when it is made would be one in the room
+      const tall = 2 * far * Math.tan((to.fov * Math.PI) / 360)
+      let shown: TextureAsset | null = null
+      const made: Backdrop = {
+        view: to,
+        wide,
+        photos: 0,
+        remove: () => {
+          film.dispose()
+          second.destroy()
+        },
+        take: async () => {
+          await app.renderer.renderToTexture(lens, film)
+          const { data } = await film.readPixels()
+          if (backdrop !== made) return
+          made.photos += 1
+          const pixels = blurred(data, wide, PHOTO.tall, PHOTO.blur, Math.min(1, made.photos / PHOTO.over))
+          if (shown) shown.update(pixels)
+          else shown = panel(hang, [(tall * wide) / PHOTO.tall, tall], wide, PHOTO.tall, pixels)
+        },
+      }
+      backdrop = made
+    }
+    photographing = true
+    photographed = clock
+    backdrop!
+      .take()
+      .catch(e => {
+        console.error('PHOTO', e)
+      }) // it was put away meanwhile, or this device cannot: the picture is only less pretty
+      .finally(() => {
+        photographing = false
+      })
+  }
 
   return {
     ...scene,
     look: (view, over_ = 0) => {
       const seconds = calm ? 0 : over_ // it cuts and does not slide
+      backdrop?.remove()
+      backdrop = null
       from =
         taken >= over
           ? to
@@ -325,21 +418,8 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         draw(pen)
         return new Uint8Array(pen.getImageData(0, 0, width, height).data.buffer)
       }
-      const picture = TextureAsset.fromPixels(app, 'board', pixels(), width, height, { srgb: true, filter: 'linear', wrap: 'clamp' })
-      const material = createMaterialAsset(
-        app,
-        pbrMaterialDefinition({
-          name: 'board',
-          unlit: true,
-          alphaMode: 'blend',
-          doubleSided: true,
-          textures: { baseColorTexture: picture.address },
-        }),
-        [picture],
-      )
-      block.scale(size[0], -size[1], 1) // a canvas counts from the top, and a picture on a shape from the bottom
-      block.entity.addComponent(MeshRenderer, { mesh: plane, materials: [material] })
-      return { block, redraw: () => picture.value.update(pixels()) }
+      const picture = panel(block.entity, size, width, height, pixels())
+      return { block, redraw: () => picture.update(pixels()) }
     },
     under: (left, top) => {
       const canvas = app.renderer.surface

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Camera, PostProcessStack } from '@ignifx/core'
+import { Camera, MeshRenderer, PostProcessStack, type RenderTexture } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { http, HttpResponse } from 'msw'
 import { openPuffs, openRoom, type Room, type View } from '../../src/engine'
@@ -108,6 +108,76 @@ describe('the camera', () => {
     app.step(0.1)
     expect(eye(room)).toEqual([0, 3, -8])
     expect(room.camera.transform.localRotation.z).toBeCloseTo(0)
+  })
+})
+
+describe('what is far off', () => {
+  const SHARP: View = { ...NEAR, sharpTo: 5 }
+  /** Has photographs come out grey, with one white dot in the middle. */
+  const film = () => {
+    const [width, height] = [432, 216]
+    const data = new Uint8Array(width * height * 4).fill(100)
+    data.fill(255, (108 * width + 216) * 4, (108 * width + 217) * 4)
+    const dispose = vi.fn()
+    const read = vi.fn(() => Promise.resolve({ width, height, data }))
+    const { renderer } = app.app
+    vi.spyOn(renderer, 'createRenderTexture').mockReturnValue({ readPixels: read, dispose } as unknown as RenderTexture)
+    const shot = vi.spyOn(renderer, 'renderToTexture').mockResolvedValue()
+    return { shot, read, dispose }
+  }
+  const step = async (seconds: number) => {
+    for (let i = 0; i < seconds * 60; i += 1) {
+      app.step(1 / 60)
+      await new Promise(resolve => setTimeout(resolve))
+    }
+  }
+  const hung = (room: Room) => room.camera.children[0]?.children[0]?.getComponent(MeshRenderer)
+
+  it('is photographed over and over, blurred, and hung behind what is near until the view changes', async () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 16 })
+    const room = await open()
+    picture(app.app, 800, 400)
+    const { shot, dispose } = film()
+    await step(0.3)
+    expect(shot).not.toHaveBeenCalled() // this view is sharp all through
+    room.look(SHARP, 0.5)
+    await step(0.3)
+    expect(shot).not.toHaveBeenCalled() // it is still on its way
+    await step(1)
+    expect(shot.mock.calls.length).toBeGreaterThan(5)
+    expect(shot.mock.calls[0]![0].near).toBeCloseTo(5.02) // it sees nothing near
+    expect(hung(room)).toBeTruthy()
+    picture(app.app, 400, 400) // the window changes shape
+    await step(0.3)
+    expect(dispose).toHaveBeenCalledTimes(1)
+    room.look(FAR)
+    await step(0.1)
+    expect(dispose).toHaveBeenCalledTimes(2)
+    expect(hung(room)).toBeFalsy()
+  })
+
+  it('is photographed only until it is there on a device that has little to spare, and left sharp where it cannot be', async () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 2 })
+    const room = await open()
+    picture(app.app, 800, 400)
+    const { shot, read } = film()
+    room.look(SHARP)
+    await step(2)
+    expect(shot).toHaveBeenCalledTimes(5)
+    room.look(FAR)
+    shot.mockRejectedValue(new Error('no pictures here'))
+    room.look(SHARP)
+    await step(0.3)
+    expect(hung(room)).toBeFalsy()
+    shot.mockResolvedValue()
+    let develop!: () => void
+    read.mockReturnValueOnce(new Promise(resolve => (develop = () => resolve({ width: 1, height: 1, data: new Uint8Array(4) }))))
+    room.look({ ...SHARP })
+    await step(0.2)
+    room.look(FAR) // before the photograph is ready
+    develop()
+    await step(0.1)
+    expect(hung(room)).toBeFalsy()
   })
 })
 

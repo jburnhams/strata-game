@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import made from '../../src/mocks/potion-shop-runs.json'
-import { countTo, helpFor, helpLines, reads } from '../../src/games/potion-shop/help'
+import { countTo, helpFor, reads } from '../../src/games/potion-shop/help'
 import {
   type Jug,
   judge,
@@ -18,8 +18,10 @@ import {
   type Thing,
   warm,
 } from '../../src/games/potion-shop/rules'
+import { LESSON, lesson, pressed, pressesFor } from '../../src/games/potion-shop/lesson'
 import { fitted } from '../../src/games/potion-shop/shop'
-import { asks, phrases } from '../../src/games/potion-shop/words'
+import { LINES, PARTS } from '../../src/games/potion-shop/voice'
+import { asks, phrases, watch } from '../../src/games/potion-shop/words'
 
 const RUNS = made.runs.map(({ puzzles }) => puzzles.map(({ puzzle }) => puzzle as unknown as Order))
 const ORDERS = RUNS.flat()
@@ -196,11 +198,9 @@ describe('help', () => {
     expect(countTo(FINE, 30)).toEqual([10, 20, 30])
   })
 
-  it('can be recorded before it is needed', () => {
-    for (const asked of ORDERS) {
-      const lines = helpLines(asked)
-      if (asked.start === 0) for (const stage of [1, 2, 3]) expect(lines).toContain(helpFor(asked, newJug(asked), stage).say)
-    }
+  it('does not call a line below the first mark the first mark', () => {
+    const jug: Scale = { top: 1000, mark: 100, number: 100, step: 50, unit: 'ml' }
+    expect(helpFor(order(jug, [{ thing: 'echo', amount: 50, asked: '50 ml' }]), jugOf({}), 3).say).toBe('Stop at the line.')
   })
 })
 
@@ -241,9 +241,58 @@ describe('what is said', () => {
     expect(asks(order(PLAIN, [{ thing: 'echo', amount: 3, asked: 'up to the line' }]))).toBe('Echo up to the line, please!')
   })
 
-  it('needs few enough pieces to record them all', () => {
-    for (const asked of ORDERS) expect(phrases(asks(asked)).join(' ')).toBe(asks(asked))
-    expect(new Set(ORDERS.flatMap(asked => phrases(asks(asked)))).size).toBeLessThan(120)
+  it('is all recorded before anybody hears it, whatever is asked for and whatever is in the jug', () => {
+    const recorded = new Set([...LINES, ...PARTS])
+    const missing = new Set<string>()
+    const heard = (text: string) => phrases(text).forEach(piece => recorded.has(piece) || missing.add(piece))
+    LINES.forEach(heard) // a line cut into pieces would not be found whole
+    for (const asked of ORDERS) {
+      expect(phrases(asks(asked)).join(' ')).toBe(asks(asked))
+      heard(asks(asked))
+      heard(watch(asked))
+      const { jug, stove, parts } = asked
+      const [first, second = { thing: 'moonlight' as Thing }] = parts
+      for (let a = 0; a <= jug.top; a += jug.step)
+        for (const b of [0, jug.step, jug.mark, jug.top - a, a, (parts[1]?.amount ?? 0) - a].filter(
+          more => more >= 0 && a + more <= jug.top,
+        ))
+          for (const warmth of stove ? [SHOP_WARMTH, asked.warmth!, stove.top] : [SHOP_WARMTH])
+            for (const stage of [1, 2, 3]) heard(helpFor(asked, jugOf({ [first!.thing]: a, [second.thing]: b }, warmth), stage).say)
+    }
+    expect([...missing]).toEqual([])
+    // What the server takes at once (`src/strata_game/speech.py`).
+    expect(Math.max(LINES.length, PARTS.length)).toBeLessThanOrEqual(1000)
+  })
+})
+
+describe('Pip', () => {
+  const says = (asked: Order, jug = newJug(asked)) => lesson(asked, jug, () => null).filter(({ todo, over }) => !todo || !over)
+
+  it('leads to any order there is, with words that are recorded', () => {
+    const recorded = new Set([...LINES, ...PARTS])
+    for (const asked of ORDERS) {
+      const last = pressesFor(asked).at(-1)!.jugs.at(-1)!
+      expect(judge(asked, last)).toEqual({})
+      for (const { say } of says(asked)) for (const piece of phrases(say)) expect(recorded).toContain(piece)
+      expect(
+        says(asked, last)
+          .filter(({ todo }) => todo)
+          .map(({ say }) => say),
+      ).toEqual([LESSON.lever]) // nothing else is left to do
+    }
+  })
+
+  it('asks for the penguin where it is to be colder', () => {
+    const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    const cold = order(PLAIN, [{ thing: 'echo', amount: 1, asked: '1 scoop' }], { stove, warmth: 0 })
+    expect(says(cold).map(({ at }) => at)).toEqual(['picture', 'picture', 'picture', 'echo', 'penguin', 'help', 'lever'])
+  })
+
+  it('knows what leads to the potion and what does not', () => {
+    const two = order(PLAIN, [{ thing: 'echo', amount: 2, asked: '2 scoops' }])
+    expect(pressed(two, jugOf({ echo: 1 }))).toBe(1)
+    expect(pressed(two, jugOf({ cloud: 1 }))).toBeNull()
+    expect(pressed(two, jugOf({ echo: 3 }))).toBeNull()
   })
 })
 

@@ -47,7 +47,7 @@ type TutorialProps = {
   within: RefObject<HTMLElement | null>
   muted: boolean
   /** Told what the player is to press now, by its `data-teach`, or null while Pip only talks. */
-  onAsk: (what: string | null) => void
+  onAsk?: (what: string | null) => void
   /** After the last step, or when it is skipped. */
   onEnd: () => void
 }
@@ -86,7 +86,7 @@ export function Tutorial({ steps, within, muted, onAsk, onEnd }: TutorialProps) 
     }
   }, [])
 
-  const asks = useEffectEvent(() => onAsk(todo ? at : null))
+  const asks = useEffectEvent(() => onAsk?.(todo ? at : null))
   useEffect(() => {
     asks()
     const timer = setTimeout(() => setRead(true), timeFor(say))

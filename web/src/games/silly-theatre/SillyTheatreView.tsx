@@ -15,11 +15,11 @@ import {
   usePickPlace,
   useSayOnShow,
 } from 'strata-react'
-import { HoldToConfirmButton } from 'strata-react/game'
 import { etchPictureUrl, type TheatreRequestOut } from '../../api'
 import { createPlayhead, type Playhead, useSounds } from '../../engine'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
+import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
 import { loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls } from './assets'
 import { direct, type Performance, type Verdict } from './director'
@@ -175,7 +175,7 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
         <header className={flashtap ? 'sr-only' : 'flex flex-wrap items-center gap-2'}>
           {!flashtap && (
             <>
-              <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+              <HoldButton onHold={onExit}>Games</HoldButton>
               <h1 className="type-heading">The Silly Theatre</h1>
               <ToggleGroup
                 label="Stage mode"

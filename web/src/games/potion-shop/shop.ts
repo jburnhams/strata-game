@@ -16,6 +16,7 @@ import {
   BOOKS,
   BOTTLES,
   COVERS,
+  FEATHERS,
   LIQUIDS,
   SHOP,
   VESSELS,
@@ -26,12 +27,11 @@ import {
   pieceUrl,
 } from './assets'
 import type { Hint } from './help'
-import { THINGS_ABOUT } from './words'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
-/** A view, and how many metres across have to stay in it however narrow the picture is. */
-type Framed = View & { readonly across: number }
+/** A view, how many metres across have to stay in it however narrow the picture is, and the z beyond which it is out of focus. */
+type Framed = View & { readonly across: number; readonly sharpAsFarAs?: number }
 
 /** Where things stand. A phone held upright has the jars and the lever on ledges below the jug, so that the jug can be big. */
 type Layout = {
@@ -52,9 +52,12 @@ type Layout = {
 const COUNTER = 0.97 // the height of its top
 const JUG_AT = [0.72, COUNTER, -0.12] as const
 
+/** Between the counter with Bramble at it, and the shelves. */
+const DEEPEST = 1.12
+
 const WIDE: Layout = {
   views: {
-    pour: { from: [1.4, 1.62, -3.55], at: [1.4, 1.5, 0], fov: 31, across: 3.45 },
+    pour: { from: [1.4, 1.62, -3.55], at: [1.4, 1.5, 0], fov: 31, across: 3.45, sharpAsFarAs: DEEPEST },
     shop: { from: [0.35, 1.75, -5.7], at: [0.35, 1.62, 0], fov: 36, across: 4.6 },
   },
   jars: (n, warming) => [1.42 + n * (warming ? 0.4 : 0.5), COUNTER, 0],
@@ -66,32 +69,33 @@ const WIDE: Layout = {
   dragon: [2.58, COUNTER, -0.1],
   penguin: [2.94, COUNTER, -0.1],
   beastSize: 0.36,
-  bramble: [2.5, 0.45, 1.1],
+  bramble: [2.2, 1.02, 0.78],
 }
 const LEDGE = 0.5
 const TALL: Layout = {
   views: {
-    pour: { from: [0.72, 1.24, -4.6], at: [0.72, 1.16, 0], fov: 31, across: 1.4 },
+    pour: { from: [0.72, 1.24, -4.6], at: [0.72, 1.16, 0], fov: 31, across: 1.4, sharpAsFarAs: DEEPEST },
     shop: { from: [-0.7, 1.7, -5.9], at: [-0.7, 1.6, 0], fov: 36, across: 2 },
   },
   jars: n => [0.47 + n * 0.26, LEDGE, -0.72],
   jarSize: 0.54,
   lever: [0.22, LEDGE, -0.72],
   sign: { x: 0.72, y: 2.04, size: 0.72 },
-  ladle: [1.24, 1.44, -0.2],
+  ladle: [0.98, 1.46, -0.2],
   stove: [0.18, COUNTER, -0.12],
   dragon: [0.5, 0.05, -1.05],
   penguin: [0.9, 0.05, -1.05],
   beastSize: 0.3,
-  bramble: [1.3, 0.42, 1.1],
+  bramble: [1.28, 0.95, 0.78],
 }
 
 /** A view from far enough back to keep all of it in a picture of this shape. */
-export function fitted({ from, at, fov, across }: Framed, shape: number): View {
+export function fitted({ from, at, fov, across, sharpAsFarAs }: Framed, shape: number): View {
   const away = at[2] - from[2]
   const seen = 2 * away * Math.tan((fov * Math.PI) / 360) * shape
   const back = Math.max(1, across / seen)
-  return { from: [at[0] + (from[0] - at[0]) * back, at[1] + (from[1] - at[1]) * back, at[2] - away * back], at, fov }
+  const eye = [at[0] + (from[0] - at[0]) * back, at[1] + (from[1] - at[1]) * back, at[2] - away * back] as const
+  return { from: eye, at, fov, ...(sharpAsFarAs !== undefined && { sharpTo: sharpAsFarAs - eye[2] }) }
 }
 
 export const ROOM: RoomOptions = {
@@ -154,8 +158,8 @@ const SECONDS: Record<Clip, number> = { idle: 4, walk: 1, talk: 2.5, laugh: 2, s
 export type Shop = {
   readonly room: Room
   readonly loose: readonly Loose[]
-  /** What a loose thing is called. */
-  readonly nameOf: (thing: Loose) => string | undefined
+  /** What kind of thing one of the loose ones is. */
+  readonly kind: (thing: Loose) => 'bottle' | 'book' | 'cactus'
   readonly puffs: Puffs
   readonly customer: () => Customer
   readonly welcome: (order: Order, jars: readonly Thing[], jug: Jug) => void
@@ -248,8 +252,22 @@ export const FIRST = [
   customerUrl('goat'),
   customerUrl('toad'),
   ...SHOP.map(shape => pieceUrl(shape)),
+  ...FEATHERS.map(colour => pieceUrl('feather', colour)),
   ...new Set(stock().wares.map(({ shape, colour, material }) => pieceUrl(shape, colour, material))),
 ]
+
+/** A feather half a metre long, its quill at the bottom. */
+export function feather(room: Room, on: Block | undefined, n: number, scale = 1): Block {
+  const block = room.group(on)
+  const colour = FEATHERS[n % FEATHERS.length]!
+  room.model(pieceUrl('feather', colour), {
+    on: block,
+    scale,
+    turn: 180,
+    instead: plain => room.add('ball', { on: plain, colour, at: [0, 0.27, 0], size: [0.17, 0.5, 0.02] }),
+  })
+  return block
+}
 
 export function openShop(room: Room, sound: Sounds): Shop {
   const puffs = openPuffs(room)
@@ -317,7 +335,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
   let bright = 1
 
   const loose: Loose[] = []
-  const names = new Map<Loose, string>()
+  const kinds = new Map<Loose, 'bottle' | 'book' | 'cactus'>()
   const stand = (
     name: Piece,
     [x, y, z]: Place,
@@ -339,7 +357,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
     const plain = (on: Block) => room.add('box', { on, colour: colour || '#7a4c9c', at: [0, size[1] / 2, 0], size })
     piece(name, thing.block, plain, [0, 0, 0], scale, colour, material)
     loose.push(thing)
-    names.set(thing, THINGS_ABOUT[name.startsWith('bottle') ? 'bottle' : name.startsWith('book') ? 'book' : 'cactus'])
+    kinds.set(thing, name.split('-')[0] as 'bottle' | 'book' | 'cactus')
   }
   const { wares, cactuses } = stock()
   for (const { shape, colour, material, at, scale, turn } of wares) {
@@ -375,8 +393,8 @@ export function openShop(room: Room, sound: Sounds): Shop {
 
   const ladle = room.group()
   piece('ladle', ladle, on => {
-    room.add('post', { on, colour: '#c98b2e', at: [0, 0.2, 0], size: [0.025, 0.4, 0.025] })
-    room.add('ball', { on, colour: '#c98b2e', size: [0.15, 0.1, 0.15] })
+    room.add('post', { on, colour: '#c98b2e', at: [0.11, 0.25, 0], size: [0.025, 0.5, 0.025] })
+    room.add('ball', { on, colour: '#c98b2e', size: [0.21, 0.12, 0.21] })
   })
   let dipping = 1 // how far through a dip, 1 for done
 
@@ -385,8 +403,9 @@ export function openShop(room: Room, sound: Sounds): Shop {
   room.add('box', { on: ledge, colour: '#4d2a14', at: [0.72, LEDGE - 0.03, -0.72], size: [1.5, 0.06, 0.4] })
   room.add('box', { on: ledge, colour: '#2b170c', at: [0.72, LEDGE / 2 - 0.03, -0.56], size: [1.4, LEDGE - 0.06, 0.05] })
 
-  // Bramble the toad keeps the shop, and helps. She stands on something behind the counter.
+  // Bramble the toad keeps the shop, and helps. She is short, so she stands on a barrel behind the counter.
   const bramble = room.group()
+  room.add('post', { on: bramble, colour: '#5a3018', at: [0, -0.14, 0], size: [0.8, 0.28, 0.5] })
   const toad = room.model(customerUrl('toad'), {
     on: bramble,
     turn: 180,
@@ -426,7 +445,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
   return {
     room,
     loose,
-    nameOf: thing => names.get(thing),
+    kind: thing => kinds.get(thing)!,
     puffs,
     customer: () => customer!,
     welcome: (order, things, jug) => {
@@ -443,7 +462,9 @@ export function openShop(room: Room, sound: Sounds): Shop {
         const root = room.group()
         root.place(...layout.jars(n, order.stove !== null))
         const jar = room.group(root)
+        room.add('post', { on: jar, colour: THING_COLOURS[thing], glow: 0.35, solid: 0.85, at: [0, 0.075, 0], size: [0.33, 0.1, 0.33] })
         const inside = room.group(jar)
+        inside.place(0, 0.06, 0)
         fill(room, thing, inside)
         piece('jar', jar, on => room.add('ball', { on, colour: '#bfe0e6', solid: 0.25, at: [0, 0.23, 0], size: [0.48, 0.46, 0.48] }))
         return { thing, root, jar, inside, lifted: 0 }
@@ -560,8 +581,9 @@ export function openShop(room: Room, sound: Sounds): Shop {
         ['ladle', [layout.ladle[0], layout.ladle[1] + 0.18, layout.ladle[2]], [0.2, 0.5]],
         ['dragon', [layout.dragon[0], layout.dragon[1] + beast * 0.8, layout.dragon[2]], [beast, beast * 1.6]],
         ['penguin', [layout.penguin[0], layout.penguin[1] + beast * 0.7, layout.penguin[2]], [beast, beast * 1.4]],
-        ['help', [bx, Math.max(by + 1.05, COUNTER + 0.3), bz], [0.7, 0.5]],
-        ['bramble', [bx, layout === TALL ? 0.4 : by + 1.2, layout === TALL ? 0 : bz], [0.7, 0.5]],
+        ['help', [bx, by + 0.42, bz], [0.9, 0.84]],
+        ['bramble', [bx, layout === TALL ? 0.4 : 0.84, 0], [0.7, 0.5]], // what she says is under her, so that it hides nothing
+        ['sign', [layout.sign.x, layout.sign.y, 0], [1, 0.4]],
         ['face', [CUSTOMER_AT[0], 1.75, CUSTOMER_AT[2]], [0.8, 0.6]],
       ]
     },
@@ -685,14 +707,11 @@ function fill(room: Room, thing: Thing, on: Block) {
       }),
     )
   if (thing === 'feathers')
-    for (let n = 0; n < 6; n += 1)
-      room.add('cone', {
-        on,
-        colour,
-        glow: 0.35,
-        at: [Math.cos(n * 2.4) * 0.07, centre - 0.07 + n * 0.03, Math.sin(n * 2.4) * 0.07],
-        size: [0.07, 0.17, 0.02],
-      })
+    for (const n of [0, 1, 2]) {
+      const one = feather(room, on, n, 0.52)
+      one.place((n - 1) * 0.035, 0.06, (n - 1) * 0.03)
+      one.turn(0, 0, (1 - n) * 24) // a bunch, held at the quills
+    }
   if (thing === 'echo') for (let n = 0; n < 4; n += 1) ball((n - 1.2) * 0.085, centre, 0, 0.15 - n * 0.03, colour, 0.8 - n * 0.15)
 }
 
@@ -945,7 +964,7 @@ function drawAsk(pen: CanvasRenderingContext2D, order: Order) {
     text: `${asked}, ${thing}`,
   }))
   if (order.warmth !== null) lines.push({ colour: '#e23420', text: `${order.warmth} °C` })
-  if (lines.length === 0) lines.push({ colour: '#ffc21f', text: 'Closed. Make anything!' })
+  if (lines.length === 0) lines.push({ colour: '#ffc21f', text: 'Anything you like!' })
   const pitch = 232 / lines.length
   const dot = Math.min(72, pitch * 0.36)
   const biggest = Math.min(104, pitch * 0.72)

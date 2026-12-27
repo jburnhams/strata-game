@@ -24,7 +24,6 @@ import {
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOnShow } from 'strata-react'
-import { HoldToConfirmButton } from 'strata-react/game'
 import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { lowSpec } from '../../engine/quality'
@@ -33,6 +32,7 @@ import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { FLOATING, useImmersive, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
+import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { CHAPTERS, FIRSTS } from './chapters'
@@ -170,7 +170,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
                   <span className={full ? 'sr-only' : ''}>Games</span>
                 </Button>
               ) : (
-                <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+                <HoldButton onHold={onExit}>Games</HoldButton>
               ))}
             <h1 className={full ? 'sr-only' : 'type-heading'}>Post Island</h1>
             {/* A postbag is made by the server, so the static edition has the ones made by hand only. Full screen, there is

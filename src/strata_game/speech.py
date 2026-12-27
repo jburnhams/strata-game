@@ -32,8 +32,8 @@ LineText = Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class SpeechIn(BaseModel):
-    lines: Annotated[list[LineText], Field(max_length=500)] = []
-    parts: Annotated[list[LineText], Field(max_length=500)] = []
+    lines: Annotated[list[LineText], Field(max_length=1000)] = []
+    parts: Annotated[list[LineText], Field(max_length=1000)] = []
 
 
 class SpeechOut(BaseModel):

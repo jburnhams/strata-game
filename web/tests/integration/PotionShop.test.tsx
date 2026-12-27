@@ -1,11 +1,14 @@
 import { fireEvent } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
+import { stopSpeaking } from 'strata-react'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/potion-shop/PotionShopView' // loaded ahead, so no test waits for the lazy import
 import type { RunOut } from '../../src/api'
 import type { Order } from '../../src/games/potion-shop/rules'
-import { HAPPY } from '../../src/games/potion-shop/words'
+import { LESSON } from '../../src/games/potion-shop/lesson'
+import { CALLED, HAPPY, SERVED } from '../../src/games/potion-shop/words'
+import { LINGER } from '../../src/speech'
 import { mock, reportGoAfter, reportGoFails, reportGoFailsAt, startRunFails } from '../../src/mocks/handlers'
 import made from '../../src/mocks/potion-shop-runs.json'
 import { fakeAudio } from '../utils/audio'
@@ -34,6 +37,7 @@ vi.mock('@ignifx/core', async importOriginal => {
 
 let speech: ReturnType<typeof installFakeSpeech>
 beforeEach(() => {
+  for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:potion-shop:${player}`, 'yes') // Pip has tests of its own
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
   speech = installFakeSpeech()
   vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockReturnValue() // there is no real finger to follow
@@ -67,7 +71,7 @@ const status = () => screen.getByRole('status').textContent
 const PAST = 15 // longer than any potion lasts, in seconds
 
 /** Opens the game on a run whose orders are these, and waits for the first customer to have asked. */
-async function open(orders: readonly Partial<Order>[], { level = 4, done = 0, query = '' } = {}) {
+async function open(orders: readonly Partial<Order>[], { level = 4, done = 0, query = '', user = {} } = {}) {
   const run = made.runs[level - 1] as unknown as RunOut
   const puzzles = run.puzzles.map((one, at) => ({
     ...one,
@@ -76,7 +80,7 @@ async function open(orders: readonly Partial<Order>[], { level = 4, done = 0, qu
     puzzle: { ...one.puzzle, start: 0, ...orders[at % orders.length] } as Order,
   }))
   mock.runs.set(9, { ...run, id: 9, puzzles })
-  const opened = openApp(`/games/potion-shop?run=9${query}`)
+  const opened = openApp(`/games/potion-shop?run=9${query}`, { user })
   const region = await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
   await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
   await waitFor(() => expect(shut('Skip')).not.toBeNull(), SLOW) // somebody is on the way in
@@ -284,15 +288,16 @@ describe('Potion Shop', () => {
     press('Pour Echo', 2)
     press('Pull the lever')
     play(PAST)
-    await waitFor(() => expect(shut('Open the shop')).not.toBeNull())
-    expect(status()).toBe('')
+    await waitFor(() => expect(shut('More customers')).not.toBeNull())
+    expect(status()).toBe(SERVED)
+    expect(shut('Show me')).toBeNull() // there is nothing to show
     expect(shut('Ask Bramble for help')).toBeNull()
     key(' ')
     for (const name of ['ArrowUp', 'ArrowUp', 'Enter']) key(name)
     play(PAST)
     expect(goes()[4]).toEqual({ tries: 1, done: true, helped: false }) // it counts for nothing
-    fireEvent.pointerDown(button('Open the shop').parentElement!) // pressing beside a button pokes nothing
-    press('Open the shop')
+    fireEvent.pointerDown(button('More customers').parentElement!) // pressing beside a button pokes nothing
+    press('More customers')
     await waitFor(() => expect(mock.runs.size).toBe(2))
     expect(mock.runs.get(2)!.level).toBe(5)
   })
@@ -303,8 +308,75 @@ describe('Potion Shop', () => {
     press('Pour Echo', 2)
     press('Pull the lever')
     play(PAST)
-    expect(shut('Open the shop')).not.toBeNull()
+    expect(shut('More customers')).not.toBeNull()
     expect(goes()).toEqual(before)
+  })
+
+  /** Meets Pip, and goes on once what was said has been read. */
+  const meet = async (order: Partial<Order>) => {
+    localStorage.clear()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { user } = await open([order], { user: { advanceTimers: vi.advanceTimersByTime } })
+    await user.click(button('Turn sound off')) // a recording never ends here, and Pip waits for it
+    const read = () => {
+      act(() => {
+        vi.advanceTimersByTime(10_000)
+      })
+      return status()
+    }
+    return { user, read }
+  }
+
+  it('has Pip say how the first potion is made, while the player makes it', async () => {
+    const { user, read } = await meet(TWO)
+    expect(status()).toBe(LESSON.hello)
+    fireEvent.pointerDown(screen.getByText(LESSON.hello)) // pressing the words pokes nothing
+    expect(read()).toBe(LESSON.sign)
+    expect(read()).toBe('2 scoops of echo, please!')
+    expect(read()).toBe(LESSON.tap)
+    expect(read()).toBe(LESSON.tap) // for as long as it takes
+    const other = screen.getAllByRole('button', { name: /^Pour / }).find(one => one.getAttribute('aria-label') !== 'Pour Echo')!
+    fireEvent.click(other)
+    press('Pull the lever')
+    expect(screen.getByText('The potion is at the bottom.')).toBeInTheDocument() // only what Pip asks for comes of anything
+    press('Pour Echo')
+    expect(status()).toBe(LESSON.more)
+    press('Pull the lever') // too soon
+    expect(screen.getByTestId('pip')).toBeInTheDocument()
+    press('Take some out')
+    expect(screen.getByText('The potion is at the bottom.')).toBeInTheDocument() // a step back is allowed
+    press('Pour Echo', 3)
+    expect(screen.getByText('The potion is at 2.')).toBeInTheDocument() // and never too much
+    expect(status()).toBe(LESSON.stuck)
+    expect(read()).toBe(LESSON.lever)
+    press('Pull the lever')
+    expect(screen.queryByTestId('pip')).toBeNull()
+    play(PAST)
+    await waitFor(() => expect(goes()[0]).toEqual({ tries: 1, done: true, helped: true }))
+    expect(status()).toBe('2 scoops of echo, please!') // the next customer, and Pip does not come back unasked
+
+    press('Pour Echo')
+    await user.click(button('Show me'))
+    expect(status()).toBe(LESSON.hello)
+    expect(screen.getByText('The potion is at the bottom.')).toBeInTheDocument()
+    press('Pour Echo')
+    await user.click(button('Skip'))
+    expect(screen.queryByTestId('pip')).toBeNull()
+    expect(screen.getByText('The potion is at 1.')).toBeInTheDocument() // what was done stays done
+  })
+
+  it('has Pip ask for the ladle and the dragon where they are needed', async () => {
+    const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    const { read } = await meet({ ...TWO, start: 3, stove, warmth: 15 })
+    for (let n = 0; n < 3; n += 1) read()
+    expect(status()).toBe(LESSON.out)
+    press('Colder') // the other way
+    expect(status()).toBe(LESSON.out)
+    press('Take some out')
+    expect(status()).toBe(LESSON.dragon)
+    press('Take some out') // no more than that
+    press('Warmer')
+    expect(status()).toBe(LESSON.stuck)
   })
 
   it('goes easier or harder when the level is held', async () => {
@@ -341,7 +413,7 @@ describe('Potion Shop', () => {
     play(PAST)
     await waitFor(() => expect(told).toHaveBeenCalledWith({ type: 'strata-game:finished', run: 9 }, '*'))
     expect(told).toHaveBeenCalledOnce()
-    expect(shut('Open the shop')).toBeNull()
+    expect(shut('More customers')).toBeNull()
     expect(mock.runs.size).toBe(1) // Flashtap makes the next one
   })
 
@@ -391,6 +463,44 @@ describe('Potion Shop', () => {
     vi.unstubAllGlobals()
   })
 
+  it('names what is pressed or rested on, and never over what is being said', async () => {
+    const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    await open([{ ...TWO, stove, warmth: 20 }])
+    const words = () => speech.said.map(({ text }) => text)
+    const down = (name: string) => {
+      fireEvent.pointerDown(button(name), { pointerId: 1 })
+      fireEvent.pointerUp(button(name), { pointerId: 1 })
+    }
+    await waitFor(() => expect(words()).not.toEqual([]), SLOW)
+    const asked = words().length
+    down('Pour Echo') // still being asked for
+    expect(words()).toHaveLength(asked)
+    const heard = (does: () => void) => {
+      stopSpeaking()
+      const before = words().length
+      does()
+      return words().slice(before)
+    }
+    expect(heard(() => down('Pour Echo'))).toEqual(['Echo'])
+    expect(heard(() => down('Pour Echo'))).toEqual([]) // once is enough, however much is poured
+    expect(heard(() => down('Take some out'))).toEqual([CALLED.ladle])
+    expect(heard(() => down('Warmer'))).toEqual([CALLED.dragon])
+    expect(heard(() => down('Colder'))).toEqual([CALLED.penguin])
+    expect(heard(() => key('ArrowRight'))[0]).toMatch(/^[A-Z][a-z]+$/)
+    expect(heard(() => fireEvent.pointerDown(button('Ask Bramble for help')))).toEqual([]) // she speaks for herself
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const rest = (name: string, pointerType: string) =>
+      heard(() => {
+        fireEvent.pointerOver(button(name), { pointerType })
+        vi.advanceTimersByTime(LINGER)
+      })
+    expect(rest('Pull the lever', 'touch')).toEqual([])
+    expect(rest('Turn sound off', 'mouse')).toEqual([])
+    expect(rest('Pull the lever', 'mouse')).toEqual([CALLED.lever])
+    expect(rest('Ask Bramble for help', 'mouse')).toEqual([CALLED.bramble])
+  })
+
   it('keeps an order that was not saved until it is, though a later one was', async () => {
     server.use(reportGoFailsAt(0))
     await open([TWO, THREE])
@@ -417,8 +527,8 @@ describe('Potion Shop', () => {
     press('Pour Echo', 2)
     press('Pull the lever')
     play(PAST)
-    press('Open the shop')
-    expect(button('Open the shop')).toBeDisabled()
+    press('More customers')
+    expect(button('More customers')).toBeDisabled()
     expect(mock.runs.size).toBe(1)
     act(() => save())
     await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
@@ -430,13 +540,13 @@ describe('Potion Shop', () => {
     press('Pour Echo', 2)
     press('Pull the lever')
     play(PAST)
-    press('Open the shop')
+    press('More customers')
     await screen.findByText('That order was not saved.', {}, SLOW)
     expect(mock.runs.size).toBe(1)
     server.resetHandlers()
     press('Save it again')
-    await waitFor(() => expect(shut('Open the shop')).toBeEnabled())
-    press('Open the shop')
+    await waitFor(() => expect(shut('More customers')).toBeEnabled())
+    press('More customers')
     await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
   })
 
@@ -456,20 +566,11 @@ describe('Potion Shop', () => {
     for (let x = 2; x < 100; x += 3) for (let y = 2; y < 100; y += 5) fireEvent.pointerDown(main, { clientX: x, clientY: y })
     play(0.3)
     expect(book.filter(({ transform }, n) => transform.position.y > before[n]! + 0.05).length).toBeGreaterThan(2)
-    const heard = () => speech.said.map(({ text }) => text)
-    await waitFor(() => expect(heard().filter(text => /^(Bottle|Book|Cactus)$/.test(text))).not.toEqual([]), SLOW)
-    // Touching a button with a thing behind it does not say the thing.
-    const things = heard().length
-    const lever = button('Pull the lever')
-    for (let x = 2; x < 100; x += 3) for (let y = 2; y < 100; y += 5) fireEvent.pointerDown(lever, { clientX: x, clientY: y })
-    play(0.3)
-    expect(heard()).toHaveLength(things)
-    press('Pull the lever') // nothing is in the jug, so pulling it only says what it is
-    await waitFor(() => expect(heard()).toHaveLength(things + 1), SLOW)
-    expect(heard().at(-1)).toBe('Lever')
-    press('Pour Echo') // and what can be pressed says what it is
-    await waitFor(() => expect(heard()).toContain('Echo'), SLOW)
+    const kinds = [CALLED.bottle, CALLED.book, CALLED.cactus] as string[]
+    stopSpeaking()
+    for (let x = 2; x < 100; x += 3) fireEvent.pointerDown(main, { clientX: x, clientY: 40 })
     await user.click(button('Turn sound off'))
+    expect(kinds).toContain(speech.said.at(-1)!.text)
     const said = speech.said.length
     press('Ask Bramble for help')
     expect(speech.said).toHaveLength(said)
