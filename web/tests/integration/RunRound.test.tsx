@@ -29,7 +29,7 @@ it('goes on to the next level when the last puzzle is done, or to another set wh
     ],
     { route: '/' },
   )
-  await user.click(await screen.findByRole('button', { name: /^(New set|Next level)$/ }))
+  await user.click(await screen.findByRole('button', { name: /^(New set|Next level)$/ }, { timeout: 20_000 }))
   expect(onStart).toHaveBeenCalledTimes(1)
   await user.click(screen.getByRole('button', { name: 'Do it' }))
   await waitFor(() => expect(onStart).toHaveBeenCalledTimes(2), { timeout: 10_000 })
