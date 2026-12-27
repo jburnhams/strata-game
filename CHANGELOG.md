@@ -10,6 +10,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `web/src/static/shelf.ts`, with `games.ts` and `routes.tsx`: the shelf no longer pulls in the engine.
 - `scripts/deploy-static`: hashed and numbered files are cached for good. `web/tests/integration/Static.test.tsx`: the bar.
 
+## 2026-12-27 (Post Island: the name is a sign on the island)
+
+**The card picture's title is part of the scene, with a post office look.** Asked: the text more part of the scene, and more postal service branding.
+
+- `scripts/render_card.py`: the name is on a red sign with an airmail edge, standing on posts behind the board, with a postmark, envelopes and a plain pillar box.
+
 ## 2026-12-27 (Post Island as a static site)
 
 **A static edition of Post Island, for Cloudflare.** A standalone version of the games, starting with Post Island's hand-made levels, with a rendered picture for each.
