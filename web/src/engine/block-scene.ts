@@ -31,6 +31,7 @@ import {
   Script,
   type ScriptCallbacks,
 } from '@ignifx/core'
+import { lowSpec } from './quality'
 
 // A 3D scene of plain coloured shapes and of models from Etch, where a shape can stand in for a model that is missing.
 // Units are metres, y is up, and a turn of 0 faces away from the camera with 90 to the right (unless `options.camera` moves it).
@@ -342,7 +343,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   sun.transform.lookAt({ x: 0, y: 0, z: 0 })
   const sunlight = sun.addComponent(Light, { type: 'directional', intensity: options.sunIntensity ?? 2.6 })
   if (options.sunColour) sunlight.color = srgb(options.sunColour)
-  sunlight.shadows.enabled = true
+  sunlight.shadows.enabled = !lowSpec()
   const fill = app.world.createEntity('sky light').addComponent(Light, { type: 'hemispheric', intensity: options.skyIntensity ?? 0.9 })
   if (options.skyColour) fill.color = srgb(options.skyColour)
 
