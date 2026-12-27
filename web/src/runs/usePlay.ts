@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, keys, type RunOut } from '../api'
+import { tellFlashtap, useFromFlashtap } from './flashtap'
 import type { Go } from './Round'
 
 type Record = { readonly tries: number; readonly done: boolean }
@@ -18,7 +19,7 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
     staleTime: Infinity, // a refresh in the middle of a game must not take anything back
   })
   const run = load.data
-  const [state, setState] = useState<{ of: number; position: number; record: readonly Record[] }>()
+  const [state, setState] = useState<{ of: number; position: number; record: readonly Record[]; over: boolean }>()
   let now = state
   if (run && now?.of !== run.id) {
     const record = run.puzzles.map(({ tries, done }) => ({ tries, done }))
@@ -30,6 +31,7 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
         record.findIndex(({ done }) => !done),
       ),
       record,
+      over: record.every(({ done }) => done),
     }
     setState(now)
   }
@@ -44,6 +46,12 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
     },
   })
   const place = now?.of === run?.id ? now : undefined
+  // Flashtap hears that it is over once the last go is saved and the game has finished showing off about it.
+  const flashtap = useFromFlashtap()
+  const told = flashtap && run && place?.over && run.puzzles.every(({ done }) => done) ? run.id : null
+  useEffect(() => {
+    if (told !== null) tellFlashtap(told)
+  }, [told])
   // A game answers seconds after the press that led to it, and says how a go went and asks for the next in one breath, so
   // both work from what is so then and not from what was so when they were made.
   const latest = useRef(place)
@@ -55,6 +63,8 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
   return {
     run,
     failed: load.isError,
+    /** Flashtap opened this run and decides what comes next, so there is no way out, choice of level or other run. */
+    flashtap,
     /** A go that could not be saved, with a way to try again. */
     unsaved: report.isError ? () => report.mutate(report.variables) : null,
     /** The puzzle to play. */
@@ -75,11 +85,14 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       const place = latest.current!
       const later = place.record.findIndex(({ done }, at) => at > place.position && !done)
       const position = later < 0 ? place.record.findIndex(({ done }) => !done) : later
-      if (position < 0) return false
+      if (position < 0) {
+        set({ ...place, over: true })
+        return false
+      }
       set({ ...place, position })
       return true
     },
-    /** Another run: at this level, or at the one that comes next. */
-    again: (level?: number) => start(level ?? run?.next_level),
+    /** Another run: at this level, or at the one that comes next. For Flashtap only the same one, asked for again. */
+    again: (level?: number) => (flashtap ? void load.refetch() : start(level ?? run?.next_level)),
   }
 }

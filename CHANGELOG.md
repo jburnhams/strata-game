@@ -10,11 +10,19 @@ Asked: Potion Shop built on the engine and more of a game than a web page, with 
 - **new** `src/strata_game/potion_shop.py`: the orders, at 12 levels, and what is wrong with a jug that is served. `ladders.py`: the game's ladder, version 1.
 - **new** `web/src/games/potion-shop/`: `PotionShopView.tsx` (the screen and its few controls), `shop.ts` (the room, the jars, the jug, the customers), `effects.ts` (eight jokes, each stronger the more was poured), `rules.ts` (the same rules as the server), `help.ts` and `words.ts` (all that is said, through `Narration`), `assets.ts` (what comes from Etch), `index.ts`. `registry.ts` puts it on the shelf.
 - **new** `web/src/engine/room.ts`, `RoomStage.tsx`, `puffs.ts`, `paint.post.wgsl`: a lit room with physics, throwaway bits, and a painted finish. `block-scene.ts`: a scene's light can be coloured, shapes can shine or be seen through, a model of its own can be painted and dimmed, and models can be loaded ahead. `sounds.ts`: a sound can be played louder, softer, higher or lower. `index.ts` exports them.
-- **new** `web/src/runs/usePlay.ts`: a run for a game that fills the screen and has no bar of buttons, where `RunRound` has one.
+- **new** `web/src/runs/usePlay.ts`: a run for a game that fills the screen and has no bar of buttons, where `RunRound` has one. Opened by Flashtap, it tells it when the run is over, and the game has no way out or choice of level.
 - Mistakes found by the tests before this was ever played by anyone else: a thing that fell was nearly silent, as its speed was read after it had stopped; moonlight and thunder left their lamps behind; things knocked off a shelf did not go back; the unseen wall at the front stopped anything being poked; and finishing an order and asking for the next in the same moment forgot the first.
 - Tests: **new** `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_runs.py` (writes **new** `web/src/mocks/potion-shop-runs.json`, which holds both sets of rules to the same answers), `web/tests/unit/potion-shop.test.ts`, `web/tests/integration/room.test.ts`, `potion-shop-room.test.ts`, `PotionShop.test.tsx`, `web/tests/utils/room.ts`. Changed: `web/tests/utils/audio.ts`, `web/tests/unit/engine.test.ts`, `web/tests/integration/SillyTheatre.test.tsx` (its stand-in for a loaded model is now a model with no parts, as every one is looked through for its colours), `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`. Baselines: the shelf has one more card, and one new story.
 - `web/openapi.json`, `web/src/api.ts`, `web/src/api.generated.ts`: an order as a kind of puzzle. `README.md`, `AGENTS.md`, `docs/overview.md`: the game and the room.
 - Nobody has listened to its sounds yet, and it has been drawn only by a software renderer, so its speed on a real device is not known.
+## 2026-12-27 (Flashtap can open a game)
+
+**Flashtap can start a run at a level it chooses, show the game in a frame, and read the score** (branch `claude/from-flashtap`).
+Asked: Flashtap sets the level and a player id, and gets one score from 0 to 1 back.
+
+- A run can be for a `player`: an id another app made up for this game, in place of a profile. What they missed comes back to them, as it does for a profile. **New** `/api/games/{game}/ladder` says how many levels a game has and which version of them; a run now says its `ladder_version` too. A new column, so a new migration.
+- **New** `web/src/runs/flashtap.ts`: opened as `?run=12&from=flashtap`, a game has no way out and no choice of level, and tells the page it is framed in when every puzzle is done and saved. Post Island follows this; The Silly Theatre still shows its own way out.
+- **Corrected:** a run opened from Flashtap now goes on from one puzzle to the next, as anywhere else. Before, it stopped after each one; what Flashtap decides is the next run.
 
 ## 2026-12-27 (Post Island: from map arrows to her own turns)
 

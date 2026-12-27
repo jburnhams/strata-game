@@ -2,7 +2,7 @@
 // picture, and an unseen button lies over each so that keys and screen readers can press it too.
 import { Volume2, VolumeX } from 'lucide-react'
 import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, IconButton, useClips, useSearchParam } from 'strata-react'
+import { Button, IconButton, useClips } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type Room, RoomStage, useSounds } from '../../engine'
 import { usePlay, useRun } from '../../runs'
@@ -60,9 +60,6 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   useEffect(() => open(), []) // straight in: there is nothing to choose first
 
   const run = play.run
-  // Flashtap opens a game with `?from=flashtap`, and decides itself what comes next.
-  const [from] = useSearchParam<string>('from', { default: '' })
-  const alone = from !== 'flashtap'
 
   const [shop, setShop] = useState<Shop | null>(null)
   const [phase, setPhase] = useState<Phase>('opening')
@@ -189,7 +186,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
         if (closed !== null) return setClosed(closed + 1)
         play.onTry(right, helped)
         if (right) {
-          if (alone && play.next()) return
+          if (play.next()) return
           shop.tidy()
           return setClosed(0)
         }
@@ -355,7 +352,6 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     setClosed(null)
     play.again(level)
   }
-  const more = run?.puzzles.some(({ done }) => !done) ?? false
   return (
     <Narration
       game={`potion-shop ${run?.id}`}
@@ -424,8 +420,8 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
           {pouring && order && `${reads(order.jug, total(jug))} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
         </p>
         <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
-          <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={800} onConfirm={onExit} size="sm" />
-          {alone && run && (
+          {!play.flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={800} onConfirm={onExit} size="sm" />}
+          {!play.flashtap && run && (
             <HoldToConfirmButton
               label={`Level ${run.level}`}
               holdingLabel="Hold…"
@@ -434,7 +430,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
               size="sm"
             />
           )}
-          {alone && run && choosing && (
+          {!play.flashtap && run && choosing && (
             <>
               <Button size="sm" variant="outline" disabled={run.level <= 1} onClick={() => go(run.level - 1)}>
                 Easier
@@ -465,9 +461,9 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
             </Button>
           </Notice>
         )}
-        {closed !== null && pouring && !play.unsaved && (alone || more) && (
+        {closed !== null && pouring && !play.unsaved && !play.flashtap && (
           <Notice>
-            <Button onClick={() => (more ? (setClosed(null), play.next()) : go())}>{more ? 'Next customer' : 'Open the shop'}</Button>
+            <Button onClick={() => go()}>Open the shop</Button>
           </Notice>
         )}
       </main>

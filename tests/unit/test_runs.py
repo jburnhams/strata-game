@@ -127,6 +127,15 @@ def test_progress_and_removing_a_player(db_session: Session, player: int):
         runs.progress(db_session, player)
 
 
+def test_a_player_from_another_app_has_runs_of_their_own(db_session: Session, player: int):
+    play(db_session, runs.start(db_session, GAME, level=2, player="made-up-id"), (2, False))
+    assert [p.level for p in runs.start(db_session, GAME, level=5, player="made-up-id").puzzles] == [5, 2, 5, 5, 4]
+    for other in ({"player": "someone-else"}, {"profile_id": player}, {}):
+        assert [p.back for p in runs.start(db_session, GAME, level=5, **other).puzzles] == [False] * 5
+    with pytest.raises(ValueError, match="not both"):
+        runs.start(db_session, GAME, profile_id=player, player="made-up-id")
+
+
 def test_the_api(client: TestClient):
     run = client.post(f"/api/games/{GAME}/runs", json={"level": 2, "seed": 7}).json()
     assert client.get(f"/api/runs/{run['id']}").json() == run
@@ -136,6 +145,10 @@ def test_the_api(client: TestClient):
     assert client.put(f"{url}/0", json={"tries": 2, "done": True}).json()["score"] == 0.8
     assert client.put(f"{url}/9", json={"tries": 1, "done": True}).status_code == 404
     assert client.put(f"{url}/1", json={"tries": 0, "done": True}).status_code == 400
+    ladder = client.get(f"/api/games/{GAME}/ladder").json()
+    assert (ladder["version"], len(ladder["levels"])) == (run["ladder_version"], run["levels"])
+    assert client.get("/api/games/boing-box/ladder").status_code == 404
+    assert client.post(f"/api/games/{GAME}/runs", json={"player": "no spaces"}).status_code == 422
     assert client.get("/api/runs/999").status_code == 404
     assert client.post("/api/games/boing-box/runs", json={}).status_code == 404
     assert client.post(f"/api/games/{GAME}/runs", json={"profile_id": 999}).status_code == 404

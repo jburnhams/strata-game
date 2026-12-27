@@ -250,15 +250,33 @@ describe('Potion Shop', () => {
     await screen.findByRole('button', { name: 'Level 7' })
   })
 
-  it('stops after each order for Flashtap, which decides what comes next', async () => {
-    await open([TWO, THREE], { query: '&from=flashtap' })
-    expect(screen.queryByRole('button', { name: /^Level/ })).toBeNull()
-    press('Pour Echo', 2)
+  it('plays a run for Flashtap: no way out or choice of level, and says when it is over', async () => {
+    const told = vi.spyOn(window.parent, 'postMessage')
+    await open([TWO, THREE], { done: 3, query: '&from=flashtap' })
+    for (const name of ['Games', /^Level/]) expect(screen.queryByRole('button', { name })).toBeNull()
+    press('Pour Cloud', 3)
     press('Pull the lever')
     play(PAST)
-    press('Next customer')
     play(2)
-    await waitFor(() => expect(status()).toBe('3 scoops of cloud, please!'))
+    await waitFor(() => expect(status()).toBe('2 scoops of echo, please!')) // by itself
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    await waitFor(() => expect(goes()[3]!.done).toBe(true))
+    expect(told).not.toHaveBeenCalled() // not before the joke
+    play(PAST)
+    await waitFor(() => expect(told).toHaveBeenCalledWith({ type: 'strata-game:finished', run: 9 }, '*'))
+    expect(told).toHaveBeenCalledOnce()
+    expect(shut('Open the shop')).toBeNull()
+    expect(mock.runs.size).toBe(1) // Flashtap makes the next one
+  })
+
+  it('asks for the same run again when one from Flashtap did not come', async () => {
+    const { user } = openApp('/games/potion-shop?run=9&from=flashtap')
+    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('The orders did not come.')
+    mock.runs.set(9, { ...(made.runs[3] as unknown as RunOut), id: 9 })
+    await user.click(button('Try again'))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(mock.runs.size).toBe(1)
   })
 
   it('says so when the orders do not come, or one is not saved', async () => {

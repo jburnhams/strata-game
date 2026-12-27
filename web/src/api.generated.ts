@@ -207,6 +207,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/{game_slug}/ladder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ladder */
+        get: operations["get_ladder_api_games__game_slug__ladder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/{game_slug}/runs": {
         parameters: {
             query?: never;
@@ -670,6 +687,18 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * LadderOut
+         * @description The levels a game has now, for an app that chooses the level itself.
+         */
+        LadderOut: {
+            /** Game Slug */
+            game_slug: string;
+            /** Levels */
+            levels: string[];
+            /** Version */
+            version: number;
+        };
+        /**
          * MapOut
          * @description One map, in the shape of the game's own `levels.json`.
          */
@@ -843,6 +872,8 @@ export interface components {
             game_slug: string;
             /** Id */
             id: number;
+            /** Ladder Version */
+            ladder_version: number;
             /** Level */
             level: number;
             /** Levels */
@@ -886,6 +917,8 @@ export interface components {
         RunStartIn: {
             /** Level */
             level?: number | null;
+            /** Player */
+            player?: string | null;
             /** Profile Id */
             profile_id?: number | null;
             /** Seed */
@@ -1547,6 +1580,37 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                     "audio/wav": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ladder_api_games__game_slug__ladder_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LadderOut"];
                 };
             };
             /** @description Validation Error */

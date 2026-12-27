@@ -560,7 +560,7 @@ describe('SillyTheatre', () => {
     resumed.unmount()
   })
 
-  it('auto-advances after REST and stays when opened with ?from=flashtap', async () => {
+  it('auto-advances after REST', async () => {
     const auto = openApp('/games/silly-theatre')
     expect(await auto.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
@@ -571,17 +571,6 @@ describe('SillyTheatre', () => {
     await rest()
     expect(await auto.findByText(/2\. Make the bear sad/)).toBeInTheDocument()
     auto.unmount()
-
-    const held = openApp('/games/silly-theatre?from=flashtap')
-    expect(await held.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
-    await waitFor(() => expect(app).not.toBeNull(), SLOW)
-    await held.user.click(held.getByRole('button', { name: '.' }))
-    await held.user.click(held.getByRole('button', { name: 'Go' }))
-    play(4.0)
-    expect(await held.findByText(/You did it!/)).toBeInTheDocument()
-    await rest()
-    expect(held.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
-    held.unmount()
   })
 
   it('supports drag-and-drop word ordering via usePickPlace, keyboard shortcuts, and SayButtons hover/tap', async () => {
