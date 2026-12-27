@@ -1,7 +1,7 @@
 // Turns a run into something to watch. Every pose is worked out from the time alone, which is what makes rewind exact.
 import { sequence, type Sequence, type SequenceClip } from '../../engine'
 import type { SoundName } from './assets'
-import { type End, type Hazard, HEADINGS, type Heading, type Run, type Spot } from './rules'
+import { type End, type Hazard, HEADINGS, type Heading, type Move, type Run, type Spot } from './rules'
 
 export type Pose = {
   /** Column and row, between squares while moving. */
@@ -12,6 +12,8 @@ export type Pose = {
   readonly lift: number
   /** 1 is the usual height. */
   readonly squash: number
+  /** 1 is her usual thickness, front to back. */
+  readonly flat: number
   /** The doormats that have their parcel, and the one whose door is opening: 0 to 1. */
   readonly given: string
   readonly at: string
@@ -43,6 +45,8 @@ export type Pose = {
   /** 0 to 1: the dragon's breath, and how long there has been smoke, which is gone again at 1. */
   readonly flame: number
   readonly smoke: number
+  /** 0 to 1: how long she has seen stars, which are gone again at 1. */
+  readonly stars: number
 }
 
 export const spot = (x: number, y: number) => `(${x},${y})`
@@ -51,6 +55,7 @@ export const spot = (x: number, y: number) => `(${x},${y})`
 export const CALM = {
   lift: 0,
   squash: 1,
+  flat: 1,
   given: '',
   at: '',
   door: 0,
@@ -71,6 +76,7 @@ export const CALM = {
   act: 0,
   flame: 0,
   smoke: 0,
+  stars: 0,
 }
 
 export const degrees = (heading: Heading) => HEADINGS.indexOf(heading) * 90
@@ -93,11 +99,20 @@ const BRINK = 0.5
 /** How far short of a dragon she stops. */
 const HALT = 0.6
 
+/** How far short of a tree, a house or a gate she stops when she jumps into it, and how high up she hits it. */
+const CONTACT = 0.6
+const HIGH = 0.45
+
+/** How far short of a log she trips, and how high the top of it is. */
+const TRIP = 0.5
+const LOG = 0.26
+
 /** How far down the sea is, where falling off ends. */
 export const SEA = -2.2
 
-/** What is seen at the end. `end` is where she stands, and `ahead` a step in squares the way she faces. */
-type Ending = (end: Pose, ahead: readonly [x: number, y: number]) => SequenceClip<Pose>
+/** What is seen at the end. `end` is where she is, `ahead` a step in squares the way she faces, and `gone` how many squares
+ * she is from the one she set off from, when she crashed on the way. */
+type Ending = (end: Pose, ahead: readonly [x: number, y: number], gone: number) => SequenceClip<Pose>
 
 const along = (end: Pose, [dx, dy]: readonly [number, number], by: number) => ({ x: end.x + dx * by, y: end.y + dy * by })
 
@@ -161,6 +176,213 @@ const tantrum: Ending = end => ({
   },
 })
 
+/** As flat as a pancake against it. She peels off, comes down like a leaf to where she was, and pops out again. */
+const pancake: Ending = (end, ahead, gone) => ({
+  seconds: 3.4,
+  cues: [cue(0.06, 'bump'), cue(0.1, 'squish'), cue(0.3, 'whistle'), cue(0.72, 'puzzled'), cue(0.86, 'pop')],
+  pose: t => {
+    const flat = part(t, 0.03, 0.07) * (1 - part(t, 0.85, 0.89))
+    const down = part(t, 0.3, 0.68)
+    const near = end.lift > 0 ? 0 : 0.42 * part(t, 0, 0.06) * (1 - ease(down))
+    return {
+      ...end,
+      ...along(end, ahead, near - gone * ease(down)),
+      flat: 1 - 0.86 * flat,
+      squash: 1 + 0.18 * flat - 0.2 * arc(part(t, 0.87, 0.95)),
+      lift:
+        mix(end.lift, 0, ease(part(t, 0.12, 0.3)) * 0.4 + ease(down) * 0.6) +
+        0.55 * arc(down) -
+        0.3 * part(down, 0.7, 1) * (1 - part(t, 0.85, 0.9)),
+      tilt: -90 * ease(down) * (1 - ease(part(t, 0.85, 0.93))) + 28 * fade(down) * wave(down, 2),
+      left: 90 * flat,
+      right: 90 * flat,
+    }
+  },
+})
+
+/** Sees stars, staggers about in circles, and sits down with a bump. */
+const dizzy: Ending = (end, ahead, gone) => ({
+  seconds: 3.4,
+  cues: [cue(0.02, 'boing'), cue(0.16, 'puzzled'), cue(0.72, 'thud'), cue(0.78, 'stuck')],
+  pose: t => {
+    const hop = part(t, 0, 0.14)
+    const reel = fade(part(t, 0.14, 0.7))
+    const over = part(t, 0.64, 0.73)
+    const start = along(end, ahead, -gone * ease(hop))
+    return {
+      ...end,
+      x: start.x + 0.22 * reel * wave(t, 2.5),
+      y: start.y + 0.16 * reel * wave(t + 0.1, 2.5),
+      lift: mix(end.lift, 0, ease(hop)) + 0.25 * arc(hop) - 0.05 * over,
+      turn: end.turn + 540 * ease(part(t, 0.14, 0.68)),
+      tilt: 20 * reel * wave(t, 3) - 90 * over * over + 12 * arc(part(t, 0.73, 0.8)),
+      rock: 16 * reel * wave(t, 4),
+      left: 60 * reel + 25 * reel * wave(t, 5) + 80 * over,
+      right: 60 * reel - 25 * reel * wave(t, 5) + 80 * over,
+      stars: part(t, 0.08, 1),
+    }
+  },
+})
+
+/** Nothing at all happens. Then, very slowly, over she goes like a plank. */
+const timber: Ending = end => ({
+  seconds: 3.4,
+  cues: [cue(0.3, 'whistle'), cue(0.68, 'thud'), cue(0.8, 'huff')],
+  pose: t => {
+    const over = part(t, 0.22, 0.68)
+    return {
+      ...end,
+      tilt: -90 * over ** 4 + 14 * arc(part(t, 0.68, 0.78)),
+      rock: 5 * fade(part(t, 0, 0.3), 0.3) * wave(t, 14),
+      lift: 0.1 * arc(part(t, 0.68, 0.78)),
+      left: 80 * arc(part(t, 0.8, 1)),
+      stars: part(t, 0.68, 1),
+    }
+  },
+})
+
+/** Shakes all over like a struck gong, hopping backwards and round until it stops. */
+const rattled: Ending = end => ({
+  seconds: 2.6,
+  cues: [cue(0, 'boing'), cue(0.34, 'boing'), cue(0.7, 'grumble')],
+  pose: t => {
+    const shake = (1 - t) ** 1.5 * fade(t, 0.05)
+    return {
+      ...end,
+      rock: 26 * shake * wave(t, 22),
+      squash: 1 + 0.16 * shake * wave(t, 16),
+      lift: 0.14 * shake * Math.abs(wave(t, 5)),
+      turn: end.turn + 360 * ease(part(t, 0, 0.7)),
+      left: shake * (90 + 40 * wave(t, 12)),
+      right: shake * (90 - 40 * wave(t, 12)),
+    }
+  },
+})
+
+/** Hits it in mid jump, flies back head over wheels, bounces where she started, and sees stars. */
+const rebound: Ending = (end, ahead, gone) => ({
+  seconds: 3.2,
+  cues: [cue(0, 'bump'), cue(0.06, 'boing'), cue(0.4, 'thud'), cue(0.56, 'thud'), cue(0.64, 'stuck')],
+  pose: t => {
+    const flight = part(t, 0.05, 0.4)
+    const waggle = fade(part(t, 0.6, 1))
+    return {
+      ...end,
+      ...along(end, ahead, -gone * flight),
+      flat: 1 - 0.5 * arc(part(t, 0, 0.1)),
+      lift: mix(end.lift, 0, flight) + 0.8 * arc(flight) + 0.3 * arc(part(t, 0.4, 0.56)),
+      tilt: -450 * ease(flight) + 7 * waggle * wave(t, 5),
+      rock: 24 * waggle * wave(t, 4),
+      left: 110 * part(t, 0.03, 0.1) + 40 * waggle * wave(t, 8),
+      right: 110 * part(t, 0.03, 0.1) - 40 * waggle * wave(t, 8),
+      stars: part(t, 0.4, 1),
+    }
+  },
+})
+
+/** Clings on high up, looks round at the player, and slides slowly down. Then she hops back, cross. */
+const slither: Ending = (end, ahead, gone) => ({
+  seconds: 3.4,
+  cues: [cue(0, 'bump'), cue(0.22, 'puzzled'), cue(0.36, 'whistle'), cue(0.68, 'thud'), cue(0.84, 'grumble')],
+  pose: t => {
+    const slide = part(t, 0.34, 0.68)
+    const back = part(t, 0.72, 0.84)
+    const cross = fade(part(t, 0.84, 1))
+    return {
+      ...end,
+      ...along(end, ahead, -gone * ease(back)),
+      flat: 1 - 0.4 * part(t, 0, 0.05) * (1 - part(t, 0.68, 0.74)),
+      lift: mix(end.lift, 0.06, slide) + 0.04 * wave(slide, 3) - 0.06 * back + 0.6 * arc(back),
+      turn: end.turn + toPlayer(end) * 0.5 * arc(part(t, 0.12, 0.34)) + 22 * cross * wave(part(t, 0.84, 1), 2),
+      rock: 5 * fade(slide) * wave(slide, 6),
+      left: 125 * part(t, 0, 0.06) * (1 - back) + 35 * cross,
+      right: 125 * part(t, 0, 0.06) * (1 - back) + 35 * cross,
+    }
+  },
+})
+
+/** Goes over head first, and is left standing on her head on the log with her arms going. */
+const headstand: Ending = (end, ahead) => ({
+  seconds: 3.4,
+  cues: [cue(0.02, 'bump'), cue(0.06, 'whistle'), cue(0.26, 'boing'), cue(0.34, 'stuck'), cue(0.84, 'thud')],
+  pose: t => {
+    const over = part(t, 0, 0.26)
+    const stand = fade(part(t, 0.26, 0.76))
+    const flop = part(t, 0.76, 0.84)
+    return {
+      ...end,
+      ...along(end, ahead, end.lift > 0 ? 0 : TRIP * ease(over)),
+      lift: mix(end.lift, LOG + 0.04, ease(over)) + 0.45 * arc(over) - 0.08 * flop,
+      tilt: 180 * ease(over) + 13 * stand * wave(t, 6) + 90 * flop * flop,
+      turn: end.turn + 200 * ease(part(t, 0.3, 0.76)),
+      left: 80 * over + 60 * stand * wave(t, 9),
+      right: 80 * over - 60 * stand * wave(t, 9),
+      squash: 1 - 0.25 * arc(part(t, 0.24, 0.34)),
+      stars: part(t, 0.24, 1),
+    }
+  },
+})
+
+/** Flat on her front over the log, tipping up and down like a seesaw and swimming hard. */
+const seesaw: Ending = (end, ahead) => ({
+  seconds: 3.2,
+  cues: [cue(0.04, 'bump'), cue(0.16, 'thud'), cue(0.24, 'stuck'), cue(0.8, 'huff')],
+  pose: t => {
+    const over = part(t, 0, 0.16)
+    const tip = fade(part(t, 0.18, 0.8))
+    return {
+      ...end,
+      ...along(end, ahead, end.lift > 0 ? 0 : TRIP * ease(over)),
+      lift: mix(end.lift, LOG - 0.05, over) + 0.25 * arc(over),
+      tilt: 90 * over + 24 * tip * wave(part(t, 0.18, 0.8), 4),
+      turn: end.turn + 25 * tip * wave(t, 1.5),
+      left: 90 * over + 70 * tip * wave(t, 9),
+      right: 90 * over - 70 * tip * wave(t, 9),
+    }
+  },
+})
+
+/** Her arms go round and round. She has saved it! She looks at the player, and falls flat on her face. */
+const nearly: Ending = (end, ahead) => ({
+  seconds: 3.4,
+  cues: [cue(0, 'bump'), cue(0.06, 'puzzled'), cue(0.46, 'giggle'), cue(0.76, 'thud'), cue(0.86, 'grumble')],
+  pose: t => {
+    const teeter = fade(part(t, 0, 0.42))
+    const proud = ease(part(t, 0.44, 0.54)) * (1 - ease(part(t, 0.62, 0.68)))
+    const down = part(t, 0.66, 0.76)
+    return {
+      ...end,
+      ...along(end, ahead, (end.lift > 0 ? 0 : 0.3) * ease(down)),
+      lift: mix(end.lift, LOG - 0.05, ease(down)),
+      tilt: teeter * (18 + 26 * wave(t, 5)) + 88 * down * down - 10 * arc(part(t, 0.76, 0.86)),
+      turn: end.turn + toPlayer(end) * proud,
+      left: teeter * (100 + 75 * wave(t, 8)) + 130 * proud + 90 * down,
+      right: teeter * (100 - 75 * wave(t, 8)) + 130 * proud + 90 * down,
+      stars: part(t, 0.76, 1),
+    }
+  },
+})
+
+/** Runs on the top of the log as if it were rolling, faster and faster, until her wheels go from under her. */
+const logRoll: Ending = end => ({
+  seconds: 3.2,
+  cues: [cue(0, 'whir'), cue(0.2, 'whir'), cue(0.36, 'whir'), cue(0.5, 'whistle'), cue(0.72, 'thud'), cue(0.78, 'stuck')],
+  pose: t => {
+    const run = fade(part(t, 0, 0.52), 0.2)
+    const up = part(t, 0.5, 0.72)
+    const waggle = fade(part(t, 0.74, 1))
+    return {
+      ...end,
+      lift: end.lift + 0.1 * run * Math.abs(wave(t, 7 + 3 * t)) + 0.6 * arc(up) - 0.04 * up,
+      rock: 20 * run * wave(t, 8) + 18 * waggle * wave(t, 4),
+      tilt: 16 * run * wave(t, 4) - 90 * ease(up),
+      left: 90 * part(t, 0, 0.08) + 70 * run * wave(t, 9) + 40 * waggle * wave(t, 8),
+      right: 90 * part(t, 0, 0.08) - 70 * run * wave(t, 9) - 40 * waggle * wave(t, 8),
+      stars: part(t, 0.72, 1),
+    }
+  },
+})
+
 /** Down from the edge, `from` a share of the clip on, into the sea at 0.9 and on under it. */
 const drop = (t: number, from: number) => {
   const fall = Math.max(0, (t - from) / (0.9 - from))
@@ -198,6 +420,64 @@ const lookDown: Ending = (end, ahead) => ({
       turn: end.turn + toPlayer(end) * ease(part(t, 0.36, 0.48)),
       left: 150 * ease(part(t, 0.5, 0.58)),
       right: 150 * ease(part(t, 0.5, 0.58)),
+    }
+  },
+})
+
+/** Walks on over nothing, sees it, and runs for the island on thin air. She very nearly gets there. */
+const airRun: Ending = (end, ahead) => ({
+  seconds: 3.6,
+  cues: [cue(0, 'whir'), cue(0.2, 'puzzled'), cue(0.32, 'whir'), cue(0.44, 'whir'), cue(0.62, 'scream'), cue(0.9, 'splash')],
+  pose: t => {
+    const run = fade(part(t, 0.3, 0.62))
+    return {
+      ...end,
+      ...along(end, ahead, 0.95 * ease(part(t, 0, 0.18)) - 0.4 * ease(part(t, 0.36, 0.62))),
+      ...drop(t, 0.62),
+      turn: end.turn + 180 * ease(part(t, 0.26, 0.34)),
+      tilt: 24 * run + 90 * part(t, 0.64, 0.9),
+      rock: 18 * run * wave(t, 14),
+      left: 90 * run + 70 * run * wave(t, 12) + 160 * part(t, 0.62, 0.7),
+      right: 90 * run - 70 * run * wave(t, 12) + 160 * part(t, 0.62, 0.7),
+    }
+  },
+})
+
+/** If she must go, then beautifully: up on her toes, arms out, and a dive with a twirl. */
+const swanDive: Ending = (end, ahead) => ({
+  seconds: 3.4,
+  cues: [cue(0.02, 'puzzled'), cue(0.26, 'boing'), cue(0.34, 'whistle'), cue(0.9, 'splash')],
+  pose: t => {
+    const fly = part(t, 0.28, 0.9)
+    return {
+      ...end,
+      ...along(end, ahead, 1.3 * fly),
+      lift: 1.1 * arc(Math.min(1, fly * 1.4)) + SEA * part(fly, 0.4, 1) ** 2,
+      splash: arc(part(t, 0.9, 1)),
+      squash: 1 + 0.12 * arc(part(t, 0.04, 0.18)) - 0.25 * arc(part(t, 0.18, 0.28)),
+      tilt: 170 * ease(part(fly, 0.1, 0.8)),
+      rock: 360 * ease(part(fly, 0.2, 0.8)),
+      left: 90 * ease(part(t, 0.04, 0.16)) + 80 * part(fly, 0.6, 0.9),
+      right: 90 * ease(part(t, 0.04, 0.16)) + 80 * part(fly, 0.6, 0.9),
+    }
+  },
+})
+
+/** Bobs about like a cork, squirting out what she has swallowed. */
+const spout: Ending = end => ({
+  seconds: 2.8,
+  cues: [cue(0.1, 'burp'), cue(0.2, 'splash'), cue(0.5, 'splash'), cue(0.86, 'huff')],
+  pose: t => {
+    const squirt = 0.8 * (arc(part(t, 0.18, 0.44)) + arc(part(t, 0.48, 0.76)))
+    return {
+      ...end,
+      lift: end.lift + 0.22 * squirt + 0.05 * wave(t, 3),
+      squash: 1 - 0.22 * arc(part(t, 0.06, 0.2)) + 0.14 * squirt,
+      splash: squirt,
+      tilt: -24 * squirt,
+      turn: end.turn + 300 * ease(t),
+      left: 100 * squirt,
+      right: 100 * squirt,
     }
   },
 })
@@ -413,6 +693,25 @@ const bouncy: Ending = end => ({
   }),
 })
 
+/** Too round to fall in. She wriggles, looks at the player, and then goes down like a cork the wrong way. */
+const plugged: Ending = end => ({
+  seconds: 3.4,
+  cues: [cue(0.04, 'squish'), cue(0.14, 'stuck'), cue(0.7, 'pop'), cue(0.72, 'whistle'), cue(0.92, 'thud')],
+  pose: t => {
+    const wriggle = fade(part(t, 0.12, 0.56))
+    return {
+      ...end,
+      lift: -0.32 * part(t, 0, 0.08) + 0.05 * wriggle * wave(t, 7) + (DEEP + 0.32) * part(t, 0.7, 0.86) ** 2,
+      rock: 24 * wriggle * wave(t, 6),
+      turn: end.turn + toPlayer(end) * ease(part(t, 0.54, 0.64)),
+      squash: 1 + 0.14 * wriggle * wave(t, 7) + 0.3 * arc(part(t, 0.68, 0.8)),
+      left: 80 * part(t, 0, 0.08) + 45 * wriggle * wave(t, 8) + 80 * part(t, 0.68, 0.74),
+      right: 80 * part(t, 0, 0.08) - 45 * wriggle * wave(t, 8) + 80 * part(t, 0.68, 0.74),
+      smoke: part(t, 0.9, 1),
+    }
+  },
+})
+
 /** Pulls herself up like chewing gum, three times, and is snapped back. */
 const stretchy: Ending = end => ({
   seconds: 3.2,
@@ -456,14 +755,28 @@ export const ENDINGS = {
   delivered: [twirl, disco, backflip],
   'stopped short': [puzzled, shrug],
   'too soon': [shrug, puzzled],
-  bump: [tortoise, again, tantrum],
-  edge: [topple, lookDown],
-  splash: [soaked, afloat],
+  bump: [tortoise, pancake, again, dizzy, timber, tantrum, rattled],
+  // Into the side of a log, down on the top of one, and in mid jump into something tall.
+  trip: [headstand, nearly, seesaw],
+  perch: [logRoll, seesaw, nearly, headstand],
+  smack: [pancake, rebound, slither, dizzy],
+  edge: [topple, lookDown, airRun, swanDive],
+  splash: [soaked, afloat, spout],
   R: [toasted, swallowed, blown],
   F: [hotFoot, rocket],
-  P: [longDrop, bouncy],
+  P: [longDrop, bouncy, plugged],
   M: [stretchy, skid],
-} as const satisfies Record<Exclude<End, 'caught'> | 'edge' | Hazard, readonly Ending[]>
+} as const satisfies Record<Exclude<End, 'caught'> | 'edge' | Crash | Hazard, readonly Ending[]>
+
+/** The bumps that are not just into something tall at a walk. */
+type Crash = 'trip' | 'perch' | 'smack'
+function crashOf({ card, hit }: Move): Crash | null {
+  if (hit === 'L') return card === 'jump' ? 'perch' : 'trip'
+  return card === 'jump' && hit && hit !== 'edge' ? 'smack' : null
+}
+
+/** How far short of the square that stopped her she is at the start of the ending, and how high up. */
+const CRASHED: Record<Crash, readonly [short: number, lift: number]> = { trip: [TRIP, 0], perch: [0, LOG], smack: [CONTACT, HIGH] }
 
 /** She gets there, the door opens for a parcel, and she hops. */
 function giving(clip: SequenceClip<Pose>, at: string): SequenceClip<Pose> {
@@ -527,7 +840,9 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   const clips: SequenceClip<Pose>[] = []
   let turn = degrees(run.start.heading)
   let done = ''
-  for (const [at, { card, from, to, what, hit, reach = 1, deals = [] }] of run.moves.entries()) {
+  for (const [at, move] of run.moves.entries()) {
+    const { card, from, to, what, hit, reach = 1, deals = [] } = move
+    const crash = crashOf(move)
     const before = turn
     const quarter = (degrees(to.heading) - degrees(from.heading) + 360) % 360
     turn += quarter > 180 ? quarter - 360 : quarter
@@ -546,7 +861,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
       seconds: what === 'splash' ? 0.9 : 0.7,
       cues: [
         cue(0, 'whir'),
-        ...(what === 'bump' && hit !== 'edge'
+        ...(what === 'bump' && hit !== 'edge' && !crash
           ? [cue(0.7, 'bump')]
           : what === 'splash'
             ? [cue(0.7, 'splash')]
@@ -572,6 +887,12 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
         if (hit === 'edge') {
           const to = (reach - BRINK) * ease(moved)
           return { ...pose, x: from.x + towardsX * to, y: from.y + towardsY * to, lift: hop * arc(moved) }
+        }
+        if (crash) {
+          const [short, lift] = CRASHED[crash]
+          const by = (reach - short) * (card === 'jump' ? moved : ease(moved))
+          const up = card === 'jump' ? hop * arc(moved) : 0
+          return { ...pose, x: from.x + towardsX * by, y: from.y + towardsY * by, lift: lift * ease(moved) + up }
         }
         if (what === 'bump') {
           const lean = 0.32 * arc(moved)
@@ -601,6 +922,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   }
   const last = run.moves.at(-1)
   const off = last?.hit === 'edge'
+  const crash = last ? crashOf(last) : null
   const ahead = [Math.sin((turn * Math.PI) / 180), -Math.cos((turn * Math.PI) / 180)] as const
   // The parcel that the last card gives is still to come: the ending opens that door.
   const gave = last && last.from.got !== last.to.got
@@ -609,9 +931,18 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   const caught = run.end === 'caught' ? (run.mat as Hazard) : null
   const { x, y, kit } = run.place
   const end = { ...CALM, given, at: run.mat, open: Number(run.place.open), x, y, turn, kit, done }
-  const ways: readonly Ending[] = ENDINGS[off ? 'edge' : (caught ?? (run.end as Exclude<End, 'caught'>))]
+  const ways: readonly Ending[] = ENDINGS[off ? 'edge' : (crash ?? caught ?? (run.end as Exclude<End, 'caught'>))]
   const met = caught && { ...end, ...(caught === 'R' ? along(end, ahead, -HALT) : {}), foe: spot(x, y), notice: 1 }
-  const at = met ? met : off ? { ...end, ...along(end, ahead, last.reach! - BRINK) } : run.end === 'splash' ? { ...end, lift: -0.45 } : end
-  clips.push(ways[go % ways.length]!(at, ahead))
+  const crashed = crash && { ...end, ...along(end, ahead, last!.reach! - CRASHED[crash][0]), lift: CRASHED[crash][1] }
+  const at = met
+    ? met
+    : crashed
+      ? crashed
+      : off
+        ? { ...end, ...along(end, ahead, last.reach! - BRINK) }
+        : run.end === 'splash'
+          ? { ...end, lift: -0.45 }
+          : end
+  clips.push(ways[go % ways.length]!(at, ahead, crash ? last!.reach! - CRASHED[crash][0] : 0))
   return sequence(clips)
 }
