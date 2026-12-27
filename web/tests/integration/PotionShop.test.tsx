@@ -395,6 +395,22 @@ describe('Potion Shop', () => {
     await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
   })
 
+  it('does not open again when the last order could not be saved, until it is', async () => {
+    server.use(reportGoFails)
+    await open([TWO], { done: 4 })
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    press('Open the shop')
+    await screen.findByText('That order was not saved.', {}, SLOW)
+    expect(mock.runs.size).toBe(1)
+    server.resetHandlers()
+    press('Save it again')
+    await waitFor(() => expect(shut('Open the shop')).toBeEnabled())
+    press('Open the shop')
+    await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
+  })
+
   it('lets the things in the shop be poked, and the sound be turned off', async () => {
     const { user } = await open([TWO])
     const main = screen.getByRole('main')

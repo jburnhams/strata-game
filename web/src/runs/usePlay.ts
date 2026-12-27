@@ -39,8 +39,11 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
   // Each go says how its puzzle has gone so far, so the last one about a puzzle stands for those before it. One that is not
   // saved is kept here until it is, whatever is saved after it.
   const [owed, setOwed] = useState<readonly Sent[]>([])
-  const settle = (go: Sent, ...still: Sent[]) =>
-    setOwed(before => [...before.filter(({ run, position }) => run !== go.run || position !== go.position), ...still])
+  const owing = useRef(owed) // the same, for somebody who waits for it
+  const settle = (go: Sent, ...still: Sent[]) => {
+    owing.current = [...owing.current.filter(({ run, position }) => run !== go.run || position !== go.position), ...still]
+    setOwed(owing.current)
+  }
   const report = useMutation({
     mutationFn: ({ run, position, ...go }: Sent) =>
       api.put('/api/runs/{run_id}/puzzles/{position}', { path: { run_id: run, position }, json: go }),
@@ -104,12 +107,19 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       set({ ...place, position })
       return true
     },
-    /** Another run: at this level, or at the one that comes next. For Flashtap only the same one, asked for again. */
+    /**
+     * Another run: at this level, or at the one that comes next. For Flashtap only the same one, asked for again.
+     * Answers false when it stays with this run, as the next level comes from its goes and one could not be saved.
+     */
     again: async (level?: number) => {
-      if (flashtap) return void load.refetch()
-      if (level !== undefined) return start(level)
-      await saving.current // the next level is worked out from the last go too
-      start(client.getQueryData<RunOut>(keys.run(id ?? 0))?.next_level)
+      if (flashtap) void load.refetch()
+      else if (level !== undefined) start(level)
+      else {
+        await saving.current
+        if (owing.current.length > 0) return false
+        start(client.getQueryData<RunOut>(keys.run(id ?? 0))?.next_level)
+      }
+      return true
     },
   }
 }

@@ -373,7 +373,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   const go = (level?: number) => {
     setChoosing(false)
     setLeft(run?.id)
-    void play.again(level)
+    void play.again(level).then(going => going || setLeft(undefined))
   }
   return (
     <Narration
