@@ -356,7 +356,7 @@ def create_app() -> FastAPI:
         if colour:
             out.append(("colour", colour))
         for key, value in http.query_params.items():
-            if key.startswith("colour.") and value:
+            if (key == "material" or key.startswith(("colour.", "material."))) and value:
                 out.append((key, value))
         return out
 
