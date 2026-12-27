@@ -100,6 +100,24 @@ describe('the camera', () => {
     expect(poseFor('behind', hero, 'west', 9, 1.5).from[0]).toBeGreaterThan(hero[0])
   })
 
+  it('fits every hedge corner in the whole view', () => {
+    const reach = Math.tan((32 * Math.PI) / 360)
+    for (const [side, aspect] of [
+      [7, 1],
+      [7, 0.75],
+      [9, 1.5],
+    ] as const) {
+      const [, y, z] = poseFor('whole', hero, 'north', side, aspect).from
+      const length = Math.hypot(y, z)
+      const [up, along] = [y / length, -z / length]
+      for (const corner of [-side / 2, side / 2]) {
+        const depth = length + corner * along - 0.8 * up
+        expect(side / 2 / (depth * reach * aspect)).toBeLessThan(1)
+        expect(Math.abs(0.8 * along + corner * up) / (depth * reach)).toBeLessThan(1)
+      }
+    }
+  })
+
   it('glides there instead of jumping', () => {
     const from = { from: [0, 10, 0], at: [0, 0, 0] } as const
     const to = { from: [0, 0, 0], at: [2, 0, 0] } as const

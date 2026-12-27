@@ -11,6 +11,7 @@ export const toWorld = ({ x, y }: Spot, side: number): Place => [x - (side - 1) 
 
 /** How steeply the maze is looked down on: almost straight, with a little lean to show the hedges have height. */
 const STEEP = Math.atan2(0.97, 0.26)
+const HEDGE = 0.8
 
 const AHEAD: Record<Heading, readonly [x: number, z: number]> = { north: [0, 1], east: [1, 0], south: [0, -1], west: [-1, 0] }
 
@@ -20,7 +21,9 @@ export function poseFor(mode: Camera, hero: Place, facing: Heading, side: number
     const [dx, dz] = AHEAD[facing]
     return { from: [x - dx * 2.6, 4.6, z - dz * 2.6], at: [x + dx * 1.1, 0, z + dz * 1.1] }
   }
-  const away = standBack(side, side, aspect, 0.8, STEEP) * (mode === 'near' ? 0.6 : 1)
+  // Hedge tops stand nearer the camera than the floor, so their corners need that much more room at the sides.
+  const fit = standBack(side, side, aspect, HEDGE, STEEP) + HEDGE * Math.sin(STEEP)
+  const away = fit * (mode === 'near' ? 0.6 : 1)
   const [cx, cz] = mode === 'near' ? [x, z] : [0, 0]
   return { from: [cx, away * Math.sin(STEEP), cz - away * Math.cos(STEEP)], at: [cx, 0, cz] }
 }
