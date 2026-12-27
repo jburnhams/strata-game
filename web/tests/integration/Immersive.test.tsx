@@ -144,10 +144,12 @@ describe('full screen', () => {
   it('is the same on a weak device, on the sky it draws', async () => {
     device('coarse', 'landscape')
     screenOf(null)
-    vi.stubGlobal('navigator', { ...navigator, hardwareConcurrency: 2, userAgent: navigator.userAgent })
+    // As after a puzzle that drew too slowly.
+    sessionStorage.setItem('strata-game.slow', '1')
     openApp('/games/post-island')
     await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
     expect(document.querySelector('[data-full]')).toHaveClass('bg-[#2c5fac]')
+    sessionStorage.removeItem('strata-game.slow')
   }, 60_000)
 
   it('stays off when it is turned off while the browser is still answering, and where storage is blocked', async () => {
