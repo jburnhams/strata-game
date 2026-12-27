@@ -16,6 +16,9 @@ export type Island = {
   readonly spot: (x: number, y: number) => readonly [left: number, top: number] | null
 }
 
+/** How the island is seen, in the game and in the little shows before its chapters. */
+export const LOOK = { cartoon: true } as const
+
 /** The robot as it waits at the start. */
 export function waiting(level: Level): Pose {
   const { x, y, heading } = startOf(level)

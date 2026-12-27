@@ -541,6 +541,19 @@ describe('syncJointNodes', () => {
   })
 })
 
+describe('a cartoon view', () => {
+  it('looks at the floor from a corner through a long lens', async () => {
+    const app = await createApp({ clock: createManualClock() })
+    const scene = openBlockScene(app, () => undefined, { cartoon: true })
+    await app.start()
+    scene.frame(6, 3)
+    const { x, z } = scene.camera.transform.localPosition
+    expect([x < 0, z < 0]).toEqual([true, true])
+    expect(scene.camera.getComponent(Camera)?.fov).toBeCloseTo(12)
+    app.dispose()
+  })
+})
+
 describe('standBack', () => {
   it('is set by height on a wide screen and by width on a narrow one', () => {
     expect(standBack(4, 4, 2)).toBe(standBack(5, 4, 2))

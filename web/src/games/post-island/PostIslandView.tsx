@@ -40,7 +40,7 @@ import { ChapterSplash } from './ChapterSplash'
 import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
 import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
-import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
+import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting, LOOK } from './scene'
 import { type Pose, tell } from './story'
 import { ask, ending, guessed, LINES } from './words'
 
@@ -522,6 +522,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             island.current = buildIsland(scene, level)
             setOpen(true)
           }}
+          sceneOptions={LOOK}
           onFrame={onFrame}
         />
       </div>

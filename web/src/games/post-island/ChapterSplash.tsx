@@ -4,7 +4,7 @@ import { type BlockScene, createPlayhead, EngineStage } from '../../engine'
 import { FLOATING } from '../../screens/immersive'
 import { CHAPTERS, opening } from './chapters'
 import { run } from './rules'
-import { buildIsland, type Island } from './scene'
+import { buildIsland, type Island, LOOK } from './scene'
 import { tell } from './story'
 
 const PAUSE = 1 // seconds between one go of the little show and the next
@@ -29,6 +29,7 @@ function Show({ at, wide, webgpuAvailable }: { at: number; wide: boolean; webgpu
       onOpen={(scene: BlockScene) => {
         island.current = buildIsland(scene, show)
       }}
+      sceneOptions={LOOK}
       onFrame={dt => {
         const showing = now.current
         showing.head.tick(dt)

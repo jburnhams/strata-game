@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island looks like a cartoon isometric game)
+
+**The island is seen from a corner, with richer colours.** Asked: "See if any slightly more interesting looks we could apply. This is a fun slightly cartoony vibe we want. Classic isometric 3d game style".
+
+- Nearly isometric: turned 30 degrees, a 12 degree lens. Less than a true 45, so the up arrow still plainly points up.
+- No ink outlines: the engine's post-processing turned the picture black when the canvas changed size.
+
 ## 2026-12-27 (Post Island: the bin on every screen)
 
 **The next card's place is the bin on all screens.** Asked: "Have the bin on that place on all screens".
