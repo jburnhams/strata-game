@@ -78,6 +78,18 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "green-11", "name": "The blue door", "cards": "point", "facing": "right",
+      "map": ["TH.H.", ".A.B.", "S....", ".C..T", ".H..."],
+      "given": [], "kind": "deliver", "answer": "B",
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "green-12", "name": "The wrong door", "cards": "point", "facing": "right",
+      "map": ["H...T", "B.T..", "..S..", "AT..D", "H.T.H"],
+      "given": ["left", "left", "down"], "kind": "fix", "answer": "B",
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour"]
+    },
+    {
       "id": "village-1", "name": "On the spot", "cards": "turn", "facing": "right",
       "map": ["T.HT", "TTGT", "S..T"],
       "given": [], "kind": "deliver",

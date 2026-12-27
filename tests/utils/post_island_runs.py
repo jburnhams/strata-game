@@ -9,11 +9,15 @@ from pathlib import Path
 
 from strata_game import post_island, runs
 from strata_game.ladders import LADDERS
-from strata_game.post_island import HEADINGS, LADDER, Goal, Place
+from strata_game.post_island import HEADINGS, LADDER, Goal, MapOut, Place
 from strata_game.runs import RunOut, RunPuzzleOut
 
 FILE = Path(__file__).parents[2] / "web" / "src" / "mocks" / "post-island-runs.json"
 SEED = 1
+
+
+def goal_of(made: MapOut) -> Goal:
+    return Goal(made.stops, made.in_order, made.answer or "G")
 
 
 def made(level: int) -> RunOut:
@@ -53,7 +57,7 @@ def played(run: RunOut) -> list[dict[str, object]]:
     for one in run.puzzles:
         grid, deck = tuple(one.puzzle.map), post_island.deck_of(LADDER[one.level - 1])
         start = Place(*post_island.find(grid, "S"), HEADINGS.index(one.puzzle.facing))
-        goal = Goal(one.puzzle.stops, one.puzzle.in_order)
+        goal = goal_of(one.puzzle)
         found = post_island.solve(grid, start, deck, goal)
         assert found, one.puzzle.id
         slip = list(found[2])

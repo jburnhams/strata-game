@@ -15,6 +15,7 @@ export type Level = {
   readonly map: readonly string[]
   readonly given: readonly Card[]
   readonly kind: 'deliver' | 'fix' | 'predict'
+  /** The colour of the door that the parcel is for, or that a plan to predict stops at, when it is one of several. */
   readonly answer?: string
   /** There is a jump card as well. */
   readonly jump?: boolean
@@ -122,7 +123,7 @@ export function run(level: Level, plan: readonly Card[]): Run {
     if (move.what !== 'ok') return { start, moves, place, end: move.what, mat: tileAt(level, place.x, place.y) }
   }
   const mat = tileAt(level, place.x, place.y)
-  const home = level.stops ? level.stops.includes(mat) && place.got.length === level.stops.length : mat === (level.answer ?? 'G')
+  const home = level.stops ? level.stops.includes(mat) && place.got.length === level.stops.length : mat === (level.answer || 'G')
   return { start, moves, place, end: home ? 'delivered' : 'stopped short', mat }
 }
 

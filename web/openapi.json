@@ -78,6 +78,11 @@
    "MapOut": {
     "description": "One map, in the shape of the game's own `levels.json`.",
     "properties": {
+     "answer": {
+      "default": "",
+      "title": "Answer",
+      "type": "string"
+     },
      "cards": {
       "enum": [
        "point",
@@ -127,7 +132,10 @@
       "type": "boolean"
      },
      "kind": {
-      "const": "deliver",
+      "enum": [
+       "deliver",
+       "fix"
+      ],
       "title": "Kind",
       "type": "string"
      },
@@ -162,6 +170,7 @@
      "map",
      "given",
      "kind",
+     "answer",
      "stops",
      "in_order",
      "squares"

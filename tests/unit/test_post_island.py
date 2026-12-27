@@ -85,7 +85,7 @@ def test_every_map_fits_its_recipe(level: int):
         made = make(level, seed)
         grid, start = tuple(made.map), start_of(made)
         assert (len(grid[0]), len(grid)) == (recipe.width, recipe.height)
-        goal = Goal(made.stops, made.in_order)
+        goal = post_island_runs.goal_of(made)
         assert (len(goal.stops) or 1, goal.in_order) == (recipe.doors, recipe.in_order)
         found = solve(grid, start, deck_of(recipe), goal)
         assert found
@@ -93,6 +93,13 @@ def test_every_map_fits_its_recipe(level: int):
         assert recipe.length[0] <= length <= recipe.length[1]
         assert routes <= recipe.routes
         assert run(grid, start, plan, goal)[1] == "delivered"
+        assert sum("".join(grid).count(mark) for mark in post_island.MATS) == recipe.doors + recipe.others
+        assert (made.kind, bool(made.given)) == (("fix", True) if recipe.mend else ("deliver", False))
+        if recipe.mend:
+            assert len(made.given) == length
+            at, end = run(grid, start, made.given, goal)
+            assert end != "delivered"
+            assert not recipe.others or post_island.tile(grid, at.x, at.y) in post_island.MATS
         assert made.squares == (length if recipe.squares else 0)
         if recipe.squares:
             assert post_island.longer_way(recipe, post_island.Draft(grid, start.heading, goal), plan)
@@ -138,6 +145,15 @@ def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
     )
 
 
+def test_mistakes_are_one_card_away_and_some_go_to_the_wrong_door():
+    fork = post_island.Draft(("A.", "S.", "B."), 1, Goal(to="A"))
+    assert post_island.mistakes(fork, DECKS["point"], ["up"]) == ([["down"]], [["right"], ["left"]])
+    corner = post_island.Draft((".G", "S."), 1)
+    astray, others = post_island.mistakes(corner, DECKS["point"], ["up", "right"])
+    assert astray == []
+    assert ["right", "up"] not in others  # the other way round is no mistake here
+
+
 def longer(*grid: str, recipe: Recipe, goal: Goal = post_island.ONE_DOOR) -> bool:
     draft = post_island.Draft(grid, 1, goal)
     found = solve(grid, draft.start, deck_of(recipe), goal)
@@ -156,6 +172,6 @@ def test_counted_squares_need_a_longer_way_to_be_tempted_by():
     assert not longer("ASB", recipe=point, goal=Goal("AB"))  # either door first is as quick
 
 
-def test_there_are_twenty_two_levels():
-    with pytest.raises(ValueError, match="levels 1 to 22, not 23"):
-        make(23, 0)
+def test_there_are_twenty_seven_levels():
+    with pytest.raises(ValueError, match="levels 1 to 27, not 28"):
+        make(28, 0)

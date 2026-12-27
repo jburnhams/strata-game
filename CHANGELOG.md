@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: plans for a door of a named colour)
+
+**A plan to make or to mend can be for one coloured door among several** (branch `claude/named-doors`).
+Asked: "mend / make a plan to deliver to the X colour".
+
+- `src/strata_game/post_island.py`: `Goal.to` and a map's `answer` are the colour of the one door for the parcel. The map maker also makes plans with a mistake (`mistakes`): one card changed, or two swapped. With other doors about, the plan as given goes to one of them. Five new levels make twenty-seven.
+- `web/src/games/post-island/`: the door asked for is shown over the picture in its colour, and stopping at another says which door that is and which it should be. Two more maps in `levels.json`.
+
 ## 2026-12-27 (Post Island: only so many cards, and dragging them)
 
 **Some deliveries have a set number of squares to fill, just enough for the quickest way, and cards can be dragged** (branch `claude/card-squares`).

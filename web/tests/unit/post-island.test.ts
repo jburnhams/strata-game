@@ -61,6 +61,23 @@ describe('the rules', () => {
     for (const { puzzles } of made.runs) for (const { puzzle } of puzzles) expect(LINES).toContain(ask(puzzle as Level))
   })
 
+  it('green-12 goes to the wrong door as given, and one card mends it', () => {
+    const wrong = run(level('green-12'), level('green-12').given)
+    expect(ending(level('green-12'), wrong)).toBe('That is the red door. The parcel is for the blue door.')
+    expect(LINES).toContain(ending(level('green-12'), wrong))
+    expect(run(level('green-12'), cards('left left up')).end).toBe('delivered')
+  })
+
+  it.each([
+    ['', 'stopped short', 'The cards ran out, and she is not on the blue doormat yet.'],
+    ['up', 'bump', 'Bump! She fell off the edge of the island. The parcel goes to the blue doormat.'],
+  ])('keeps to the colour asked for: %s', (plan, end, said) => {
+    const blue = small(['AS.B'], { answer: 'B' })
+    const found = run(blue, plan ? cards(plan) : [])
+    expect([found.end, ending(blue, found)]).toEqual([end, said])
+    expect(LINES).toContain(said)
+  })
+
   it('green-7 stops at the door it says', () => {
     expect(run(level('green-7'), level('green-7').given).end).toBe('delivered')
     expect(level('green-7').answer).toBe('D')
