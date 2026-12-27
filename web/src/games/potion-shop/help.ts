@@ -1,6 +1,6 @@
 // What Bramble the toad does for somebody who is stuck: a word, then a mark to look at, then a line to stop at. The last of
 // all, pouring it, is in PotionShopView.tsx. It says what to do with the potion, and never that somebody was wrong.
-import { type Jug, judge, newJug, type Order, poured, type Scale, slip, type Thing, total } from './rules'
+import { type Jug, judge, type Order, poured, type Scale, slip, type Thing, total } from './rules'
 import { spoken } from './words'
 
 /** Drawn on a scale: a number that glows, spaces lit between two values, and a line to stop at. */
@@ -17,12 +17,13 @@ export function countTo(scale: Scale, value: number): number[] {
   return counted
 }
 
-function count(scale: Scale, value: number): string {
+export function count(scale: Scale, value: number): string {
   const way = countTo(scale, value)
-  return way.length > 1 ? `Count up: ${way.join(', ')}. Stop at the line.` : `The first mark is ${value}. Stop at the line.`
+  if (way.length === 0) return 'Stop at the line.' // it is below the first mark
+  return way.length > 1 ? `Count up: ${way.join(', ')}. Stop at the line.` : `The first mark is ${way[0]}. Stop at the line.`
 }
 
-function unmarked(eighths: number): string {
+export function unmarked(eighths: number): string {
   if (eighths === 8) return 'Fill it right to the top.'
   if (eighths === 4) return 'Half full has as much potion as empty space.'
   return eighths === 2 ? 'Find half way up. Then half of that.' : 'Find half way up. Then half of what is left above it.'
@@ -48,7 +49,7 @@ const scoopsOf = (amount: number, unit: string) => (amount === 1 && unit === 'sc
 export function helpFor(order: Order, jug: Jug, stage: number): Help {
   const wrong = judge(order, jug)
   const extra = jug.layers.find(({ thing }) => wrong[thing] === 'not asked for')
-  if (extra) return { say: `Nobody asked for ${extra.thing}. Take it out with the ladle.`, on: 'jug', hint: {} }
+  if (extra) return { say: extraOf(extra.thing), on: 'jug', hint: {} }
   // What is too much comes out first, so that the line for what is still to go in is never past the top.
   const next = order.parts.find(({ thing }) => wrong[thing] === 'too much') ?? order.parts.find(({ thing }) => wrong[thing])
   if (!next) return order.stove && wrong.warmth ? warmHelp(order.stove, order.warmth!, wrong.warmth === 'too cold', stage) : ready
@@ -59,45 +60,55 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
   if (stage === 2) {
     const why = slip(order, jug)
     if (why === 'poured up to it') {
-      const [first, second] = order.parts
-      const left = second!.amount - poured(jug)[thing]!
+      const [first] = order.parts // and as much again of the second is missing
       return {
-        say: `There ${first!.amount === 1 ? 'was' : 'were'} ${scoopsOf(first!.amount, scale.unit)} in already. Pour ${scoopsOf(left, scale.unit)} more on top.`,
+        say: onTop(first!.amount, scale.unit),
         on: 'jug',
         hint: { line: first!.amount },
       }
     }
     if (why === 'poured the whole') {
-      const whole = /of (\d+)/.exec(asked)![1]
-      return { say: `That is all ${whole}. Now share it into ${asked.startsWith('half') ? 'two' : 'four'}.`, on: 'jug', hint: {} }
+      return { say: share(asked), on: 'jug', hint: {} }
     }
     if (why === 'miscounted the marks') {
       const below = Math.floor(amount / scale.number) * scale.number
-      const spaces = scale.number / scale.mark
       return {
-        say: `From ${below} to ${below + scale.number} there are ${spaces} spaces. So each space is ${scale.mark}.`,
+        say: between(scale, below),
         on: 'jug',
         hint: { spaces: [below, below + scale.number] },
       }
     }
-    if (order.guide) return { say: 'Stop at the red line.', on: 'jug', hint: {} }
+    if (order.guide) return { say: RED, on: 'jug', hint: {} }
     if (!scale.number) return { say: unmarked(stop), on: 'jug', hint: {} }
-    const near = Math.max(scale.number, Math.round(stop / scale.number) * scale.number)
-    return { say: near === stop ? `Look for ${near} on the jug.` : `It is close to ${near} on the jug.`, on: 'jug', hint: { glow: near } }
+    const near = nearest(scale, stop)
+    return { say: lookFor(near, near === stop), on: 'jug', hint: { glow: near } }
   }
-  if (!scale.number) return { say: 'Here is a line. Stop there.', on: 'jug', hint: { line: stop } }
+  if (!scale.number) return { say: HERE, on: 'jug', hint: { line: stop } }
   return { say: count(scale, stop), on: 'jug', hint: { line: stop } }
 }
 
-const ready: Help = { say: 'That looks right to me. Pull the lever.', on: 'jug', hint: {} }
-const more = (thing: Thing, little: boolean) =>
+const nearest = (scale: Scale, value: number) => Math.max(scale.number, Math.round(value / scale.number) * scale.number)
+export const lookFor = (near: number, there: boolean) => (there ? `Look for ${near} on the jug.` : `It is close to ${near} on the jug.`)
+/** For stopping at the second number, with the first thing in already: what is missing is as much as was in. */
+export const onTop = (amount: number, unit: string) =>
+  `There ${amount === 1 ? 'was' : 'were'} ${scoopsOf(amount, unit)} in already. Pour ${scoopsOf(amount, unit)} more on top.`
+export const share = (asked: string) =>
+  `That is all ${/of (\d+)/.exec(asked)![1]}. Now share it into ${asked.startsWith('half') ? 'two' : 'four'}.`
+export const between = ({ number, mark }: Scale, below: number) =>
+  `From ${below} to ${below + number} there are ${number / mark} spaces. So each space is ${mark}.`
+export const extraOf = (thing: Thing) => `Nobody asked for ${thing}. Take it out with the ladle.`
+
+export const ready: Help = { say: 'That looks right to me. Pull the lever.', on: 'jug', hint: {} }
+export const RED = 'Stop at the red line.'
+export const HERE = 'Here is a line. Stop there.'
+export const more = (thing: Thing, little: boolean) =>
   little ? `It needs more ${thing}.` : `That is too much ${thing}. Take some out with the ladle.`
 
-function warmHelp(scale: Scale, warmth: number, cold: boolean, stage: number): Help {
+export function warmHelp(scale: Scale, warmth: number, cold: boolean, stage: number): Help {
   if (stage <= 1) {
     return { say: cold ? 'It is too cold. Poke the dragon.' : 'It is too hot. Poke the penguin.', on: 'stove', hint: {} }
   }
-  const near = Math.max(scale.number, Math.round(warmth / scale.number) * scale.number)
+  const near = nearest(scale, warmth)
   if (stage === 2) return { say: `Look for ${near} on the thermometer.`, on: 'stove', hint: { glow: near } }
   return { say: count(scale, warmth), on: 'stove', hint: { line: warmth } }
 }
@@ -114,12 +125,4 @@ export function reads(scale: Scale, value: number, what = 'The potion', line: nu
   const above = `above ${below}`
   if (marks < 1) return `${what} is less than a mark ${above}.`
   return `${what} is ${Math.floor(marks)}${marks % 1 ? ' and a half' : ''} ${marks === 1 ? 'mark' : 'marks'} ${above}.`
-}
-
-/** Most of what Bramble can say about an order, so that it can be recorded before it is needed. */
-export function helpLines(order: Order): string[] {
-  const lines = order.parts.flatMap(({ thing }) => [more(thing, true), more(thing, false)])
-  if (order.start === 0) for (const stage of [2, 3]) lines.push(helpFor(order, newJug(order), stage).say)
-  if (order.stove) for (const stage of [1, 2, 3]) lines.push(warmHelp(order.stove, order.warmth!, true, stage).say)
-  return [...lines, ready.say]
 }

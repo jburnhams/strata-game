@@ -2,3 +2,4 @@
 // `useSayOnShow` and `SayAgain` inside it.
 export { Narration } from './Narration'
 export { LINGER, SayButtons } from './SayButtons'
+export { SayThings } from './SayThings'

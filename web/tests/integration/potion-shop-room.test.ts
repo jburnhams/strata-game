@@ -1,8 +1,8 @@
 import type { Entity } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { openRoom } from '../../src/engine'
+import { type Act, openRoom } from '../../src/engine'
 import type { SoundName } from '../../src/games/potion-shop/assets'
-import { type Act, arrive, boil, chilled, finish, foomp, leave, reaction } from '../../src/games/potion-shop/effects'
+import { arrive, boil, chilled, finish, foomp, leave, reaction } from '../../src/games/potion-shop/effects'
 import { type Jug, newJug, type Order, type Thing, THINGS } from '../../src/games/potion-shop/rules'
 import { CUSTOMER_AT, openShop, ROOM, type Shop } from '../../src/games/potion-shop/shop'
 import made from '../../src/mocks/potion-shop-runs.json'
@@ -182,6 +182,32 @@ describe('the rest of a serving', () => {
     expect(heard).toEqual(['door', 'door', 'lever', 'foomp', 'bell'])
   })
 
+  it('has the customer walk the way they face, in and out', async () => {
+    await open()
+    // They look at the viewer, which is towards -z, when nothing has turned them.
+    const facing = () => {
+      const { y, w } = shop.customer().middle.entity.transform.localRotation
+      return -2 * y * w
+    }
+    for (const [walk, way] of [
+      [() => arrive(shop, play).slice(0, 1), 1],
+      [() => leave(shop), -1],
+    ] as const) {
+      watch(walk().slice(0, 1))
+      let before = at().x
+      let moved = 0
+      watch(walk().slice(-1), () => {
+        const step = at().x - before
+        before = at().x
+        if (Math.abs(step) > 0.5 || step === 0) return // put where they start from
+        moved += 1
+        expect(Math.sign(step)).toBe(way)
+        expect(facing() * way).toBeGreaterThan(0.9)
+      })
+      expect(moved).toBeGreaterThan(20)
+    }
+  })
+
   it('sends them up on steam when it is too hot, and slows everything down when it is too cold', async () => {
     await open()
     let top = 0
@@ -236,7 +262,7 @@ describe('the shop', () => {
     shop.welcome(level(1), ['echo'], newJug(level(1)))
     expect(lit()).toEqual([0, 1])
     shop.welcome({ ...level(4), parts: [] }, ['echo'], { layers: [], warmth: 10 })
-    expect(pen.wrote).toContain('Closed. Make anything!')
+    expect(pen.wrote).toContain('Anything you like!')
   })
 
   it('fills and empties the jug, with a stream from the jar that is tipped', async () => {
@@ -280,7 +306,17 @@ describe('the shop', () => {
     shop.breathe('dragon')
     shop.hint('stove', {})
     app.step(0.1)
-    expect(shop.spots().map(([name]) => name)).toEqual(['echo', 'lever', 'ladle', 'dragon', 'penguin', 'help', 'bramble', 'face'])
+    expect(shop.spots().map(([name]) => name)).toEqual(['echo', 'lever', 'ladle', 'dragon', 'penguin', 'help', 'bramble', 'sign', 'face'])
+  })
+
+  it('draws plain feathers where there is no model of one', async () => {
+    server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
+    await open(level(4), ['feathers'])
+    await vi.waitFor(() => {
+      app.step(0.1)
+      const flat = app.app.world.findAllByName('ball').filter(({ transform }) => Math.abs(transform.localScale.z) < 0.03)
+      expect(flat).toHaveLength(3)
+    })
   })
 
   it('moves everything about for a picture that is taller than it is wide', async () => {

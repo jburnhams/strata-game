@@ -1,17 +1,10 @@
 // What each potion does to the customer and to the shop, as strongly as it was poured. An effect is a few acts, one after
 // another; each is worked out from how far through it is, so nothing here has to be tidied up by hand if it is skipped.
+import type { Act } from '../../engine'
 import type { SoundName } from './assets'
 import type { Thing } from './rules'
-import { RAINBOW, type Shop, THING_COLOURS } from './shop'
+import { feather, RAINBOW, type Shop, THING_COLOURS } from './shop'
 
-export type Act = {
-  readonly seconds: number
-  readonly start?: () => void
-  /** `t` goes from 0 to 1. */
-  readonly step?: (t: number, dt: number) => void
-  /** Also when it is skipped. */
-  readonly end?: () => void
-}
 export type Play = (name: SoundName, loud?: number, pitch?: number) => void
 
 const { sin, PI, max, min } = Math
@@ -456,33 +449,32 @@ const rainbow: Effect = (shop, strength, play) => {
   ]
 }
 
+/** Feathers rocking down to the floor round the customer. */
+function drift(shop: Shop, many: number, seconds: number, start: () => void): Act {
+  const falling: ReturnType<typeof feather>[] = []
+  return {
+    seconds,
+    start: () => {
+      start()
+      for (let n = 0; n < many; n += 1) falling.push(feather(shop.room, undefined, n, 0.8))
+    },
+    step: t =>
+      falling.forEach((one, n) => {
+        const down = min(1, t * 1.2 - (n % 5) * 0.04)
+        one.visible(down > 0)
+        one.place(-1.15 + 0.2 * (n % 5) * (n % 2 ? 1 : -1) + 0.35 * sin(down * 9 + n * 2), 2.6 - 2.5 * down, -0.55 - 0.05 * (n % 3))
+        one.turn(0, 0, 90 + 55 * sin(down * 9 + n * 2 + 1.5))
+      }),
+    end: () => {
+      for (const one of falling) one.entity.destroy()
+    },
+  }
+}
+
 const feathers: Effect = (shop, strength, play) => {
   const who = shop.customer
   const colour = THING_COLOURS.feathers
-  if (strength < 1) {
-    const many = max(1, Math.round(strength * 4))
-    const falling: ReturnType<typeof shop.room.add>[] = []
-    return [
-      {
-        seconds: 2.4,
-        start: () => {
-          play('flutter', 0.5)
-          who().act('idle')
-          for (let n = 0; n < many; n += 1) falling.push(shop.room.add('ball', { colour: '#ffd9c4', glow: 0.5, size: [0.13, 0.4, 0.03] }))
-        },
-        step: t =>
-          falling.forEach((one, n) => {
-            const down = min(1, t * 1.2 - n * 0.06)
-            one.visible(down > 0)
-            one.place(-1.15 + 0.35 * sin(down * 9 + n * 2), 2.6 - 2.5 * down, -0.55)
-            one.turn(0, 0, 90 + 55 * sin(down * 9 + n * 2 + 1.5))
-          }),
-        end: () => {
-          for (const one of falling) one.entity.destroy()
-        },
-      },
-    ]
-  }
+  if (strength < 1) return [drift(shop, max(1, Math.round(strength * 4)), 2.4, () => (play('flutter', 0.5), who().act('idle')))]
   // A coat of feathers that grows out of them; when it is too much, a ball of feathers with feet, which rolls away.
   const much = min(1, strength - 1)
   let coat: ReturnType<typeof shop.room.group> | null = null
@@ -500,13 +492,7 @@ const feathers: Effect = (shop, strength, play) => {
         const quill = shop.room.group(coat)
         quill.place(Math.cos(round) * across * 0.42, up * 0.5, sin(round) * across * 0.42)
         quill.turn((Math.atan2(Math.cos(round) * across, sin(round) * across) * 180) / PI, (Math.acos(up) * 180) / PI + 25) // lying back, as on a bird
-        shop.room.add('ball', {
-          on: quill,
-          colour: ['#ff9d8a', '#ffc98f', '#fff0dc'][n % 3]!,
-          glow: 0.3,
-          at: [0, 0.06, 0.1],
-          size: [0.26, 0.4, 0.07],
-        })
+        feather(shop.room, quill, n, 0.95).place(0, -0.16, 0.1)
       }
       shop.puffs.burst({
         at: [-1.15, 0.9, -0.2],
@@ -517,7 +503,6 @@ const feathers: Effect = (shop, strength, play) => {
         seconds: 1.4,
         weight: 0.6,
         glow: 0.3,
-        shape: 'cone',
       })
     },
     step: t => {
@@ -525,24 +510,11 @@ const feathers: Effect = (shop, strength, play) => {
       coat?.scale(size, size, size)
     },
   }
-  const shed: Act = {
-    seconds: 1,
-    start: () => {
-      coat?.entity.destroy()
-      shop.puffs.burst({
-        at: [-1.15, 0.9, -0.2],
-        colour,
-        count: 40,
-        speed: 3,
-        size: 0.13,
-        seconds: 1.8,
-        weight: 0.8,
-        glow: 0.3,
-        shape: 'cone',
-      })
-      play('pomf', 0.7, 1.3)
-    },
-  }
+  const shed = drift(shop, 12, 1.6, () => {
+    coat?.entity.destroy()
+    shop.puffs.burst({ at: [-1.15, 0.9, -0.2], colour, count: 24, speed: 3, size: 0.1, seconds: 1.4, weight: 0.8, glow: 0.3 })
+    play('pomf', 0.7, 1.3)
+  })
   if (!much) return [grow, { seconds: 1.6, start: () => who().act('pleased'), step: t => who().turn(360 * ease(t)) }, shed]
   let hit = false
   return [
@@ -778,14 +750,14 @@ export function arrive(shop: Shop, play: Play): Act[] {
       start: () => {
         play('door')
         shop.customer().act('walk', 1.6)
-        shop.customer().turn(90)
+        shop.customer().turn(-90) // the way they are going: they face the viewer at 0
       },
       step: t => shop.customer().place(-2.6 * (1 - t), 0, 0.3 * (1 - t)),
     },
     {
       seconds: 0.3,
       start: () => shop.customer().act('talk'),
-      step: t => shop.customer().turn(90 * (1 - ease(t))),
+      step: t => shop.customer().turn(-90 * (1 - ease(t))),
       end: () => {
         shop.customer().place(0, 0, 0)
         shop.customer().turn(0)
@@ -796,7 +768,7 @@ export function arrive(shop: Shop, play: Play): Act[] {
 
 export function leave(shop: Shop): Act[] {
   return [
-    { seconds: 0.25, start: () => shop.customer().act('walk', 1.8), step: t => shop.customer().turn(-90 * ease(t)) },
+    { seconds: 0.25, start: () => shop.customer().act('walk', 1.8), step: t => shop.customer().turn(90 * ease(t)) },
     { seconds: 1, step: t => shop.customer().place(-2.8 * t, 0, 0) },
   ]
 }
