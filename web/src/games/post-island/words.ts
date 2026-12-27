@@ -6,7 +6,7 @@ const colour = (mark: string) => DOORS[mark as DoorMark].toLowerCase()
 const door = (mark: string) => `${colour(mark)} door`
 
 const DELIVER = 'Lay out the cards that take Tuppence to the red doormat, then press Go.'
-const FIX = 'There is a mistake in this plan. Press Go to see what goes wrong. Then press the wrong card and choose a better one.'
+const FIX = 'There is a mistake in this plan. Press Go to see what goes wrong. Then change the cards until it works.'
 const PREDICT = 'Follow the cards with your finger. Which door will Tuppence stop at? Press its colour.'
 const DELIVER_ALL = 'There is a parcel for every coloured doormat. Visit them all, in any order you like, then press Go.'
 const inOrder = (stops: readonly string[]) =>
