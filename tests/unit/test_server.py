@@ -480,3 +480,85 @@ def test_etch_picture_proxy_background_and_svg_stripping(client: TestClient, mon
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_taxonomy_world_model_proxies_against_memory_taxonomy(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    from strata_python.clients.taxonomy import Concept, ConceptName, Material, PartFact, WorldFacts
+    from strata_python.clients.taxonomy_memory import MemoryTaxonomy
+
+    memory = MemoryTaxonomy()
+    memory.put(
+        Concept(
+            10,
+            "oak",
+            category="material",
+            world=WorldFacts(material_family="wood", density_kg_m3=700.0, restitution=0.2, friction=0.6),
+        )
+    )
+    memory.put(
+        Concept(
+            20,
+            "chair",
+            category="furniture",
+            names=(ConceptName("chair", "", "added"),),
+            world=WorldFacts(
+                measure="h",
+                size_m=0.9,
+                mass_kg=5.0,
+                typical_materials=("oak",),
+                parts=(PartFact(30, "leg", "support", 4, "fixed"),),
+                states=("whole", "broken"),
+            ),
+        )
+    )
+    memory.put(Concept(30, "leg", category="parts"))
+    memory.material_entries.append(Material(10, "oak", "wood", 700.0, 0.2, 0.6))
+    with memory.serve() as base:
+        monkeypatch.setenv("GAME_TAXONOMY_URL", base)
+        colours = client.get("/api/taxonomy/v1/colours")
+        assert colours.status_code == 200
+        names = {row["name"] for row in colours.json()}
+        assert {"red", "grey", "gold"}.issubset(names)
+
+        mats = client.get("/api/taxonomy/v1/materials")
+        assert mats.status_code == 200
+        assert mats.json()[0]["name"] == "oak"
+        mats_wood = client.get("/api/taxonomy/v1/materials", params={"family": "wood"})
+        assert mats_wood.status_code == 200
+        assert [m["name"] for m in mats_wood.json()] == ["oak"]
+        mats_metal = client.get("/api/taxonomy/v1/materials", params={"family": "metal"})
+        assert mats_metal.status_code == 200
+        assert mats_metal.json() == []
+
+        plausible = client.get("/api/taxonomy/v1/concepts/20/materials")
+        assert plausible.status_code == 200
+        assert "main" in plausible.json()
+        assert "parts" in plausible.json()
+        assert client.get("/api/taxonomy/v1/concepts/99999/materials").status_code == 404
+
+        gaps = client.get("/api/taxonomy/v1/world/gaps", params={"require": ["size_m", "mass_kg"]})
+        assert gaps.status_code == 200
+        assert "gaps" in gaps.json()
+        assert gaps.json()["required"] == ["size_m", "mass_kg"]
+        gaps_list = client.get("/api/taxonomy/v1/world/gaps", params={"list": "missing-list", "require": ["size_m"]})
+        assert gaps_list.status_code == 404
+
+    app = create_app()
+    registered = {
+        route.path
+        for route in app.routes
+        if hasattr(route, "path") and getattr(route, "path", "").startswith("/api/taxonomy/v1/")
+    }
+    expected = {
+        "/api/taxonomy/v1/concepts",
+        "/api/taxonomy/v1/concepts/version",
+        "/api/taxonomy/v1/concepts/{concept_id}",
+        "/api/taxonomy/v1/colouring",
+        "/api/taxonomy/v1/colours",
+        "/api/taxonomy/v1/materials",
+        "/api/taxonomy/v1/concepts/{concept_id}/materials",
+        "/api/taxonomy/v1/world/gaps",
+        "/api/taxonomy/v1/find",
+        "/api/taxonomy/v1/pronunciations",
+    }
+    assert expected.issubset(registered)

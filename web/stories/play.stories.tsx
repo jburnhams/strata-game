@@ -4,7 +4,8 @@ import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
 import type { RunOut } from '../src/api'
 import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
-import { mock } from '../src/mocks/handlers'
+import { clearWorldCatalogCache } from '../src/games/world'
+import { mock, taxonomyConceptsError } from '../src/mocks/handlers'
 import made from '../src/mocks/post-island-runs.json'
 import { AppAt } from './app-at'
 
@@ -36,6 +37,20 @@ export const SillyTheatrePhone: Story = {
   render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
 }
 export const Playground3DFallback: Story = {
+  render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
+}
+export const SillyTheatreTaxonomyError: Story = {
+  beforeEach: ({ msw }) => {
+    clearWorldCatalogCache()
+    msw.use(taxonomyConceptsError)
+  },
+  render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
+}
+export const Playground3DTaxonomyError: Story = {
+  beforeEach: ({ msw }) => {
+    clearWorldCatalogCache()
+    msw.use(taxonomyConceptsError)
+  },
   render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
 }
 export const MissingGame: Story = { render: () => <AppAt route="/games/missing" /> }

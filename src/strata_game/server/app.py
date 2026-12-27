@@ -411,6 +411,31 @@ def create_app() -> FastAPI:
         params = [("concept", str(cid)) for cid in concept]
         return _taxonomy("/api/v1/colouring", params)
 
+    @app.get("/api/taxonomy/v1/colours")
+    def proxy_taxonomy_colours() -> Response:
+        return _taxonomy("/api/v1/colours")
+
+    @app.get("/api/taxonomy/v1/materials")
+    def proxy_taxonomy_materials(family: Annotated[str, Query(max_length=40)] = "") -> Response:
+        params = [("family", family)] if family else ()
+        return _taxonomy("/api/v1/materials", params)
+
+    @app.get("/api/taxonomy/v1/concepts/{concept_id}/materials")
+    def proxy_taxonomy_concept_materials(concept_id: int) -> Response:
+        return _taxonomy(f"/api/v1/concepts/{concept_id}/materials")
+
+    @app.get("/api/taxonomy/v1/world/gaps")
+    def proxy_taxonomy_world_gaps(
+        word_list: Annotated[str | None, Query(alias="list", max_length=100)] = None,
+        require: Annotated[list[str], Query()] = [],  # noqa: B006
+    ) -> Response:
+        params: list[tuple[str, str]] = []
+        if word_list:
+            params.append(("list", word_list))
+        for field_name in require:
+            params.append(("require", field_name))
+        return _taxonomy("/api/v1/world/gaps", params)
+
     @app.get("/api/taxonomy/v1/find")
     def proxy_taxonomy_find(name: Annotated[str, Query(min_length=1, max_length=200)]) -> Response:
         return _taxonomy("/api/v1/find", [("name", name)])

@@ -1,33 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { etchBestSoundUrl, etchModelMetaUrl, etchModelUrl, etchPictureUrl, taxonomyColouringUrl } from '../../src/api'
-import {
-  FALLBACK_META,
-  loadTheatreAssets,
-  modelVariantOf,
-  theatreSoundUrls,
-  type TheatreAssets,
-} from '../../src/games/silly-theatre/assets'
+import { loadTheatreAssets, modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
 import { REQUESTS } from '../../src/games/silly-theatre/requests'
 import { displayWord, formatSentence, wordById } from '../../src/games/silly-theatre/vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
-import { BUILTIN_WORLD_CONCEPTS, clearWorldCatalogCache } from '../../src/games/world'
+import { clearWorldCatalogCache } from '../../src/games/world'
+import { TAXONOMY_CONCEPT_FIXTURES, THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 
 const partedMeta = {
-  ...FALLBACK_META,
-  'top hat': { ...FALLBACK_META['top hat']!, hasParts: true },
-  umbrella: { ...FALLBACK_META.umbrella!, hasParts: true },
-  shortcake: { ...FALLBACK_META.shortcake!, hasParts: true },
-  chair: { ...FALLBACK_META.chair!, hasParts: true },
-  balloon: { ...FALLBACK_META.balloon!, hasParts: true },
-  glasses: { ...FALLBACK_META.glasses!, hasParts: true },
-  bicycle: { ...FALLBACK_META.bicycle!, hasParts: true },
-  drum: { ...FALLBACK_META.drum!, hasParts: true },
+  ...THEATRE_MODEL_META_FIXTURES,
+  'top hat': { ...THEATRE_MODEL_META_FIXTURES['top hat']!, hasParts: true },
+  umbrella: { ...THEATRE_MODEL_META_FIXTURES.umbrella!, hasParts: true },
+  shortcake: { ...THEATRE_MODEL_META_FIXTURES.shortcake!, hasParts: true },
+  chair: { ...THEATRE_MODEL_META_FIXTURES.chair!, hasParts: true },
+  balloon: { ...THEATRE_MODEL_META_FIXTURES.balloon!, hasParts: true },
+  glasses: { ...THEATRE_MODEL_META_FIXTURES.glasses!, hasParts: true },
+  bicycle: { ...THEATRE_MODEL_META_FIXTURES.bicycle!, hasParts: true },
+  drum: { ...THEATRE_MODEL_META_FIXTURES.drum!, hasParts: true },
 }
 
 const baseAssets: TheatreAssets = {
-  world: BUILTIN_WORLD_CONCEPTS,
+  world: TAXONOMY_CONCEPT_FIXTURES,
   metaByName: partedMeta,
   colouringById: {},
   live: false,
@@ -136,7 +131,7 @@ describe('assets', () => {
     expect(urls.dragon_roar).toContain('name=dragon&action=roar')
   })
 
-  it('loads live taxonomy, etch model metadata, and colouring with graceful fallback on errors', async () => {
+  it('loads live taxonomy, etch model metadata, and colouring, and propagates taxonomy errors', async () => {
     vi.stubGlobal('fetch', (input: string) => {
       if (input.includes('/v1/concepts')) {
         return Promise.resolve(
@@ -150,7 +145,7 @@ describe('assets', () => {
                   category: 'animal',
                   description: '',
                   pronunciation: null,
-                  world: { ...BUILTIN_WORLD_CONCEPTS[9]!.world },
+                  world: { ...TAXONOMY_CONCEPT_FIXTURES[9]!.world },
                 },
                 {
                   id: 633,
@@ -159,24 +154,40 @@ describe('assets', () => {
                   category: 'clothing',
                   description: '',
                   pronunciation: null,
-                  world: { ...BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'top hat')!.world },
+                  world: { ...TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'top hat')!.world },
                 },
               ],
             }),
-            { status: 200 },
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
           ),
         )
       }
       if (input.includes('/models/bear/meta')) {
         return Promise.resolve(
-          new Response(JSON.stringify({ concept_id: 91, parts: [], width: 0.8, height: 1.7, depth: 0.6 }), { status: 200 }),
+          new Response(JSON.stringify({ concept_id: 91, parts: [], width: 0.8, height: 1.7, depth: 0.6 }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
         )
       }
+      if (input.includes('/models/frog/meta')) {
+        return Promise.resolve(new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      }
       if (input.includes('/models/top%20hat/meta')) {
-        return Promise.resolve(new Response(JSON.stringify({ concept_id: 633, parts: [{ id: 'body' }] }), { status: 200 }))
+        return Promise.resolve(
+          new Response(JSON.stringify({ concept_id: 633, parts: [{ id: 'body' }] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
       }
       if (input.includes('/colouring')) {
-        return Promise.resolve(new Response(JSON.stringify([{ concept_id: 633, any_colour: true, usual: [] }]), { status: 200 }))
+        return Promise.resolve(
+          new Response(JSON.stringify([{ concept_id: 633, any_colour: true, usual: [] }]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
       }
       return Promise.resolve(new Response(null, { status: 404 }))
     })
@@ -184,12 +195,12 @@ describe('assets', () => {
     expect(live.live).toBe(true)
     expect(live.metaByName.bear?.height).toBe(1.7)
     expect(live.metaByName['top hat']?.hasParts).toBe(true)
+    expect(live.metaByName.frog?.height).toBe(1.0) // derived default when neither Etch nor Taxonomy provides size_m
     expect(live.colouringById[633]?.any_colour).toBe(true)
 
     clearWorldCatalogCache()
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
-    const offline = await loadTheatreAssets('http://tax')
-    expect(offline.live).toBe(false)
+    await expect(loadTheatreAssets('http://tax')).rejects.toThrow('offline')
 
     clearWorldCatalogCache()
     vi.stubGlobal('fetch', (input: string) => {
@@ -199,20 +210,46 @@ describe('assets', () => {
             JSON.stringify({
               concepts: [{ id: 91, name: 'bear', heading: 'bear', category: 'animal', description: '', pronunciation: null, world: null }],
             }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
           ),
         )
       }
+      if (input.includes('/models/duck/meta')) return Promise.reject(new Error('etch down'))
       if (input.includes('/colouring')) return Promise.resolve(new Response(null, { status: 500 }))
       return Promise.resolve(new Response(null, { status: 404 }))
     })
     const partial = await loadTheatreAssets('http://tax')
+    expect(partial.live).toBe(false)
     expect(partial.colouringById).toEqual({})
+    expect(partial.metaByName.bear?.conceptId).toBe(91)
+    expect(partial.metaByName.bear?.hasParts).toBe(false)
+
+    clearWorldCatalogCache()
+    let colouringRequested = false
+    vi.stubGlobal('fetch', (input: string) => {
+      if (input.includes('/v1/concepts')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ concepts: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+        )
+      }
+      if (input.includes('/colouring')) colouringRequested = true
+      return Promise.resolve(new Response(null, { status: 404 }))
+    })
+    const empty = await loadTheatreAssets('http://tax')
+    expect(empty.live).toBe(false)
+    expect(empty.colouringById).toEqual({})
+    expect(colouringRequested).toBe(false)
   })
 })
 
 describe('director and requests', () => {
   it('guards colour strictly on meta.hasParts and supports right/wrong verdicts with audience clips and tomatoes', () => {
-    const unparted: TheatreAssets = { world: BUILTIN_WORLD_CONCEPTS, metaByName: FALLBACK_META, colouringById: {}, live: false }
+    const unparted: TheatreAssets = {
+      world: TAXONOMY_CONCEPT_FIXTURES,
+      metaByName: THEATRE_MODEL_META_FIXTURES,
+      colouringById: {},
+      live: false,
+    }
     const noColour = direct(parseScript(['the', 'duck', 'wear', 'blue', 'hat', '.']), unparted, 'sunny')
     expect(noColour.story.sample(1).actors[0]?.attached?.colour).toBeUndefined()
     expect(noColour.factsUsed.some(f => f.includes('keeps natural colour'))).toBe(true)
@@ -269,7 +306,7 @@ describe('director and requests', () => {
       ...baseAssets,
       metaByName: {
         ...partedMeta,
-        bear: { ...FALLBACK_META.bear!, hasParts: true },
+        bear: { ...THEATRE_MODEL_META_FIXTURES.bear!, hasParts: true },
       },
     }
     const partedBlueBear = direct(parseScript(['the', 'blue', 'bear', 'jump', '.']), partedBearAssets, 'sunny')
@@ -287,7 +324,7 @@ describe('director and requests', () => {
       },
       {
         ...baseAssets,
-        metaByName: { ...partedMeta, apple: { ...FALLBACK_META.apple!, hasParts: true } },
+        metaByName: { ...partedMeta, apple: { ...THEATRE_MODEL_META_FIXTURES.apple!, hasParts: true } },
       },
       'sunny',
     )
@@ -309,13 +346,22 @@ describe('director and requests', () => {
             id: 90,
             name: 'fox',
             heading: 'fox',
+            plural: '',
+            kind: 'illustration',
+            kind_of: [],
+            meaning: '',
+            merged: {},
+            names: [{ text: 'fox', tags: '', source: 'added' }],
+            subject_group: '',
+            variants: '',
+            world_variants: {},
             category: 'toys',
             description: '',
             pronunciation: null,
             world: null,
           },
         ],
-        metaByName: { ...partedMeta, fox: { ...FALLBACK_META.fox!, hasParts: false } },
+        metaByName: { ...partedMeta, fox: { ...THEATRE_MODEL_META_FIXTURES.fox!, hasParts: false } },
       },
       'sunny',
     )
@@ -429,7 +475,26 @@ describe('director and requests', () => {
 
     const liveColAssets: TheatreAssets = {
       ...baseAssets,
-      world: [{ id: 633, name: 'top hat', heading: 'top hat', category: 'clothing', description: '', pronunciation: null, world: null }],
+      world: [
+        {
+          id: 633,
+          name: 'top hat',
+          heading: 'top hat',
+          plural: '',
+          kind: 'illustration',
+          kind_of: [],
+          meaning: '',
+          merged: {},
+          names: [{ text: 'top hat', tags: '', source: 'added' }],
+          subject_group: '',
+          variants: '',
+          world_variants: {},
+          category: 'clothing',
+          description: '',
+          pronunciation: null,
+          world: null,
+        },
+      ],
       colouringById: { 633: { concept_id: 633, any_colour: true, usual: [] } },
     }
     const liveCol = direct(parseScript(['the', 'bear', 'wear', 'red', 'hat', '.']), liveColAssets, 'sunny')
@@ -470,32 +535,46 @@ describe('director and requests', () => {
       restitution: null,
       friction: null,
       typical_materials: [],
+      usual_colours: [],
       affordances: [],
       wear_slot: null,
       actions: [],
+      states: [],
+      material_family: null,
+      density_kg_m3: null,
       sound_actions: {},
       parts: [],
-      basis: 'estimate',
+      basis: 'estimate' as const,
       source: 'test',
+    })
+    const bareConcept = (id: number, name: string, category: string, world: ReturnType<typeof emptyWorld> | null) => ({
+      id,
+      name,
+      heading: name,
+      plural: '',
+      kind: 'illustration',
+      kind_of: [],
+      meaning: '',
+      merged: {},
+      names: [{ text: name, tags: '', source: 'added' }],
+      subject_group: '',
+      variants: '',
+      world_variants: {},
+      category,
+      description: '',
+      pronunciation: null,
+      world,
     })
     const customAssets: TheatreAssets = {
       ...baseAssets,
       world: [
-        { id: 0, name: 'bear', heading: 'bear', category: 'animals', description: '', pronunciation: null, world: null },
-        { id: 90, name: 'fox', heading: 'fox', category: 'toys', description: '', pronunciation: null, world: emptyWorld(1.4, 15) },
-        {
-          id: 91,
-          name: 'top hat',
-          heading: 'top hat',
-          category: 'clothing',
-          description: '',
-          pronunciation: null,
-          world: emptyWorld(0.25, 0.3),
-        },
+        bareConcept(0, 'bear', 'animals', null),
+        bareConcept(90, 'fox', 'toys', emptyWorld(1.4, 15)),
+        bareConcept(91, 'top hat', 'clothing', emptyWorld(0.25, 0.3)),
       ],
       metaByName: {
         ...partedMeta,
-        fox: { ...FALLBACK_META.fox!, hasParts: true },
+        fox: { ...THEATRE_MODEL_META_FIXTURES.fox!, hasParts: true },
       },
       colouringById: {
         90: { concept_id: 90, any_colour: true, usual: [] },

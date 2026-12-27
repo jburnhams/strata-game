@@ -1,13 +1,25 @@
 import { ChevronLeft, ChevronRight, CloudRain, Info, Play, Square, Sun, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, NativeSelect, SayAgain, Slider, stopSpeaking, ToggleGroup, useClips, useSayOnShow } from 'strata-react'
+import {
+  Button,
+  DataView,
+  EmptyState,
+  NativeSelect,
+  SayAgain,
+  Skeleton,
+  Slider,
+  stopSpeaking,
+  ToggleGroup,
+  useClips,
+  useLoad,
+  useSayOnShow,
+} from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { etchPictureUrl, taxonomyBaseUrl } from '../../api'
 import { createPlayhead, type Playhead, useSounds } from '../../engine'
 import { Narration } from '../../speech'
 import type { GameComponentProps } from '../registry'
-import { BUILTIN_WORLD_CONCEPTS } from '../world'
-import { FALLBACK_META, loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls } from './assets'
+import { loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls } from './assets'
 import { direct, type Performance, type Verdict } from './director'
 import { parseScript } from './parser'
 import { REQUESTS } from './requests'
@@ -15,9 +27,9 @@ import { TheatreStage3D } from './TheatreStage3D'
 import { type BackdropName, BACKDROPS, displayWord, formatSentence, TRAY_GROUPS, type VerbTense, wordById } from './vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, splitTheatreSpeech } from './words'
 
-const FALLBACK_ASSETS: TheatreAssets = {
-  world: BUILTIN_WORLD_CONCEPTS,
-  metaByName: FALLBACK_META,
+const EMPTY_ASSETS: TheatreAssets = {
+  world: [],
+  metaByName: {},
   colouringById: {},
   live: false,
 }
@@ -42,7 +54,12 @@ function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: G
   const [tense, setTense] = useState<VerbTense>('present')
   const [muted, setMuted] = useState(false)
   const [showFacts, setShowFacts] = useState(false)
-  const [assets, setAssets] = useState<TheatreAssets>(FALLBACK_ASSETS)
+  const taxonomyUrl = taxonomyBaseUrl()
+  const assetsLoad = useLoad({
+    queryKey: ['theatre-assets', taxonomyUrl, defaultLook],
+    queryFn: ({ signal }) => loadTheatreAssets(taxonomyUrl, signal),
+  })
+  const assets = assetsLoad.status === 'ready' ? assetsLoad.data : EMPTY_ASSETS
 
   const request = REQUESTS[index]!
   const [tiles, setTiles] = useState<readonly string[]>(request.given)
@@ -63,18 +80,6 @@ function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: G
   showRef.current = show
   const playingRef = useRef(playing)
   playingRef.current = playing
-
-  useEffect(() => {
-    let active = true
-    const controller = new AbortController()
-    void loadTheatreAssets(taxonomyBaseUrl(), controller.signal).then(loaded => {
-      if (active) setAssets(loaded)
-    })
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [defaultLook])
 
   useEffect(() => () => stopSpeaking(), [])
 
@@ -243,206 +248,222 @@ function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: G
       </header>
 
       <main className="grid gap-3">
-        {mode === 'requests' && (
-          <nav aria-label="Audience requests" className="flex flex-wrap items-center gap-2">
-            <div>
-              <h2 className="type-title">
-                {index + 1}. {request.title}
-                {request.isCheck ? ' (check)' : ''}
-              </h2>
-              <p className="type-body-sm text-muted-foreground">{request.skill}</p>
+        <DataView
+          state={assetsLoad}
+          isEmpty={() => false}
+          empty={<EmptyState title="No concepts available" />}
+          skeleton={
+            <div role="status" aria-label="Loading stage" className="grid gap-3">
+              <Skeleton className="mx-auto h-72 w-full max-w-3xl" />
+              <Skeleton className="h-24 w-full" />
             </div>
-            <SayAgain text={request.ask} />
-            <p className="type-caption ms-auto text-muted-foreground">
-              {done.size} of {REQUESTS.length} played
-            </p>
-            <Button size="sm" variant="outline" disabled={index === 0} onClick={() => openRequest(index - 1)}>
-              <ChevronLeft aria-hidden />
-              Back
-            </Button>
-            <Button size="sm" variant="outline" disabled={index === REQUESTS.length - 1} onClick={() => openRequest(index + 1)}>
-              Next
-              <ChevronRight aria-hidden />
-            </Button>
-          </nav>
-        )}
-
-        <p role="status" className="type-body">
-          {playing ? pose.caption : statusText}
-        </p>
-
-        <div className="mx-auto w-full max-w-3xl">
-          <TheatreStage3D
-            label={sentence ? `Stage showing: ${sentence}` : 'Empty theatre stage'}
-            pose={pose}
-            metaByName={activePerf.metaByName}
-            backdrop={backdrop}
-            onFrame={onStageFrame}
-            webgpuAvailable={webgpuAvailable}
-          />
-        </div>
-
-        {showFacts && (
-          <section aria-label="Real-world facts" className="grid gap-1 rounded-surface border border-border bg-card p-3 type-body-sm">
-            <p className="type-label">
-              {assets.live ? 'Live strata-taxonomy & strata-etch facts' : 'Built-in fallback facts (Taxonomy/Etch offline)'}
-            </p>
-            {activePerf.factsUsed.length > 0 ? (
-              <ul className="list-inside list-disc text-muted-foreground">
-                {activePerf.factsUsed.map(fact => (
-                  <li key={fact}>{fact}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground">Add an actor or prop to see the facts driving it.</p>
-            )}
-          </section>
-        )}
-
-        <section aria-label="Your sentence" className="grid gap-3 rounded-surface border border-border bg-card p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <ol aria-label="Words in order" className="flex min-h-12 flex-1 flex-wrap items-center gap-2">
-              {tiles.map((id, i) => {
-                const word = wordById(id)!
-                return (
-                  <li key={`${i}-${id}`}>
-                    <button
-                      type="button"
-                      aria-label={`Word ${i + 1}, ${displayWord(word, tense)}`}
-                      aria-pressed={picked === i}
-                      onClick={() => setPicked(picked === i ? null : i)}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-control border-2 border-border bg-background px-3 py-1.5 type-label aria-pressed:border-primary"
-                    >
-                      {word.concept && (
-                        <img
-                          src={etchPictureUrl(word.concept, 48, defaultLook)}
-                          alt=""
-                          width={20}
-                          height={20}
-                          className="size-5 shrink-0 object-contain"
-                        />
-                      )}
-                      {displayWord(word, tense)}
-                    </button>
-                  </li>
-                )
-              })}
-              {tiles.length === 0 && <li className="type-body-sm text-muted-foreground">Tap words below to build a sentence.</li>}
-            </ol>
-            {playing && activePerf.endless ? (
-              <Button size="lg" variant="outline" onClick={stopLoop}>
-                <Square aria-hidden />
-                Stop
-              </Button>
-            ) : (
-              <Button size="lg" disabled={tiles.length === 0} onClick={runShow}>
-                <Play aria-hidden />
-                {show ? 'Go again' : 'Go'}
-              </Button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-            <div className="grid min-w-44 flex-1 gap-1">
-              <span className="type-caption text-muted-foreground">Rewind</span>
-              <Slider
-                aria-label="Rewind"
-                hideValue
-                disabled={!show}
-                min={0}
-                max={show?.performance.story.duration ?? 1}
-                step={0.01}
-                value={time}
-                onChange={seekTo}
-              />
-            </div>
-            <div role="group" aria-label="Change the picked word" className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={!picked} onClick={() => shiftTile(picked!, -1)}>
-                <ChevronLeft aria-hidden />
-                Earlier
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={picked === null || picked === tiles.length - 1}
-                onClick={() => shiftTile(picked!, 1)}
-              >
-                Later
-                <ChevronRight aria-hidden />
-              </Button>
-              <Button size="sm" variant="outline" disabled={picked === null} onClick={() => removeTile(picked!)}>
-                <Trash2 aria-hidden />
-                Take off
-              </Button>
-              <Button size="sm" variant="outline" disabled={tiles.length === 0} onClick={() => resetShow([], null)}>
-                Clear
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <ToggleGroup
-              label="Tense"
-              value={tense}
-              onChange={val => {
-                stopLoop()
-                setShow(null)
-                setTime(0)
-                setTense(val as VerbTense)
-              }}
-              options={[
-                { value: 'present', label: 'Now' },
-                { value: 'past', label: 'Before' },
-                { value: 'progressive', label: 'Happening' },
-              ]}
-            />
-            {sentence && <p className="type-body-sm text-muted-foreground">{sentence}</p>}
-          </div>
-
-          {deckSet ? (
-            <div role="group" aria-label="Add a word" className="flex flex-wrap gap-2">
-              {request.deck.map(id => {
-                const word = wordById(id)!
-                return (
-                  <Button key={id} variant="outline" disabled={tiles.length >= 12} onClick={() => addTile(id)}>
-                    {word.concept && (
-                      <img
-                        src={etchPictureUrl(word.concept, 48, defaultLook)}
-                        alt=""
-                        width={20}
-                        height={20}
-                        className="size-5 shrink-0 object-contain"
-                      />
-                    )}
-                    {displayWord(word, tense)}
+          }
+        >
+          {() => (
+            <div className="grid gap-3">
+              {mode === 'requests' && (
+                <nav aria-label="Audience requests" className="flex flex-wrap items-center gap-2">
+                  <div>
+                    <h2 className="type-title">
+                      {index + 1}. {request.title}
+                      {request.isCheck ? ' (check)' : ''}
+                    </h2>
+                    <p className="type-body-sm text-muted-foreground">{request.skill}</p>
+                  </div>
+                  <SayAgain text={request.ask} />
+                  <p className="type-caption ms-auto text-muted-foreground">
+                    {done.size} of {REQUESTS.length} played
+                  </p>
+                  <Button size="sm" variant="outline" disabled={index === 0} onClick={() => openRequest(index - 1)}>
+                    <ChevronLeft aria-hidden />
+                    Back
                   </Button>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="grid gap-2">
-              {TRAY_GROUPS.map(group => (
-                <div key={group.id} role="group" aria-label={group.title} className="flex flex-wrap items-center gap-1.5">
-                  <span className="w-20 shrink-0 type-caption text-muted-foreground">{group.title}</span>
-                  {group.words.map(word => (
-                    <Button key={word.id} size="sm" variant="outline" disabled={tiles.length >= 12} onClick={() => addTile(word.id)}>
-                      {word.concept && (
-                        <img
-                          src={etchPictureUrl(word.concept, 48, defaultLook)}
-                          alt=""
-                          width={18}
-                          height={18}
-                          className="size-4.5 shrink-0 object-contain"
-                        />
-                      )}
-                      {displayWord(word, tense)}
+                  <Button size="sm" variant="outline" disabled={index === REQUESTS.length - 1} onClick={() => openRequest(index + 1)}>
+                    Next
+                    <ChevronRight aria-hidden />
+                  </Button>
+                </nav>
+              )}
+
+              <p role="status" className="type-body">
+                {playing ? pose.caption : statusText}
+              </p>
+
+              <div className="mx-auto w-full max-w-3xl">
+                <TheatreStage3D
+                  label={sentence ? `Stage showing: ${sentence}` : 'Empty theatre stage'}
+                  pose={pose}
+                  metaByName={activePerf.metaByName}
+                  backdrop={backdrop}
+                  onFrame={onStageFrame}
+                  webgpuAvailable={webgpuAvailable}
+                />
+              </div>
+
+              {showFacts && (
+                <section aria-label="Real-world facts" className="grid gap-1 rounded-surface border border-border bg-card p-3 type-body-sm">
+                  <p className="type-label">
+                    {assets.live ? 'Live strata-taxonomy & strata-etch facts' : 'Live strata-taxonomy facts (Etch metadata unavailable)'}
+                  </p>
+                  {activePerf.factsUsed.length > 0 ? (
+                    <ul className="list-inside list-disc text-muted-foreground">
+                      {activePerf.factsUsed.map(fact => (
+                        <li key={fact}>{fact}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-muted-foreground">Add an actor or prop to see the facts driving it.</p>
+                  )}
+                </section>
+              )}
+
+              <section aria-label="Your sentence" className="grid gap-3 rounded-surface border border-border bg-card p-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <ol aria-label="Words in order" className="flex min-h-12 flex-1 flex-wrap items-center gap-2">
+                    {tiles.map((id, i) => {
+                      const word = wordById(id)!
+                      return (
+                        <li key={`${i}-${id}`}>
+                          <button
+                            type="button"
+                            aria-label={`Word ${i + 1}, ${displayWord(word, tense)}`}
+                            aria-pressed={picked === i}
+                            onClick={() => setPicked(picked === i ? null : i)}
+                            className="flex cursor-pointer items-center gap-1.5 rounded-control border-2 border-border bg-background px-3 py-1.5 type-label aria-pressed:border-primary"
+                          >
+                            {word.concept && (
+                              <img
+                                src={etchPictureUrl(word.concept, 48, defaultLook)}
+                                alt=""
+                                width={20}
+                                height={20}
+                                className="size-5 shrink-0 object-contain"
+                              />
+                            )}
+                            {displayWord(word, tense)}
+                          </button>
+                        </li>
+                      )
+                    })}
+                    {tiles.length === 0 && <li className="type-body-sm text-muted-foreground">Tap words below to build a sentence.</li>}
+                  </ol>
+                  {playing && activePerf.endless ? (
+                    <Button size="lg" variant="outline" onClick={stopLoop}>
+                      <Square aria-hidden />
+                      Stop
                     </Button>
-                  ))}
+                  ) : (
+                    <Button size="lg" disabled={tiles.length === 0} onClick={runShow}>
+                      <Play aria-hidden />
+                      {show ? 'Go again' : 'Go'}
+                    </Button>
+                  )}
                 </div>
-              ))}
+
+                <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+                  <div className="grid min-w-44 flex-1 gap-1">
+                    <span className="type-caption text-muted-foreground">Rewind</span>
+                    <Slider
+                      aria-label="Rewind"
+                      hideValue
+                      disabled={!show}
+                      min={0}
+                      max={show?.performance.story.duration ?? 1}
+                      step={0.01}
+                      value={time}
+                      onChange={seekTo}
+                    />
+                  </div>
+                  <div role="group" aria-label="Change the picked word" className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" disabled={!picked} onClick={() => shiftTile(picked!, -1)}>
+                      <ChevronLeft aria-hidden />
+                      Earlier
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={picked === null || picked === tiles.length - 1}
+                      onClick={() => shiftTile(picked!, 1)}
+                    >
+                      Later
+                      <ChevronRight aria-hidden />
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={picked === null} onClick={() => removeTile(picked!)}>
+                      <Trash2 aria-hidden />
+                      Take off
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={tiles.length === 0} onClick={() => resetShow([], null)}>
+                      Clear
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <ToggleGroup
+                    label="Tense"
+                    value={tense}
+                    onChange={val => {
+                      stopLoop()
+                      setShow(null)
+                      setTime(0)
+                      setTense(val as VerbTense)
+                    }}
+                    options={[
+                      { value: 'present', label: 'Now' },
+                      { value: 'past', label: 'Before' },
+                      { value: 'progressive', label: 'Happening' },
+                    ]}
+                  />
+                  {sentence && <p className="type-body-sm text-muted-foreground">{sentence}</p>}
+                </div>
+
+                {deckSet ? (
+                  <div role="group" aria-label="Add a word" className="flex flex-wrap gap-2">
+                    {request.deck.map(id => {
+                      const word = wordById(id)!
+                      return (
+                        <Button key={id} variant="outline" disabled={tiles.length >= 12} onClick={() => addTile(id)}>
+                          {word.concept && (
+                            <img
+                              src={etchPictureUrl(word.concept, 48, defaultLook)}
+                              alt=""
+                              width={20}
+                              height={20}
+                              className="size-5 shrink-0 object-contain"
+                            />
+                          )}
+                          {displayWord(word, tense)}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="grid gap-2">
+                    {TRAY_GROUPS.map(group => (
+                      <div key={group.id} role="group" aria-label={group.title} className="flex flex-wrap items-center gap-1.5">
+                        <span className="w-20 shrink-0 type-caption text-muted-foreground">{group.title}</span>
+                        {group.words.map(word => (
+                          <Button key={word.id} size="sm" variant="outline" disabled={tiles.length >= 12} onClick={() => addTile(word.id)}>
+                            {word.concept && (
+                              <img
+                                src={etchPictureUrl(word.concept, 48, defaultLook)}
+                                alt=""
+                                width={18}
+                                height={18}
+                                className="size-4.5 shrink-0 object-contain"
+                              />
+                            )}
+                            {displayWord(word, tense)}
+                          </Button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
           )}
-        </section>
+        </DataView>
       </main>
     </div>
   )

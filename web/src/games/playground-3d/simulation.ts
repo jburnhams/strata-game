@@ -74,6 +74,7 @@ export class Playground3DController {
   #gravity: GravityId3D
   #preset: PresetId3D
   #cameraPreset: CameraPreset3D
+  #waitingForCatalog = false
   #nextId = 1
   #selectedId: string | null = null
   #emitTimer = 0
@@ -89,6 +90,7 @@ export class Playground3DController {
     this.#onChange = options.onChange
     this.#scene.setGravity(GRAVITIES_3D[this.#gravity].y)
     this.#scene.setCameraPreset(this.#cameraPreset)
+    this.#waitingForCatalog = options.catalog.length === 0 && this.#preset !== 'free'
     this.loadPreset(this.#preset)
   }
 
@@ -107,6 +109,10 @@ export class Playground3DController {
   setCatalog(catalog: readonly WorldConcept[]): void {
     for (const c of catalog) {
       this.#catalog.set(c.name.toLowerCase(), c)
+    }
+    if (this.#waitingForCatalog && this.#catalog.size > 0) {
+      this.#waitingForCatalog = false
+      this.loadPreset(this.#preset)
     }
   }
 

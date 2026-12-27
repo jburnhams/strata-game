@@ -2,6 +2,14 @@ import { delay, HttpResponse, http } from 'msw'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
+import {
+  TAXONOMY_COLOUR_FIXTURES,
+  TAXONOMY_COLOURING_FIXTURES,
+  TAXONOMY_CONCEPT_FIXTURES,
+  TAXONOMY_MATERIAL_FIXTURES,
+  TAXONOMY_WORLD_GAPS_FIXTURE,
+  THEATRE_MODEL_META_FIXTURES,
+} from './taxonomyFixtures'
 
 type StoredRecord = { kind: 'json'; json: string; bytes_base64: null } | { kind: 'bytes'; json: null; bytes_base64: string }
 
@@ -59,6 +67,10 @@ export const paths = {
   taxonomyConcepts: '/api/taxonomy/v1/concepts',
   taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
   taxonomyColouring: '/api/taxonomy/v1/colouring',
+  taxonomyColours: '/api/taxonomy/v1/colours',
+  taxonomyMaterials: '/api/taxonomy/v1/materials',
+  taxonomyConceptMaterials: '/api/taxonomy/v1/concepts/:id/materials',
+  taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
 } as const
 
 async function startRun(request: Request) {
@@ -226,7 +238,19 @@ export const handlers = [
   }),
   http.get(at(paths.etchPictures), () => HttpResponse.json({ items: [], next: null })),
   http.get(at(paths.etchModels), () => HttpResponse.json({ items: [], next: null })),
-  http.get(at(paths.etchModelMeta), ({ params }) => HttpResponse.json({ name: String(params.name) })),
+  http.get(at(paths.etchModelMeta), ({ params }) => {
+    const name = decodeURIComponent(String(params.name))
+    const meta = THEATRE_MODEL_META_FIXTURES[name]
+    if (!meta) return HttpResponse.json({ name })
+    return HttpResponse.json({
+      name: meta.name,
+      concept_id: meta.conceptId,
+      parts: meta.hasParts ? [{ id: 'body' }] : [],
+      width: meta.width,
+      height: meta.height,
+      depth: meta.depth,
+    })
+  }),
   http.get(
     at(paths.etchModelGlb),
     () => new HttpResponse(new Uint8Array([0x67, 0x6c, 0x54, 0x46]), { headers: { 'Content-Type': 'model/gltf-binary' } }),
@@ -237,12 +261,24 @@ export const handlers = [
   // No models here, so stories and tests show the stand-in shapes and never depend on another service's files.
   http.get(at(paths.etchInstanceGlb), () => HttpResponse.json({ detail: 'No model has this number.' }, { status: 404 })),
   http.get(at(paths.taxonomyConceptsVersion), () => HttpResponse.json({ version: 1 })),
-  http.get(at(paths.taxonomyConcepts), () => HttpResponse.json({ version: 1, concepts: [], called: {} })),
+  http.get(at(paths.taxonomyConcepts), () => HttpResponse.json({ version: 1, concepts: TAXONOMY_CONCEPT_FIXTURES, called: {} })),
   http.get(at(paths.taxonomyColouring), ({ request }) => {
     const ids = new URL(request.url).searchParams.getAll('concept').map(Number)
-    return HttpResponse.json(ids.map(id => ({ concept_id: id, any_colour: id === 633, usual: [] })))
+    return HttpResponse.json(
+      ids.map(id => TAXONOMY_COLOURING_FIXTURES.find(c => c.concept_id === id) ?? { concept_id: id, any_colour: id === 633, usual: [] }),
+    )
   }),
+  http.get(at(paths.taxonomyColours), () => HttpResponse.json(TAXONOMY_COLOUR_FIXTURES)),
+  http.get(at(paths.taxonomyMaterials), ({ request }) => {
+    const family = (new URL(request.url).searchParams.get('family') ?? '').trim().toLowerCase()
+    return HttpResponse.json(family ? TAXONOMY_MATERIAL_FIXTURES.filter(m => m.family === family) : TAXONOMY_MATERIAL_FIXTURES)
+  }),
+  http.get(at(paths.taxonomyConceptMaterials), () => HttpResponse.json({ main: TAXONOMY_MATERIAL_FIXTURES, parts: {} })),
+  http.get(at(paths.taxonomyWorldGaps), () => HttpResponse.json(TAXONOMY_WORLD_GAPS_FIXTURE)),
 ]
+
+export const taxonomyConceptsLoading = http.get(at(paths.taxonomyConcepts), () => delay('infinite'))
+export const taxonomyConceptsError = http.get(at(paths.taxonomyConcepts), down)
 
 export const profilesLoading = http.get(at(paths.profiles), () => delay('infinite'))
 export const profilesError = http.get(at(paths.profiles), down)

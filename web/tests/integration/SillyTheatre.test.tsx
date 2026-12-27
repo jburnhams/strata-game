@@ -4,7 +4,9 @@ import { http, HttpResponse } from 'msw'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/silly-theatre/SillyTheatreView'
-import { FALLBACK_META } from '../../src/games/silly-theatre/assets'
+import { clearWorldCatalogCache } from '../../src/games/world'
+import { taxonomyConceptsError } from '../../src/mocks/handlers'
+import { THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 import { REQUESTS } from '../../src/games/silly-theatre/requests'
 import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
 import { openApp, act, screen, waitFor } from '../utils/render'
@@ -29,7 +31,10 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  clearWorldCatalogCache()
+  vi.unstubAllGlobals()
+})
 
 const SLOW = { timeout: 20_000 }
 vi.setConfig({ testTimeout: 60_000 })
@@ -48,7 +53,7 @@ describe('SillyTheatre', () => {
     try {
       const { user } = openApp('/games/silly-theatre')
       expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
-      expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
+      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
       await waitFor(() => expect(app).not.toBeNull(), SLOW)
       play(0.1)
 
@@ -100,7 +105,7 @@ describe('SillyTheatre', () => {
 
       // Navigate Back, then all the way to Request 10 (check).
       await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
+      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
       for (let i = 0; i < 9; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(screen.getByText(/\(check\)/)).toBeInTheDocument()
 
@@ -183,6 +188,14 @@ describe('SillyTheatre', () => {
     expect(await screen.findByText(/Live strata-taxonomy & strata-etch facts/)).toBeInTheDocument()
   })
 
+  it('notes unavailable Etch metadata in Real-world facts when only Taxonomy responds', async () => {
+    server.use(http.get('*/api/etch/v1/models/:name/meta', () => new HttpResponse(null, { status: 404 })))
+    const { user } = openApp('/games/silly-theatre')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
+    expect(await screen.findByText(/Live strata-taxonomy facts \(Etch metadata unavailable\)/)).toBeInTheDocument()
+  })
+
   it('covers TheatreStage3D fallback shapes, bone attachment offsets, tomato flights, sepia, and stage onLoad', async () => {
     const baseActor = {
       key: 'a1',
@@ -249,20 +262,20 @@ describe('SillyTheatre', () => {
     }
 
     const fallbackView = render(
-      <TheatreStage3D label="No GPU" pose={basePose} metaByName={FALLBACK_META} backdrop="stage" webgpuAvailable={false} />,
+      <TheatreStage3D label="No GPU" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" webgpuAvailable={false} />,
     )
     fallbackView.rerender(
       <TheatreStage3D
         label="No GPU"
         pose={{ ...basePose, sepia: false }}
-        metaByName={FALLBACK_META}
+        metaByName={THEATRE_MODEL_META_FIXTURES}
         backdrop="park"
         webgpuAvailable={false}
       />,
     )
     fallbackView.unmount()
 
-    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
     const loadSpy = vi.spyOn(app!.assets, 'loadAsync')
     let resolveStaleStage!: () => void
@@ -286,7 +299,7 @@ describe('SillyTheatre', () => {
       sepia: false,
       actors: [...basePose.actors, { ...baseActor, key: 'a4', concept: 'unknown', tint: null, attached: null, prop: null }],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={FALLBACK_META} backdrop="park" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="park" />)
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -295,7 +308,9 @@ describe('SillyTheatre', () => {
       ...rebuiltPose,
       actors: [{ ...baseActor, key: 'a5', tint: null, attached: null, prop: null }],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    view.rerender(
+      <TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />,
+    )
     resolveStaleStage()
     // Let Call 1 (stale onLoad) and Call 2 (rejected -> buildFallbackStage) settle before Call 3 clears the scene.
     await act(async () => {
@@ -320,7 +335,7 @@ describe('SillyTheatre', () => {
         },
       ],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={FALLBACK_META} backdrop="stage" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
     await waitFor(() => expect(stageCall).toBeGreaterThanOrEqual(3), SLOW)
     await act(async () => {
       await Promise.resolve()
@@ -331,5 +346,15 @@ describe('SillyTheatre', () => {
     nodesSpy.mockRestore()
     attachSpy.mockRestore()
     view.unmount()
+  })
+
+  it('shows DataView error and retries cleanly when Taxonomy is unreachable', async () => {
+    server.use(taxonomyConceptsError)
+    const { user } = openApp('/games/silly-theatre')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+    const retryBtn = await screen.findByRole('button', { name: /retry|try again/i }, SLOW)
+    server.resetHandlers()
+    await user.click(retryBtn)
+    expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
   })
 })

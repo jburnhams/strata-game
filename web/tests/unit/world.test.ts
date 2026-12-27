@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
-  BUILTIN_WORLD_CONCEPTS,
   clearWorldCatalogCache,
   computeBodySpec,
   formatMass,
@@ -9,6 +8,14 @@ import {
   soundActionFor,
   type WorldConcept,
 } from '../../src/games/world'
+import { TAXONOMY_CONCEPT_FIXTURES } from '../../src/mocks/taxonomyFixtures'
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
 
 afterEach(() => {
   clearWorldCatalogCache()
@@ -16,14 +23,23 @@ afterEach(() => {
 })
 
 describe('world facts client and physics helpers', () => {
-  it('merges live Taxonomy concepts over built-ins and falls back safely on error', async () => {
+  it('loads live Taxonomy concepts directly, caches results, and propagates errors without fallback', async () => {
     const custom: WorldConcept = {
       id: 42,
       name: 'cow',
       heading: 'Cow',
-      category: '',
-      description: '',
-      pronunciation: null,
+      plural: '',
+      kind: 'illustration',
+      kind_of: [],
+      meaning: '',
+      merged: {},
+      names: [{ text: 'cow', tags: '', source: 'added' }],
+      subject_group: '',
+      variants: '',
+      world_variants: {},
+      category: 'livestock',
+      description: 'Live cow',
+      pronunciation: '/kaʊ/',
       world: {
         variant: '',
         measure: 'h',
@@ -33,54 +49,35 @@ describe('world facts client and physics helpers', () => {
         restitution: 0.1,
         friction: 0.6,
         typical_materials: ['leather'],
+        usual_colours: [],
         affordances: ['living'],
+        wear_slot: null,
+        actions: [],
+        states: [],
+        material_family: null,
+        density_kg_m3: null,
         sound_actions: { vocal: 'moo-loud' },
         parts: [],
         basis: 'measured',
         source: 'farm',
       },
     }
-    const bareExisting: WorldConcept = {
-      id: 99,
-      name: 'apple',
-      heading: 'Apple',
-      category: '',
-      description: '',
-      pronunciation: null,
-      world: null,
-    }
-    const brandNew: WorldConcept = {
-      id: 100,
-      name: 'telescope',
-      heading: 'Telescope',
-      category: '',
-      description: '',
-      pronunciation: null,
-      world: { ...custom.world!, sound_actions: { use: 'beep' } },
-    }
-    const ignored: WorldConcept = {
-      id: 101,
-      name: '',
-      heading: '',
-      category: '',
-      description: '',
-      pronunciation: null,
-      world: null,
-    }
     const bareNew: WorldConcept = {
+      ...custom,
       id: 102,
       name: 'unfacted',
       heading: 'Unfacted',
-      category: '',
-      description: '',
-      pronunciation: null,
+      world: null,
+    }
+    const ignored: WorldConcept = {
+      ...custom,
+      id: 101,
+      name: '',
+      heading: '',
       world: null,
     }
 
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ concepts: [custom, bareExisting, brandNew, ignored, bareNew] }),
-    })
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ version: 1, concepts: [custom, bareNew, ignored], called: {} }))
     vi.stubGlobal('fetch', fetchMock)
 
     const loaded = await loadWorldCatalog('/api/taxonomy/')
@@ -88,59 +85,43 @@ describe('world facts client and physics helpers', () => {
     expect(cached).toBe(loaded)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(loaded.find(c => c.name === 'cow')?.world?.size_m).toBe(1.55)
-    expect(loaded.find(c => c.name === 'cow')?.category).toBe('animals')
-    expect(loaded.find(c => c.name === 'apple')?.world?.size_m).toBe(0.08)
-    expect(loaded.find(c => c.name === 'telescope')?.category).toBe('other')
-    expect(loaded.some(c => c.name === 'unfacted')).toBe(false)
+    expect(loaded.find(c => c.name === 'unfacted')?.world).toBeNull()
+    expect(loaded.some(c => c.name === '')).toBe(false)
 
-    // Non-ok response, invalid JSON shape, and network errors return built-ins and evict cache so retries succeed.
+    // Non-ok response, invalid JSON shape, and network errors propagate and evict cache so retries succeed.
     clearWorldCatalogCache()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
-    expect(await loadWorldCatalog('/api/taxonomy')).toBe(BUILTIN_WORLD_CONCEPTS)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: 'down' }, 503)))
+    await expect(loadWorldCatalog('/api/taxonomy')).rejects.toThrow()
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }))
-    expect(await loadWorldCatalog('/api/taxonomy')).toBe(BUILTIN_WORLD_CONCEPTS)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({})))
+    await expect(loadWorldCatalog('/api/taxonomy')).rejects.toThrow('invalid concept book')
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-    expect(await loadWorldCatalog('/api/taxonomy')).toBe(BUILTIN_WORLD_CONCEPTS)
+    await expect(loadWorldCatalog('/api/taxonomy')).rejects.toThrow('offline')
 
     // Subsequent call after failures retries live fetch without manual cache clearing.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            concepts: [
-              {
-                ...custom,
-                category: 'livestock',
-                description: 'Live description',
-                pronunciation: '/kaʊ/',
-              },
-              {
-                ...bareExisting,
-                category: 'fruit',
-                description: 'Live apple',
-                pronunciation: '/ˈæpəl/',
-              },
-            ],
-          }),
-      }),
-    )
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ version: 2, concepts: [custom], called: {} })))
     const liveFull = await loadWorldCatalog('/api/taxonomy')
     expect(liveFull.find(c => c.name === 'cow')?.category).toBe('livestock')
-    expect(liveFull.find(c => c.name === 'apple')?.description).toBe('Live apple')
   })
 
   it('derives body specs, sound actions, and formatted sizes/masses', () => {
-    const ball = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'ball')!
-    const table = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'table')!
-    const pencil = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'pencil')!
+    const ball = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'ball')!
+    const table = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'table')!
+    const pencil = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'pencil')!
     const noWorld: WorldConcept = {
       id: 1,
       name: 'mystery',
       heading: 'Mystery',
+      plural: '',
+      kind: 'illustration',
+      kind_of: [],
+      meaning: '',
+      merged: {},
+      names: [{ text: 'mystery', tags: '', source: 'added' }],
+      subject_group: '',
+      variants: '',
+      world_variants: {},
       category: 'other',
       description: '',
       pronunciation: null,
@@ -180,7 +161,13 @@ describe('world facts client and physics helpers', () => {
         restitution: null,
         friction: null,
         typical_materials: [],
+        usual_colours: [],
         affordances: [],
+        wear_slot: null,
+        actions: [],
+        states: [],
+        material_family: null,
+        density_kg_m3: null,
         sound_actions: {},
         parts: [],
         basis: 'typical',
@@ -189,7 +176,7 @@ describe('world facts client and physics helpers', () => {
     }
     expect(computeBodySpec(roundDefault, 'real').restitution).toBe(0.72)
 
-    const cow = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'cow')!
+    const cow = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'cow')!
     expect(soundActionFor(cow, 'vocal')).toEqual({ action: 'moo', fallback: 'chime' })
     expect(soundActionFor(ball, 'impact')).toEqual({ action: 'bounce', fallback: 'bounce' })
     expect(soundActionFor(noWorld, 'use')).toEqual({ action: 'pop', fallback: 'pop' })
