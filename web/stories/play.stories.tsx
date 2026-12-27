@@ -55,6 +55,10 @@ export const SillyTheatreRun: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 }),
   render: () => sillyTheatre('/?run=1'),
 }
+export const SillyTheatreReading: Story = {
+  beforeEach: () => void mock.runs.set(7, { ...(sillyTheatreMade.runs[6] as RunOut), id: 7 }),
+  render: () => sillyTheatre('/?run=7'),
+}
 export const Playground3DFallback: Story = {
   render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
 }

@@ -12,27 +12,28 @@ export const PUNCT_SAY: Readonly<Record<string, string>> = {
 
 export const sayWord = (word: WordDef, tense: VerbTense): string => PUNCT_SAY[word.id] ?? displayWord(word, tense)
 
-// Matches the finite pools in `src/strata_game/silly_theatre.py` so every generated request has a pre-made clip.
-const PROGRESSIVE: Readonly<Record<string, string>> = { jump: 'jumping', walk: 'walking', dance: 'dancing' }
+// Matches the finite pools in `src/strata_game/silly_theatre.py` (verified against `sillyRuns.asks` in unit tests).
 const LADDER_ASKS: readonly string[] = [
-  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor =>
-    ['jump', 'walk', 'dance'].map(verb => `The ${actor} keeps ${PROGRESSIVE[verb]}! Put a full stop at the end.`),
-  ),
-  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor =>
-    ['sad', 'happy', 'angry', 'surprised'].map(mood => `Make the ${actor} ${mood}, then finish with a full stop.`),
-  ),
+  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor => ['jump', 'walk', 'dance'].map(verb => `Let the ${actor} ${verb}!`)),
+  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor => ['sad', 'happy', 'angry', 'surprised'].map(mood => `Make the ${actor} ${mood}!`)),
+  ...['bear', 'frog', 'duck', 'cat'].flatMap(actor => ['jump', 'dance', 'sleep', 'sing'].map(verb => `Make the ${actor} ${verb}!`)),
   ...['frog', 'bear', 'duck', 'fox'].flatMap(actor =>
     [
       ['jump', 'slowly'],
       ['walk', 'quickly'],
       ['sing', 'loudly'],
       ['sing', 'quietly'],
-    ].map(([verb, adv]) => `Make the ${actor} ${verb} ${adv}.`),
+    ].map(([verb, adv]) => `Make the ${actor} ${verb} ${adv}!`),
   ),
   ...['duck', 'bear', 'cat', 'penguin'].flatMap(actor =>
-    ['blue', 'red'].flatMap(colour => ['hat', 'crown'].map(prop => `Give the ${actor} a ${colour} ${prop} to wear.`)),
+    ['blue', 'red'].flatMap(colour => ['hat', 'crown'].map(prop => `Give the ${actor} a ${colour} ${prop} to wear!`)),
   ),
   ...['cat', 'bear', 'frog', 'fox'].map(actor => `What happens if the ${actor} wears something silly to eat?`),
+  'Pick a heavy animal to squash the chair!',
+  'Use "and" so two actors perform together.',
+  'Use "but" for a surprise contrast!',
+  'Use "because" to show why an actor is sad or surprised.',
+  'Make someone use something useful when it rains.',
 ]
 
 const CONTROL_LINES =
@@ -48,7 +49,6 @@ export const PROMPT_LINES: readonly string[] = [
     FREE_STAGE_PROMPT,
     'You did it!',
     'Not quite — try again!',
-    'No full stop! Where does the sentence end?',
     'Hmm… is that a question?',
     ...Object.values(PUNCT_SAY),
     ...CONTROL_LINES,

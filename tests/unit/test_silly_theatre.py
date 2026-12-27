@@ -2,21 +2,33 @@ import pytest
 from fastapi.testclient import TestClient
 
 from strata_game import silly_theatre
+from strata_game.silly_theatre import BLANK
 
 
-def test_make_all_levels_deterministic_and_within_deck():
+def test_make_all_levels_deterministic_blanks_hints_and_no_punctuation():
     asks = set(silly_theatre.all_asks())
     for level in range(1, len(silly_theatre.LADDER) + 1):
         first = silly_theatre.make(level, 42)
         assert silly_theatre.make(level, 42) == first
-        for seed in range(25):
+        expected_hints = "pictures" if level <= 4 else "mixed" if level <= 6 else "words"
+        for seed in range(30):
             req = silly_theatre.make(level, seed)
             assert req.id == f"st-l{level}-s{seed}"
             assert req.ask in asks
-            assert all(tok in req.deck for tok in req.given)
+            assert req.hints == expected_hints
+            assert "." not in req.deck
+            assert "!" not in req.deck
+            assert "?" not in req.deck
             ans = silly_theatre.example_answer(req)
-            assert ans[: len(req.given)] == req.given
-            assert all(tok in req.deck for tok in ans)
+            if req.given:
+                assert len(ans) == len(req.given)
+                for expected, chosen in zip(req.given, ans, strict=True):
+                    if expected == BLANK:
+                        assert chosen in req.deck
+                    else:
+                        assert chosen == expected
+            else:
+                assert all(tok in req.deck for tok in ans)
 
 
 @pytest.mark.parametrize("bad_level", [0, 11])
@@ -30,6 +42,8 @@ def test_runs_api_serves_silly_theatre_ladder(client: TestClient):
     run = client.post("/api/games/silly-theatre/runs", json={"profile_id": player, "level": 3, "seed": 7}).json()
     assert run["game_slug"] == "silly-theatre"
     assert (run["level"], run["levels"], len(run["puzzles"])) == (3, 10, 5)
+    assert run["puzzles"][0]["puzzle"]["hints"] == "pictures"
+    assert BLANK in run["puzzles"][0]["puzzle"]["given"]
     assert client.get(f"/api/runs/{run['id']}").json() == run
     again = client.post("/api/games/silly-theatre/runs", json={"level": 3, "seed": 7}).json()
     assert [p["puzzle"] for p in again["puzzles"]] == [p["puzzle"] for p in run["puzzles"]]
