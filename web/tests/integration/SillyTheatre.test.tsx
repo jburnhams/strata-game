@@ -422,7 +422,7 @@ describe('SillyTheatre', () => {
 
     const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
-    const bear = { address: 'bear', value: { lite: {} } } // as much of a loaded model as is looked at
+    const loaded = { address: 'loaded', value: { lite: {} } } // as much of a loaded model as is looked at
     const loadSpy = vi.spyOn(app!.assets, 'loadAsync')
     let resolveStaleStage!: () => void
     const staleStage = new Promise<never>(resolve => {
@@ -434,9 +434,9 @@ describe('SillyTheatre', () => {
         stageCall += 1
         if (stageCall === 1) return staleStage
         if (stageCall === 2) return Promise.reject(new Error('no stage'))
-        return Promise.resolve(null as never)
+        return Promise.resolve(loaded)
       }
-      if (stageCall >= 3 && url.includes('/models/bear/')) return Promise.resolve(bear)
+      if (stageCall >= 3 && url.includes('/models/bear/')) return Promise.resolve(loaded)
       return Promise.reject(new Error('missing'))
     }) as never)
     const rebuiltPose = {
