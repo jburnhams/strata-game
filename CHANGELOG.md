@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: a dragon, fire, holes and slime, and things to fetch)
+
+**Four hazards end a go in funny ways, and each has a thing that deals with it, fetched on the way** (branch `claude/hazards`).
+Asked: "more hazards with funny animations - a dragon, fire, whole, slime. have items to defeat / repair hazards to fetch on the way as advance on just avoiding them".
+
+- Tiles `R`, `F`, `P` and `M` are a dragon, fire, a hole and slime; `r`, `f`, `p` and `m` are a feather, a bucket, a plank and a mop. What is fetched is kept, and deals with every hazard of its kind. All but the dragon can be jumped.
+- `src/strata_game/post_island.py`: eight new levels make thirty-five. The first ones only have hazards to keep away from; where there is a thing to fetch, no plan that fits the strip does without it. With two kinds, one guards the thing that deals with the other. `ladders.py`: the ladder is version 4, so levels start again for every player.
+- `web/src/games/post-island/`: `story.ts` has two or three endings for each hazard and a moment for dealing with it; a pose now also says what she carries and how the hazard she is at looks, so all of it rewinds. `scene.ts` draws them, with Etch's dragon, fire, bucket, mop and feather. Five new noises. Four more maps in `levels.json`.
+
 ## 2026-12-27 (Post Island: plans for a door of a named colour)
 
 **A plan to make or to mend can be for one coloured door among several** (branch `claude/named-doors`).

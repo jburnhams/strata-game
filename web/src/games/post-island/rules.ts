@@ -4,8 +4,8 @@ import data from './levels.json'
 
 export type Heading = 'up' | 'right' | 'down' | 'left'
 export type Card = Heading | 'forward' | 'turn_left' | 'turn_right' | 'jump'
-export type What = 'ok' | 'bump' | 'splash' | 'too soon'
-export type End = 'delivered' | 'stopped short' | 'bump' | 'splash' | 'too soon'
+export type What = 'ok' | 'bump' | 'splash' | 'too soon' | 'caught'
+export type End = 'delivered' | 'stopped short' | 'bump' | 'splash' | 'too soon' | 'caught'
 
 export type Level = {
   readonly id: string
@@ -34,6 +34,8 @@ export type Place = {
   readonly heading: Heading
   readonly open: boolean
   readonly got: string
+  /** The things fetched, in the order of the alphabet. */
+  readonly kit: string
 }
 /** A bump has the tile that it was against (`hit`), and how many squares away that was (`reach`, 2 for the far side of a jump). */
 export type Move = {
@@ -43,7 +45,10 @@ export type Move = {
   readonly what: What
   readonly hit?: Solid
   readonly reach?: number
+  /** The hazards on the way that what she carries deals with, though she may have done so before. */
+  readonly deals?: readonly Spot[]
 }
+export type Spot = { readonly x: number; readonly y: number; readonly kind: Hazard }
 /** `mat` is the square she ends on. */
 export type Run = {
   readonly start: Place
@@ -54,8 +59,16 @@ export type Run = {
 }
 
 export const HEADINGS: readonly Heading[] = ['up', 'right', 'down', 'left']
-/** What the strip holds: the squares there are, or else more for several doors. */
-export const maxCards = (level: Level) => level.squares || (level.stops ? 12 : 8)
+/** What deals with each hazard: a feather for the dragon, a bucket for fire, a plank for a hole and a mop for slime. */
+export const ITEMS = { R: 'r', F: 'f', P: 'p', M: 'm' } as const
+export type Hazard = keyof typeof ITEMS
+export const HAZARDS = Object.keys(ITEMS) as Hazard[]
+export const isHazard = (tile: string): tile is Hazard => tile in ITEMS
+/** Whether the level has this tile. */
+export const has = (level: Level, tile: string) => level.map.some(row => row.includes(tile))
+
+/** What the strip holds: the squares there are, or else more for several doors or with something to fetch. */
+export const maxCards = (level: Level) => level.squares || (level.stops || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8)
 export const LEVELS = data.levels as readonly Level[]
 const DECKS = data.cards as Record<Level['cards'], readonly Card[]>
 export const deckOf = (level: Level): readonly Card[] => (level.jump ? [...DECKS[level.cards], 'jump'] : DECKS[level.cards])
@@ -68,7 +81,7 @@ export function tileAt(level: Level, x: number, y: number): string {
 
 export function startOf(level: Level): Place {
   const y = level.map.findIndex(row => row.includes('S'))
-  return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false, got: '' }
+  return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false, got: '', kit: '' }
 }
 
 const SOLID = ['H', 'T', 'L', 'X', 'edge'] as const
@@ -102,16 +115,24 @@ export function step(level: Level, from: Place, card: Card): Move {
       hit,
       reach: blocks(ahead, from.open) && !(far === 2 && ahead === 'L') ? 1 : far,
     }
-  const to = { x, y, heading, open: from.open || there === 'o', got: from.got }
+  // Not over a dragon either, unless it has been tickled.
+  const met: Spot[] = []
+  if (far === 2 && ahead === 'R') met.push({ x: from.x + dx, y: from.y + dy, kind: ahead })
+  if (isHazard(there)) met.push({ x, y, kind: there })
+  const foe = met.find(({ kind }) => !from.kit.includes(ITEMS[kind]))
+  if (foe) return { card, from, to: { ...from, x: foe.x, y: foe.y, heading }, what: 'caught' }
+  const picks = (Object.values(ITEMS) as string[]).includes(there) && !from.kit.includes(there)
+  const kit = picks ? [...from.kit.split(''), there].sort().join('') : from.kit
+  const to = { x, y, heading, open: from.open || there === 'o', got: from.got, kit }
   const { stops = '' } = level
   if (stops.includes(there) && !from.got.includes(there)) {
     if (level.in_order && there !== stops[from.got.length]) return { card, from, to, what: 'too soon' }
     return { card, from, to: { ...to, got: [...from.got.split(''), there].sort().join('') }, what: 'ok' }
   }
-  return { card, from, to, what: there === '~' ? 'splash' : 'ok' }
+  return { card, from, to, what: there === '~' ? 'splash' : 'ok', deals: met }
 }
 
-/** A bump, a splash or a door too soon ends the run. Delivered means stopped on the (last) doormat after the last card. */
+/** A bump, a splash, a hazard or a door too soon ends the run. Delivered means stopped on the (last) doormat after the last card. */
 export function run(level: Level, plan: readonly Card[]): Run {
   const start = startOf(level)
   const moves: Move[] = []
@@ -136,7 +157,7 @@ export function solve(level: Level): Card[] | null {
     for (const plan of edge) {
       const { place, end } = run(level, plan)
       if (end === 'delivered') return plan
-      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got}`
+      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit}`
       if (end !== 'stopped short' || seen.has(key)) continue
       seen.add(key)
       for (const card of deckOf(level)) next.push([...plan, card])

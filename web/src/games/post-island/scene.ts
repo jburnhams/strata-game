@@ -1,7 +1,7 @@
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
-import { type Level, startOf, tileAt } from './rules'
-import { CALM, degrees, type Pose, SEA } from './story'
+import { type Hazard, isHazard, ITEMS, type Level, startOf, tileAt } from './rules'
+import { CALM, degrees, type Pose, SEA, spot } from './story'
 
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
@@ -54,6 +54,96 @@ function frameHouse(scene: BlockScene, on: Block, door: string) {
   beam(-side, 0.4, 0, [0.06, 0.05, 0.31], 0, door)
 }
 
+const THINGS = { r: 'feather', f: 'bucket', m: 'mop', p: null } as const
+type Thing = keyof typeof THINGS
+
+/** Something to fetch, on a block of its own. */
+function buildItem(scene: BlockScene, thing: Thing): Block {
+  const block = scene.group()
+  const name = THINGS[thing]
+  const plain = { r: '#e8559a', f: '#3b74d9', m: '#f2c230', p: '#c08a4e' }[thing]
+  if (name)
+    scene.model(modelUrl(name), {
+      scale: MODELS[name].scale,
+      on: block,
+      instead: on => scene.add('post', { colour: plain, at: [0, 0.2, 0], size: [0.22, 0.4, 0.22], on }),
+    })
+  else scene.add('box', { colour: plain, at: [0, 0.06, 0], size: [0.72, 0.08, 0.24], on: block }).turn(25)
+  return block
+}
+
+type Foe = { readonly kind: Hazard; readonly key: string; readonly block: Block; readonly x: number; readonly z: number }
+
+/** A hazard, on a block of its own that `showFoe` moves. A hole's block is the plank that goes over it. */
+function buildHazard(scene: BlockScene, kind: Hazard, x: number, z: number): Block {
+  const block = scene.group()
+  block.place(x, 0, z)
+  if (kind === 'R') {
+    scene.model(modelUrl('dragon'), {
+      scale: MODELS.dragon.scale,
+      on: block,
+      instead: on => {
+        scene.add('ball', { colour: '#3f9e5a', at: [0, 0.35, 0], size: [0.6, 0.7, 0.6], on })
+        scene.add('ball', { colour: '#57bd72', at: [0, 0.75, 0.12], size: [0.42, 0.36, 0.46], on })
+        for (const side of [-0.13, 0.13]) scene.add('ball', { colour: '#ffffff', at: [side, 0.86, 0.3], size: [0.12, 0.12, 0.1], on })
+        for (const side of [-0.38, 0.38]) scene.add('box', { colour: '#2f7f47', at: [side, 0.5, -0.12], size: [0.34, 0.3, 0.04], on })
+      },
+    })
+  } else if (kind === 'F') {
+    scene.model(modelUrl('fire'), {
+      scale: MODELS.fire.scale,
+      on: block,
+      instead: on => {
+        scene.add('cone', { colour: '#f0702a', at: [0, 0.35, 0], size: [0.55, 0.7, 0.55], on })
+        scene.add('cone', { colour: '#ffd23d', at: [0, 0.22, -0.12], size: [0.34, 0.44, 0.34], on })
+      },
+    })
+  } else if (kind === 'M') {
+    for (const [dx, dz, size, tall] of [
+      [0, 0, 0.78, 0.24],
+      [0.24, -0.22, 0.42, 0.3],
+      [-0.26, 0.16, 0.38, 0.34],
+      [0.2, 0.26, 0.3, 0.2],
+    ] as const) {
+      scene.add('ball', { colour: '#b661e8', at: [dx, 0.02, dz], size: [size, tall, size], on: block })
+    }
+    // It has eyes, as slime does.
+    for (const side of [-0.12, 0.08]) {
+      scene.add('ball', { colour: '#ffffff', at: [side, 0.17, -0.12], size: [0.14, 0.14, 0.14], on: block })
+      scene.add('ball', { colour: '#1c1917', at: [side, 0.19, -0.18], size: [0.07, 0.07, 0.05], on: block })
+    }
+  } else {
+    scene.add('box', { colour: '#1b1410', at: [x, -0.2, z], size: [0.9, 0.02, 0.9] })
+    for (const side of [-0.24, 0, 0.24]) scene.add('box', { colour: '#c08a4e', at: [0, 0.02, side], size: [0.98, 0.06, 0.22], on: block })
+  }
+  return block
+}
+
+const GIGGLE = 1.35 // metres up, where a tickled dragon is out of the way
+
+/** How a hazard looks, at `calm` through being dealt with. The rest of the pose is about it only if it is the one she is at. */
+function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
+  const now = pose.foe === key
+  const calm = pose.done.includes(key) ? 1 : now ? pose.calm : 0
+  const act = now ? pose.act : 0
+  if (kind === 'R') {
+    const laugh = Math.sin(calm * 60) * Math.sin(Math.PI * calm)
+    const up = Math.max(0, (calm - 0.45) / 0.55)
+    const towards = (((pose.turn % 360) + 540) % 360) - 180 // from facing the player to facing her
+    block.place(x, GIGGLE * up * up * (3 - 2 * up), z)
+    block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 14 * Math.sin(Math.PI * calm), 14 * laugh)
+    block.scale(1 + 0.22 * act, 1 - 0.08 * act + 0.05 * laugh, 1 + 0.22 * act)
+  } else if (kind === 'P') {
+    const land = Math.min(1, calm / 0.7)
+    block.place(x, 1.4 * (1 - land * land), z)
+    block.scale(land, land, land)
+  } else {
+    const left = 1 - calm
+    const wide = left * (1 + 0.2 * act)
+    block.scale(wide, left * (1 - 0.3 * act), wide)
+  }
+}
+
 /** Builds a level from Etch's models, on a floor of plain blocks that keeps the squares easy to count. */
 export function buildIsland(scene: BlockScene, level: Level): Island {
   scene.clear()
@@ -70,6 +160,8 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
   const doors: { mark: string; flag: Block; parcel: Block }[] = []
   const bars: Block[] = []
   const buttons: Block[] = []
+  const foes: Foe[] = []
+  const items: { thing: string; block: Block; x: number; z: number }[] = []
   let pond: readonly [x: number, z: number] | null = null
   for (let y = 0; y < depth; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -77,7 +169,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const [px, pz] = at(x, y)
       const water = tile === '~'
       const colour = water ? '#4bb4e6' : (x + y) % 2 ? '#8ccb5e' : '#9bd66d'
-      scene.add('box', { colour, at: [px, water ? -0.24 : -0.1, pz], size: [0.96, 0.2, 0.96] })
+      if (tile !== 'P') scene.add('box', { colour, at: [px, water ? -0.24 : -0.1, pz], size: [0.96, 0.2, 0.96] })
+      if (isHazard(tile)) foes.push({ kind: tile, key: spot(x, y), block: buildHazard(scene, tile, px, pz), x: px, z: pz })
+      // On a pale plate, so it stands out as something to have.
+      if (tile in THINGS) scene.add('post', { colour: '#fff3c4', at: [px, 0.01, pz], size: [0.8, 0.04, 0.8] })
+      if (tile in THINGS) items.push({ thing: tile, block: buildItem(scene, tile as Thing), x: px, z: pz })
       if (water) pond = [px, pz]
       if (tile === 'T') {
         put((x * 3 + y) % 2 ? 'pine' : 'tree', px, 0, pz, (x * 5 + y * 3) * 40, on => {
@@ -178,12 +274,17 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       scene.add('ball', { colour: '#3b74d9', at: [0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
     },
   })
+  const breath = Array.from({ length: 9 }, (_, i) =>
+    scene.add('ball', { colour: ['#f0702a', '#ffb02e', '#ffe066'][i % 3]!, size: [0, 0, 0] }),
+  )
+  const puffs = Array.from({ length: 6 }, () => scene.add('ball', { colour: '#6b6660', size: [0, 0, 0] }))
   const drops = Array.from({ length: 8 }, () => scene.add('ball', { colour: '#d8f1ff', size: [0, 0, 0] }))
 
   const show = (pose: Pose) => {
     const [px, pz] = at(pose.x, pose.y)
     middle.place(px, pose.lift + MIDDLE, pz)
     middle.turn(pose.turn, pose.tilt)
+    middle.scale(pose.size, pose.size, pose.size)
     robot.turn(pose.rock)
     robot.place(0, -MIDDLE, 0)
     robot.scale(1, pose.squash, 1)
@@ -199,15 +300,52 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       flag.scale(1 + open * 0.5, 1 + open, 1 + open * 0.5)
       parcel.scale(open, open, open)
     }
+    for (const foe of foes) showFoe(foe, pose)
+    const foe = foes.find(({ key }) => key === pose.foe)
+    for (const { thing, block, x, z } of items) {
+      // Above her head once she has it, one over another, and swung about as it is used.
+      const at = pose.kit.includes(thing) ? 1 : thing === pose.taking ? pose.taken : 0
+      const over = 0.95 + 0.4 * Math.max(0, pose.kit.indexOf(thing))
+      const hop = 0.5 * Math.sin(Math.PI * at)
+      block.place(x + (px - x) * at, 0.03 + (pose.lift + over) * at + hop, z + (pz - z) * at)
+      const used = foe && thing === ITEMS[foe.kind] ? Math.sin(Math.PI * pose.calm) : 0
+      block.turn(0, used * (55 + 35 * Math.sin(pose.calm * 30)))
+      const size = at === 1 ? pose.size : 1
+      block.scale(size, size, size)
+    }
+    breath.forEach((ball, i) => {
+      const far = (i + 1) / breath.length // from the dragon's mouth to all over her
+      const flicker = 1 + 0.25 * Math.sin(pose.flame * 9 + i * 2.4)
+      const size = pose.flame * (0.1 + 0.3 * far) * flicker
+      const [fx, fz] = foe ? [foe.x, foe.z] : [px, pz]
+      ball.place(
+        fx + (px - fx) * (0.35 + 0.75 * far),
+        0.62 - 0.25 * far + 0.05 * Math.sin(i * 5),
+        fz + (pz - fz) * (0.35 + 0.75 * far) + 0.1 * Math.sin(i * 3),
+      )
+      ball.scale(size, size, size)
+    })
+    // From a fire as it goes out, or from her.
+    const out = foe?.kind === 'F' && pose.calm > 0.35 ? (pose.calm - 0.35) / 0.65 : 0
+    const [sx, sy, sz] = out && foe ? [foe.x, 0.1, foe.z] : [px, Math.max(0, pose.lift) + 0.5, pz]
+    const smoke = out || pose.smoke
+    puffs.forEach((puff, i) => {
+      const age = (smoke * 2.5 + i / puffs.length) % 1
+      const size = 0.26 * Math.sin(Math.PI * age) * Math.min(1, smoke * 8, (1 - smoke) * 5)
+      puff.place(sx + 0.16 * Math.sin(i * 2.6), sy + age * 0.9, sz + 0.16 * Math.cos(i * 2.6))
+      puff.scale(size, size, size)
+    })
     for (const gate of bars) gate.scale(1, 1 - pose.open * 0.95, 1) // down into the ground
     for (const button of buttons) button.scale(0.52, 0.12 - pose.open * 0.08, 0.52)
     const sea = pose.lift < SEA / 2 // a bigger splash, a long way down
+    const [wx, wz] = foe?.kind === 'F' ? [foe.x, foe.z] : [px, pz] // water from the bucket goes on the fire
+    const splash = foe?.kind === 'F' ? Math.sin(Math.PI * Math.min(1, Math.max(0, (pose.calm - 0.3) / 0.35))) : pose.splash
     const [foot, height, wide] = sea ? [SEA, 2.6, 0.7] : [0, 0.9, 0.3]
     drops.forEach((drop, i) => {
       const angle = (i / drops.length) * 2 * Math.PI
-      const size = pose.splash * (sea ? 0.32 : 0.18)
-      const out = 0.25 + pose.splash * wide
-      drop.place(px + Math.sin(angle) * out, foot + pose.splash * height, pz + Math.cos(angle) * out)
+      const size = splash * (sea ? 0.32 : 0.18)
+      const out = 0.25 + splash * wide
+      drop.place(wx + Math.sin(angle) * out, foot + splash * height, wz + Math.cos(angle) * out)
       drop.scale(size, size, size)
     })
   }
