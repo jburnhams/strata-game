@@ -10,7 +10,7 @@ import type { RunOut } from '../../src/api'
 import { REST } from '../../src/runs/Round'
 import { type Level, LEVELS, solve } from '../../src/games/post-island/rules'
 import { opening } from '../../src/games/post-island/chapters'
-import { LESSON, suits } from '../../src/games/post-island/lesson'
+import { LESSON, LESSON_LINES, lesson, routeOf, suits } from '../../src/games/post-island/lesson'
 import { ask, LINES } from '../../src/games/post-island/words'
 import { LINGER } from '../../src/speech'
 import { timeFor } from '../../src/tutorial'
@@ -105,45 +105,68 @@ describe('Pip', () => {
     return user
   }
 
-  it('shows how the first delivery is done, once, then leaves it to the player', async () => {
+  it('guides the player through the first delivery, who makes the plan', async () => {
     const user = await meet()
     expect(says()).toBe(LESSON.hello)
     expect(screen.getByTestId('pip')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Your plan' })).toHaveAttribute('inert')
-    key('ArrowUp') // only Pip plays for now
+    expect(button('Right')).toBeDisabled()
+    key('ArrowRight') // nothing has been asked for yet
     expect(step()).toBe(LESSON.who)
     expect(step()).toBe(LESSON.mat)
+    expect(step()).toBe(LESSON.plan)
     expect(plan()).toEqual([])
-    expect(step()).toBe(LESSON.card)
-    expect(step()).toBe(LESSON.more)
+    expect(step()).toBe('Tap Right to put down the first card.')
+    expect(step()).toBe('Tap Right to put down the first card.') // for as long as it takes
+    for (const other of ['Up', 'Left', 'Go']) expect(button(other)).toBeDisabled()
+    for (const other of ['ArrowUp', 'Enter', 'Backspace']) key(other)
+    expect(plan()).toEqual([])
+    await user.click(button('Right'))
     expect(plan()).toEqual(['Right'])
-    expect(step()).toBe(LESSON.go)
+    expect(says()).toBe(LESSON.still)
+    expect(button('Right')).toBeDisabled()
+    expect(step()).toBe('Now tap Right, to plan the next step.')
+    key('ArrowRight')
     expect(plan()).toEqual(['Right', 'Right'])
-    expect(step()).toBe(LESSON.watch)
+    expect(says()).toBe(LESSON.whole)
+    expect(button('Go')).toBeDisabled()
+    expect(step()).toBe(LESSON.go)
+    await user.click(button('Go'))
+    expect(says()).toBe(LESSON.watch)
     expect(step()).toBe(LESSON.watch) // for as long as she takes
     play(8)
     expect(says()).toBe(LESSON.yours)
-    expect(step()).toBe(ask(LEVELS[0]!))
-    expect(plan()).toEqual([])
-    expect(screen.queryByTestId('pip')).toBeNull()
     expect(screen.getByText('0 of 41 delivered')).toBeInTheDocument()
+    step()
+    expect(screen.queryByTestId('pip')).toBeNull()
+    expect(screen.getByText('1 of 41 delivered')).toBeInTheDocument() // the plan was the player's own
+  })
+
+  it('can be skipped, keeping the cards so far, and asked for again', async () => {
+    const user = await meet()
+    for (let steps = 0; steps < 4; steps += 1) step()
+    await user.click(button('Right'))
+    await user.click(button('Skip'))
+    expect(says()).toBe(ask(LEVELS[0]!))
+    expect(localStorage.getItem('taught:post-island:guest')).toBe('yes')
+    await user.click(button('Right'))
+    expect(plan()).toEqual(['Right', 'Right'])
 
     await user.click(button('Chapters'))
     await begin(user)
     await stage('Delivery 1, Next door')
     expect(says()).toBe(ask(LEVELS[0]!))
+    await user.click(button('Up'))
     await user.click(button('Show me'))
     expect(says()).toBe(LESSON.hello)
-    expect(LINES).toEqual(expect.arrayContaining([...Object.values(LESSON), 'Show me', 'Skip']))
+    expect(plan()).toEqual([])
   })
 
-  it('can be skipped', async () => {
-    const user = await meet()
-    await user.click(button('Skip'))
-    expect(says()).toBe(ask(LEVELS[0]!))
-    expect(localStorage.getItem('taught:post-island:guest')).toBe('yes')
-    await user.click(button('Right'))
-    expect(plan()).toEqual(['Right'])
+  it('has a recording of every line', () => {
+    expect(LINES).toEqual(expect.arrayContaining([...LESSON_LINES, 'Show me', 'Skip']))
+    const going = { laid: 0, off: false, arrived: false, spot: () => null }
+    for (const level of LEVELS.filter(suits)) {
+      for (const { say } of lesson(routeOf(level), going)) expect(LESSON_LINES).toContain(say)
+    }
   })
 
   it('has no lesson for a puzzle that its words do not fit', () => {

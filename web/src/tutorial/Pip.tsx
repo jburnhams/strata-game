@@ -1,9 +1,9 @@
 import './pip.css'
 
-/** Waving hello, pressing something, pleased, or just looking about. */
+/** Waving hello, showing where to press, pleased, or just looking about. */
 export type Mood = 'wave' | 'tap' | 'cheer'
 
-/** Pip, a post office glove with a face: the cursor that shows how a game is played. The fingertip is at `x`, `y` on the screen. */
+/** Pip, a post office glove with a face: who shows how a game is played. The fingertip is at `x`, `y` on the screen. */
 export function Pip({ x, y, mood }: { x: number; y: number; mood?: Mood }) {
   // Near the foot of the screen there is no room below, so the hand comes down from above, with its face still the right way up.
   const above = y > window.innerHeight - 110

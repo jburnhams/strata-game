@@ -34,11 +34,12 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { CHAPTERS, FIRSTS } from './chapters'
 import { ChapterSplash } from './ChapterSplash'
+import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
 import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
-import { ask, CARD_NAMES, ending, guessed, LINES } from './words'
+import { ask, ending, guessed, LINES } from './words'
 
 const ICONS: Record<Card, LucideIcon> = {
   up: ArrowUp,
@@ -247,6 +248,9 @@ function Faces({ way }: { way: Heading }) {
   )
 }
 
+/** What Pip asks for. */
+const WANTED = 'ring-4 ring-[#ffb703] ring-offset-2'
+
 /** A place in the strip, lit while a card is held over it. */
 const SQUARE = 'rounded-control data-over:ring-4 data-over:ring-primary'
 
@@ -279,7 +283,7 @@ type DeliveryProps = {
   onTry: (done: boolean) => void
   play: (name: SoundName) => void
   muted: boolean
-  /** Pip can show how this one is done, and does so unasked until it has been seen or skipped. */
+  /** Pip can guide the player through this one, and does so unasked until that has been done or skipped. */
   lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
   /** Whether the game has the whole window. */
@@ -289,6 +293,9 @@ type DeliveryProps = {
 function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry, wide }: DeliveryProps) {
   const [watching, setWatching] = useState(taught?.taught === false && webgpuAvailable !== false)
   const [open, setOpen] = useState(false)
+  // What Pip has asked for, which is then all that works.
+  const [asked, setAsked] = useState<string | null>(null)
+  const off = (what: string) => watching && asked !== what
   const page = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
@@ -350,16 +357,20 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     setFinished(false)
     setPicked(null)
   }
-  /** An empty plan, before and after Pip has a go. */
-  const teach = (on: boolean) => {
+  /** From an empty plan, with Pip. */
+  const teach = () => {
     setPlan(level.given)
     setPicked(null)
     setShow(null)
     setTime(0)
     setFinished(false)
-    setUntouched(true)
-    setWatching(on)
-    if (!on) taught!.onTaught()
+    setWatching(true)
+  }
+  /** The end of the lesson, or as much of it as was wanted. The plan is the player's own, so it stays, and counts. */
+  const taughtIt = () => {
+    setWatching(false)
+    taught!.onTaught()
+    if (finished) onTry(true)
   }
   const answer = (mark: DoorMark) => {
     setGuess(mark)
@@ -398,8 +409,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (watching || locked || keepsKey(event.target, event.key)) return
     const card = KEYS[level.cards][event.key]
+    if (locked || keepsKey(event.target, event.key) || (watching && asked !== (event.key === 'Enter' ? 'go' : card))) return
     if (card && deckOf(level).includes(card)) add(card)
     else if (event.key === 'Backspace' && plan.length > 0) remove()
     else if (event.key === 'Enter') go()
@@ -442,10 +453,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         </h2>
         {watching && open ? (
           <Tutorial
-            steps={lesson(route!, { add, go, arrived: finished, spot: island.current!.spot })}
+            steps={lesson(route!, { laid: plan.length, off: show !== null, arrived: finished, spot: island.current!.spot })}
             within={page}
             muted={muted}
-            onEnd={() => teach(false)}
+            onAsk={setAsked}
+            onEnd={taughtIt}
           />
         ) : (
           <div className="flex items-center gap-1">
@@ -454,7 +466,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             </p>
             <SayAgain text={said()} />
             {taught && (
-              <Button size="sm" variant="outline" disabled={!open} onClick={() => teach(true)}>
+              <Button size="sm" variant="outline" disabled={!open} onClick={teach}>
                 <Hand aria-hidden />
                 Show me
               </Button>
@@ -479,7 +491,6 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
       {/* Full screen, its rows run together, so it takes as little of the picture as it can. */}
       <section
         aria-label="Your plan"
-        inert={watching}
         className={
           wide
             ? `${FLOATING} col-start-2 row-span-2 row-start-1 flex max-h-full min-h-0 flex-col self-end gap-2 overflow-y-auto p-2`
@@ -489,6 +500,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         <div className={'flex flex-wrap items-center gap-3'}>
           <ol
             aria-label="Cards in order"
+            inert={watching}
             className={`flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full ${wide ? 'basis-full' : ''}`}
           >
             {plan.map((card, index) => {
@@ -498,7 +510,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
               const square = drag.target(String(index))
               const look = lookOf(card)
               return (
-                <li key={`${index}-${card}`} ref={square.ref} data-over={square['data-over']} className={SQUARE}>
+                <li
+                  key={`${index}-${card}`}
+                  ref={square.ref}
+                  data-teach={`square ${index}`}
+                  data-over={square['data-over']}
+                  className={SQUARE}
+                >
                   {locked ? (
                     <span role="img" aria-label={name} aria-current={now} className={look}>
                       <Icon aria-hidden />
@@ -532,7 +550,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             {Array.from({ length: spaces }, (_, space) => {
               const square = drag.target(String(plan.length + space))
               return (
-                <li key={`space-${plan.length + space}`} ref={square.ref} data-over={square['data-over']} className={SQUARE}>
+                <li
+                  key={`space-${plan.length + space}`}
+                  ref={square.ref}
+                  data-teach={`square ${plan.length + space}`}
+                  data-over={square['data-over']}
+                  className={SQUARE}
+                >
                   <button
                     type="button"
                     aria-label={space === 0 ? 'Next card' : 'Empty square'}
@@ -545,14 +569,20 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             })}
           </ol>
           {!locked && (
-            <Button size="lg" data-teach="go" className={wide ? 'flex-1' : ''} disabled={plan.length === 0} onClick={go}>
+            <Button
+              size="lg"
+              data-teach="go"
+              className={`${wide ? 'flex-1' : ''} ${watching && !off('go') ? WANTED : ''}`}
+              disabled={plan.length === 0 || off('go')}
+              onClick={go}
+            >
               <Play aria-hidden />
               {show ? 'Go again' : 'Go'}
             </Button>
           )}
         </div>
         {/* Always here, greyed out until they are any use, so the picture never changes size. */}
-        <div className={`flex flex-wrap items-end gap-x-6 gap-y-3 ${wide ? 'order-last' : ''}`}>
+        <div inert={watching} className={`flex flex-wrap items-end gap-x-6 gap-y-3 ${wide ? 'order-last' : ''}`}>
           <div className="grid min-w-48 flex-1 gap-1">
             <span className={wide ? 'sr-only' : 'type-caption text-muted-foreground'}>Rewind</span>
             <Slider
@@ -576,7 +606,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 <span className={wide ? 'sr-only' : ''}>Later</span>
                 <ChevronRight aria-hidden />
               </Button>
-              <Button variant="outline" disabled={plan.length === 0} onClick={remove}>
+              <Button variant="outline" disabled={watching || plan.length === 0} onClick={remove}>
                 <Trash2 aria-hidden />
                 <span className={wide ? 'sr-only' : ''}>Take off</span>
               </Button>
@@ -609,13 +639,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   role="presentation"
                   data-teach={card}
                   className="flex flex-1 touch-none"
-                  onPointerDownCapture={drag.source(card).onPointerDown}
+                  onPointerDownCapture={off(card) ? undefined : drag.source(card).onPointerDown}
                 >
                   <Button
                     size="lg"
                     variant="outline"
-                    className={`min-w-fit flex-1 px-4 ${isHers(card) ? HERS : ''}`}
-                    disabled={full && picked === null}
+                    className={`min-w-fit flex-1 px-4 ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
+                    disabled={(full && picked === null) || off(card)}
                     onClick={() => !drag.dragged() && add(card)}
                   >
                     <Icon aria-hidden />

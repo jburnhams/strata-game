@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: Pip guides)
+
+**On the first delivery Pip points at each button and the child presses it, so the first plan is the child's own.** Asked: "tutorial should guide you through first level - ie showing which button to click on but then requiring user to do each one - and explain the whole thing about cards - ie action doesnt happen immediately but instead writes the plan for it. we call it cards which is fine but i think need to explain a bit more - they cards describing the planned journey".
+
+- `web/src/games/post-island/lesson.ts`: new words. The cards are a plan of her journey, one step each, and after the first Pip points out that Tuppence has not moved. **new** `cards.ts` has the cards' names, which Pip needs too.
+- `web/src/tutorial/Tutorial.tsx`: a step that is `todo` waits for the player, however long that takes, and is said again every 12 seconds. `onAsk` tells the game what to leave switched on: only that button, or its key, works, with a ring round it. This replaces `act`, with which Pip pressed things.
+- The delivery counts once Pip has finished, and skipping keeps the cards laid so far. Both used to be cleared away.
+
 ## 2026-12-27 (Post Island: holes and planks)
 
 **A hole goes down into a purple dark, and Tuppence covers it with the plank she fetched.** Asked: "the hole needs improving - currently just a black square - should be stylised hole to abyss instead, also when putting the wood over it then should use the actual wood she carrying so it goes not invent another from nowhere".
