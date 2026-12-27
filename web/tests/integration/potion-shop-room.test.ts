@@ -182,6 +182,19 @@ describe('the rest of a serving', () => {
     expect(heard).toEqual(['door', 'door', 'lever', 'foomp', 'bell'])
   })
 
+  it('has a lever that is pulled towards the player, and goes back', async () => {
+    await open()
+    // More than nothing leans away from the player, and less leans towards them.
+    const leans = () => app.app.world.findAllByName('group').map(group => group.transform.localRotation.x)
+    const rest = leans()
+    shop.lever(1)
+    const arm = leans().findIndex((lean, n) => lean !== rest[n])
+    expect(rest[arm]).toBeGreaterThan(0)
+    expect(leans()[arm]).toBeLessThan(0)
+    shop.lever(0)
+    expect(leans()).toEqual(rest)
+  })
+
   it('has the customer walk the way they face, in and out', async () => {
     await open()
     // They look at the viewer, which is towards -z, when nothing has turned them.

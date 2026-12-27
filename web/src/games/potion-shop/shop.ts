@@ -389,7 +389,8 @@ export function openShop(room: Room, sound: Sounds): Shop {
     room.add('post', { on, colour: '#c98b2e', at: [0, 0.24, 0], size: [0.05, 0.48, 0.05] })
     room.add('ball', { on, colour: '#b3180f', at: [0, 0.52, 0], size: [0.13, 0.13, 0.13] })
   })
-  arm.turn(0, -28)
+  const pull = (down: number) => arm.turn(0, 28 - 75 * down) // it stands away from the player, and comes towards them
+  pull(0)
 
   // What was asked for hangs over the counter for as long as it is being poured.
   const sign = room.group()
@@ -503,7 +504,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
     tip: thing => {
       tipped = thing
     },
-    lever: down => arm.turn(0, -28 + 75 * down),
+    lever: pull,
     sign: down => {
       signDown = down
     },
