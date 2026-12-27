@@ -1,20 +1,20 @@
 import { Model } from '@ignifx/core'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech, renderWithStrata } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { RunOut } from '../../src/api'
+import type { RunOut, TheatreRequestOut } from '../../src/api'
 import { loadTheatreAssets } from '../../src/games/silly-theatre/assets'
+import { REQUESTS } from '../../src/games/silly-theatre/requests'
 import { SillyTheatreView } from '../../src/games/silly-theatre/SillyTheatreView'
+import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import { mock, startRunFails, startRunWaits, taxonomyConceptsError } from '../../src/mocks/handlers'
 import sillyRuns from '../../src/mocks/silly-theatre-runs.json'
 import { TAXONOMY_CONCEPT_FIXTURES, THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
-import { REQUESTS } from '../../src/games/silly-theatre/requests'
-import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
 import { REST } from '../../src/runs/Round'
 import { LINGER } from '../../src/speech'
-import { openApp, act, screen, waitFor } from '../utils/render'
+import { act, openApp, screen, waitFor } from '../utils/render'
 import { server } from '../utils/server'
 
 let app: import('@ignifx/core').App | null = null
@@ -53,34 +53,60 @@ const play = (seconds: number) =>
   })
 const rest = () => act(() => new Promise(done => setTimeout(done, REST + 300)))
 
+function answerFor(req: TheatreRequestOut): string[] {
+  const g = req.goal
+  if (g.kind === 'actor-verb') return ['the', g.actor!, g.verb!]
+  if (g.kind === 'mood') return ['the', g.actor!, 'is', g.mood!]
+  if (g.kind === 'adverb') return ['the', g.actor!, g.verb!, g.adverb!]
+  if (g.kind === 'colour-wear') return ['the', g.actor!, 'wear', g.colour!, g.prop!]
+  if (g.kind === 'silly-hat') return ['the', g.actor!, 'wear', 'cake']
+  return ['the', req.deck[0]!, 'sit', 'chair']
+}
+
 describe('SillyTheatre', () => {
-  it('opens in 3D with closed curtain, narrates via shared Narration, loops without full stop, boos wrong answers, and plays Free Stage', async () => {
+  it('starts with big-picture fill-in-the-blank, plays right/wrong without full-stop policing, and walks all modes', async () => {
     const speech = installFakeSpeech()
     try {
       const { user } = openApp('/games/silly-theatre')
       expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
-      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+      expect(await screen.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
       await waitFor(() => expect(app).not.toBeNull(), SLOW)
       play(0.1)
 
       // Shared Narration speaks Request 1's prompt on show and SayAgain replays it.
       await waitFor(() => expect(speech.clips().length).toBeGreaterThanOrEqual(1), SLOW)
-      await user.click(screen.getByRole('button', { name: new RegExp(`^Say: ${REQUESTS[0]!.ask.slice(0, 12)}`) }))
+      await user.click(screen.getByRole('button', { name: new RegExp(`^Say: ${REQUESTS[0]!.ask.slice(0, 10)}`) }))
       expect(speech.clips().length).toBeGreaterThanOrEqual(2)
+
+      // Fixed template words speak when tapped; picture tiles carry images; Go stays disabled until blank is filled.
+      expect(screen.getByRole('button', { name: 'Go' })).toBeDisabled()
+      const choices = screen.getByRole('group', { name: 'Add a word' })
+      expect(choices.querySelectorAll('img').length).toBe(4)
+      await user.click(screen.getByRole('button', { name: 'the' }))
+      await user.click(screen.getByRole('button', { name: 'jumps' }))
 
       // Toggle real-world facts on.
       await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
       expect(screen.getByRole('region', { name: 'Real-world facts' })).toBeInTheDocument()
 
-      // Act 1 starts without a full stop: Go loops endlessly until Stop is pressed.
+      // Fill blank with a wrong animal -> boo + thrown tomatoes (no endless loop / Stop button!).
+      await user.click(within(choices).getByRole('button', { name: 'bear' }))
+      expect(screen.getByRole('button', { name: 'Go' })).toBeEnabled()
       await user.click(screen.getByRole('button', { name: 'Go' }))
-      const stopBtn = await screen.findByRole('button', { name: 'Stop' })
-      play(4.0)
-      await user.click(stopBtn)
-      expect(screen.getByRole('button', { name: 'Go again' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument()
+      play(4.5)
+      expect(screen.getByRole('status')).toHaveTextContent(/Boo! Not quite/i)
 
-      // Add a full stop, replay, see applause + You did it!, and rewind.
-      await user.click(screen.getByRole('button', { name: '.' }))
+      // Clicking the active filled blank clears it back to `?`; clicking empty blank selects it; Clear empties blanks.
+      await user.click(screen.getByRole('button', { name: 'Blank 1, bear' }))
+      expect(screen.getByRole('button', { name: 'Blank 1' })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Blank 1' }))
+      await user.click(within(choices).getByRole('button', { name: 'frog' }))
+      await user.click(screen.getByRole('button', { name: 'Clear' }))
+      expect(screen.getByRole('button', { name: 'Blank 1' })).toBeInTheDocument()
+
+      // Refill with the right animal -> applause + You did it! + Rewind enabled.
+      await user.click(within(choices).getByRole('button', { name: 'frog' }))
       await user.click(screen.getByRole('button', { name: 'Go' }))
       play(4.0)
       expect(await screen.findByText(/You did it!/)).toBeInTheDocument()
@@ -90,60 +116,171 @@ describe('SillyTheatre', () => {
       expect(slider).toBeEnabled()
       fireEvent.change(slider, { target: { value: '1' } })
 
-      // Pick, unpick, insert while picked, move, remove, and clear words.
-      await user.click(screen.getByRole('button', { name: /Word 2, bear/ }))
-      await user.click(screen.getByRole('button', { name: /Word 2, bear/ }))
-      await user.click(screen.getByRole('button', { name: /Word 2, bear/ }))
-      await user.click(screen.getByRole('button', { name: '!' }))
-      await user.click(screen.getByRole('button', { name: 'Earlier' }))
-      await user.click(screen.getByRole('button', { name: 'Later' }))
-      await user.click(screen.getByRole('button', { name: 'Take off' }))
-      await user.click(screen.getByRole('button', { name: 'Next word' }))
-      await user.click(screen.getByRole('button', { name: 'Clear' }))
-
-      // Move to Request 2 and submit a wrong finished sentence to trigger boo + thrown tomatoes.
+      // Navigate to Request 4 (two blanks) to exercise selecting, swapping, and Backspace on blanks.
       await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/2\. Make the bear sad/)).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'happy' }))
-      await user.click(screen.getByRole('button', { name: '.' }))
-      await user.click(screen.getByRole('button', { name: 'Go' }))
-      play(4.5)
-      expect(screen.getByRole('status')).toHaveTextContent(/Boo! Not quite/i)
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText(/4\. Who and what\?/)).toBeInTheDocument()
 
-      // Navigate Back, then all the way to Request 10 (check).
-      await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
-      for (let i = 0; i < 9; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/\(check\)/)).toBeInTheDocument()
+      // Backspace on empty blanks is a no-op; Enter on incomplete blanks is a no-op.
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      fireEvent.keyDown(document.body, { key: 'Enter' })
+
+      const deck4 = screen.getByRole('group', { name: 'Add a word' })
+      await user.click(within(deck4).getByRole('button', { name: 'cat' }))
+      await user.click(within(deck4).getByRole('button', { name: 'sleeps' }))
+      // Click inactive filled blank 1 to select it without clearing.
+      await user.click(screen.getByRole('button', { name: 'Blank 1, cat' }))
+      await user.click(screen.getByRole('button', { name: 'Blank 2, sleeps' }))
+      // Backspace on active filled blank clears blank 2; then Backspace again clears blank 1 via findLastIndex.
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      expect(screen.getByRole('button', { name: 'Blank 2' })).toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      expect(screen.getByRole('button', { name: 'Blank 1' })).toBeInTheDocument()
+
+      // Drag choice into blank, swap two filled blanks, drop same blank, drop off-target (snap).
+      const place = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const at = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
+        return new DOMRect(at * 90, 0, 80, 80)
+      })
+      const drag = (from: HTMLElement, x: number, y = 40) => {
+        fireEvent.pointerDown(from, { button: 0, isPrimary: true, pointerId: 1, clientX: 500, clientY: 500 })
+        fireEvent.pointerMove(window, { pointerId: 1, clientX: x, clientY: y })
+        expect(screen.getByTestId('held-word')).toBeInTheDocument()
+        fireEvent.pointerUp(window, { pointerId: 1, clientX: x, clientY: y })
+        fireEvent.click(from)
+        expect(screen.queryByTestId('held-word')).not.toBeInTheDocument()
+      }
+      const settle = () => act(() => new Promise(done => setTimeout(done, 10)))
+
+      drag(within(deck4).getByRole('button', { name: 'cat' }), 120) // into blank 1 (index 1 in li list)
+      await settle()
+      drag(screen.getByRole('button', { name: 'Blank 1, cat' }), 210) // move filled blank into empty blank 2
+      await settle()
+      drag(screen.getByRole('button', { name: 'Blank 2, cat' }), 120) // move back to empty blank 1
+      await settle()
+      drag(within(deck4).getByRole('button', { name: 'sleeps' }), 210) // into blank 2 (index 2 in li list)
+      await settle()
+      drag(screen.getByRole('button', { name: 'Blank 1, cat' }), 120) // same blank (no-op)
+      await settle()
+      drag(screen.getByRole('button', { name: 'Blank 1, cat' }), 210) // swap blank 1 <-> blank 2
+      await settle()
+      drag(screen.getByRole('button', { name: 'Blank 1, sleeps' }), 120, 900) // off-target (triggers snap)
+      await settle()
+      // Drag choice onto already-full blank 1 (no empty blank remaining).
+      drag(within(deck4).getByRole('button', { name: 'frog' }), 120)
+      await settle()
+      // Enter runs when all blanks are filled.
+      fireEvent.keyDown(document.body, { key: 'Enter' })
+      play(4.0)
+      place.mockRestore()
+
+      // Walk through mixed (5–6), words-only reading (7–8), and free-build (9–10).
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText(/5\. Slow, fast, loud, quiet/)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText(/6\. A blue hat/)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText(/7\. Read the words!/)).toBeInTheDocument()
+      expect(screen.getByText('Hover or tap any word to hear it.')).toBeInTheDocument()
+      const wordsDeck = screen.getByRole('group', { name: 'Add a word' })
+      expect(wordsDeck.querySelectorAll('img').length).toBe(0)
+
+      // Hover voice-over helps decode words in reading mode.
+      const beforeHover = speech.clips().length
+      await user.hover(within(wordsDeck).getByRole('button', { name: 'happy' }))
+      await act(() => new Promise(done => setTimeout(done, LINGER + 100)))
+      expect(speech.clips().length).toBeGreaterThanOrEqual(beforeHover)
+      await user.click(within(wordsDeck).getByRole('button', { name: 'happy' }))
+      expect(screen.getByRole('button', { name: 'Blank 1, happy' })).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(screen.getByText(/10\. Rainy day \(check\)/)).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Weather' }))
       await user.click(screen.getByRole('button', { name: 'Weather' }))
       await user.selectOptions(screen.getByRole('combobox', { name: 'Backdrop' }), 'forest')
-      await user.click(screen.getByRole('radio', { name: 'Before' }))
       await user.click(screen.getByRole('button', { name: 'duck' }))
       await user.click(screen.getByRole('button', { name: 'Sound' }))
-      await user.click(screen.getByRole('button', { name: 'Go' })) // muted Go with non-empty tiles
+      await user.click(screen.getByRole('button', { name: 'Go' })) // muted Go
       await user.click(screen.getByRole('button', { name: 'Sound' }))
 
-      // Free stage: build a sentence with chair crash and play.
+      // Back button works.
+      await user.click(screen.getByRole('button', { name: 'Back' }))
+      expect(screen.getByText(/9\. Two things at once/)).toBeInTheDocument()
+
+      // Free stage: Tense, edit buttons, keyboard shortcuts, drag reorder, full 12-tile replace, chair crash.
       await user.click(screen.getByRole('radio', { name: 'Free stage' }))
       expect(screen.getByRole('group', { name: 'Who' })).toBeInTheDocument()
       expect(screen.getByText(/Add an actor or prop/)).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: '.' }))
-      await user.click(screen.getByRole('button', { name: 'Go' }))
-      await user.click(screen.getByRole('button', { name: 'Clear' }))
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      fireEvent.keyDown(document.body, { key: 'Enter' })
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Backdrop' }), { key: 'Backspace' })
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Clear' }), { key: 'Enter' })
+      fireEvent.keyDown(document.body, { key: 'x' })
+
       await user.click(screen.getByRole('radio', { name: 'Before' }))
       await user.click(screen.getByRole('button', { name: 'elephant' }))
       await user.click(screen.getByRole('button', { name: 'sat' }))
       await user.click(screen.getByRole('button', { name: 'chair' }))
-      await user.click(screen.getByRole('button', { name: '.' }))
+      await user.click(screen.getByRole('button', { name: 'Word 2, sat' }))
+      await user.click(screen.getByRole('button', { name: 'Word 2, sat' }))
+      await user.click(screen.getByRole('button', { name: 'Word 2, sat' }))
+      await user.click(screen.getByRole('button', { name: 'Earlier' }))
+      await user.click(screen.getByRole('button', { name: 'Later' }))
+      await user.click(screen.getByRole('button', { name: 'Next word' }))
+      await user.click(screen.getByRole('button', { name: 'Word 1, elephant' }))
+      await user.click(screen.getByRole('button', { name: 'cat' }))
+      expect(screen.getByRole('button', { name: 'Word 2, cat' })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Take off' }))
+      await user.click(screen.getByRole('button', { name: 'Word 1, elephant' }))
+      await user.click(screen.getByRole('button', { name: 'Take off' }))
+      await user.click(screen.getByRole('button', { name: 'elephant' }))
+      await user.click(screen.getByRole('button', { name: 'Earlier' }))
+      await user.click(screen.getByRole('button', { name: 'Earlier' }))
+      fireEvent.keyDown(document.body, { key: 'Backspace' })
+      await user.click(screen.getByRole('button', { name: 'elephant' }))
+      await user.click(screen.getByRole('button', { name: 'sat' }))
+      await user.click(screen.getByRole('button', { name: 'chair' }))
       await user.click(screen.getByRole('button', { name: 'Go' }))
       play(4.5)
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/squashed/i))
 
-      // Switch back to Requests mode (Round remounts fresh at Request 1) and hide facts.
+      // Free-build drag: reorder, same-slot drop, insert from tray (< 12), replace at full (12).
+      const place2 = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const at = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
+        return new DOMRect(at * 60, 0, 56, 56)
+      })
+      const drag2 = (from: HTMLElement, x: number, y = 20) => {
+        fireEvent.pointerDown(from, { button: 0, isPrimary: true, pointerId: 1, clientX: 500, clientY: 500 })
+        fireEvent.pointerMove(window, { pointerId: 1, clientX: x, clientY: y })
+        expect(screen.getByTestId('held-word')).toBeInTheDocument()
+        fireEvent.pointerUp(window, { pointerId: 1, clientX: x, clientY: y })
+        fireEvent.click(from)
+        expect(screen.queryByTestId('held-word')).not.toBeInTheDocument()
+      }
+      await user.click(screen.getByRole('button', { name: 'Clear' }))
+      await user.click(screen.getByRole('button', { name: 'bear' }))
+      await user.click(screen.getByRole('button', { name: 'jumped' }))
+      await user.click(screen.getByRole('button', { name: 'duck' }))
+      drag2(screen.getByRole('button', { name: /Word 1, bear/ }), 140)
+      await settle()
+      drag2(screen.getByRole('button', { name: /Word 3, bear/ }), 140)
+      await settle()
+      drag2(screen.getByRole('button', { name: '.' }), 20)
+      await settle()
+      while (screen.queryAllByRole('button', { name: /^Word \d+,/ }).length < 12) {
+        await user.click(screen.getByRole('button', { name: 'bear' }))
+      }
+      drag2(screen.getByRole('button', { name: '!' }).parentElement!, 20)
+      expect(screen.getByRole('button', { name: 'Word 1, !' })).toBeInTheDocument()
+      place2.mockRestore()
+
+      // Switch back to Requests mode and hide facts.
       await user.click(screen.getByRole('radio', { name: 'Requests' }))
-      expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
+      expect(screen.getByText(/1\. Pick the animal/)).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
       expect(screen.queryByRole('region', { name: 'Real-world facts' })).not.toBeInTheDocument()
     } finally {
@@ -302,7 +439,6 @@ describe('SillyTheatre', () => {
       if (stageCall >= 3 && url.includes('/models/bear/')) return Promise.resolve(bear)
       return Promise.reject(new Error('missing'))
     }) as never)
-    // Call 1: deferred stage promise, superseded by Call 2 (rejects -> buildFallbackStage).
     const rebuiltPose = {
       ...basePose,
       sepia: false,
@@ -321,13 +457,11 @@ describe('SillyTheatre', () => {
       <TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />,
     )
     resolveStaleStage()
-    // Let Call 1 (stale onLoad) and Call 2 (rejected -> buildFallbackStage) settle before Call 3 clears the scene.
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
       await Promise.resolve()
     })
-    // Call 3: resolves cleanly and hides fallback curtain panels via onLoad, plus covers bound bone attachments.
     const nodesSpy = vi.spyOn(Model.prototype, 'nodes', 'get').mockReturnValue(new Map([['head', {} as never]]))
     const attachSpy = vi.spyOn(Model.prototype, 'attachToNode').mockReturnValue(true)
     const boundPose = {
@@ -364,7 +498,7 @@ describe('SillyTheatre', () => {
     const retryBtn = await screen.findByRole('button', { name: /retry|try again/i }, SLOW)
     server.resetHandlers()
     await user.click(retryBtn)
-    expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+    expect(await screen.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
   })
 
   it('uses /game/api/taxonomy/* without double-prefixing under <base href="/game/">', async () => {
@@ -396,7 +530,7 @@ describe('SillyTheatre', () => {
     )
     try {
       renderWithStrata(<SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />)
-      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+      expect(await screen.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
       await waitFor(() => expect(seen.some(u => u.includes('/game/api/taxonomy/v1/colouring'))).toBe(true), SLOW)
       expect(seen.some(u => u.includes('/game/api/taxonomy/v1/concepts'))).toBe(true)
       expect(seen.filter(u => u.includes('/game/game/'))).toEqual([])
@@ -512,7 +646,7 @@ describe('SillyTheatre', () => {
     expect(colouringRequested).toBe(false)
   })
 
-  it('plays server-backed Levels via useRun and RunRound, reports tries, handles loading/errors, and resumes ?run=', async () => {
+  it('plays server-backed Levels via useRun and RunRound, reports tries, handles Flashtap framing, and resumes ?run=', async () => {
     server.use(startRunWaits)
     const waiting = openApp('/games/silly-theatre')
     await waiting.user.click(await waiting.findByRole('radio', { name: 'Levels' }, SLOW))
@@ -526,20 +660,26 @@ describe('SillyTheatre', () => {
     failing.unmount()
 
     server.resetHandlers()
-    const { user } = openApp('/games/silly-theatre?player=2')
+    const levels = openApp('/games/silly-theatre?player=2')
+    const { user } = levels
     await user.click(await screen.findByRole('radio', { name: 'Levels' }, SLOW))
-    expect(await screen.findByText('Level 1 of 10: Finish the sentence')).toBeInTheDocument()
+    expect(await screen.findByText('Level 1 of 10: Pick the animal')).toBeInTheDocument()
     expect(screen.getByText('0 of 5 played')).toBeInTheDocument()
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
 
-    // Stopping an endless loop reports an incomplete try.
+    // Wrong animal reports an incomplete try; right animal completes it.
+    const firstReq = mock.runs.get(1)!.puzzles[0]!.puzzle as TheatreRequestOut
+    const rightAns = answerFor(firstReq)[1]!
+    const wrongAns = firstReq.deck.find(id => id !== rightAns)!
+    const deck = screen.getByRole('group', { name: 'Add a word' })
+    await user.click(within(deck).getByRole('button', { name: wrongAns }))
     await user.click(screen.getByRole('button', { name: 'Go' }))
-    const stopBtn = await screen.findByRole('button', { name: 'Stop' })
-    await user.click(stopBtn)
+    play(4.5)
     await waitFor(() => expect(mock.runs.get(1)!.puzzles[0]!.tries).toBe(1))
+    expect(mock.runs.get(1)!.puzzles[0]!.done).toBe(false)
 
-    // Add full stop and finish to report completion.
-    await user.click(screen.getByRole('button', { name: '.' }))
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    await user.click(within(deck).getByRole('button', { name: rightAns }))
     await user.click(screen.getByRole('button', { name: 'Go' }))
     play(4.0)
     await waitFor(() => expect(mock.runs.get(1)!.puzzles[0]!.done).toBe(true))
@@ -547,96 +687,33 @@ describe('SillyTheatre', () => {
 
     // Navigate Harder/Easier and return to Requests.
     await user.click(screen.getByRole('button', { name: 'Harder' }))
-    expect(await screen.findByText('Level 2 of 10: Describing feelings')).toBeInTheDocument()
+    expect(await screen.findByText('Level 2 of 10: How do they feel?')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Easier' }))
-    expect(await screen.findByText('Level 1 of 10: Finish the sentence')).toBeInTheDocument()
+    expect(await screen.findByText('Level 1 of 10: Pick the animal')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: 'Requests' }))
     expect(await screen.findByText('0 of 10 played')).toBeInTheDocument()
+    levels.unmount()
 
-    // Resume an existing run via ?run=.
-    mock.runs.set(7, { ...(sillyRuns.runs[0] as RunOut), id: 7 })
-    const resumed = openApp('/games/silly-theatre?run=7')
-    expect(await resumed.findByText('Level 1 of 10: Finish the sentence', {}, SLOW)).toBeInTheDocument()
-    resumed.unmount()
+    // Flashtap framing hides header controls and places Sound in RunRound.
+    mock.runs.set(7, { ...(sillyRuns.runs[6] as RunOut), id: 7 })
+    const framed = openApp('/games/silly-theatre?run=7&from=flashtap')
+    expect(await framed.findByText('Hover or tap any word to hear it.', {}, SLOW)).toBeInTheDocument()
+    expect(framed.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
+    await framed.user.click(framed.getByRole('button', { name: 'Sound' }))
+    await framed.user.click(framed.getByRole('button', { name: 'Sound' }))
+    framed.unmount()
   })
 
   it('auto-advances after REST', async () => {
     const auto = openApp('/games/silly-theatre')
-    expect(await auto.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+    expect(await auto.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
-    await auto.user.click(screen.getByRole('button', { name: '.' }))
+    await auto.user.click(within(screen.getByRole('group', { name: 'Add a word' })).getByRole('button', { name: 'frog' }))
     await auto.user.click(screen.getByRole('button', { name: 'Go' }))
     play(4.0)
     expect(await auto.findByText(/You did it!/)).toBeInTheDocument()
     await rest()
     expect(await auto.findByText(/2\. Make the bear sad/)).toBeInTheDocument()
     auto.unmount()
-  })
-
-  it('supports drag-and-drop word ordering via usePickPlace, keyboard shortcuts, and SayButtons hover/tap', async () => {
-    const speech = installFakeSpeech()
-    try {
-      const { user } = openApp('/games/silly-theatre')
-      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
-      await waitFor(() => expect(app).not.toBeNull(), SLOW)
-
-      // SayButtons speaks punctuation as "full stop" on tap and on mouse linger.
-      const beforeClips = speech.clips().length
-      await user.click(screen.getByRole('button', { name: '.' }))
-      await waitFor(() => expect(speech.clips().length).toBeGreaterThan(beforeClips))
-      await user.hover(screen.getByRole('button', { name: '!' }))
-      await act(() => new Promise(done => setTimeout(done, LINGER + 100)))
-
-      // Keyboard shortcuts: Backspace removes last word, Enter runs show; ignores keys on focused controls.
-      fireEvent.keyDown(screen.getByRole('button', { name: 'Go' }), { key: 'Enter' })
-      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Backdrop' }), { key: 'Backspace' })
-      fireEvent.keyDown(document.body, { key: 'x' })
-      fireEvent.keyDown(document.body, { key: 'Backspace' })
-      expect(screen.queryByRole('button', { name: /Word 4,/ })).not.toBeInTheDocument()
-      fireEvent.keyDown(document.body, { key: 'Enter' })
-      expect(await screen.findByRole('button', { name: 'Stop' })).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Stop' }))
-
-      // Drag words with usePickPlace: reorder, same-slot drop, and drag from tray when < 12 and when full (12).
-      const place = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        const at = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
-        return new DOMRect(at * 60, 0, 56, 56)
-      })
-      const drag = (from: HTMLElement, x: number, y = 20) => {
-        fireEvent.pointerDown(from, { button: 0, isPrimary: true, pointerId: 1, clientX: 500, clientY: 500 })
-        fireEvent.pointerMove(window, { pointerId: 1, clientX: x, clientY: y })
-        expect(screen.getByTestId('held-word')).toBeInTheDocument()
-        fireEvent.pointerUp(window, { pointerId: 1, clientX: x, clientY: y })
-        fireEvent.click(from)
-        expect(screen.queryByTestId('held-word')).not.toBeInTheDocument()
-      }
-      const settle = () => act(() => new Promise(done => setTimeout(done, 10)))
-
-      drag(screen.getByRole('button', { name: /Word 1, the/ }), 140)
-      await settle()
-      drag(screen.getByRole('button', { name: /Word 3, the/ }), 140)
-      await settle()
-      drag(screen.getByRole('button', { name: '.' }), 20, 900)
-      await settle()
-      drag(screen.getByRole('button', { name: '.' }), 20)
-      await settle()
-
-      // Fill up to 12 tiles and drag a tray word onto an existing slot to replace it.
-      while (screen.queryAllByRole('button', { name: /^Word \d+,/ }).length < 12) {
-        await user.click(screen.getByRole('button', { name: 'bear' }))
-      }
-      expect(screen.queryByRole('button', { name: 'Next word' })).not.toBeInTheDocument()
-      drag(screen.getByRole('button', { name: '!' }).parentElement!, 20)
-      expect(screen.getByRole('button', { name: 'Word 1, !' })).toBeInTheDocument()
-
-      // Backspace on empty sentence does nothing.
-      await user.click(screen.getByRole('button', { name: 'Clear' }))
-      fireEvent.keyDown(document.body, { key: 'Backspace' })
-      fireEvent.keyDown(document.body, { key: 'Enter' })
-
-      place.mockRestore()
-    } finally {
-      speech.uninstall()
-    }
   })
 })

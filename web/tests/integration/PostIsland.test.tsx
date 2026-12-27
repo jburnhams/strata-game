@@ -398,6 +398,13 @@ describe('Post Island', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Not the red door yet! The blue door comes first.')
   })
 
+  it('names the doors to visit in any order', async () => {
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'green-8')
+    const doors = within(screen.getByRole('list', { name: 'Doors, in any order' }))
+    expect(doors.getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('draws the squares there are to fill, and says when a way needs more', async () => {
     const { user } = openApp('/games/post-island')
     await visit(user, 'green-10')

@@ -9,7 +9,7 @@ from pathlib import Path
 from strata_game import runs, silly_theatre
 from strata_game.ladders import LADDERS
 from strata_game.runs import RunOut, RunPuzzleOut
-from strata_game.silly_theatre import LADDER, TheatreRequestOut
+from strata_game.silly_theatre import BLANK, LADDER, TheatreRequestOut
 
 FILE = Path(__file__).parents[2] / "web" / "src" / "mocks" / "silly-theatre-runs.json"
 SEED = 1
@@ -17,30 +17,32 @@ SEED = 1
 
 def _wrong_answer(request: TheatreRequestOut) -> list[str]:
     g = request.goal
-    if g.kind == "ending":
-        return [*request.given, "!"]
+    if g.kind == "actor-verb":
+        if request.given[1] == BLANK:
+            wrong_actor = "frog" if g.actor != "frog" else "bear"
+            return ["the", wrong_actor, g.verb or "jump"]
+        wrong_verb = "sleep" if g.verb != "sleep" else "jump"
+        return ["the", g.actor or "bear", wrong_verb]
     if g.kind == "mood":
         wrong = "happy" if g.mood != "happy" else "sad"
-        return [*request.given, wrong, "."]
+        return ["the", g.actor or "bear", "is", wrong]
     if g.kind == "adverb":
-        assert g.verb is not None
-        return [*request.given, g.verb, request.deck[5], "."]
+        wrong = "slowly" if g.adverb != "slowly" else "quickly"
+        return ["the", g.actor or "frog", g.verb or "jump", wrong]
     if g.kind == "colour-wear":
-        assert g.actor is not None
-        assert g.prop is not None
         wrong = "red" if g.colour == "blue" else "blue"
-        return ["the", g.actor, "wear", wrong, g.prop, "."]
+        return ["the", g.actor or "duck", "wear", wrong, g.prop or "hat"]
     if g.kind == "silly-hat":
-        return [*request.given, "hat", "."]
+        return ["the", g.actor or "cat", "wear", "hat"]
     if g.kind == "chair-weight":
-        return ["the", request.deck[1], "."]
+        return ["the", request.deck[1], "sit", "chair"]
     if g.kind == "connector" and g.connector == "and":
-        return ["the", request.deck[1], request.deck[3], "."]
+        return ["the", request.deck[1], request.deck[3]]
     if g.kind == "connector":
-        return ["the", request.deck[1], "sleep", "."]
+        return ["the", request.deck[1], "sleep"]
     if g.kind == "because-mood":
-        return ["the", request.deck[1], "is", "sad", "."]
-    return ["the", request.deck[1], "wear", "hat", "when", "it-rains", "."]
+        return ["the", request.deck[1], "is", "sad"]
+    return ["the", request.deck[1], "wear", "hat", "when", "it-rains"]
 
 
 def made(level: int) -> RunOut:
@@ -61,8 +63,8 @@ def made(level: int) -> RunOut:
     ]
     return RunOut(
         id=level,
-        ladder_version=1,
         game_slug=ladder.slug,
+        ladder_version=ladder.version,
         profile_id=None,
         level=level,
         levels=len(ladder.levels),

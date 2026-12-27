@@ -1,5 +1,6 @@
 // Curated ~44-word starter vocabulary for The Silly Theatre.
-// Every word maps cleanly onto a visible stage effect or a real `strata-taxonomy` / `strata-etch` concept.
+// Every word maps cleanly onto a visible stage effect or a real `strata-taxonomy` / `strata-etch` concept,
+// and every content word carries a verified Etch SVG picture name for pre-reader tiles.
 
 export type WordKind = 'actor' | 'prop' | 'verb' | 'adjective' | 'adverb' | 'connector' | 'structure' | 'punctuation'
 export type VerbTense = 'present' | 'past' | 'progressive'
@@ -10,6 +11,8 @@ export type WordDef = {
   readonly kind: WordKind
   /** Taxonomy / Etch concept name when the word denotes an entity on stage. */
   readonly concept?: string
+  /** Verified Etch SVG picture name for pre-reader tiles (defaults to `concept`). */
+  readonly picture?: string
   /** Verb forms shown on stage and when the player switches tense. */
   readonly forms?: Readonly<Record<VerbTense, string>>
   readonly mood?: 'happy' | 'sad' | 'angry' | 'surprised'
@@ -42,48 +45,54 @@ export const PROPS: readonly WordDef[] = [
 ]
 
 export const VERBS: readonly WordDef[] = [
-  { id: 'walk', label: 'walks', kind: 'verb', forms: { present: 'walks', past: 'walked', progressive: 'is walking' } },
-  { id: 'jump', label: 'jumps', kind: 'verb', forms: { present: 'jumps', past: 'jumped', progressive: 'is jumping' } },
-  { id: 'dance', label: 'dances', kind: 'verb', forms: { present: 'dances', past: 'danced', progressive: 'is dancing' } },
-  { id: 'sleep', label: 'sleeps', kind: 'verb', forms: { present: 'sleeps', past: 'slept', progressive: 'is sleeping' } },
-  { id: 'sit', label: 'sits', kind: 'verb', forms: { present: 'sits', past: 'sat', progressive: 'is sitting' } },
-  { id: 'sing', label: 'sings', kind: 'verb', forms: { present: 'sings', past: 'sang', progressive: 'is singing' } },
-  { id: 'eat', label: 'eats', kind: 'verb', forms: { present: 'eats', past: 'ate', progressive: 'is eating' } },
-  { id: 'wear', label: 'wears', kind: 'verb', forms: { present: 'wears', past: 'wore', progressive: 'is wearing' } },
-  { id: 'ride', label: 'rides', kind: 'verb', forms: { present: 'rides', past: 'rode', progressive: 'is riding' } },
-  { id: 'drop', label: 'drops', kind: 'verb', forms: { present: 'drops', past: 'dropped', progressive: 'is dropping' } },
+  { id: 'walk', label: 'walks', kind: 'verb', picture: 'walk', forms: { present: 'walks', past: 'walked', progressive: 'is walking' } },
+  { id: 'jump', label: 'jumps', kind: 'verb', picture: 'jump', forms: { present: 'jumps', past: 'jumped', progressive: 'is jumping' } },
+  { id: 'dance', label: 'dances', kind: 'verb', picture: 'dance', forms: { present: 'dances', past: 'danced', progressive: 'is dancing' } },
+  { id: 'sleep', label: 'sleeps', kind: 'verb', picture: 'sleep', forms: { present: 'sleeps', past: 'slept', progressive: 'is sleeping' } },
+  { id: 'sit', label: 'sits', kind: 'verb', picture: 'seat', forms: { present: 'sits', past: 'sat', progressive: 'is sitting' } },
+  { id: 'sing', label: 'sings', kind: 'verb', picture: 'sing', forms: { present: 'sings', past: 'sang', progressive: 'is singing' } },
+  { id: 'eat', label: 'eats', kind: 'verb', picture: 'eat', forms: { present: 'eats', past: 'ate', progressive: 'is eating' } },
+  { id: 'wear', label: 'wears', kind: 'verb', picture: 'shirt', forms: { present: 'wears', past: 'wore', progressive: 'is wearing' } },
+  { id: 'ride', label: 'rides', kind: 'verb', picture: 'bicycle', forms: { present: 'rides', past: 'rode', progressive: 'is riding' } },
+  { id: 'drop', label: 'drops', kind: 'verb', picture: 'fall', forms: { present: 'drops', past: 'dropped', progressive: 'is dropping' } },
 ]
 
 export const ADJECTIVES: readonly WordDef[] = [
-  { id: 'big', label: 'big', kind: 'adjective', size: 'big' },
-  { id: 'tiny', label: 'tiny', kind: 'adjective', size: 'tiny' },
-  { id: 'happy', label: 'happy', kind: 'adjective', mood: 'happy' },
-  { id: 'sad', label: 'sad', kind: 'adjective', mood: 'sad' },
-  { id: 'angry', label: 'angry', kind: 'adjective', mood: 'angry' },
-  { id: 'surprised', label: 'surprised', kind: 'adjective', mood: 'surprised' },
-  { id: 'red', label: 'red', kind: 'adjective', colour: 'red' },
-  { id: 'blue', label: 'blue', kind: 'adjective', colour: 'blue' },
+  { id: 'big', label: 'big', kind: 'adjective', picture: 'big', size: 'big' },
+  { id: 'tiny', label: 'tiny', kind: 'adjective', picture: 'small', size: 'tiny' },
+  { id: 'happy', label: 'happy', kind: 'adjective', picture: 'happy', mood: 'happy' },
+  { id: 'sad', label: 'sad', kind: 'adjective', picture: 'sad', mood: 'sad' },
+  { id: 'angry', label: 'angry', kind: 'adjective', picture: 'angry', mood: 'angry' },
+  { id: 'surprised', label: 'surprised', kind: 'adjective', picture: 'surprised', mood: 'surprised' },
+  { id: 'red', label: 'red', kind: 'adjective', picture: 'red circle', colour: 'red' },
+  { id: 'blue', label: 'blue', kind: 'adjective', picture: 'blue circle', colour: 'blue' },
 ]
 
 export const ADVERBS: readonly WordDef[] = [
-  { id: 'slowly', label: 'slowly', kind: 'adverb' },
-  { id: 'quickly', label: 'quickly', kind: 'adverb' },
-  { id: 'loudly', label: 'loudly', kind: 'adverb' },
-  { id: 'quietly', label: 'quietly', kind: 'adverb' },
+  { id: 'slowly', label: 'slowly', kind: 'adverb', picture: 'slow' },
+  { id: 'quickly', label: 'quickly', kind: 'adverb', picture: 'fast' },
+  { id: 'loudly', label: 'loudly', kind: 'adverb', picture: 'loudspeaker' },
+  { id: 'quietly', label: 'quietly', kind: 'adverb', picture: 'whisper' },
 ]
 
 export const STRUCTURE: readonly WordDef[] = [
   { id: 'the', label: 'the', kind: 'structure' },
   { id: 'is', label: 'is', kind: 'structure', forms: { present: 'is', past: 'was', progressive: 'is' } },
-  { id: 'it-rains', label: 'it rains', kind: 'structure', forms: { present: 'it rains', past: 'it rained', progressive: 'it is raining' } },
+  {
+    id: 'it-rains',
+    label: 'it rains',
+    kind: 'structure',
+    picture: 'cloud with rain',
+    forms: { present: 'it rains', past: 'it rained', progressive: 'it is raining' },
+  },
 ]
 
 export const CONNECTORS: readonly WordDef[] = [
-  { id: 'and', label: 'and', kind: 'connector' },
-  { id: 'but', label: 'but', kind: 'connector' },
-  { id: 'because', label: 'because', kind: 'connector' },
-  { id: 'when', label: 'when', kind: 'connector' },
-  { id: 'if', label: 'if', kind: 'connector' },
+  { id: 'and', label: 'and', kind: 'connector', picture: 'link' },
+  { id: 'but', label: 'but', kind: 'connector', picture: 'lightning' },
+  { id: 'because', label: 'because', kind: 'connector', picture: 'light bulb' },
+  { id: 'when', label: 'when', kind: 'connector', picture: 'clock' },
+  { id: 'if', label: 'if', kind: 'connector', picture: 'sparkles' },
 ]
 
 export const PUNCTUATION: readonly WordDef[] = [
@@ -106,6 +115,8 @@ export const WORDS: readonly WordDef[] = [
 const BY_ID = new Map(WORDS.map(w => [w.id, w]))
 
 export const wordById = (id: string): WordDef | undefined => BY_ID.get(id)
+
+export const wordPicture = (word: WordDef): string | undefined => word.picture ?? word.concept
 
 export function displayWord(word: WordDef, tense: VerbTense): string {
   return word.forms ? word.forms[tense] : word.label
