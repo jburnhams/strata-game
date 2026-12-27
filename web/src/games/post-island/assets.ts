@@ -16,7 +16,7 @@ export const MODELS = {
   dragon: { id: 5391, scale: 0.78 },
   fire: { id: 4222, scale: 1.1 },
   bucket: { id: 3979, scale: 1.3 },
-  mop: { id: 4727, scale: 0.45 },
+  mop: { id: 4727, scale: 0.7 },
   feather: { id: 4209, scale: 2.2 },
 } as const
 export type ModelName = keyof typeof MODELS
