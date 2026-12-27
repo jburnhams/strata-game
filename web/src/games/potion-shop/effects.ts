@@ -778,14 +778,14 @@ export function arrive(shop: Shop, play: Play): Act[] {
       start: () => {
         play('door')
         shop.customer().act('walk', 1.6)
-        shop.customer().turn(90)
+        shop.customer().turn(-90) // facing the way they go: in from the left
       },
       step: t => shop.customer().place(-2.6 * (1 - t), 0, 0.3 * (1 - t)),
     },
     {
       seconds: 0.3,
       start: () => shop.customer().act('talk'),
-      step: t => shop.customer().turn(90 * (1 - ease(t))),
+      step: t => shop.customer().turn(-90 * (1 - ease(t))),
       end: () => {
         shop.customer().place(0, 0, 0)
         shop.customer().turn(0)
@@ -796,7 +796,7 @@ export function arrive(shop: Shop, play: Play): Act[] {
 
 export function leave(shop: Shop): Act[] {
   return [
-    { seconds: 0.25, start: () => shop.customer().act('walk', 1.8), step: t => shop.customer().turn(-90 * ease(t)) },
+    { seconds: 0.25, start: () => shop.customer().act('walk', 1.8), step: t => shop.customer().turn(90 * ease(t)) },
     { seconds: 1, step: t => shop.customer().place(-2.8 * t, 0, 0) },
   ]
 }
