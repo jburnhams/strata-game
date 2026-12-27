@@ -40,7 +40,11 @@ describe('the static edition', () => {
       }),
     )
     renderRoutes(edition.routes, { route: '/post-island' })
-    expect(screen.getByRole('meter', { name: 'Loading' })).toBeInTheDocument()
+    const bar = screen.getByRole('meter', { name: 'Loading' })
+    const start = Number(bar.getAttribute('aria-valuenow'))
+    // The code arrives while the models are held, and the bar moves on for it.
+    await waitFor(() => expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(start), { timeout: 20_000 })
+    expect(Number(bar.getAttribute('aria-valuenow'))).toBeLessThan(Number(bar.getAttribute('aria-valuemax')))
     release()
     expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
   })
