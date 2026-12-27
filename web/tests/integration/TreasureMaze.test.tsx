@@ -68,7 +68,7 @@ async function goTo(number: number) {
 }
 
 const WAYS: Record<Heading, string> = { north: 'Up', south: 'Down', west: 'Left', east: 'Right' }
-const TURNS: Record<Turn, string> = { ahead: 'Ahead', back: 'Back', left: 'Left', right: 'Right' }
+const TURNS: Record<Turn, string> = { ahead: 'Ahead', back: 'Turn back', left: 'Left', right: 'Right' }
 
 /** The arrows to press, in order, to reach the treasure without stepping in the mud. */
 function solution(level: Level): string[] {
@@ -133,6 +133,12 @@ describe('The Treasure Maze', () => {
     expect(busy()).toBe(true)
     fireEvent.click(grid, { clientX: 50, clientY: 50 }) // and nothing more while walking
     pass(PACE * 30)
+    // Pressed all over: some places are along an open way and some, such as the hero's own, are not.
+    for (let x = 5; x < 100; x += 15)
+      for (let y = 5; y < 100; y += 15) {
+        fireEvent.click(grid, { clientX: x, clientY: y })
+        pass(PACE * 12)
+      }
     press('Sound')
     expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false')
   })

@@ -27,7 +27,7 @@ const ARROWS: readonly { readonly way: Heading; readonly turn: Turn; readonly ke
   { way: 'south', turn: 'back', key: 'ArrowDown', Icon: ArrowDown },
   { way: 'east', turn: 'right', key: 'ArrowRight', Icon: ArrowRight },
 ]
-const TURN_NAMES: Record<Turn, string> = { ahead: 'Ahead', back: 'Back', left: 'Left', right: 'Right' }
+const TURN_NAMES: Record<Turn, string> = { ahead: 'Ahead', back: 'Turn back', left: 'Left', right: 'Right' }
 const WAY_NAMES: Record<Heading, string> = { north: 'Up', south: 'Down', west: 'Left', east: 'Right' }
 
 type Going = { readonly cells: readonly Spot[]; readonly end: Walk['end']; readonly from: Spot; time: number }
