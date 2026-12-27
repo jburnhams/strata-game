@@ -13,7 +13,7 @@ export const LESSON = {
   out: 'There is too much in here. Tap the ladle to take some out.',
   dragon: 'Now it needs to be warmer. Tap the dragon.',
   penguin: 'Now it needs to be colder. Tap the penguin.',
-  stuck: 'If you are ever stuck, tap Bramble. She likes to help.',
+  stuck: 'If you are ever stuck, tap the question mark. Bramble likes to help.',
   lever: 'It is ready! Pull the lever, and stand back.',
 } as const
 

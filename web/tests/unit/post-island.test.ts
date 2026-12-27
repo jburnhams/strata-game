@@ -447,7 +447,7 @@ describe('the island', () => {
       app.dispose()
       return found
     }
-    vi.stubGlobal('document', { baseURI: 'http://localhost/' })
+    vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
     const dressed = await boxes()
     vi.stubGlobal('location', { search: '?quality=low' })
     expect(await boxes()).toBeLessThan(dressed)

@@ -19,6 +19,7 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { acquireTexture, releaseTexture, type Texture2D } from '@babylonjs/lite'
 import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -175,6 +176,7 @@ describe('openBlockScene', () => {
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openBlockScene(app, () => undefined)
     vi.stubGlobal('document', { baseURI: 'http://game/app/' })
+    const empty = await loaded(app)
     const asked: { url: string; options: unknown; done: (model: ModelAsset) => void; fail: (why: Error) => void }[] = []
     vi.spyOn(app.assets, 'loadAsync').mockImplementation(
       ((url: string, options?: unknown) => new Promise<ModelAsset>((done, fail) => asked.push({ url, options, done, fail }))) as never,
@@ -184,7 +186,7 @@ describe('openBlockScene', () => {
     const missing = scene.model('/models/2.glb', { instead })
     expect(asked.map(({ url }) => url)).toEqual(['http://game/app/models/1.glb', 'http://game/models/2.glb'])
     expect(asked.map(({ options }) => options)).toEqual([{ type: MODEL_ASSET_TYPE }, { type: MODEL_ASSET_TYPE }])
-    asked[0]!.done(null as never)
+    asked[0]!.done(empty)
     asked[1]!.fail(new Error('gone'))
     await vi.waitFor(() => expect(instead).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ entity: missing.entity })))
     const body = app.world.findByName('body')!
@@ -406,6 +408,31 @@ describe('a model of its own', () => {
     await scene.ready('a.glb')
     load.mockRejectedValue(new Error('gone'))
     await scene.ready('c.glb') // a missing one keeps nobody waiting
+    app.dispose()
+  })
+})
+
+describe('a model that is shown again and again', () => {
+  it('still has its textures when the last one on show has gone', async () => {
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined)
+    vi.stubGlobal('document', { baseURI: 'http://game/app/' })
+    const destroy = vi.fn()
+    const paint = { texture: { destroy }, view: {} } as unknown as Texture2D
+    const model = await loaded(app, [
+      {
+        children: [{ material: { baseColorTexture: paint, name: 'plain', tint: null, plugins: {}, sheen: { texture: {} } }, children: [] }],
+      },
+    ])
+    vi.spyOn(app.assets, 'loadAsync').mockResolvedValue(model)
+    const onLoad = vi.fn()
+    for (const url of ['a.glb', 'a.glb']) scene.model(url, { onLoad, instead: () => undefined })
+    await vi.waitFor(() => expect(onLoad).toHaveBeenCalledTimes(2))
+    acquireTexture(paint) // as the renderer does while something shows it
+    releaseTexture(paint)
+    expect(destroy).not.toHaveBeenCalled()
+    releaseTexture(paint) // it is held once, however many there are
+    expect(destroy).toHaveBeenCalledOnce()
     app.dispose()
   })
 })
