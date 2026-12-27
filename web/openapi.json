@@ -77,6 +77,54 @@
     "title": "ChapterOut",
     "type": "object"
    },
+   "CoordinateFrame": {
+    "description": "Explicit coordinate convention carried by every world slice and payload.",
+    "properties": {
+     "front_axis": {
+      "default": "+Z",
+      "enum": [
+       "+Z",
+       "-Z",
+       "+X",
+       "+Y"
+      ],
+      "title": "Front Axis",
+      "type": "string"
+     },
+     "handedness": {
+      "default": "right",
+      "enum": [
+       "right",
+       "left"
+      ],
+      "title": "Handedness",
+      "type": "string"
+     },
+     "meters_per_unit": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Meters Per Unit",
+      "type": "number"
+     },
+     "up_axis": {
+      "default": "Y",
+      "enum": [
+       "Y",
+       "Z"
+      ],
+      "title": "Up Axis",
+      "type": "string"
+     }
+    },
+    "required": [
+     "up_axis",
+     "handedness",
+     "meters_per_unit",
+     "front_axis"
+    ],
+    "title": "CoordinateFrame",
+    "type": "object"
+   },
    "Day": {
     "properties": {
      "bells": {
@@ -1725,6 +1773,1069 @@
      "type"
     ],
     "title": "ValidationError",
+    "type": "object"
+   },
+   "WorldBuildingSummary": {
+    "description": "Exterior building metadata returned in the district slice (never contains interior geometry).",
+    "properties": {
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "string"
+     },
+     "contents_known": {
+      "title": "Contents Known",
+      "type": "boolean"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "door": {
+      "$ref": "#/components/schemas/WorldDoorway"
+     },
+     "enterable": {
+      "title": "Enterable",
+      "type": "boolean"
+     },
+     "etch_model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Etch Model"
+     },
+     "game_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Game Slug"
+     },
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "instance_id": {
+      "title": "Instance Id",
+      "type": "string"
+     },
+     "interior_loaded": {
+      "default": false,
+      "title": "Interior Loaded",
+      "type": "boolean"
+     },
+     "kind": {
+      "enum": [
+       "landmark",
+       "terraced_house",
+       "shop",
+       "cottage",
+       "civic"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "roof_colour": {
+      "title": "Roof Colour",
+      "type": "string"
+     },
+     "roof_style": {
+      "enum": [
+       "gable",
+       "hip",
+       "flat",
+       "spire"
+      ],
+      "title": "Roof Style",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "trim_colour": {
+      "title": "Trim Colour",
+      "type": "string"
+     },
+     "wall_colour": {
+      "title": "Wall Colour",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "instance_id",
+     "concept_id",
+     "name",
+     "kind",
+     "x",
+     "z",
+     "width_m",
+     "height_m",
+     "depth_m",
+     "yaw_deg",
+     "wall_colour",
+     "roof_colour",
+     "trim_colour",
+     "roof_style",
+     "door",
+     "enterable",
+     "contents_known",
+     "interior_loaded",
+     "summary",
+     "game_slug",
+     "etch_model"
+    ],
+    "title": "WorldBuildingSummary",
+    "type": "object"
+   },
+   "WorldDistrictSlice": {
+    "description": "Read-only district slice of the immutable master world.",
+    "properties": {
+     "buildings": {
+      "items": {
+       "$ref": "#/components/schemas/WorldBuildingSummary"
+      },
+      "title": "Buildings",
+      "type": "array"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "frame": {
+      "$ref": "#/components/schemas/CoordinateFrame"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "network_edges": {
+      "items": {
+       "$ref": "#/components/schemas/WorldNetworkEdge"
+      },
+      "title": "Network Edges",
+      "type": "array"
+     },
+     "network_nodes": {
+      "items": {
+       "$ref": "#/components/schemas/WorldNetworkNode"
+      },
+      "title": "Network Nodes",
+      "type": "array"
+     },
+     "props": {
+      "items": {
+       "$ref": "#/components/schemas/WorldProp"
+      },
+      "title": "Props",
+      "type": "array"
+     },
+     "start_node_id": {
+      "default": "n_sq_south",
+      "title": "Start Node Id",
+      "type": "string"
+     },
+     "terrain": {
+      "items": {
+       "$ref": "#/components/schemas/WorldTerrainPatch"
+      },
+      "title": "Terrain",
+      "type": "array"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "world_id": {
+      "title": "World Id",
+      "type": "string"
+     },
+     "world_revision": {
+      "title": "World Revision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "world_id",
+     "world_revision",
+     "name",
+     "frame",
+     "width_m",
+     "depth_m",
+     "terrain",
+     "network_nodes",
+     "network_edges",
+     "buildings",
+     "props",
+     "start_node_id"
+    ],
+    "title": "WorldDistrictSlice",
+    "type": "object"
+   },
+   "WorldDoorway": {
+    "description": "Exterior doorway anchor in district coordinates where players enter or exit.",
+    "properties": {
+     "approach_node_id": {
+      "title": "Approach Node Id",
+      "type": "string"
+     },
+     "width_m": {
+      "default": 1.1,
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "z",
+     "approach_node_id",
+     "width_m"
+    ],
+    "title": "WorldDoorway",
+    "type": "object"
+   },
+   "WorldFurniture": {
+    "description": "Interior furniture item or articulated container in building-local coordinates.",
+    "properties": {
+     "colour": {
+      "title": "Colour",
+      "type": "string"
+     },
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "string"
+     },
+     "contents_known": {
+      "default": true,
+      "title": "Contents Known",
+      "type": "boolean"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "drawer_concept_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawer Concept Id"
+     },
+     "drawer_instance_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawer Instance Id"
+     },
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "instance_id": {
+      "title": "Instance Id",
+      "type": "string"
+     },
+     "joint": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WorldJointBinding"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "enum": [
+       "cabinet",
+       "counter",
+       "table",
+       "shelf",
+       "cauldron_bench",
+       "oven"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "room_id": {
+      "title": "Room Id",
+      "type": "string"
+     },
+     "trim_colour": {
+      "title": "Trim Colour",
+      "type": "string"
+     },
+     "usable_volume": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WorldUsableVolume"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "instance_id",
+     "concept_id",
+     "name",
+     "room_id",
+     "kind",
+     "x",
+     "y",
+     "z",
+     "width_m",
+     "height_m",
+     "depth_m",
+     "colour",
+     "trim_colour",
+     "drawer_instance_id",
+     "drawer_concept_id",
+     "joint",
+     "usable_volume",
+     "contents_known"
+    ],
+    "title": "WorldFurniture",
+    "type": "object"
+   },
+   "WorldInteriorPayload": {
+    "description": "Lazy-loaded building interior slice in building-local RH Y-up metres.",
+    "properties": {
+     "building_id": {
+      "title": "Building Id",
+      "type": "string"
+     },
+     "building_instance_id": {
+      "title": "Building Instance Id",
+      "type": "string"
+     },
+     "contents_known": {
+      "title": "Contents Known",
+      "type": "boolean"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "exit_door_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Exit Door Pos",
+      "type": "array"
+     },
+     "frame": {
+      "$ref": "#/components/schemas/CoordinateFrame"
+     },
+     "furniture": {
+      "items": {
+       "$ref": "#/components/schemas/WorldFurniture"
+      },
+      "title": "Furniture",
+      "type": "array"
+     },
+     "game_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Game Slug"
+     },
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WorldItemInstance"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/WorldRoom"
+      },
+      "title": "Rooms",
+      "type": "array"
+     },
+     "spawn_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Spawn Pos",
+      "type": "array"
+     },
+     "spawn_yaw_deg": {
+      "default": 0.0,
+      "title": "Spawn Yaw Deg",
+      "type": "number"
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/WorldWallSegment"
+      },
+      "title": "Walls",
+      "type": "array"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "world_id": {
+      "title": "World Id",
+      "type": "string"
+     },
+     "world_revision": {
+      "title": "World Revision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "world_id",
+     "world_revision",
+     "building_id",
+     "building_instance_id",
+     "name",
+     "frame",
+     "width_m",
+     "depth_m",
+     "height_m",
+     "contents_known",
+     "exit_door_pos",
+     "spawn_pos",
+     "spawn_yaw_deg",
+     "rooms",
+     "walls",
+     "furniture",
+     "items",
+     "game_slug",
+     "notes"
+    ],
+    "title": "WorldInteriorPayload",
+    "type": "object"
+   },
+   "WorldItemInstance": {
+    "description": "One persistent world instance positioned relative to its parent container or room.",
+    "properties": {
+     "colour": {
+      "title": "Colour",
+      "type": "string"
+     },
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "string"
+     },
+     "instance_id": {
+      "title": "Instance Id",
+      "type": "string"
+     },
+     "local_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Local Pos",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "parent_instance_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Instance Id"
+     },
+     "relation": {
+      "enum": [
+       "inside",
+       "ontop"
+      ],
+      "title": "Relation",
+      "type": "string"
+     },
+     "room_id": {
+      "title": "Room Id",
+      "type": "string"
+     },
+     "shape": {
+      "enum": [
+       "fork",
+       "mug",
+       "bottle",
+       "loaf",
+       "box"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "size": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Size",
+      "type": "array"
+     }
+    },
+    "required": [
+     "instance_id",
+     "concept_id",
+     "name",
+     "room_id",
+     "parent_instance_id",
+     "relation",
+     "local_pos",
+     "size",
+     "colour",
+     "shape"
+    ],
+    "title": "WorldItemInstance",
+    "type": "object"
+   },
+   "WorldJointBinding": {
+    "description": "Articulated joint mapping semantic openness `[0, 1]` to authored limits.",
+    "properties": {
+     "axis": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Axis",
+      "type": "array"
+     },
+     "default_openness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Default Openness",
+      "type": "number"
+     },
+     "joint_id": {
+      "title": "Joint Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "prismatic",
+       "revolute"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "lower_limit": {
+      "title": "Lower Limit",
+      "type": "number"
+     },
+     "upper_limit": {
+      "title": "Upper Limit",
+      "type": "number"
+     }
+    },
+    "required": [
+     "joint_id",
+     "kind",
+     "axis",
+     "lower_limit",
+     "upper_limit",
+     "default_openness"
+    ],
+    "title": "WorldJointBinding",
+    "type": "object"
+   },
+   "WorldNetworkEdge": {
+    "description": "Undirected navigable segment connecting two `WorldNetworkNode`s.",
+    "properties": {
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "road",
+       "footpath",
+       "bridge"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "width_m": {
+      "default": 3.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "start",
+     "end",
+     "kind",
+     "width_m"
+    ],
+    "title": "WorldNetworkEdge",
+    "type": "object"
+   },
+   "WorldNetworkNode": {
+    "description": "Navigable street/footpath/doorway waypoint for Street View pathfinding.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "junction",
+       "square",
+       "door",
+       "bridge",
+       "park"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "x",
+     "z",
+     "kind"
+    ],
+    "title": "WorldNetworkNode",
+    "type": "object"
+   },
+   "WorldProp": {
+    "description": "Exterior street furniture or landscape prop.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "prop_type": {
+      "enum": [
+       "lamp",
+       "tree",
+       "bench",
+       "fountain",
+       "postbox",
+       "bollard"
+      ],
+      "title": "Prop Type",
+      "type": "string"
+     },
+     "scale": {
+      "default": 1.0,
+      "title": "Scale",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "prop_type",
+     "x",
+     "z",
+     "yaw_deg",
+     "scale"
+    ],
+    "title": "WorldProp",
+    "type": "object"
+   },
+   "WorldRoom": {
+    "description": "One interior room footprint in building-local coordinates.",
+    "properties": {
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "string"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "floor_colour": {
+      "title": "Floor Colour",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "wall_colour": {
+      "title": "Wall Colour",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "concept_id",
+     "name",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "floor_colour",
+     "wall_colour"
+    ],
+    "title": "WorldRoom",
+    "type": "object"
+   },
+   "WorldTerrainPatch": {
+    "description": "Rectangular exterior ground patch in canonical district coordinates.",
+    "properties": {
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "surface": {
+      "enum": [
+       "grass",
+       "cobble",
+       "road",
+       "water",
+       "bridge",
+       "park"
+      ],
+      "title": "Surface",
+      "type": "string"
+     },
+     "walkable": {
+      "default": true,
+      "title": "Walkable",
+      "type": "boolean"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "surface",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "y",
+     "walkable"
+    ],
+    "title": "WorldTerrainPatch",
+    "type": "object"
+   },
+   "WorldUsableVolume": {
+    "description": "Container usable inner box in the moving container's local frame (RH Y-up metres).",
+    "properties": {
+     "center": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Center",
+      "type": "array"
+     },
+     "size": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Size",
+      "type": "array"
+     }
+    },
+    "required": [
+     "center",
+     "size"
+    ],
+    "title": "WorldUsableVolume",
+    "type": "object"
+   },
+   "WorldWallSegment": {
+    "description": "Axis-aligned interior or exterior wall box in building-local RH Y-up metres.",
+    "properties": {
+     "colour": {
+      "title": "Colour",
+      "type": "string"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "x",
+     "y",
+     "z",
+     "width_m",
+     "height_m",
+     "depth_m",
+     "colour"
+    ],
+    "title": "WorldWallSegment",
     "type": "object"
    }
   }
@@ -4041,6 +5152,63 @@
      }
     },
     "summary": "Proxy Taxonomy World Gaps"
+   }
+  },
+  "/api/world/buildings/{building_id}/interior": {
+   "get": {
+    "operationId": "get_world_interior_api_world_buildings__building_id__interior_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "building_id",
+      "required": true,
+      "schema": {
+       "title": "Building Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorldInteriorPayload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get World Interior"
+   }
+  },
+  "/api/world/town": {
+   "get": {
+    "operationId": "get_world_town_api_world_town_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorldDistrictSlice"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get World Town"
    }
   }
  }

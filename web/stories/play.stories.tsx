@@ -10,8 +10,9 @@ import { standings } from '../src/chapters/progress'
 import { CHAPTERS } from '../src/games/post-island/chapters'
 import { LEVELS } from '../src/games/post-island/rules'
 import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
+import { WorldExplorerView } from '../src/games/world-explorer/WorldExplorerView'
 import { clearWorldCatalogCache } from '../src/games/world'
-import { mock, taxonomyConceptsError } from '../src/mocks/handlers'
+import { mock, taxonomyConceptsError, worldTownError } from '../src/mocks/handlers'
 import made from '../src/mocks/post-island-runs.json'
 import sillyTheatreMade from '../src/mocks/silly-theatre-runs.json'
 import turnTheDayMade from '../src/mocks/turn-the-day-runs.json'
@@ -128,5 +129,37 @@ export const Playground3DTaxonomyError: Story = {
     msw.use(taxonomyConceptsError)
   },
   render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
+}
+export const WorldExplorerFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <WorldExplorerView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const WorldExplorerInterior: Story = {
+  render: () => (
+    <MemoryRouter>
+      <WorldExplorerView initialMode="interior" initialPack="house_42" webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const WorldExplorerPhone: Story = {
+  tags: ['visual-phone'],
+  render: () => (
+    <MemoryRouter>
+      <WorldExplorerView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const WorldExplorerError: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(worldTownError)
+  },
+  render: () => (
+    <MemoryRouter>
+      <WorldExplorerView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
 }
 export const MissingGame: Story = { render: () => <AppAt route="/games/missing" /> }

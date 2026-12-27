@@ -185,6 +185,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - Cards are 48px on a phone and 56px on anything wider. On a phone held sideways, more than four places sit below the corner buttons, clear of the column of cards to add.
 
+## 2026-12-27 (Market World: Google-Earth to Street View to building interiors)
+
+**First playable `world` explorer slice (`Market World`) inside `strata-game`, plus the living architecture plan (`docs/world-plan.md`).** Asked: build the world as a game with bird's-eye view, zoom into Street View, and entering buildings to drive out reusable world/engine pieces, and write up the refined plan from the original *Strata Taxonomy and Etch* doc with SimReady findings.
+
+- **new** `docs/world-plan.md`: refined architecture and phased roadmap (`W1`-`W4`), canonical formats (one per domain), three coordinate frames (RH `Y-up`, external `Z-up`, `ignifx` LH `Y-up`), Etch two-pass material generalization & texture downsampling pipeline, empirical SimReady findings (`imagineio/PhysicalAI-SimReady-Homes` study-only vs. `nvidia/simready-assets` CC BY 4.0), and the 8-part Milestone 1 interoperability checklist.
+- **new** `src/strata_game/world.py`, `tests/unit/test_world.py`: immutable master world models and data (`market-town` district slice `v1` with terrain patches, navigable street/footpath/bridge graph, props, and 9 buildings; lazy interiors for `house_42` with 6 forks inside articulated `drawer-4201`, `house_43` with known empty `drawer-4301` on a shorter 0.28 m rail, `potion_shop`, `bakery`, and unpopulated `cottage_1` with `contents_known = false`). `src/strata_game/server/app.py` adds `GET /api/world/town` and `GET /api/world/buildings/{building_id}/interior`; `web/openapi.json`, `web/src/api.generated.ts`, and `web/src/api.ts` updated.
+- **new** `web/src/engine/frames.ts`, `web/src/engine/world-stage.ts`, `web/src/engine/WorldStage.tsx` (exported from `web/src/engine/index.ts`): explicit coordinate/joint-axis/hinge-limit transforms and `isPointInsideVolume`, `openWorldScene` with smooth camera glides, pure `daylightAt(minutes)` sky/sun/lamp cycle, and ray-AABB/ground picking, plus React `WorldStage` with drag, wheel zoom, and click picking.
+- **new** `web/src/games/world-explorer/` (`navigation.ts`, `scene-builder.ts`, `WorldExplorerView.tsx`, `index.ts`): Bird's-Eye -> zoom/drop to Street View (A* navigation + sub-stepped building/river collision with bridge crossing) -> lazy interior entry -> articulated 5-wall hollow sliding drawers, time-of-day slider, Places panel, and live BDDL predicate/instance inspector. Registered as `world` in `web/src/games/registry.ts`.
+- **new** `web/src/mocks/worldFixtures.json`, `web/tests/unit/world-explorer.test.ts`, `web/tests/integration/WorldExplorer.test.tsx`; updated `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx` (4 new stories + visual baselines), `docs/overview.md`, `README.md`, and `AGENTS.md`.
+
 ## 2026-12-27 (Post Island: fewer controls on a phone)
 
 **A phone has the cards, a play button and a bin.** Asked: "I think can simplify controls on a phone. Play icon no word for go. No rewind or timeline, bin icon in dashed new card slot".
