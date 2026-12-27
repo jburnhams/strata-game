@@ -48,12 +48,21 @@ class RunOut(ApiModel):
     id: int
     game_slug: str
     profile_id: int | None
+    ladder_version: int
     level: int
     levels: int
     name: str
     score: float | None
     next_level: int
     puzzles: list[RunPuzzleOut]
+
+
+class LadderOut(ApiModel):
+    """The levels a game has now, for an app that chooses the level itself."""
+
+    game_slug: str
+    version: int
+    levels: list[str]
 
 
 class ProgressOut(ApiModel):
@@ -132,13 +141,16 @@ def compose(level: int, back: Sequence[int] = ()) -> list[Slot]:
 
 
 def _history(
-    s: Session, game_slug: str, version: int, profile_id: int | None, upto: int | None = None
+    s: Session, game_slug: str, version: int, profile_id: int | None, player: str | None = None, upto: int | None = None
 ) -> list[GameRun]:
     """A player's runs on this version of the ladder, oldest first. A guest has none."""
-    if profile_id is None:
+    if profile_id is None and player is None:
         return []
     mine = select(GameRun).where(
-        GameRun.game_slug == game_slug, GameRun.ladder_version == version, GameRun.profile_id == profile_id
+        GameRun.game_slug == game_slug,
+        GameRun.ladder_version == version,
+        GameRun.profile_id == profile_id,
+        GameRun.player == player,
     )
     if upto is not None:
         mine = mine.where(GameRun.id <= upto)
@@ -163,11 +175,12 @@ def _next(runs: Sequence[GameRun], ladder: Ladder) -> int:
 
 def _out(s: Session, run: GameRun) -> RunOut:
     ladder = ladder_of(run.game_slug)
-    runs = _history(s, run.game_slug, run.ladder_version, run.profile_id, upto=run.id) or [run]
+    runs = _history(s, run.game_slug, run.ladder_version, run.profile_id, run.player, upto=run.id) or [run]
     return RunOut(
         id=run.id,
         game_slug=run.game_slug,
         profile_id=run.profile_id,
+        ladder_version=run.ladder_version,
         level=run.level,
         levels=len(ladder.levels),
         name=ladder.name(run.level),
@@ -194,14 +207,27 @@ def count(s: Session) -> int:
     return int(s.scalar(select(func.count(GameRun.id))) or 0)
 
 
+def ladder(game_slug: str) -> LadderOut:
+    found = ladder_of(game_slug)
+    return LadderOut(game_slug=found.slug, version=found.version, levels=list(found.levels))
+
+
 def start(
-    s: Session, game_slug: str, profile_id: int | None = None, level: int | None = None, seed: int | None = None
+    s: Session,
+    game_slug: str,
+    profile_id: int | None = None,
+    level: int | None = None,
+    seed: int | None = None,
+    player: str | None = None,
 ) -> RunOut:
-    """A new run, at the level asked for or else the player's own. A guest starts at the first."""
+    """A new run, at the level asked for or else the player's own. A guest starts at the first. `player` is someone from
+    another app, in place of a profile."""
     ladder = ladder_of(game_slug)
+    if profile_id is not None and player is not None:
+        raise ValueError("A run is for a profile or for a player from another app, not both.")
     if profile_id is not None and s.get(Profile, profile_id) is None:
         raise KeyError(f"There is no profile {profile_id}.")
-    before = _history(s, game_slug, ladder.version, profile_id)
+    before = _history(s, game_slug, ladder.version, profile_id, player)
     if level is None:
         level = _next(before, ladder)
     if not 1 <= level <= len(ladder.levels):
@@ -225,6 +251,7 @@ def start(
             )
             for n, slot in enumerate(slots)
         ],
+        player=player,
     )
     s.add(run)
     s.commit()

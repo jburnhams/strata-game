@@ -62,7 +62,7 @@ class ScoreEntry(Base):
 
 
 class GameRun(Base):
-    """A run of a few puzzles at one level of a game (`runs.py`). A guest's has no profile."""
+    """A run of a few puzzles at one level of a game (`runs.py`). A guest's has no profile and no player."""
 
     __tablename__ = "game_runs"
     __table_args__ = {"sqlite_autoincrement": True}  # noqa: RUF012 - SQLAlchemy reads it from the class
@@ -75,6 +75,8 @@ class GameRun(Base):
     seed: Mapped[int] = mapped_column(Integer)
     created: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
     puzzles: Mapped[list["RunPuzzle"]] = relationship(order_by="RunPuzzle.position", cascade="all, delete-orphan")
+    # Someone playing through another app (Flashtap), which made this id up for this game alone and keeps who it is.
+    player: Mapped[str | None] = mapped_column(String(64), index=True, default=None)
 
 
 class RunPuzzle(Base):
