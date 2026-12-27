@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: holes and planks)
+
+**A hole goes down into a purple dark, and Tuppence covers it with the plank she fetched.** Asked: "the hole needs improving - currently just a black square - should be stylised hole to abyss instead, also when putting the wood over it then should use the actual wood she carrying so it goes not invent another from nowhere".
+
+- `web/src/games/post-island/scene.ts`: the island is cut out where there is a hole, which has sides of earth that darken in steps, a ragged round mouth, and two eyes that look out. The plank is one long board, carried over her head the way she faces, then laid across; three boards used to fall from the sky while the plank stayed over her head.
+- `story.ts`: a pose knows which way each plank was laid (`laid`), so it stays put as she turns away. She falls further, out of sight.
+
 ## 2026-12-27 (Post Island: Pip shows how)
 
 **On the first delivery a cartoon glove called Pip plays the level while the player watches, then clears the plan and hands over.** Asked: "Have a little tutorial that shows on first level. Button to skip. It should move a bit animated cursor to show playing the first level with written and spoken explanation. Slightly cute and whimsical".

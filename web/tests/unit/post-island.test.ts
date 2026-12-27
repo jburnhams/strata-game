@@ -22,6 +22,15 @@ const small = (map: string[], more: Partial<Level> = {}): Level => ({
   ...more,
 })
 
+describe('a plank', () => {
+  it('stays as she laid it, whichever way she turns after', () => {
+    const story = tell(run(small(['SpP.', '...G', '...H'], { cards: 'point' }), cards('right right right down')))
+    const at = (index: number) => story.sample(story.starts[index]! + 0.01)
+    expect(at(1).laid).toEqual({})
+    for (const index of [2, 3, 4]) expect(at(index)).toMatchObject({ done: '(2,0)', laid: { '(2,0)': 90 } })
+  })
+})
+
 describe('the rules', () => {
   // Lengths and plans as printed by check_levels.py beside the spec, which is the reference.
   it.each([
@@ -440,9 +449,27 @@ describe('the island', () => {
     zoo.show(calm)
     const low = high()
     zoo.show({ ...calm, kit: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)' })
-    expect(high() - low).toBe(5) // four things and the dragon
+    expect(high() - low).toBe(4) // three things and the dragon, as the plank is down
     zoo.show({ ...calm, taking: 'r', taken: 0.9 })
     expect(high() - low).toBe(1)
+    // One plank, which goes from over her head to the hole, and lies the way that she faced.
+    const plank = () => {
+      const [first, ...others] = app.world.findAllByName('box').filter(({ transform }) => transform.localScale.z === 1.02)
+      expect(others).toEqual([])
+      const { localPosition: at, localRotation: turn } = first!.parent!.transform
+      return [at.x, at.y, at.z, 2 * Math.acos(Math.min(1, turn.w)) * (180 / Math.PI)].map(n => +n.toFixed(2))
+    }
+    const hole = '(2,1)'
+    zoo.show({ ...calm, taking: 'p', taken: 0.5 })
+    expect(plank()[0]).toBe(-1.5) // half way from its square to her
+    zoo.show({ ...calm, kit: 'p', turn: 90 })
+    expect(plank()).toEqual([-3, 1.02, 0.5, 90])
+    zoo.show({ ...calm, kit: 'p', turn: 90, foe: hole, calm: 0.1 })
+    expect(plank()).toEqual([-3, 1.02, 0.5, 90])
+    zoo.show({ ...calm, kit: 'p', turn: 90, foe: hole, calm: 0.8 })
+    expect(plank()).toEqual([-1, 0.05, -0.5, 90])
+    zoo.show({ ...calm, kit: 'p', turn: 0, x: 5, done: hole, laid: { [hole]: 90 } })
+    expect(plank()).toEqual([-1, 0.05, -0.5, 90])
     const puffs = () =>
       app.world.findAllByName('ball').filter(({ transform }) => transform.localPosition.y > 0.05 && transform.localScale.x > 0.02).length
     zoo.show(calm)
