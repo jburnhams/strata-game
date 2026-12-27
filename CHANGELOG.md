@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: full screen)
+
+**The island fills the window and the controls float over it.** Asked: "add full screen mode with floating controls. add toggle, on devices then start full screen by default (landscape)".
+
+- A toggle beside the sound button; the choice is kept. A touch device held sideways starts full screen, and takes the whole screen at the first tap (a browser allows it no sooner; an iPhone not at all).
+- `web/src/screens/immersive.ts` is the switch, for any game to use. `Round` and `RunRound` take `floating`.
+- Not inside Flashtap, whose page decides.
+
 ## 2026-12-27 (lighter on slow connections and weak devices)
 
 - The canvas draws at most two pixels for each CSS pixel; phones had been drawing three or more. A weak device (up to
