@@ -3,7 +3,8 @@ import { type RouteObject, useNavigate } from 'react-router'
 import { ButtonLink } from 'strata-react'
 import { findGame } from '../games/registry'
 import { bundled } from '../publish'
-import { Loading, usePreload } from './Loading'
+import { Loading } from '../screens/Loading'
+import { usePreload } from './preload'
 import { SHELF } from './shelf'
 
 function Shelf() {
@@ -35,7 +36,7 @@ const PostIsland = lazy(findGame('post-island')!.load)
 function Play() {
   const navigate = useNavigate()
   const { done, total } = usePreload('post-island')
-  const loading = <Loading slug="post-island" done={done} total={total} />
+  const loading = <Loading slug="post-island" title="Post Island" share={done / total} />
   if (done < total) return loading
   return (
     <Suspense fallback={loading}>

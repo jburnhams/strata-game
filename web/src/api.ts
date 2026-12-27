@@ -69,6 +69,8 @@ export const etchModelMetaUrl = (name: string, variant = '') => {
   const qs = params.toString()
   return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
 }
+/** A game's wide picture, for while it loads. */
+export const cardUrl = (slug: string) => (STATIC ? bundled(`cards/${slug}.jpg`) : api.url(`/api/cards/${slug}.jpg`))
 /** One model or sound by its number in Etch, which always means the same bytes. */
 export const etchInstanceUrl = (id: number) =>
   STATIC ? bundled(`etch/models/${id}.glb`) : api.url(`/api/etch/v1/instances/${id}/model.glb`)

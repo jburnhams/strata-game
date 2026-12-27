@@ -1,6 +1,7 @@
 """FastAPI server for `strata-game`: player profiles, game storage, scores, `/api/etch` and `/api/taxonomy` proxies, and web app."""
 
 import os
+import re
 import urllib.parse
 from collections.abc import Sequence
 from pathlib import Path
@@ -194,6 +195,18 @@ def create_app() -> FastAPI:
         return FileResponse(
             spoken.path_of(clip), media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"}
         )
+
+    @app.get(
+        "/api/cards/{slug}.jpg",
+        response_class=FileResponse,
+        responses={200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def get_card(slug: str) -> FileResponse:
+        # The same pictures that `game export` takes. They are kept beside the app, as no asset is kept in the repository.
+        card = Path(settings.SETTINGS.home()) / "cards" / f"{slug}.jpg"
+        if not re.fullmatch(r"[a-z0-9-]+", slug) or not card.is_file():
+            raise KeyError(f"There is no card picture for {slug}.")
+        return FileResponse(card, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/api/etch/v1/pictures/{name}/meta")
     def proxy_etch_picture_meta(
