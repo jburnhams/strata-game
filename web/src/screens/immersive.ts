@@ -10,7 +10,7 @@ const KEY = 'strata-game.fullscreen'
 
 const media = (query: string) => (typeof matchMedia === 'function' ? matchMedia(query) : null)
 
-function useMedia(query: string): boolean {
+export function useMedia(query: string): boolean {
   return useSyncExternalStore(
     changed => {
       const list = media(query)

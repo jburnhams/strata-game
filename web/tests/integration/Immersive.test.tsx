@@ -141,6 +141,30 @@ describe('full screen', () => {
     expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)
 
+  it('leaves a phone only the cards, Go and a bin', async () => {
+    device('coarse', 'landscape', 'max-height')
+    screenOf(null)
+    const { user } = openApp('/games/post-island')
+    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+    // (The second delivery: on the first Pip has the cards.)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.queryByRole('button', { name: 'Take off' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Right' }))
+    expect(screen.queryByRole('slider', { name: 'Rewind' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Earlier' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Go' })).toHaveTextContent('')
+    await user.click(screen.getByRole('button', { name: 'Go' }))
+    expect(screen.getByRole('button', { name: 'Go again' })).toBeEnabled()
+    // The bin takes off the last card, and then there is nothing for it to do.
+    await user.click(screen.getByRole('button', { name: 'Take off' }))
+    expect(screen.queryByRole('button', { name: /^Card 1,/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next card' })).toBeInTheDocument()
+    // A full plan still has a bin, though it has no place for another card.
+    for (let i = 0; i < 8; i += 1) await user.click(screen.getByRole('button', { name: 'Right' }))
+    await user.click(screen.getByRole('button', { name: 'Take off' }))
+    expect(screen.queryByRole('button', { name: /^Card 8,/ })).not.toBeInTheDocument()
+  }, 60_000)
+
   it('is the same on a weak device, on the sky it draws', async () => {
     device('coarse', 'landscape')
     screenOf(null)

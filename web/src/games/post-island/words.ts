@@ -120,7 +120,7 @@ export function ending(level: Level, { end, moves, mat, place }: Run): string {
 
 /** What is said about a door that was guessed. */
 export const guessed = (guess: string | null, answer: string) =>
-  guess === answer ? `Yes, the ${door(answer)}!` : `She stopped at the ${door(answer)}. Rewind and watch.`
+  guess === answer ? `Yes, the ${door(answer)}!` : `She stopped at the ${door(answer)}.`
 
 /** The other buttons on the screen. */
 const BUTTONS =
