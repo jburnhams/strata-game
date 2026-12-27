@@ -17,6 +17,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `web/src/screens/Loading.tsx`: the picture (or the name, with none) and the bar, taken out of `web/src/static/Loading.tsx`; what was left there is **new** `web/src/static/preload.ts`. `PlayScreen.tsx` shows it for every game while its code comes, in place of a grey block.
 - `web/src/engine/RoomStage.tsx`: `loading` is shown over the canvas until the first frame, with how much has come. `PotionShopView.tsx` uses it.
 - `src/strata_game/server/app.py`: `GET /api/cards/{slug}.jpg` serves the card pictures `game export` already kept in the settings home. `web/openapi.json`, `web/src/api.generated.ts` and `web/src/api.ts` (`cardUrl`) follow.
+- `src/strata_game/speech.py`: a line whose clip was finished just as a game asked for it could be made twice, which CI caught once.
 - Tests: `potion-shop-room.test.ts` (nothing plain stands in front), `PotionShop.test.tsx`, `test_server.py`; **new** `web/stories/loading.stories.tsx` with its baselines.
 
 ## 2026-12-27 (Post Island: more ways to go wrong)

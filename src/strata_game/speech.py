@@ -103,8 +103,9 @@ class Speech:
 
     def _make(self, entries: list[tuple[str, float | None]]) -> None:
         with self._lock:
-            self._wanted.update(dict.fromkeys(entries))
-            if self._worker is None:
+            # One may have been finished since the caller looked. A clip is written before its line stops being wanted.
+            self._wanted.update(dict.fromkeys(entry for entry in entries if not self._file(*entry).is_file()))
+            if self._wanted and self._worker is None:
                 self._worker = threading.Thread(target=self._work, name="speech", daemon=True)
                 self._worker.start()
 
