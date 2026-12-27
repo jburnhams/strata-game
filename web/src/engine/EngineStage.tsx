@@ -27,7 +27,8 @@ export function EngineStage({ label, onOpen, onFrame, sceneOptions, webgpuAvaila
       label={label}
       settings={settings}
       webgpuAvailable={webgpuAvailable}
-      className={className}
+      // A cartoon's colours are a little richer than life.
+      className={[className, sceneOptions?.cartoon && 'saturate-[1.25] contrast-[1.05]'].filter(Boolean).join(' ')}
       setup={app => onOpen(openBlockScene(app, dt => frame.current(dt), sceneOptions))}
     />
   )

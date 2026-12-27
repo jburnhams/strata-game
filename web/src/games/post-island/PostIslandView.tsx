@@ -61,7 +61,7 @@ import {
   timesOf,
   unplayed,
 } from './rules'
-import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
+import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, LOOK, waiting } from './scene'
 import { type Pose, tell } from './story'
 import { ask, ending, guessed, LINES, NOT_YET } from './words'
 
@@ -645,6 +645,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             island.current = buildIsland(scene, level)
             setOpen(true)
           }}
+          sceneOptions={LOOK}
           onFrame={onFrame}
         />
       </div>
