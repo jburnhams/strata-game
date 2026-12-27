@@ -5,7 +5,7 @@ import { HoldToConfirmButton } from 'strata-react/game'
 import { etchBaseUrl, etchPictureUrl, taxonomyBaseUrl } from '../../api'
 import { PhysicsStage3D } from '../../engine'
 import type { GameComponentProps } from '../registry'
-import { BUILTIN_WORLD_CONCEPTS, formatMass, formatSize, loadWorldCatalog } from '../world'
+import { formatMass, formatSize, loadWorldCatalog } from '../world'
 import {
   CAMERA_OPTIONS_3D,
   type CameraPreset3D,
@@ -44,7 +44,7 @@ export function Playground3DView({
     queryKey: ['world-catalog', taxonomyUrl],
     queryFn: () => loadWorldCatalog(taxonomyUrl),
   })
-  const catalog = catalogLoad.status === 'ready' ? catalogLoad.data : BUILTIN_WORLD_CONCEPTS
+  const catalog = useMemo(() => (catalogLoad.status === 'ready' ? catalogLoad.data : []), [catalogLoad])
 
   const [scaleMode, setScaleMode] = useState<ScaleMode3D>(startScale)
   const [gravity, setGravity] = useState<GravityId3D>(startGravity)
@@ -206,7 +206,7 @@ export function Playground3DView({
                   </div>
                   <div>
                     <dt className="type-caption text-muted-foreground">Sound</dt>
-                    <dd>{Object.values(snapshot.selected.concept.world!.sound_actions)[0] || 'None'}</dd>
+                    <dd>{Object.values(snapshot.selected.concept.world?.sound_actions ?? {})[0] || 'None'}</dd>
                   </div>
                 </dl>
                 {snapshot.selected.concept.world && snapshot.selected.concept.world.affordances.length > 0 && (

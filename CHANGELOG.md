@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (direct strata-taxonomy client, zero built-in world fallbacks)
+
+**Switched Playground 3D and The Silly Theatre directly onto `strata-react/taxonomy` and removed hardcoded fallback catalogues.**
+
+- `pyproject.toml`, `uv.lock`, `src/strata_game/server/app.py`, `tests/unit/test_server.py`: upgraded `strata-python` to `>=1.7.0,<2`, added read-only proxies for `/api/taxonomy/v1/colours`, `/materials`, `/concepts/{concept_id}/materials`, and `/world/gaps`, verified against `MemoryTaxonomy.serve()`, and regenerated `web/openapi.json` and `web/src/api.generated.ts`.
+- `web/package.json`, `web/package-lock.json`: upgraded `strata-react` to `^3.20.0` (exporting `strata-react/taxonomy`).
+- `web/src/games/world.ts`, `web/src/games/silly-theatre/assets.ts`: deleted `BUILTIN_WORLD_CONCEPTS`, `mergeWithBuiltins`, `makeFacts`, `FALLBACK_META`, and hand-typed Taxonomy shapes; re-exported generated types (`ConceptOut`, `WorldFactsOut`, `PartOut`, `ColourEntry`, `Colouring`, `Material`, `WorldGapsReport`) and switched reads to `createTaxonomyApi(taxonomyBaseUrl)` with errors propagated.
+- `web/src/games/playground-3d/Playground3DView.tsx`, `web/src/games/silly-theatre/SillyTheatreView.tsx`: rendered live Taxonomy state via `useLoad` and `<DataView>` (showing loading skeleton and error/Retry state when Taxonomy is unreachable).
+- `web/src/mocks/taxonomyFixtures.ts` (**new**), `web/src/mocks/handlers.ts`, unit/integration tests: moved typed Taxonomy and Etch model meta fixtures into MSW mocks, added handlers for the new proxy routes and error/loading overrides, and added `<DataView>` error/retry tests.
+
 ## 2026-12-27 (load model URLs with query strings)
 
 **Fixed Etch GLB models with `?variant=` / `?colour=` falling back to stand-ins in real WebGPU** (branch `feat/model-loader-type-fix`).

@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { renderWithStrata } from 'strata-react/testing'
 import { Playground3DView } from '../../src/games/playground-3d/Playground3DView'
 import { clearWorldCatalogCache } from '../../src/games/world'
+import { taxonomyConceptsError } from '../../src/mocks/handlers'
+import { TAXONOMY_CONCEPT_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 import { openApp } from '../utils/render'
 import { server } from '../utils/server'
 
@@ -109,10 +111,38 @@ describe('Playground3DView', () => {
       http.get('/api/taxonomy/v1/concepts', () =>
         HttpResponse.json({
           concepts: [
+            ...TAXONOMY_CONCEPT_FIXTURES.filter(c => c.name === 'duck' || c.name === 'table' || c.name === 'ball'),
+            {
+              id: 903,
+              name: 'cloud',
+              heading: 'cloud',
+              plural: '',
+              kind: 'illustration',
+              kind_of: [],
+              meaning: '',
+              merged: {},
+              names: [{ text: 'cloud', tags: '', source: 'added' }],
+              subject_group: '',
+              variants: '',
+              world_variants: {},
+              category: 'nature',
+              description: 'A fluffy cloud.',
+              pronunciation: null,
+              world: null,
+            },
             {
               id: 902,
               name: 'apple',
               heading: 'apple',
+              plural: '',
+              kind: 'illustration',
+              kind_of: [],
+              meaning: '',
+              merged: {},
+              names: [{ text: 'apple', tags: '', source: 'added' }],
+              subject_group: '',
+              variants: '',
+              world_variants: {},
               category: 'food',
               description: 'A crisp apple.',
               pronunciation: '/ˈæpəl/',
@@ -125,7 +155,13 @@ describe('Playground3DView', () => {
                 restitution: 0.35,
                 friction: 0.4,
                 typical_materials: [],
+                usual_colours: [],
                 affordances: ['edible'],
+                wear_slot: null,
+                actions: [],
+                states: [],
+                material_family: null,
+                density_kg_m3: null,
                 sound_actions: {},
                 parts: [],
                 basis: 'typical',
@@ -162,10 +198,13 @@ describe('Playground3DView', () => {
     await waitFor(() => expect(inspector).toHaveTextContent('ball'))
     await waitFor(() => expect(inspector.querySelectorAll('li').length).toBeGreaterThan(0))
 
-    // Exercise bare concept (no materials/sound), mid-air duck (fallback relations list), then table (with materials).
+    // Exercise bare concept (no materials/sound), null-world concept, mid-air duck (fallback relations list), then table (with materials).
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'apple' }))
     await waitFor(() => expect(inspector).toHaveTextContent('Unknown'))
+    await waitFor(() => expect(inspector).toHaveTextContent('None'))
+    await user.click(screen.getByRole('button', { name: 'cloud' }))
+    await waitFor(() => expect(inspector).toHaveTextContent('cloud'))
     await waitFor(() => expect(inspector).toHaveTextContent('None'))
     await user.click(screen.getByRole('button', { name: 'duck' }))
     await waitFor(() => expect(inspector).toHaveTextContent('duck'))
@@ -218,5 +257,16 @@ describe('Playground3DView', () => {
     releaseCatalog()
     await Promise.resolve()
     await Promise.resolve()
+  })
+
+  it('shows DataView error and retries cleanly when Taxonomy is unreachable', async () => {
+    const user = userEvent.setup()
+    clearWorldCatalogCache()
+    server.use(taxonomyConceptsError)
+    renderWithStrata(<Playground3DView webgpuAvailable={false} onExit={() => undefined} />)
+    const retryBtn = await screen.findByRole('button', { name: /retry|try again/i })
+    server.resetHandlers()
+    await user.click(retryBtn)
+    expect(await screen.findByRole('button', { name: 'apple' })).toBeInTheDocument()
   })
 })

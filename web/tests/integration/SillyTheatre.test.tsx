@@ -3,8 +3,11 @@ import { fireEvent, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadTheatreAssets } from '../../src/games/silly-theatre/assets'
 import '../../src/games/silly-theatre/SillyTheatreView'
-import { FALLBACK_META } from '../../src/games/silly-theatre/assets'
+import { clearWorldCatalogCache } from '../../src/games/world'
+import { taxonomyConceptsError } from '../../src/mocks/handlers'
+import { THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 import { REQUESTS } from '../../src/games/silly-theatre/requests'
 import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
 import { openApp, act, screen, waitFor } from '../utils/render'
@@ -29,7 +32,10 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  clearWorldCatalogCache()
+  vi.unstubAllGlobals()
+})
 
 const SLOW = { timeout: 20_000 }
 vi.setConfig({ testTimeout: 60_000 })
@@ -48,7 +54,7 @@ describe('SillyTheatre', () => {
     try {
       const { user } = openApp('/games/silly-theatre')
       expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
-      expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
+      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
       await waitFor(() => expect(app).not.toBeNull(), SLOW)
       play(0.1)
 
@@ -100,7 +106,7 @@ describe('SillyTheatre', () => {
 
       // Navigate Back, then all the way to Request 10 (check).
       await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(screen.getByText(/1\. Finish the sentence/)).toBeInTheDocument()
+      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
       for (let i = 0; i < 9; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(screen.getByText(/\(check\)/)).toBeInTheDocument()
 
@@ -183,6 +189,14 @@ describe('SillyTheatre', () => {
     expect(await screen.findByText(/Live strata-taxonomy & strata-etch facts/)).toBeInTheDocument()
   })
 
+  it('notes unavailable Etch metadata in Real-world facts when only Taxonomy responds', async () => {
+    server.use(http.get('*/api/etch/v1/models/:name/meta', () => new HttpResponse(null, { status: 404 })))
+    const { user } = openApp('/games/silly-theatre')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
+    expect(await screen.findByText(/Live strata-taxonomy facts \(Etch metadata unavailable\)/)).toBeInTheDocument()
+  })
+
   it('covers TheatreStage3D fallback shapes, bone attachment offsets, tomato flights, sepia, and stage onLoad', async () => {
     const baseActor = {
       key: 'a1',
@@ -249,20 +263,20 @@ describe('SillyTheatre', () => {
     }
 
     const fallbackView = render(
-      <TheatreStage3D label="No GPU" pose={basePose} metaByName={FALLBACK_META} backdrop="stage" webgpuAvailable={false} />,
+      <TheatreStage3D label="No GPU" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" webgpuAvailable={false} />,
     )
     fallbackView.rerender(
       <TheatreStage3D
         label="No GPU"
         pose={{ ...basePose, sepia: false }}
-        metaByName={FALLBACK_META}
+        metaByName={THEATRE_MODEL_META_FIXTURES}
         backdrop="park"
         webgpuAvailable={false}
       />,
     )
     fallbackView.unmount()
 
-    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
     const loadSpy = vi.spyOn(app!.assets, 'loadAsync')
     let resolveStaleStage!: () => void
@@ -286,7 +300,7 @@ describe('SillyTheatre', () => {
       sepia: false,
       actors: [...basePose.actors, { ...baseActor, key: 'a4', concept: 'unknown', tint: null, attached: null, prop: null }],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={FALLBACK_META} backdrop="park" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={rebuiltPose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="park" />)
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -295,7 +309,9 @@ describe('SillyTheatre', () => {
       ...rebuiltPose,
       actors: [{ ...baseActor, key: 'a5', tint: null, attached: null, prop: null }],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={FALLBACK_META} backdrop="stage" />)
+    view.rerender(
+      <TheatreStage3D label="Stage fallback" pose={fallbackStagePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />,
+    )
     resolveStaleStage()
     // Let Call 1 (stale onLoad) and Call 2 (rejected -> buildFallbackStage) settle before Call 3 clears the scene.
     await act(async () => {
@@ -320,7 +336,7 @@ describe('SillyTheatre', () => {
         },
       ],
     }
-    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={FALLBACK_META} backdrop="stage" />)
+    view.rerender(<TheatreStage3D label="Stage fallback" pose={boundPose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
     await waitFor(() => expect(stageCall).toBeGreaterThanOrEqual(3), SLOW)
     await act(async () => {
       await Promise.resolve()
@@ -331,5 +347,122 @@ describe('SillyTheatre', () => {
     nodesSpy.mockRestore()
     attachSpy.mockRestore()
     view.unmount()
+  })
+
+  it('shows DataView error and retries cleanly when Taxonomy is unreachable', async () => {
+    server.use(taxonomyConceptsError)
+    const { user } = openApp('/games/silly-theatre')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+    const retryBtn = await screen.findByRole('button', { name: /retry|try again/i }, SLOW)
+    server.resetHandlers()
+    await user.click(retryBtn)
+    expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+  })
+
+  it('shows empty state when Taxonomy returns no concepts', async () => {
+    server.use(http.get('*/api/taxonomy/v1/concepts', () => HttpResponse.json({ version: 1, concepts: [], called: {} })))
+    openApp('/games/silly-theatre')
+    expect(await screen.findByText('No concepts available', {}, SLOW)).toBeInTheDocument()
+  })
+
+  it('loads live taxonomy, etch model metadata, and colouring via MSW and propagates taxonomy errors', async () => {
+    server.use(
+      http.get('http://tax/v1/concepts', () =>
+        HttpResponse.json({
+          concepts: [
+            {
+              id: 91,
+              name: 'bear',
+              heading: 'bear',
+              category: 'animal',
+              description: '',
+              pronunciation: null,
+              world: {
+                variant: '',
+                measure: 'h',
+                size_m: 1.7,
+                mass_kg: 250,
+                shape_hint: 'box',
+                restitution: 0.2,
+                friction: 0.6,
+                typical_materials: [],
+                usual_colours: [],
+                affordances: [],
+                wear_slot: null,
+                actions: [],
+                states: [],
+                material_family: null,
+                density_kg_m3: null,
+                sound_actions: {},
+                parts: [],
+                basis: 'typical',
+                source: 'test',
+              },
+            },
+            {
+              id: 633,
+              name: 'top hat',
+              heading: 'top hat',
+              category: 'clothing',
+              description: '',
+              pronunciation: null,
+              world: null,
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/etch/v1/models/:name/meta', ({ params }) => {
+        const name = decodeURIComponent(String(params.name))
+        if (name === 'bear') return HttpResponse.json({ concept_id: 91, parts: [], width: 0.8, height: 1.7, depth: 0.6 })
+        if (name === 'frog') return HttpResponse.json({})
+        if (name === 'top hat') return HttpResponse.json({ concept_id: 633, parts: [{ id: 'body' }] })
+        return new HttpResponse(null, { status: 404 })
+      }),
+      http.get('http://tax/v1/colouring', () => HttpResponse.json([{ concept_id: 633, any_colour: true, usual: [] }])),
+    )
+    const live = await loadTheatreAssets('http://tax')
+    expect(live.live).toBe(true)
+    expect(live.metaByName.bear?.height).toBe(1.7)
+    expect(live.metaByName['top hat']?.hasParts).toBe(true)
+    expect(live.metaByName.frog?.height).toBe(1.0)
+    expect(live.colouringById[633]?.any_colour).toBe(true)
+
+    clearWorldCatalogCache()
+    server.use(http.get('http://tax/v1/concepts', () => HttpResponse.error()))
+    await expect(loadTheatreAssets('http://tax')).rejects.toThrow()
+
+    clearWorldCatalogCache()
+    server.use(
+      http.get('http://tax/v1/concepts', () =>
+        HttpResponse.json({
+          concepts: [{ id: 91, name: 'bear', heading: 'bear', category: 'animal', description: '', pronunciation: null, world: null }],
+        }),
+      ),
+      http.get('*/api/etch/v1/models/:name/meta', ({ params }) => {
+        if (decodeURIComponent(String(params.name)) === 'duck') return HttpResponse.error()
+        return new HttpResponse(null, { status: 404 })
+      }),
+      http.get('http://tax/v1/colouring', () => new HttpResponse(null, { status: 500 })),
+    )
+    const partial = await loadTheatreAssets('http://tax')
+    expect(partial.live).toBe(false)
+    expect(partial.colouringById).toEqual({})
+    expect(partial.metaByName.bear?.conceptId).toBe(91)
+    expect(partial.metaByName.bear?.hasParts).toBe(false)
+
+    clearWorldCatalogCache()
+    let colouringRequested = false
+    server.use(
+      http.get('http://tax/v1/concepts', () => HttpResponse.json({ concepts: [] })),
+      http.get('*/api/etch/v1/models/:name/meta', () => new HttpResponse(null, { status: 404 })),
+      http.get('http://tax/v1/colouring', () => {
+        colouringRequested = true
+        return HttpResponse.json([])
+      }),
+    )
+    const empty = await loadTheatreAssets('http://tax')
+    expect(empty.live).toBe(false)
+    expect(empty.colouringById).toEqual({})
+    expect(colouringRequested).toBe(false)
   })
 })

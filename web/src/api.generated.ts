@@ -486,6 +486,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/taxonomy/v1/colours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Taxonomy Colours */
+        get: operations["proxy_taxonomy_colours_api_taxonomy_v1_colours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/taxonomy/v1/concepts": {
         parameters: {
             query?: never;
@@ -537,6 +554,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/taxonomy/v1/concepts/{concept_id}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Taxonomy Concept Materials */
+        get: operations["proxy_taxonomy_concept_materials_api_taxonomy_v1_concepts__concept_id__materials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/taxonomy/v1/find": {
         parameters: {
             query?: never;
@@ -554,6 +588,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/taxonomy/v1/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Taxonomy Materials */
+        get: operations["proxy_taxonomy_materials_api_taxonomy_v1_materials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/taxonomy/v1/pronunciations": {
         parameters: {
             query?: never;
@@ -563,6 +614,23 @@ export interface paths {
         };
         /** Proxy Taxonomy Pronunciations */
         get: operations["proxy_taxonomy_pronunciations_api_taxonomy_v1_pronunciations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxonomy/v1/world/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proxy Taxonomy World Gaps */
+        get: operations["proxy_taxonomy_world_gaps_api_taxonomy_v1_world_gaps_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2063,6 +2131,26 @@ export interface operations {
             };
         };
     };
+    proxy_taxonomy_colours_api_taxonomy_v1_colours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     proxy_taxonomy_concepts_api_taxonomy_v1_concepts_get: {
         parameters: {
             query?: never;
@@ -2134,10 +2222,72 @@ export interface operations {
             };
         };
     };
+    proxy_taxonomy_concept_materials_api_taxonomy_v1_concepts__concept_id__materials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     proxy_taxonomy_find_api_taxonomy_v1_find_get: {
         parameters: {
             query: {
                 name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_taxonomy_materials_api_taxonomy_v1_materials_get: {
+        parameters: {
+            query?: {
+                family?: string;
             };
             header?: never;
             path?: never;
@@ -2170,6 +2320,38 @@ export interface operations {
             query: {
                 text: string;
                 meaning?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    proxy_taxonomy_world_gaps_api_taxonomy_v1_world_gaps_get: {
+        parameters: {
+            query?: {
+                list?: string | null;
+                require?: string[];
             };
             header?: never;
             path?: never;

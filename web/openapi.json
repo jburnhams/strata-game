@@ -2824,6 +2824,22 @@
     "summary": "Proxy Taxonomy Colouring"
    }
   },
+  "/api/taxonomy/v1/colours": {
+   "get": {
+    "operationId": "proxy_taxonomy_colours_api_taxonomy_v1_colours_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Proxy Taxonomy Colours"
+   }
+  },
   "/api/taxonomy/v1/concepts": {
    "get": {
     "operationId": "proxy_taxonomy_concepts_api_taxonomy_v1_concepts_get",
@@ -2893,6 +2909,43 @@
     "summary": "Proxy Taxonomy Concept"
    }
   },
+  "/api/taxonomy/v1/concepts/{concept_id}/materials": {
+   "get": {
+    "operationId": "proxy_taxonomy_concept_materials_api_taxonomy_v1_concepts__concept_id__materials_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "concept_id",
+      "required": true,
+      "schema": {
+       "title": "Concept Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy Concept Materials"
+   }
+  },
   "/api/taxonomy/v1/find": {
    "get": {
     "operationId": "proxy_taxonomy_find_api_taxonomy_v1_find_get",
@@ -2930,6 +2983,45 @@
      }
     },
     "summary": "Proxy Taxonomy Find"
+   }
+  },
+  "/api/taxonomy/v1/materials": {
+   "get": {
+    "operationId": "proxy_taxonomy_materials_api_taxonomy_v1_materials_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "family",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 40,
+       "title": "Family",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy Materials"
    }
   },
   "/api/taxonomy/v1/pronunciations": {
@@ -2980,6 +3072,64 @@
      }
     },
     "summary": "Proxy Taxonomy Pronunciations"
+   }
+  },
+  "/api/taxonomy/v1/world/gaps": {
+   "get": {
+    "operationId": "proxy_taxonomy_world_gaps_api_taxonomy_v1_world_gaps_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "list",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "List"
+      }
+     },
+     {
+      "in": "query",
+      "name": "require",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Require",
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Taxonomy World Gaps"
    }
   }
  }

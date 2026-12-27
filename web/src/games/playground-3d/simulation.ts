@@ -74,6 +74,7 @@ export class Playground3DController {
   #gravity: GravityId3D
   #preset: PresetId3D
   #cameraPreset: CameraPreset3D
+  #waitingForCatalog = false
   #nextId = 1
   #selectedId: string | null = null
   #emitTimer = 0
@@ -107,6 +108,10 @@ export class Playground3DController {
   setCatalog(catalog: readonly WorldConcept[]): void {
     for (const c of catalog) {
       this.#catalog.set(c.name.toLowerCase(), c)
+    }
+    if (this.#waitingForCatalog && this.#catalog.size > 0) {
+      this.#waitingForCatalog = false
+      this.loadPreset(this.#preset)
     }
   }
 
@@ -237,6 +242,7 @@ export class Playground3DController {
   loadPreset(preset: PresetId3D): void {
     if (this.#disposed) return
     this.#preset = preset
+    this.#waitingForCatalog = this.#catalog.size === 0 && preset !== 'free'
     this.#clearAll()
     if (preset === 'drawer') {
       this.#drawerTarget = 1
@@ -274,6 +280,7 @@ export class Playground3DController {
 
   clear(): void {
     if (this.#disposed) return
+    this.#waitingForCatalog = false
     this.#clearAll()
     this.#emit()
   }

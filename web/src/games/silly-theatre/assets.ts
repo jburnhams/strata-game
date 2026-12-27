@@ -1,6 +1,7 @@
-// Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre,
-// falling back gracefully to built-in records when upstream services are unreachable.
-import { etchBestSoundUrl, etchModelMetaUrl, taxonomyColouringUrl } from '../../api'
+// Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre.
+// Taxonomy is required (errors propagate to `<DataView>`); Etch model metadata derives dimensions from Taxonomy when unavailable.
+import { type Colouring, createTaxonomyApi } from 'strata-react/taxonomy'
+import { etchBestSoundUrl, etchModelMetaUrl } from '../../api'
 import { loadWorldCatalog, type WorldConcept } from '../world'
 
 export type ModelMetaSummary = {
@@ -13,11 +14,7 @@ export type ModelMetaSummary = {
   readonly depth: number
 }
 
-export type ColouringInfo = {
-  readonly concept_id: number
-  readonly any_colour: boolean
-  readonly usual: readonly string[]
-}
+export type ColouringInfo = Colouring
 
 export type TheatreAssets = {
   readonly world: readonly WorldConcept[]
@@ -52,47 +49,33 @@ export const THEATRE_MODELS: readonly { readonly name: string; readonly variant:
 
 export const modelVariantOf = (name: string): string => THEATRE_MODELS.find(m => m.name === name)?.variant ?? ''
 
-const fallback = (name: string, variant: string, conceptId: number, height = 1.0): ModelMetaSummary => ({
-  name,
-  variant,
-  conceptId,
-  hasParts: false,
-  width: height * 0.6,
-  height,
-  depth: height * 0.6,
-})
-
-export const FALLBACK_META: Readonly<Record<string, ModelMetaSummary>> = {
-  bear: fallback('bear', 'standing', -10, 1.65),
-  frog: fallback('frog', 'standing', -2, 1.15),
-  duck: fallback('duck', 'standing', -3, 1.1),
-  cat: fallback('cat', 'standing', -4, 1.25),
-  elephant: fallback('elephant', 'standing', -11, 1.7),
-  fox: fallback('fox', 'standing', -34, 1.5),
-  penguin: fallback('penguin', 'standing', -35, 1.2),
-  dragon: fallback('dragon', 'standing', -36, 1.55),
-  'top hat': fallback('top hat', '', -28, 0.25),
-  crown: fallback('crown', '', -29, 0.2),
-  glasses: fallback('glasses', '', -30, 0.12),
-  umbrella: fallback('umbrella', '', -31, 0.9),
-  shortcake: fallback('shortcake', '', -32, 0.2),
-  apple: fallback('apple', '', -12, 0.15),
-  balloon: fallback('balloon', '', -16, 0.45),
-  chair: fallback('chair', 'theatre', -19, 0.9),
-  bicycle: fallback('bicycle', '', -24, 1.0),
-  drum: fallback('drum', '', -33, 0.45),
-  'theatre stage': fallback('theatre stage', '', -100, 3.6),
-  'theatre audience': fallback('theatre audience', '', -101, 1.1),
-  tomato: fallback('tomato', 'theatre', -102, 0.18),
+function defaultMetaFromConcept(name: string, variant: string, concept: WorldConcept | undefined): ModelMetaSummary {
+  const height = concept?.world?.size_m ?? 1.0
+  return {
+    name,
+    variant,
+    conceptId: concept?.id ?? 0,
+    hasParts: false,
+    width: height * 0.6,
+    height,
+    depth: height * 0.6,
+  }
 }
 
 export async function loadTheatreAssets(taxonomyBaseUrl: string, signal?: AbortSignal): Promise<TheatreAssets> {
   const world = await loadWorldCatalog(taxonomyBaseUrl)
-  const metaByName: Record<string, ModelMetaSummary> = { ...FALLBACK_META }
-  let live = world.some(c => c.id > 0)
+  const byName = new Map<string, WorldConcept>()
+  for (const concept of world) {
+    byName.set(concept.name.toLowerCase(), concept)
+  }
+
+  const metaByName: Record<string, ModelMetaSummary> = {}
+  let etchLive = false
 
   await Promise.all(
     THEATRE_MODELS.map(async ({ name, variant }) => {
+      const base = defaultMetaFromConcept(name, variant, byName.get(name.toLowerCase()))
+      metaByName[name] = base
       try {
         const res = await fetch(etchModelMetaUrl(name, variant), { signal })
         if (!res.ok) return
@@ -104,20 +87,19 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, signal?: AbortS
           depth?: number
         }
         if (typeof data.concept_id === 'number') {
-          const prev = metaByName[name]!
           metaByName[name] = {
             name,
             variant,
             conceptId: data.concept_id,
             hasParts: Array.isArray(data.parts) && data.parts.length > 0,
-            width: data.width ?? prev.width,
-            height: data.height ?? prev.height,
-            depth: data.depth ?? prev.depth,
+            width: data.width ?? base.width,
+            height: data.height ?? base.height,
+            depth: data.depth ?? base.depth,
           }
-          live = true
+          etchLive = true
         }
       } catch {
-        // Keep built-in fallback metadata for this model.
+        // Keep dimensions derived from the live Taxonomy concept when Etch metadata is unavailable.
       }
     }),
   )
@@ -126,18 +108,16 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, signal?: AbortS
   const realIds = [...new Set(world.filter(c => c.id > 0 && castNames.has(c.name)).map(c => c.id))]
   const colouringById: Record<number, ColouringInfo> = {}
   if (realIds.length > 0) {
+    const taxonomyApi = createTaxonomyApi(taxonomyBaseUrl)
     try {
-      const res = await fetch(taxonomyColouringUrl(realIds), { signal })
-      if (res.ok) {
-        const rows = (await res.json()) as ColouringInfo[]
-        for (const row of rows) colouringById[row.concept_id] = row
-      }
+      const rows = await taxonomyApi.get('/v1/colouring', { query: { concept: realIds }, signal })
+      for (const row of rows) colouringById[row.concept_id] = row
     } catch {
       // Leave colouring map empty; director guards `?colour=` strictly on `meta.hasParts`.
     }
   }
 
-  return { world, metaByName, colouringById, live }
+  return { world, metaByName, colouringById, live: etchLive }
 }
 
 const SOUND_SLOTS = {

@@ -4,7 +4,8 @@ import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset 
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createPhysics3DExtensions, openPhysicsScene3D } from '../../src/engine'
 import { computeBodySpec3D, computeSpatialRelations3D, createPlayground3D, type PositionedItem3D } from '../../src/games/playground-3d'
-import { BUILTIN_WORLD_CONCEPTS, type WorldConcept } from '../../src/games/world'
+import type { WorldConcept } from '../../src/games/world'
+import { TAXONOMY_CONCEPT_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 
 function loadHavokWasm(): ArrayBuffer {
   const req = createRequire(import.meta.url)
@@ -25,10 +26,10 @@ afterEach(() => {
 
 describe('playground-3d pure mode helpers', () => {
   it('computes 3D body specs across categories, fallback fields, static objects, and scale modes', () => {
-    const apple = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'apple')!
-    const table = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'table')!
-    const pencil = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'pencil')!
-    const car = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'car')!
+    const apple = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'apple')!
+    const table = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'table')!
+    const pencil = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'pencil')!
+    const car = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'car')!
 
     const appleToy = computeBodySpec3D(apple, 'toybox')
     expect(appleToy.shape).toBe('sphere')
@@ -52,6 +53,15 @@ describe('playground-3d pure mode helpers', () => {
       id: 999,
       name: 'mystery',
       heading: 'mystery',
+      plural: '',
+      kind: 'illustration',
+      kind_of: [],
+      meaning: '',
+      merged: {},
+      names: [{ text: 'mystery', tags: '', source: 'added' }],
+      subject_group: '',
+      variants: '',
+      world_variants: {},
       category: 'unknown-cat',
       description: '',
       pronunciation: null,
@@ -73,7 +83,13 @@ describe('playground-3d pure mode helpers', () => {
         restitution: null,
         friction: null,
         typical_materials: [],
+        usual_colours: [],
         affordances: [],
+        wear_slot: null,
+        actions: [],
+        states: [],
+        material_family: null,
+        density_kg_m3: null,
         sound_actions: {},
         parts: [],
         basis: 'typical',
@@ -85,9 +101,9 @@ describe('playground-3d pure mode helpers', () => {
   })
 
   it('computes 3D spatial relations (inside, on_floor, on_top, touching) in both pair orders', () => {
-    const table = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'table')!
-    const apple = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'apple')!
-    const pencil = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'pencil')!
+    const table = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'table')!
+    const apple = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'apple')!
+    const pencil = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'pencil')!
     const tSpec = computeBodySpec3D(table, 'toybox')
     const aSpec = computeBodySpec3D(apple, 'toybox')
     const pSpec = computeBodySpec3D(pencil, 'toybox')
@@ -159,7 +175,7 @@ describe('Playground3D headless Havok simulation', () => {
     const scene = openPhysicsScene3D(app)
     const snapshots: number[] = []
     const game = createPlayground3D(scene, {
-      catalog: BUILTIN_WORLD_CONCEPTS,
+      catalog: TAXONOMY_CONCEPT_FIXTURES,
       preset: 'drawer',
       cameraPreset: 'side',
       onChange: snap => snapshots.push(snap.itemCount),
@@ -215,7 +231,7 @@ describe('Playground3D headless Havok simulation', () => {
     game.setDrawerProgress(0.4) // no-op without drawer
 
     // Static props spawned without explicit coordinates rest flush on the floor and keep their support height across scale switches.
-    const table = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'table')!
+    const table = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'table')!
     game.setScaleMode('real')
     const spawnedTableId = game.spawnConcept(table)!
     game.selectItem(spawnedTableId)
@@ -226,8 +242,8 @@ describe('Playground3D headless Havok simulation', () => {
     expect(resizedTable.position.y - resizedTable.spec.size.y / 2).toBeCloseTo(scene.floorY, 4)
 
     game.loadPreset('animals')
-    const cat = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'cat')!
-    const apple = BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'apple')!
+    const cat = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'cat')!
+    const apple = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'apple')!
     const catId = game.spawnConcept(cat, { x: -0.9, y: 0.6, z: 0.2 })!
     game.selectItem(catId)
     expect(game.selectedId).toBe(catId)
@@ -254,11 +270,11 @@ describe('Playground3D headless Havok simulation', () => {
     game.spawnConcept(apple) // default coordinates
     game.bounceAll()
     stepFrames(app, clock, 10)
-    game.setCatalog(BUILTIN_WORLD_CONCEPTS)
+    game.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
 
     // Selected relations filter + destroyed selected entity handling.
     const ballId = game.spawnConcept(
-      BUILTIN_WORLD_CONCEPTS.find(c => c.name === 'ball')!,
+      TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'ball')!,
       { x: 0.72, y: 0.12, z: 0.1 },
     )!
     game.selectItem(ballId)
@@ -356,6 +372,71 @@ describe('Playground3D headless Havok simulation', () => {
     game.dispose()
     scene.dispose()
     stepFrames(app, clock, 2) // frame driver no-ops after scene.dispose()
+    app.dispose()
+  })
+
+  it('arms catalog waiting from free preset and cancels pending reload on clear or free preset', async () => {
+    vi.stubGlobal('document', { baseURI: 'http://game/app/', querySelector: () => null })
+    const clock = createManualClock()
+    const app = await createApp({
+      headless: true,
+      clock,
+      logLevel: 'error',
+      extensions: createPhysics3DExtensions({ wasmBinary: loadHavokWasm() }),
+      settings: { physics: { gravity: { x: 0, y: -9.81, z: 0 } } },
+    })
+    vi.spyOn(app.assets, 'loadAsync').mockImplementation((() => new Promise(() => undefined)) as never)
+    const scene = openPhysicsScene3D(app)
+    const counts: number[] = []
+    const game = createPlayground3D(scene, {
+      catalog: [],
+      preset: 'free',
+      onChange: snap => counts.push(snap.itemCount),
+    })
+
+    // Selecting a non-free preset while catalog is empty arms waiting; setCatalog populates it.
+    game.loadPreset('animals')
+    expect(counts.at(-1)).toBe(0)
+    game.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
+    expect(counts.at(-1)).toBeGreaterThan(0)
+
+    // Starting on drawer with empty catalog then clearing cancels pending reload.
+    const scene2 = openPhysicsScene3D(app)
+    let clearedCount = -1
+    const clearedGame = createPlayground3D(scene2, {
+      catalog: [],
+      preset: 'drawer',
+      onChange: snap => {
+        clearedCount = snap.itemCount
+      },
+    })
+    clearedGame.clear()
+    clearedGame.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
+    expect(clearedCount).toBe(0)
+
+    // Starting on drawer with empty catalog then choosing free cancels pending reload and preserves added items.
+    const scene3 = openPhysicsScene3D(app)
+    let freeCount = -1
+    const freeGame = createPlayground3D(scene3, {
+      catalog: [],
+      preset: 'drawer',
+      onChange: snap => {
+        freeCount = snap.itemCount
+      },
+    })
+    freeGame.loadPreset('free')
+    const apple = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'apple')!
+    freeGame.spawnConcept(apple)
+    expect(freeCount).toBe(1)
+    freeGame.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
+    expect(freeCount).toBe(1)
+
+    game.dispose()
+    clearedGame.dispose()
+    freeGame.dispose()
+    scene.dispose()
+    scene2.dispose()
+    scene3.dispose()
     app.dispose()
   })
 })

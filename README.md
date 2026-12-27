@@ -10,7 +10,7 @@ Host app and arcade for internal Strata games built on [ignifx](https://github.c
 ## Shared modules
 
 - `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `sequence`/`createPlayhead`, `useSounds`).
-- `web/src/games/world.ts` — `strata-taxonomy` world-facts client with built-in fallback definitions (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
+- `web/src/games/world.ts` — live `strata-taxonomy` world-facts client via `strata-react/taxonomy` (`createTaxonomyApi`), propagating errors to callers with no built-in fallback catalogue (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
 - `web/src/games/shapes-atlas.ts` — padded procedural 2D shapes atlas (`512×256`, `96×96` frames with `32px` gaps and extruded `solid`), `wrapShapesFetch`, theme helpers, and `setSpriteColor`.
 
 ## Quick start
