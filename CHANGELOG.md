@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: Pip shows how)
+
+**On the first delivery a cartoon glove called Pip plays the level while the player watches, then clears the plan and hands over.** Asked: "Have a little tutorial that shows on first level. Button to skip. It should move a bit animated cursor to show playing the first level with written and spoken explanation. Slightly cute and whimsical".
+
+- **new** `web/src/tutorial/`: `Tutorial` takes any game's steps (what to say, what to point at by its `data-teach`, what to do there), with Skip always beside the words. `useTaught` remembers on the device which players have seen it. Without voice it waits long enough to read; with less motion asked for, Pip stays still between places.
+- **new** `web/src/games/post-island/lesson.ts`: Pip's words, and the steps through a delivery, worked out from its map, so they fit a fresh one from the postbag too. It shows by itself once, and again from Show me. Nothing Pip does counts as a go.
+- `web/src/engine/block-scene.ts`: any scene can say where a place is in its picture (`onPicture`), which only a room could before.
+
 ## 2026-12-27 (Post Island: chapters)
 
 **The levels come in nine chapters, each with a splash screen that hints at the one new thing it brings.** Asked: "Group the levels into chapters and have similar difficulty levels / features within each chapter - ie variety. Have a nice splash screen / title for each chapter giving a hint as to the new thing it introduces".
