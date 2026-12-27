@@ -1,6 +1,7 @@
 // Shared client and physics-derivation helpers for `strata-taxonomy` concept-level world facts.
 // Reads directly from `strata-taxonomy` via `strata-react/taxonomy` with no bundled fallback catalogue.
 import type { FallbackToneKind } from 'strata-react/game'
+import { TAXONOMY_MOUNT } from '../api'
 import {
   type ColourEntry,
   type Colouring,
@@ -45,13 +46,13 @@ export function clearWorldCatalogCache(): void {
 }
 
 /** Loads live concepts directly from `strata-taxonomy` (`GET /v1/concepts`), propagating errors so callers show Retry. */
-export function loadWorldCatalog(taxonomyBaseUrl: string): Promise<readonly WorldConcept[]> {
-  const key = taxonomyBaseUrl.replace(/\/+$/, '')
+export function loadWorldCatalog(taxonomyBase = TAXONOMY_MOUNT): Promise<readonly WorldConcept[]> {
+  const api = createTaxonomyApi(taxonomyBase.replace(/\/+$/, ''))
+  const key = api.url('/v1/concepts')
   const cached = catalogCache.get(key)
   if (cached) return cached
   const task = (async (): Promise<readonly WorldConcept[]> => {
     try {
-      const api = createTaxonomyApi(key)
       const data = await api.get('/v1/concepts')
       if (!Array.isArray(data?.concepts)) {
         throw new Error('Taxonomy returned an invalid concept book.')

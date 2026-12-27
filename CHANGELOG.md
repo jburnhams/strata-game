@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (fix double `/game/game` prefix on taxonomy requests)
+
+**Fixed Silly Theatre and Physics Playground 3D requesting `/game/game/api/taxonomy/v1/concepts` behind the `/game/` reverse proxy** (branch `fix/taxonomy-base-double-prefix`).
+
+- `web/src/games/world.ts`, `web/src/games/silly-theatre/assets.ts`, `web/src/games/silly-theatre/SillyTheatreView.tsx`, `web/src/games/playground-3d/Playground3DView.tsx`: passed the unprefixed `'/api/taxonomy'` default into `createTaxonomyApi(...)` instead of the already base-prefixed `taxonomyBaseUrl()`, and keyed `catalogCache` by `api.url('/v1/concepts')`.
+- `web/src/api.ts`: noted that `taxonomyBaseUrl()` is already base-prefixed for raw `fetch`.
+- `web/tests/integration/SillyTheatre.test.tsx`, `web/tests/integration/Playground3D.test.tsx`: added `<base href="/game/">` regression tests ensuring requests hit `/game/api/taxonomy/...` and never `/game/game/...`.
+
 ## 2026-12-27 (sync animated glTF joint nodes for bone attachments)
 
 **Fixed bone-attached props (hats, glasses, umbrellas) staying at bind-pose height during skeletal animations** (branch `fix/skeletal-bone-attachments`).

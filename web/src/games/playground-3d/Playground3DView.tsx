@@ -2,7 +2,7 @@ import { Box, Info, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, DataView, EmptyState, IconButton, Input, Skeleton, Slider, ToggleGroup, useLoad } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
-import { etchBaseUrl, etchPictureUrl, taxonomyBaseUrl } from '../../api'
+import { etchBaseUrl, etchPictureUrl } from '../../api'
 import { PhysicsStage3D } from '../../engine'
 import type { GameComponentProps } from '../registry'
 import { formatMass, formatSize, loadWorldCatalog } from '../world'
@@ -39,10 +39,9 @@ export function Playground3DView({
   const startPreset: PresetId3D =
     initialPack === 'desk' ? 'desk' : initialPack === 'animals' ? 'animals' : initialPack === 'free' ? 'free' : 'drawer'
 
-  const taxonomyUrl = taxonomyBaseUrl()
   const catalogLoad = useLoad({
-    queryKey: ['world-catalog', taxonomyUrl],
-    queryFn: () => loadWorldCatalog(taxonomyUrl),
+    queryKey: ['world-catalog'],
+    queryFn: () => loadWorldCatalog(),
   })
   const catalog = useMemo(() => (catalogLoad.status === 'ready' ? catalogLoad.data : []), [catalogLoad])
 

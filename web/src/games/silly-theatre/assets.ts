@@ -1,7 +1,7 @@
 // Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre.
 // Taxonomy is required (errors propagate to `<DataView>`); Etch model metadata derives dimensions from Taxonomy when unavailable.
 import { type Colouring, createTaxonomyApi } from 'strata-react/taxonomy'
-import { etchBestSoundUrl, etchModelMetaUrl } from '../../api'
+import { etchBestSoundUrl, etchModelMetaUrl, TAXONOMY_MOUNT } from '../../api'
 import { loadWorldCatalog, type WorldConcept } from '../world'
 
 export type ModelMetaSummary = {
@@ -62,8 +62,8 @@ function defaultMetaFromConcept(name: string, variant: string, concept: WorldCon
   }
 }
 
-export async function loadTheatreAssets(taxonomyBaseUrl: string, signal?: AbortSignal): Promise<TheatreAssets> {
-  const world = await loadWorldCatalog(taxonomyBaseUrl)
+export async function loadTheatreAssets(taxonomyBase = TAXONOMY_MOUNT, signal?: AbortSignal): Promise<TheatreAssets> {
+  const world = await loadWorldCatalog(taxonomyBase)
   const byName = new Map<string, WorldConcept>()
   for (const concept of world) {
     byName.set(concept.name.toLowerCase(), concept)
@@ -108,7 +108,7 @@ export async function loadTheatreAssets(taxonomyBaseUrl: string, signal?: AbortS
   const realIds = [...new Set(world.filter(c => c.id > 0 && castNames.has(c.name)).map(c => c.id))]
   const colouringById: Record<number, ColouringInfo> = {}
   if (realIds.length > 0) {
-    const taxonomyApi = createTaxonomyApi(taxonomyBaseUrl)
+    const taxonomyApi = createTaxonomyApi(taxonomyBase)
     try {
       const rows = await taxonomyApi.get('/v1/colouring', { query: { concept: realIds }, signal })
       for (const row of rows) colouringById[row.concept_id] = row
