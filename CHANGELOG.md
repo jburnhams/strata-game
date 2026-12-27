@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: full screen laid out for phones)
+
+**The island gets the whole screen, with the controls round its edges.** Asked: "Landscape isn’t great ... seeing island as big as possible is primary aim and then floating controls and having them as minimal as possible - say cards at top, controls at bottom? Or landscape then cards at top, controls at side?" (upright it was broken too).
+
+- Your cards along the top; the cards to add and Go along the bottom upright, down the side held sideways.
+- Home, chapters, sound, full screen and Back/Next are small buttons in the top corners.
+- What to do, rewind and changing a card lie over the picture, and only while they are any use.
+- The chapter splash follows the same shape.
+
 ## 2026-12-27 (Post Island: holes and planks)
 
 **A hole goes down into a purple dark, and Tuppence covers it with the plank she fetched.** Asked: "the hole needs improving - currently just a black square - should be stylised hole to abyss instead, also when putting the wood over it then should use the actual wood she carrying so it goes not invent another from nowhere".
