@@ -14,6 +14,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `web/src/engine/blur.ts`; `room.ts`: a view with `sharpTo` has what is further off out of focus. That is photographed without what is near, blurred, and hung behind it, so near edges stay crisp. A weak device takes the photograph a few times and then keeps it.
 - **new** `web/src/engine/acts.ts`, `web/src/runs/LevelChoice.tsx`, `web/src/screens/HoldButton.tsx`: Potion Shop's queue of acts and its choice of level, and the button held to leave, for any game. All five games use the last. `Tutorial`'s `onAsk` can be left out.
 
+## 2026-12-27 (Potion Shop: customers walk forwards, things say their names)
+
+- Customers faced the wrong way as they walked in and out.
+- Pressing a jar, the ladle, the lever, the dragon, the penguin or Bramble says its name, as does resting a mouse on
+  it; pressing a bottle, book or cactus on a shelf says what it is.
+
 ## 2026-12-27 (Turn the Day and shared town kit)
 
 **First playable version of Turn the Day (`turn-the-day`) on top of the shared `web/src/town/` kit, with dynamic sun/sky/lamps, geared 3D clock hands, and all 12 levels ported verbatim from `days.py`.** Asked: "import all to etch and start work on game".
