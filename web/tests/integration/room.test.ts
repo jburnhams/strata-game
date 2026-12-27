@@ -1,0 +1,205 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { Camera, PostProcessStack } from '@ignifx/core'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { http, HttpResponse } from 'msw'
+import { openPuffs, openRoom, type Room, type View } from '../../src/engine'
+import { fakePen, openPhysicsApp, picture } from '../utils/room'
+import { server } from '../utils/server'
+
+const NEAR: View = { from: [0, 1, -4], at: [0, 1, 0], fov: 40 }
+const FAR: View = { from: [0, 3, -8], at: [0, 1, 0], fov: 60 }
+
+let app: Awaited<ReturnType<typeof openPhysicsApp>>
+async function open(onFrame: (dt: number) => void = () => undefined): Promise<Room> {
+  app = await openPhysicsApp()
+  const room = openRoom(app.app, onFrame, { view: NEAR })
+  await app.app.start()
+  room.solid([0, -0.1, 0], [10, 0.2, 10])
+  return room
+}
+const eye = (room: Room) => {
+  const { x, y, z } = room.camera.transform.position
+  return [x, y, z].map(n => Math.round(n * 1000) / 1000)
+}
+
+afterEach(() => {
+  app.app.dispose()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('loose things', () => {
+  it('fall, land with a bang, can be pushed before they are solid, and go back', async () => {
+    const room = await open()
+    const onLand = vi.fn()
+    const box = room.loose({ at: [0, 2, 0], shape: 'box', size: [0.4, 0.4, 0.4], mass: 1, onLand })
+    const ball = room.loose({ at: [2, 0, 0], turn: 90, shape: 'ball', size: [0.4, 0.4, 0.4], mass: 1, bounce: 0.9 })
+    const post = room.loose({ at: [-2, 0, 0], shape: 'post', size: [0.2, 0.6, 0.2], mass: 1 })
+    const gone = room.loose({ at: [-3, 0, 0], shape: 'box', size: [0.2, 0.2, 0.2], mass: 1 })
+    ball.push([0, 5, 0], [0, 3, 0]) // at once, before the world knows of it
+    gone.push([0, 5, 0])
+    gone.block.entity.destroy()
+    app.step(0.3)
+    expect(ball.where()[1]).toBeGreaterThan(0.5)
+    expect(ball.speed()).toBeGreaterThan(1)
+    app.step(1.2)
+    expect(onLand.mock.calls[0]![0]).toBeGreaterThan(5) // two metres down
+    expect(onLand.mock.calls.length).toBeLessThan(6)
+    expect(box.where()[1]).toBeCloseTo(0, 1)
+    post.push([2, 0, 0])
+    app.step(0.5)
+    expect(post.where()[0]).toBeGreaterThan(-1.9)
+    app.step(3) // until they lie still
+    for (const one of [box, ball, post]) one.tidy()
+    app.step(0.1)
+    expect(post.where()[0]).toBeCloseTo(-2, 1)
+    expect(box.where()[1]).toBeGreaterThan(1.8)
+  })
+
+  it('float when there is no weight, and slow down with time', async () => {
+    const room = await open()
+    const box = room.loose({ at: [0, 1, 0], shape: 'box', size: [0.2, 0.2, 0.2], mass: 1 })
+    room.gravity(1)
+    app.step(1)
+    expect(box.where()[1]).toBeGreaterThan(1.2)
+    room.pace(0.5)
+    expect(app.app.time.timeScale).toBe(0.5)
+  })
+})
+
+describe('the camera', () => {
+  it('slides to a view, turns back halfway without a jump, and cuts', async () => {
+    const room = await open()
+    room.look(FAR, 1)
+    app.step(0.5)
+    expect(eye(room)[1]).toBeCloseTo(2, 1)
+    expect(room.camera.getComponent(Camera)!.fov).toBeCloseTo(50, 0)
+    room.look(NEAR, 1)
+    app.step(1 / 60)
+    expect(eye(room)[1]).toBeCloseTo(2, 1)
+    app.step(1.1)
+    expect(eye(room)).toEqual([0, 1, -4])
+    room.look(FAR)
+    expect(eye(room)).toEqual([0, 3, -8])
+  })
+
+  it('shakes and dies away, and tips and comes level', async () => {
+    const room = await open()
+    room.shake(0.2)
+    room.shake(0.1) // a small one does not calm a big one
+    app.step(0.05)
+    expect(eye(room)).not.toEqual([0, 1, -4])
+    room.sway(10)
+    app.step(3)
+    expect(room.camera.transform.localRotation.z).toBeCloseTo(Math.sin((5 * Math.PI) / 180), 3)
+    room.sway(0)
+    app.step(0.1)
+    expect(eye(room)).toEqual([0, 1, -4])
+    expect(room.camera.transform.localRotation.z).toBeCloseTo(0)
+  })
+
+  it('keeps still for somebody who has asked for less movement', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const room = await open()
+    room.look(FAR, 1)
+    room.shake(1)
+    room.sway(20)
+    app.step(0.1)
+    expect(eye(room)).toEqual([0, 3, -8])
+    expect(room.camera.transform.localRotation.z).toBeCloseTo(0)
+  })
+})
+
+describe('the picture', () => {
+  it('knows where things are in it, and what is under a finger', async () => {
+    const room = await open()
+    expect(room.shape()).toBeCloseTo(16 / 9)
+    expect(room.onPicture(0, 1, 0)).toBeNull()
+    expect(room.under(0.5, 0.5)).toBeNull()
+    picture(app.app, 800, 400)
+    expect(room.shape()).toBe(2)
+    const box = room.loose({ at: [0, 0, 0], shape: 'box', size: [1, 2, 1], mass: 1 })
+    app.step(0.1)
+    picture(app.app, 1, 1) // as many pixels as an engine with no picture counts
+    expect(room.onPicture(0, 1, 0)).toEqual([expect.closeTo(0.5, 2), expect.closeTo(0.5, 2)])
+    expect(room.onPicture(0, 1, -9)).toBeNull()
+    expect(room.under(0.5, 0.5)).toBe(box)
+    expect(room.under(0.02, 0.02)).toBeNull()
+    room.solid([0, 1, -1.5], [4, 4, 0.1], true) // glass
+    app.step(0.1)
+    expect(room.under(0.5, 0.5)).toBe(box)
+    room.solid([0, 1, -2], [4, 4, 0.1]) // a wall
+    app.step(0.1)
+    expect(room.under(0.5, 0.5)).toBeNull()
+  })
+
+  it('has lamps that shine and move, and boards that are drawn on', async () => {
+    const pen = fakePen()
+    const room = await open()
+    const lamp = room.lamp({ at: [0, 2, 0], colour: '#ffffff', strength: 1, cone: { degrees: 60, towards: [0, 0, 0] } })
+    lamp.shine(3)
+    lamp.place(1, 2, 0)
+    expect(app.app.world.findByName('lamp')!.transform.position.x).toBe(1)
+    room.lamp({ at: [0, 2, 0], colour: '#ff0000', strength: 1 })
+    let says = 'one'
+    const board = room.board([1, 1], [8, 8], on => on.fillText(says, 0, 0))
+    says = 'two'
+    board.redraw()
+    expect(pen.wrote).toEqual(['one', 'two'])
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    room.board([1, 1], [8, 8], on => on.fillText('three', 0, 0)).redraw() // a device with no canvas to draw on
+    expect(pen.wrote).toHaveLength(2)
+  })
+
+  it('is painted when the paint has come, and does without when it has not', async () => {
+    const paint = readFileSync(join(import.meta.dirname, '../../src/engine/paint.post.wgsl'), 'utf8')
+    server.use(http.get('*/paint.post.wgsl', () => HttpResponse.text(paint)))
+    const room = await open()
+    await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.enabled).toBe(true))
+  })
+
+  it('is not painted when the room has gone before the paint came', async () => {
+    app = await openPhysicsApp()
+    let come!: (shader: object) => void
+    vi.spyOn(app.app.assets, 'loadAsync').mockReturnValue(new Promise(done => (come = done)) as never)
+    const room = openRoom(app.app, () => undefined, { view: NEAR })
+    await app.app.start()
+    const add = vi.spyOn(room.camera, 'addComponent')
+    room.camera.destroy()
+    app.step(1 / 60)
+    come({})
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(room.camera.isDestroyed).toBe(true)
+    expect(add).not.toHaveBeenCalled()
+  })
+})
+
+describe('puffs', () => {
+  it('fly out, shrink away, and are used again', async () => {
+    const room = await open()
+    const puffs = openPuffs(room)
+    const balls = () => app.app.world.findAllByName('ball')
+    puffs.burst({ at: [0, 1, 0], colour: '#ffffff', count: 6, speed: 1, size: 0.2 })
+    puffs.step(1 / 60)
+    expect(balls()).toHaveLength(6)
+    for (let i = 0; i < 90; i += 1) puffs.step(1 / 60)
+    puffs.burst({ at: [0, 1, 0], colour: '#ffffff', count: 6, speed: 1, size: 0.2 })
+    expect(balls()).toHaveLength(6)
+  })
+
+  it('are never more than a picture can bear, whatever colours came before', async () => {
+    const room = await open()
+    const puffs = openPuffs(room)
+    const some = (colour: string, count: number) => puffs.burst({ at: [0, 1, 0], colour, count, speed: 1, size: 0.2, seconds: 0.5 })
+    const balls = () => app.app.world.findAllByName('ball').length
+    some('#ffffff', 100)
+    some('#ff0000', 100)
+    expect(balls()).toBe(140)
+    for (let i = 0; i < 60; i += 1) puffs.step(1 / 60)
+    some('#00ff00', 30) // other colours' blobs give way
+    app.step(1 / 60)
+    expect(balls()).toBe(140)
+  })
+})

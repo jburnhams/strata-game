@@ -1,7 +1,8 @@
-import { delay, HttpResponse, http } from 'msw'
+import { delay, HttpResponse, http, type PathParams } from 'msw'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
+import potionShop from './potion-shop-runs.json'
 import sillyTheatre from './silly-theatre-runs.json'
 import {
   TAXONOMY_COLOUR_FIXTURES,
@@ -76,6 +77,7 @@ export const paths = {
 
 const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
   'post-island': postIsland.runs as RunOut[],
+  'potion-shop': potionShop.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],
 }
 
@@ -88,6 +90,18 @@ async function startRun(slug: string, request: Request) {
   const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
   mock.runs.set(run.id, run)
   return HttpResponse.json(run)
+}
+
+async function reportGo(params: PathParams, request: Request) {
+  const go = (await request.json()) as { tries: number; helped: boolean; done: boolean }
+  const run = mock.runs.get(Number(params.id))!
+  const position = Number(params.position)
+  if (run.puzzles[position]!.done) return HttpResponse.json(run)
+  const puzzles = run.puzzles.with(position, { ...run.puzzles[position]!, ...go, score: Number(go.done) })
+  const done = puzzles.filter(puzzle => puzzle.done).length
+  const after = { ...run, puzzles, score: done / puzzles.length, next_level: Math.min(run.levels, run.level + Number(done >= 3)) }
+  mock.runs.set(run.id, after)
+  return HttpResponse.json(after)
 }
 
 export const handlers = [
@@ -208,17 +222,7 @@ export const handlers = [
     const run = mock.runs.get(Number(params.id))
     return run ? HttpResponse.json(run) : refused(`There is no run ${String(params.id)}.`, 404)
   }),
-  http.put(at(paths.runPuzzle), async ({ params, request }) => {
-    const go = (await request.json()) as { tries: number; helped: boolean; done: boolean }
-    const run = mock.runs.get(Number(params.id))!
-    const position = Number(params.position)
-    if (run.puzzles[position]!.done) return HttpResponse.json(run)
-    const puzzles = run.puzzles.with(position, { ...run.puzzles[position]!, ...go, score: Number(go.done) })
-    const done = puzzles.filter(puzzle => puzzle.done).length
-    const after = { ...run, puzzles, score: done / puzzles.length, next_level: Math.min(run.levels, run.level + Number(done >= 3)) }
-    mock.runs.set(run.id, after)
-    return HttpResponse.json(after)
-  }),
+  http.put(at(paths.runPuzzle), ({ params, request }) => reportGo(params, request)),
   http.get(at(paths.progress), () => HttpResponse.json(mock.progress)),
   http.post(at(paths.speech), async ({ request }) => {
     const { lines = [], parts = [] } = (await request.json()) as { lines?: string[]; parts?: string[] }
@@ -299,6 +303,14 @@ export const startRunAfter = (sent: Promise<void>) =>
   })
 export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
 export const startRunFails = http.post(at(paths.gameRuns), down)
+export const reportGoAfter = (sent: Promise<void>) =>
+  http.put(at(paths.runPuzzle), async ({ params, request }) => {
+    await sent
+    return reportGo(params, request)
+  })
+/** Only the goes at one puzzle of a run. */
+export const reportGoFailsAt = (position: number) =>
+  http.put(at(paths.runPuzzle), ({ params }) => (Number(params.position) === position ? down() : undefined))
 export const reportGoFails = http.put(at(paths.runPuzzle), down)
 export const systemLoading = http.get(at(paths.system), () => delay('infinite'))
 export const systemError = http.get(at(paths.system), down)

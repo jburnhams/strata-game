@@ -1,0 +1,115 @@
+import potion_shop_runs
+import pytest
+
+from strata_game import potion_shop
+from strata_game.potion_shop import LADDER, SHOP_WARMTH, WHOLES, Order, Part, Scale, Thing, judge, make, slip, stops
+
+SEEDS = range(200)
+
+
+def order(jug: Scale, *parts: tuple[Thing, int, str], warmth: int | None = None) -> Order:
+    return Order(
+        id="a",
+        name="A",
+        customer="bear",
+        shape="tall",
+        jug=jug,
+        start=0,
+        guide=False,
+        parts=[Part(thing=thing, amount=amount, asked=asked) for thing, amount, asked in parts],
+        stove=potion_shop.TENS if warmth else None,
+        warmth=warmth,
+    )
+
+
+@pytest.mark.parametrize("level", range(1, len(LADDER) + 1))
+def test_every_order_can_be_poured_and_fits_its_recipe(level: int):
+    recipe = LADDER[level - 1]
+    started = 0
+    for seed in SEEDS:
+        made = make(level, seed)
+        jug, ends = made.jug, stops(made)
+        started += made.start > 0
+        assert jug in recipe.scales
+        assert ends[-1] <= jug.top
+        assert all(part.amount > 0 and part.amount % jug.step == 0 for part in made.parts)
+        assert made.start != ends[-1]  # there is always something to do
+        assert made.start % jug.step == 0
+        assert len({part.thing for part in made.parts}) == len(made.parts) == (2 if recipe.kind == "two" else 1)
+        if jug.number:
+            assert all(end % jug.mark == 0 for end in ends)  # every stop is on a mark
+        if recipe.between:
+            assert any(end % jug.number for end in ends)
+        if recipe.kind == "two":
+            assert made.parts[0].amount < made.parts[1].amount  # so stopping at the second number is a mistake to see
+        assert (made.warmth is None) == (made.stove is None) == (not recipe.stoves)
+        if made.stove and made.warmth:
+            assert SHOP_WARMTH < made.warmth <= made.stove.top
+            assert made.warmth % made.stove.mark == 0
+            if recipe.between:
+                assert made.warmth % made.stove.number
+        assert made.guide == (level == 1)
+    assert (started > 0) == recipe.start
+
+
+def test_shares_are_of_an_amount_somebody_can_halve():
+    for seed in SEEDS:
+        [part] = make(11, seed).parts
+        share, whole = part.asked.split(" of ")
+        number = int(whole.split()[0])
+        times = {"half": 2, "a quarter": 4}[share]
+        assert part.amount * times == number
+        assert number in {n for wholes in WHOLES.values() for n in wholes}
+
+
+def test_a_jug_that_no_easy_share_fits_is_drawn_again(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setitem(WHOLES, potion_shop.QUARTER, ())
+    assert {make(11, seed).parts[0].asked.split(" of ")[0] for seed in range(20)} == {"half"}
+    assert {make(12, seed).parts[0].asked.split(" of ")[0] for seed in range(20)} == {"half"}
+
+
+def test_orders_are_fresh_and_can_be_made_again():
+    assert make(4, 7) == make(4, 7)
+    assert len({make(4, seed).model_dump_json(exclude={"id"}) for seed in range(30)}) > 25
+
+
+@pytest.mark.parametrize("level", [0, len(LADDER) + 1])
+def test_levels_that_are_not_there(level: int):
+    with pytest.raises(ValueError, match="levels 1 to 12"):
+        make(level, 1)
+
+
+def test_what_is_wrong_with_a_jug():
+    asked = order(potion_shop.SCOOPS, ("echo", 2, "2 scoops"), ("cloud", 5, "5 scoops"), warmth=40)
+    assert judge(asked, {"echo": 2, "cloud": 5}, 40) == {}
+    assert judge(asked, {"echo": 1, "cloud": 6}, 30) == {
+        "echo": "too little",
+        "cloud": "too much",
+        "warmth": "too cold",
+    }
+    assert judge(asked, {"cloud": 5, "wobble": 1, "thunder": 0}, 50) == {
+        "echo": "too little",
+        "wobble": "not asked for",
+        "warmth": "too hot",
+    }
+    cold = order(potion_shop.SCOOPS, ("echo", 2, "2 scoops"))
+    assert judge(cold, {"echo": 2}, 90) == {}  # nobody said how warm
+
+
+def test_mix_ups_the_amounts_give_away():
+    two = order(potion_shop.SCOOPS, ("echo", 2, "2 scoops"), ("cloud", 5, "5 scoops"))
+    assert slip(two, {"echo": 2, "cloud": 3}) == "poured up to it"
+    assert slip(two, {"echo": 1, "cloud": 4}) is None
+    half = order(potion_shop.HUNDREDS, ("echo", 200, "half of 400 ml"))
+    assert slip(half, {"echo": 400}) == "poured the whole"
+    fine = order(potion_shop.FINE[0], ("echo", 80, "80 ml"))  # marks every 10, numbers every 50
+    assert slip(fine, {"echo": 50 + 30 * 10}) == "miscounted the marks"  # took each mark for 1
+    assert slip(fine, {"echo": 60}) is None
+    assert slip(fine, {"echo": 80}) is None
+    assert slip(order(potion_shop.FINE[0], ("echo", 100, "100 ml")), {"echo": 90}) is None  # on a number: none to count
+
+
+def test_the_game_in_the_browser_is_held_to_the_same_orders_and_answers():
+    assert potion_shop_runs.FILE.read_text(encoding="utf-8") == potion_shop_runs.text(), (
+        "Run `uv run python tests/utils/potion_shop_runs.py`."
+    )

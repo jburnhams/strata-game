@@ -7,9 +7,9 @@ are then the same for it as for every other game.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from strata_game import post_island, silly_theatre
+from strata_game import post_island, potion_shop, silly_theatre
 
-Puzzle = post_island.MapOut | silly_theatre.TheatreRequestOut
+Puzzle = post_island.MapOut | silly_theatre.TheatreRequestOut | potion_shop.Order
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ LADDERS = {
     for ladder in (
         Ladder("post-island", 5, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),
         Ladder("silly-theatre", 1, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
+        Ladder("potion-shop", 1, tuple(recipe.name for recipe in potion_shop.LADDER), potion_shop.make),
     )
 }
 

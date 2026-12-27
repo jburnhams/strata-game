@@ -285,6 +285,7 @@ describe('SillyTheatre', () => {
 
     const view = render(<TheatreStage3D label="Stage fallback" pose={basePose} metaByName={THEATRE_MODEL_META_FIXTURES} backdrop="stage" />)
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    const bear = { address: 'bear', value: { lite: {} } } // as much of a loaded model as is looked at
     const loadSpy = vi.spyOn(app!.assets, 'loadAsync')
     let resolveStaleStage!: () => void
     const staleStage = new Promise<never>(resolve => {
@@ -298,7 +299,7 @@ describe('SillyTheatre', () => {
         if (stageCall === 2) return Promise.reject(new Error('no stage'))
         return Promise.resolve(null as never)
       }
-      if (stageCall >= 3 && url.includes('/models/bear/')) return Promise.resolve(null as never)
+      if (stageCall >= 3 && url.includes('/models/bear/')) return Promise.resolve(bear)
       return Promise.reject(new Error('missing'))
     }) as never)
     // Call 1: deferred stage promise, superseded by Call 2 (rejects -> buildFallbackStage).

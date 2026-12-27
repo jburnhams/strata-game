@@ -223,6 +223,127 @@
     "title": "MapOut",
     "type": "object"
    },
+   "Order": {
+    "properties": {
+     "customer": {
+      "enum": [
+       "bear",
+       "goat",
+       "frog",
+       "owl",
+       "penguin",
+       "hedgehog",
+       "cow",
+       "fox"
+      ],
+      "title": "Customer",
+      "type": "string"
+     },
+     "guide": {
+      "title": "Guide",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "jug": {
+      "$ref": "#/components/schemas/Scale"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/Part"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "shape": {
+      "enum": [
+       "tall",
+       "wide",
+       "small"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "integer"
+     },
+     "stove": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Scale"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "warmth": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Warmth"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "customer",
+     "shape",
+     "jug",
+     "start",
+     "guide",
+     "parts",
+     "stove",
+     "warmth"
+    ],
+    "title": "Order",
+    "type": "object"
+   },
+   "Part": {
+    "properties": {
+     "amount": {
+      "title": "Amount",
+      "type": "integer"
+     },
+     "asked": {
+      "title": "Asked",
+      "type": "string"
+     },
+     "thing": {
+      "enum": [
+       "giggles",
+       "moonlight",
+       "wobble",
+       "thunder",
+       "rainbow",
+       "cloud",
+       "feathers",
+       "echo"
+      ],
+      "title": "Thing",
+      "type": "string"
+     }
+    },
+    "required": [
+     "thing",
+     "amount",
+     "asked"
+    ],
+    "title": "Part",
+    "type": "object"
+   },
    "ProfileCreateIn": {
     "properties": {
      "avatar": {
@@ -478,6 +599,9 @@
        },
        {
         "$ref": "#/components/schemas/TheatreRequestOut"
+       },
+       {
+        "$ref": "#/components/schemas/Order"
        }
       ],
       "title": "Puzzle"
@@ -563,6 +687,39 @@
      }
     },
     "title": "RunStartIn",
+    "type": "object"
+   },
+   "Scale": {
+    "properties": {
+     "mark": {
+      "title": "Mark",
+      "type": "integer"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "top": {
+      "title": "Top",
+      "type": "integer"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "top",
+     "mark",
+     "number",
+     "step",
+     "unit"
+    ],
+    "title": "Scale",
     "type": "object"
    },
    "ScoreCreateIn": {
