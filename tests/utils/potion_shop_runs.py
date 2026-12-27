@@ -36,6 +36,7 @@ def made(level: int) -> RunOut:
         id=level,
         game_slug=ladder.slug,
         profile_id=None,
+        ladder_version=1,
         level=level,
         levels=len(ladder.levels),
         name=ladder.name(level),
