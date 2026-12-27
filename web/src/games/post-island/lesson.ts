@@ -14,7 +14,7 @@ export const LESSON = {
 } as const
 
 /** Whether this is a delivery that the words are true of: an empty plan, and the one red doormat. */
-export const suits = ({ kind, stops, answer }: Level) => kind === 'deliver' && !stops && !answer
+export const suits = ({ kind, given, stops, answer }: Level) => kind === 'deliver' && given.length === 0 && !stops && !answer
 
 /** What the lesson does to the game. */
 type Hands = {
@@ -24,10 +24,16 @@ type Hands = {
   readonly spot: (x: number, y: number) => readonly [left: number, top: number] | null
 }
 
-/** Pip's steps through this delivery. */
-export function lesson(level: Level, { add, go, arrived, spot }: Hands): readonly Step[] {
+/** The quickest cards through a level, and where they start and end. Every level has some: one made by hand is tested, and the
+ * server only sends a map that it has solved. */
+export function routeOf(level: Level) {
   const answer = solve(level)!
   const { start, place } = run(level, answer)
+  return { answer, start, place }
+}
+
+/** Pip's steps along a route. */
+export function lesson({ answer, start, place }: ReturnType<typeof routeOf>, { add, go, arrived, spot }: Hands): readonly Step[] {
   return [
     { say: LESSON.hello, at: 'island', mood: 'wave' },
     { say: LESSON.who, at: 'island', spot: () => spot(start.x, start.y) },

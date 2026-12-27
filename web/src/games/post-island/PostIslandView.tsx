@@ -31,7 +31,7 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { CHAPTERS, FIRSTS } from './chapters'
 import { ChapterSplash } from './ChapterSplash'
-import { lesson, suits } from './lesson'
+import { lesson, routeOf, suits } from './lesson'
 import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
@@ -268,6 +268,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const goes = useRef(number) // so each go, and each delivery, ends in a different way
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
+  const route = useMemo(() => (watching ? routeOf(level) : null), [level, watching])
   const rest = useMemo(() => waiting(level), [level])
   // Which way each card leaves her facing. None is shown past a miss, as those cards are never done.
   const faced = useMemo(() => (level.compass ? run(level, plan).moves.map(({ to }) => to.heading) : []), [level, plan])
@@ -401,7 +402,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         </h2>
         {watching && open ? (
           <Tutorial
-            steps={lesson(level, { add, go, arrived: finished, spot: island.current!.spot })}
+            steps={lesson(route!, { add, go, arrived: finished, spot: island.current!.spot })}
             within={page}
             muted={muted}
             onEnd={() => teach(false)}
@@ -435,7 +436,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           onFrame={onFrame}
         />
       </div>
-      <section aria-label="Your plan" inert={watching && open} className="grid gap-3 rounded-surface border border-border bg-card p-3">
+      <section aria-label="Your plan" inert={watching} className="grid gap-3 rounded-surface border border-border bg-card p-3">
         <div className="flex flex-wrap items-center gap-3">
           <ol aria-label="Cards in order" className="flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
             {plan.map((card, index) => {

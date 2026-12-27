@@ -75,6 +75,15 @@ describe('useTaught', () => {
     expect(renderHook(() => useTaught('a-game')).result.current[0]).toBe(false)
   })
 
+  it('follows a change of player', () => {
+    const { result, rerender } = renderHook(({ player }) => useTaught('a-game', player), { initialProps: { player: 1 } })
+    act(() => result.current[1]())
+    rerender({ player: 2 })
+    expect(result.current[0]).toBe(false)
+    rerender({ player: 1 })
+    expect(result.current[0]).toBe(true)
+  })
+
   it('works for one visit where the browser keeps nothing', () => {
     vi.stubGlobal('localStorage', undefined)
     const { result } = renderHook(() => useTaught('a-game'))
