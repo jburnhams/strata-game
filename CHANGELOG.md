@@ -11,6 +11,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/potion-shop/`: a question mark beside Bramble is what asks her for help, and pressing Bramble herself does nothing. It is there only while there is an order to help with. Pip says to tap it.
 - `web/tests/integration/SillyTheatre.test.tsx`: the stage it pretends has loaded is a model, where it was nothing at all; the engine now looks inside a loaded model.
 
+## 2026-12-27 (Post Island: cards wrap rather than shrink)
+
+**Full screen, a long plan carries on to a second row.** Asked: "they should wrap rather than get tiny - ie have min size".
+
+- Cards are 48px on a phone and 56px on anything wider. On a phone held sideways, more than four places sit below the corner buttons, clear of the column of cards to add.
+
 ## 2026-12-27 (Post Island: fewer controls on a phone)
 
 **A phone has the cards, a play button and a bin.** Asked: "I think can simplify controls on a phone. Play icon no word for go. No rewind or timeline, bin icon in dashed new card slot".
