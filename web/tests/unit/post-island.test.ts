@@ -205,6 +205,7 @@ describe('the story', () => {
     }
   })
 
+  const JUMPS = { cards: 'turn', jump: true } as const
   const plans = {
     delivered: [['SG'], 'right'],
     'stopped short': [['S.G'], 'right'],
@@ -216,6 +217,9 @@ describe('the story', () => {
     F: [['SFG'], 'right'],
     P: [['SPG'], 'right'],
     M: [['SMG'], 'right'],
+    trip: [['SLG'], 'right'],
+    perch: [['S.LG'], 'jump', JUMPS],
+    smack: [['S.TG'], 'jump', JUMPS],
   } as const satisfies Record<keyof typeof ENDINGS, readonly [readonly string[], string, Partial<Level>?]>
   const told = (kind: keyof typeof ENDINGS, go: number) => tell(run(small([...plans[kind][0]], plans[kind][2]), cards(plans[kind][1])), go)
   const each = (Object.keys(ENDINGS) as (keyof typeof ENDINGS)[]).flatMap(kind => ENDINGS[kind].map((_, go) => [kind, go] as const))
@@ -238,6 +242,43 @@ describe('the story', () => {
       expect(new Set(looks).size).toBe(ways)
       expect(told(kind, ways).duration).toBe(told(kind, 0).duration)
     }
+  })
+
+  it('jumps into something tall, high up, and ends where she set off', () => {
+    for (const [map, contact] of [
+      [['S.TG'], 1.4],
+      [['ST.G'], 0.4],
+      [['S.XG'], 1.4],
+    ] as const) {
+      ENDINGS.smack.forEach((_, go) => {
+        const story = tell(run(small([...map], JUMPS), cards('jump')), go)
+        const hit = story.sample(0.7)
+        expect(hit.x).toBeCloseTo(contact)
+        expect(hit.lift).toBeGreaterThan(0.3)
+        expect(Math.abs(story.sample(story.duration).x)).toBeLessThan(0.05)
+      })
+    }
+    const flat = told('smack', 0)
+    expect(flat.sample(1.2).flat).toBeLessThan(0.2)
+    expect(flat.sample(flat.duration).flat).toBe(1)
+  })
+
+  it('ends up on top of a log, whether she walked into it or jumped onto it', () => {
+    for (const [kind, x] of [
+      ['trip', 1],
+      ['perch', 2],
+    ] as const) {
+      const story = told(kind, kind === 'trip' ? 0 : 3)
+      const upside = story.sample(0.7 + 3.4 * 0.4)
+      expect(upside.x).toBeCloseTo(x)
+      expect(Math.abs(upside.tilt - 180)).toBeLessThan(20)
+      expect(upside.stars).toBeGreaterThan(0)
+    }
+  })
+
+  it('has an ending for a plan with no cards too, where she never leaves the start', () => {
+    const story = tell(run(small(['S.G']), []))
+    expect(story.sample(story.duration)).toMatchObject({ x: 0, y: 0 })
   })
 
   it('falls on her back after a bump, and off the edge into the sea', () => {

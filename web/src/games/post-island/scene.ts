@@ -278,6 +278,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     scene.add('ball', { colour: ['#f0702a', '#ffb02e', '#ffe066'][i % 3]!, size: [0, 0, 0] }),
   )
   const puffs = Array.from({ length: 6 }, () => scene.add('ball', { colour: '#6b6660', size: [0, 0, 0] }))
+  const stars = Array.from({ length: 5 }, () => scene.add('ball', { colour: '#ffd23d', size: [0, 0, 0] }))
   // Which way is forward for her, on the ground in front, for as long as she is on it.
   const compass = level.compass ? scene.group() : null
   if (compass) {
@@ -294,7 +295,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     middle.scale(pose.size, pose.size, pose.size)
     robot.turn(pose.rock)
     robot.place(0, -MIDDLE, 0)
-    robot.scale(1, pose.squash, 1)
+    robot.scale(1, pose.squash, pose.flat)
     for (const [side, raised] of [
       ['left', pose.left],
       ['right', pose.right],
@@ -345,6 +346,16 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const size = 0.26 * Math.sin(Math.PI * age) * Math.min(1, smoke * 8, (1 - smoke) * 5)
       puff.place(sx + 0.16 * Math.sin(i * 2.6), sy + age * 0.9, sz + 0.16 * Math.cos(i * 2.6))
       puff.scale(size, size, size)
+    })
+    // Round her head, wherever that is.
+    const [way, lean] = [(pose.turn * Math.PI) / 180, (pose.tilt * Math.PI) / 180]
+    const leant = 0.62 * Math.sin(lean)
+    const [hx, hy, hz] = [px + leant * Math.sin(way), pose.lift + MIDDLE + 0.62 * Math.cos(lean), pz + leant * Math.cos(way)]
+    stars.forEach((star, i) => {
+      const angle = (i / stars.length + pose.stars * 5) * 2 * Math.PI
+      const size = 0.11 * Math.min(1, pose.stars * 10, (1 - pose.stars) * 10)
+      star.place(hx + 0.34 * Math.cos(angle), hy + 0.05 * Math.sin(angle * 2), hz + 0.34 * Math.sin(angle))
+      star.scale(size, size, size)
     })
     for (const gate of bars) gate.scale(1, 1 - pose.open * 0.95, 1) // down into the ground
     for (const button of buttons) button.scale(0.52, 0.12 - pose.open * 0.08, 0.52)
