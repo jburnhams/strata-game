@@ -123,7 +123,10 @@ const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], color: m
 /** The doors that get a parcel, ticked as they do, with arrows between them if they have an order. */
 function Stops({ stops, inOrder, given }: { stops: string; inOrder: boolean; given: string }) {
   return (
-    <ol aria-label={inOrder ? 'Doors, in order' : 'Doors, in any order'} className="flex flex-wrap items-center gap-2 pt-1">
+    <ol
+      aria-label={stops.length === 1 ? 'The door' : inOrder ? 'Doors, in order' : 'Doors, in any order'}
+      className="flex flex-wrap items-center gap-2 pt-1"
+    >
       {stops.split('').map((mark, index) => (
         <li key={mark} className="flex items-center gap-2">
           {inOrder && index > 0 && <ArrowRight aria-hidden className="size-5" />}
@@ -253,6 +256,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
   const pose = show?.story.sample(time)
   const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
 
+  const visits = level.stops || (!locked && level.answer) // the doors to go to, where they have colours
+
   const said = () => {
     if (!finished) return ask(level)
     if (!locked) return ending(level, show!.run)
@@ -273,7 +278,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
           </p>
           <SayAgain text={said()} />
         </div>
-        {level.stops && <Stops stops={level.stops} inOrder={level.in_order === true} given={given} />}
+        {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
       <div className="relative min-h-64">

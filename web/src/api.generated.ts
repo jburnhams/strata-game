@@ -675,6 +675,11 @@ export interface components {
          */
         MapOut: {
             /**
+             * Answer
+             * @default
+             */
+            answer: string;
+            /**
              * Cards
              * @enum {string}
              */
@@ -697,9 +702,9 @@ export interface components {
             jump: boolean;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "deliver";
+            kind: "deliver" | "fix";
             /** Map */
             map: string[];
             /** Name */
