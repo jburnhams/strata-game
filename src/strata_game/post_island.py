@@ -22,13 +22,13 @@ from strata_python.search import anneal_state
 Heading = Literal["up", "right", "down", "left"]
 Card = Literal["up", "right", "down", "left", "forward", "turn_left", "turn_right", "jump"]
 Cards = Literal["point", "turn"]
-End = Literal["delivered", "stopped short", "bump", "splash", "too soon"]
+End = Literal["delivered", "stopped short", "bump", "splash", "too soon", "caught"]
 Grid = tuple[str, ...]
 
 HEADINGS: tuple[Heading, ...] = ("up", "right", "down", "left")
 STEPS = ((0, -1), (1, 0), (0, 1), (-1, 0))
 MAX_CARDS = 8  # what the strip holds for one door
-MANY_CARDS = 12  # and for several
+MANY_CARDS = 12  # and for several, or with something to fetch
 WALKS = 200  # searches before giving up on a map; a handful is usual
 DECKS: dict[Cards, tuple[Card, ...]] = {
     "point": ("up", "right", "down", "left"),
@@ -37,6 +37,10 @@ DECKS: dict[Cards, tuple[Card, ...]] = {
 OPEN, START, MAT, HOUSE, TREE, WATER, LOG, BUTTON, GATE = ".", "S", "G", "H", "T", "~", "L", "o", "X"
 COLOURS = "ABCD"  # the doormats when there are several doors: red, blue, yellow and purple
 MATS = frozenset((MAT, *COLOURS))
+# What ends a go for whoever arrives without the thing that deals with it, which waits on a square of its own. Whoever has
+# the thing keeps it, and deals with every hazard of that kind.
+DRAGON, FIRE, HOLE, SLIME = "R", "F", "P", "M"
+ITEMS = {DRAGON: "r", FIRE: "f", HOLE: "p", SLIME: "m"}  # a feather, a bucket of water, a plank and a mop
 WALLS = frozenset(("edge", HOUSE, TREE, LOG))  # stop a walk; a jump clears a log
 
 
@@ -46,6 +50,7 @@ class Place(NamedTuple):
     heading: int  # an index into HEADINGS
     open: bool = False  # whether the button has been stepped on, which opens every gate for good
     got: str = ""  # the doors of several that have their parcel, in the order of the alphabet
+    kit: str = ""  # the things fetched, in the order of the alphabet
 
 
 class Goal(NamedTuple):
@@ -55,12 +60,14 @@ class Goal(NamedTuple):
     in_order: bool = False  # the first of them first; any other way round ends the run
     to: str = MAT  # the colour of the one mat, when there are others about
 
-    @property
-    def limit(self) -> int:
-        return MANY_CARDS if self.stops else MAX_CARDS
-
 
 ONE_DOOR = Goal()
+
+
+def strip(grid: Grid, goal: Goal) -> int:
+    """How many cards there is room for."""
+    errand = goal.stops or any(thing in row for row in grid for thing in ITEMS.values())
+    return MANY_CARDS if errand else MAX_CARDS
 
 
 @dataclass(frozen=True)
@@ -85,6 +92,8 @@ class Recipe:
     others: int = 0  # doors that get none, so the colour that is asked for matters
     mend: bool = False  # there is a plan already, with a mistake in it, which goes to one of any other doors
     in_order: bool = False  # the doors have an order, and it is not the one the shortest way round would take
+    hazards: str = ""  # kinds that are only to be kept away from, and make the way longer
+    fetch: str = ""  # kinds with their thing to fetch, and no plan that fits the strip does without it
     squares: bool = False  # only as many cards as the shortest plan has, and there is a longer way that does not fit
 
 
@@ -97,26 +106,34 @@ LADDER: tuple[Recipe, ...] = (
     Recipe("Mend the plan", 5, 4, "point", (3, 5), turns=(1, 2), mend=True),
     Recipe("Two parcels", 5, 4, "point", (4, 6), turns=(1, 3), routes=4, doors=2),
     Recipe("Mind the pond", 5, 4, "point", (5, 6), turns=(2, 3), detour=2),
+    Recipe("Beware of the dragon", 5, 4, "point", (4, 6), turns=(1, 4), hazards="R"),
     Recipe("Just enough squares", 5, 4, "point", (5, 6), turns=(2, 4), detour=2, routes=1, clutter=0.4, squares=True),
     Recipe("This one, then that one", 5, 4, "point", (5, 8), turns=(1, 4), routes=4, doors=2, in_order=True),
+    Recipe("Put out the fire", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F"),
     Recipe("The wrong door", 6, 5, "point", (5, 7), turns=(2, 4), others=2, mend=True, clutter=0.4),
     Recipe("Three parcels", 6, 5, "point", (7, 10), turns=(2, 6), routes=4, doors=3),
+    Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
+    Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R"),
     Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
     Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True),
     Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2)),
     Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4),
+    Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
     Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
+    Recipe("Two jobs", 6, 5, "point", (7, 12), turns=(2, 8), fetch="FR", routes=4, clutter=0.45),
     Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
     Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
     Recipe("Mend the turns", 5, 5, "turn", (5, 7), turns=(1, 3), others=1, mend=True),
     Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
     Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
     Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1),
+    Recipe("Mind the hole", 5, 5, "turn", (6, 9), turns=(2, 4), fetch="P"),
     Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
     Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35),
     Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
     Recipe("Everything at once", 6, 6, "turn", (8, 8), turns=(2, 4), button=True, jump=True, routes=1, clutter=0.4),
     Recipe("The clever round", 6, 5, "turn", (9, 12), turns=(2, 6), doors=3, squares=True),
+    Recipe("Dragon island", 6, 6, "turn", (9, 12), turns=(2, 6), fetch="MR", routes=4, clutter=0.45),
     Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True),
 )
 
@@ -152,28 +169,33 @@ def _blocks(what: str, is_open: bool) -> bool:
 
 def step(
     grid: Grid, at: Place, card: Card, goal: Goal = ONE_DOOR
-) -> tuple[Place, Literal["ok", "bump", "splash", "too soon"]]:
-    """What one card does. A jump goes two squares, over anything low: water, a log or open ground."""
+) -> tuple[Place, Literal["ok", "bump", "splash", "too soon", "caught"]]:
+    """What one card does. A jump goes two squares, over anything low: not over a wall, or a dragon that is not tickled."""
     if card in ("turn_left", "turn_right"):
-        return Place(at.x, at.y, (at.heading + (3 if card == "turn_left" else 1)) % 4, at.open, at.got), "ok"
+        return Place(at.x, at.y, (at.heading + (3 if card == "turn_left" else 1)) % 4, *at[3:]), "ok"
     heading = at.heading if card in ("forward", "jump") else HEADINGS.index(card)
     dx, dy = STEPS[heading]
-    stay = Place(at.x, at.y, heading, at.open, at.got)
+    stay = Place(at.x, at.y, heading, *at[3:])
     x, y = at.x + dx, at.y + dy
     if card == "jump":
         over = tile(grid, x, y)
         if over != LOG and _blocks(over, at.open):
             return stay, "bump"
+        if over == DRAGON and ITEMS[over] not in at.kit:
+            return Place(x, y, heading, *at[3:]), "caught"
         x, y = x + dx, y + dy
     there = tile(grid, x, y)
     if _blocks(there, at.open):
         return stay, "bump"
+    if there in ITEMS and ITEMS[there] not in at.kit:
+        return Place(x, y, heading, *at[3:]), "caught"
     got = at.got
     if there in goal.stops and there not in got:
         if goal.in_order and there != goal.stops[len(got)]:
-            return Place(x, y, heading, at.open, got), "too soon"
+            return Place(x, y, heading, *at[3:]), "too soon"
         got = "".join(sorted(got + there))
-    return Place(x, y, heading, at.open or there == BUTTON, got), "splash" if there == WATER else "ok"
+    kit = "".join(sorted({*at.kit, there})) if there in ITEMS.values() else at.kit
+    return Place(x, y, heading, at.open or there == BUTTON, got, kit), "splash" if there == WATER else "ok"
 
 
 def _home(grid: Grid, at: Place, goal: Goal) -> bool:
@@ -183,7 +205,7 @@ def _home(grid: Grid, at: Place, goal: Goal) -> bool:
 
 
 def run(grid: Grid, start: Place, plan: Sequence[Card], goal: Goal = ONE_DOOR) -> tuple[Place, End]:
-    """A bump, a splash or a door too soon ends the run. Delivered means stopped on the (last) mat after the last card."""
+    """A bump, a splash, a hazard or a door too soon ends the run. Delivered means stopped on the (last) mat after the last card."""
     at = start
     for card in plan:
         at, what = step(grid, at, card, goal)
@@ -199,7 +221,7 @@ def solve(
     ways: dict[Place, int] = {start: 1}
     came: dict[Place, tuple[Place, Card]] = {}
     seen = {start}
-    for length in range((limit or goal.limit) + 1):
+    for length in range((limit or strip(grid, goal)) + 1):
         ends = [at for at in ways if _home(grid, at, goal)]
         if ends:
             plan: list[Card] = []
@@ -289,6 +311,15 @@ def fault(recipe: Recipe, draft: Draft) -> float:
     clutter = 1 - cells.count(OPEN) / len(cells)
     untidy = 4 * max(0.0, abs(clutter - recipe.clutter) - 0.12) + max(0, cells.count(GATE) - 2)
     missing = (recipe.jump and LOG not in cells and WATER not in cells) + (recipe.button and GATE not in cells)
+    missing += sum(kind not in cells for kind in recipe.hazards + recipe.fetch)
+    untidy += max(0, cells.count(DRAGON) - 2)
+    # A tree or a house in front of something low hides it from the player.
+    low = (*ITEMS.values(), FIRE, HOLE, SLIME)
+    untidy += sum(
+        here in low and front in (TREE, HOUSE)
+        for row, near in itertools.pairwise(grid)
+        for here, front in zip(row, near, strict=True)
+    )
     if found is None:
         return 12 + missing + untidy
     length, routes, plan = found
@@ -309,10 +340,18 @@ def fault(recipe: Recipe, draft: Draft) -> float:
             bad += 2 * (solve(shut, start, deck_of(recipe), goal) is not None)
         if recipe.mend and recipe.others:
             bad += 2 * (not mistakes(draft, deck_of(recipe), plan)[0])
+        if recipe.hazards:  # they stand in the way, or they might as well not be there
+            tame = tuple("".join(OPEN if c in recipe.hazards else c for c in row) for row in grid)
+            straight = solve(tame, start, deck_of(recipe), goal)
+            bad += 2 * (straight is not None and straight[0] == length)
+        for kind in recipe.fetch:
+            without = tuple(row.replace(ITEMS[kind], OPEN) for row in grid)
+            bad += 2 * (solve(without, start, deck_of(recipe), goal, strip(grid, goal)) is not None)
         if recipe.in_order:
             anyhow = solve(grid, start, deck_of(recipe), Goal(goal.stops))
             bad += 2 * (anyhow is not None and anyhow[0] == length)
     else:
+        bad += 2 * (len(recipe.fetch) + (recipe.hazards != ""))
         bad += 2 * (
             (recipe.squares or recipe.jump) + recipe.button + recipe.in_order + (recipe.mend and recipe.others > 0)
         )
@@ -358,13 +397,23 @@ def _scatter(recipe: Recipe, rng: random.Random) -> Draft:
     if recipe.button:
         cells[rest.pop()] = BUTTON
         cells[rest.pop()] = GATE
+    # The last kind guards the way to the mat, and each kind before it the thing that deals with the next.
+    guarded = next(iter(cells))
+    for kind in reversed(recipe.fetch):
+        for dx, dy in STEPS:
+            beside = (guarded[0] + dx, guarded[1] + dy)
+            if beside in rest:
+                rest.remove(beside)
+                cells[beside] = rng.choice((kind, kind, TREE))
+        guarded = rest.pop()
+        cells[guarded] = ITEMS[kind]
     for _ in range(max(0, round(recipe.clutter * len(squares)) - len(cells))):
         cells[rest.pop()] = rng.choice(_things(recipe))
     return Draft(_write(blank, cells), 0 if recipe.facing_up else rng.randrange(4), goal)
 
 
 def _things(recipe: Recipe) -> str:
-    return TREE + WATER + (LOG if recipe.jump else "") + (GATE if recipe.button else "")
+    return TREE + WATER + (LOG if recipe.jump else "") + (GATE if recipe.button else "") + recipe.hazards + recipe.fetch
 
 
 def _changed(recipe: Recipe, draft: Draft, rng: random.Random) -> Draft | None:
@@ -376,7 +425,7 @@ def _changed(recipe: Recipe, draft: Draft, rng: random.Random) -> Draft | None:
     x, y = rng.randrange(recipe.width), rng.randrange(recipe.height)
     here = grid[y][x]
     if kind < 0.6:
-        if here in MATS or here in (START, HOUSE, BUTTON):
+        if here in MATS or here in (START, HOUSE, BUTTON, *ITEMS.values()):
             return None
         return replace(draft, grid=_write(grid, {(x, y): rng.choice(OPEN * 2 + _things(recipe))}))
     if here in MATS or here == HOUSE:

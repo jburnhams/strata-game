@@ -64,7 +64,14 @@ def played(run: RunOut) -> list[dict[str, object]]:
         slip[rng.randrange(len(slip))] = rng.choice(deck)
         for plan in (found[2], slip):
             at, end = post_island.run(grid, start, plan, goal)
-            place = {"x": at.x, "y": at.y, "heading": HEADINGS[at.heading], "open": at.open, "got": at.got}
+            place = {
+                "x": at.x,
+                "y": at.y,
+                "heading": HEADINGS[at.heading],
+                "open": at.open,
+                "got": at.got,
+                "kit": at.kit,
+            }
             rows.append(
                 {
                     "level": run.level,

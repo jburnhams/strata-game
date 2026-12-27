@@ -51,6 +51,18 @@ def test_a_button_opens_every_gate_for_good():
     assert at == Place(1, 0, 1, open=True)
 
 
+def test_a_hazard_ends_the_go_unless_its_thing_was_fetched():
+    for hazard, thing in post_island.ITEMS.items():
+        assert row(f"S{hazard}G", "forward") == (1, "caught")
+        assert row(f"S{thing}{hazard}G", *["forward"] * 3) == (3, "delivered")
+        others = "".join(set("rfpm") - {thing})
+        assert row(f"S{others}{hazard}G", *["forward"] * 4) == (4, "caught")
+    assert row("SFG", "jump") == (2, "delivered")
+    assert row("SRG", "jump") == (1, "caught")  # nobody jumps over a dragon
+    assert row("SrRG", "forward", "jump") == (3, "delivered")
+    assert row("SfRG", "jump") == (2, "caught")
+
+
 def visits(cells: str, goal: Goal, *plan: post_island.Card) -> tuple[int, str, str]:
     at, end = run((cells,), Place(cells.index("S"), 0, 1), plan, goal)
     return at.x, end, at.got
@@ -113,6 +125,16 @@ def test_every_map_fits_its_recipe(level: int):
             anyhow = solve(grid, start, deck_of(recipe), Goal(goal.stops))
             assert anyhow
             assert anyhow[0] < length
+        for kind in recipe.hazards + recipe.fetch:
+            assert kind in "".join(grid)
+        for kind in recipe.fetch:  # nothing that fits does without fetching it
+            without = tuple(r.replace(post_island.ITEMS[kind], ".") for r in grid)
+            assert solve(without, start, deck_of(recipe), goal, post_island.MANY_CARDS) is None
+        if recipe.hazards:
+            tame = tuple("".join("." if c in recipe.hazards else c for c in r) for r in grid)
+            straight = solve(tame, start, deck_of(recipe), goal)
+            assert straight
+            assert straight[0] < length
         if recipe.facing_up:
             assert made.facing == "up"
 
@@ -172,6 +194,6 @@ def test_counted_squares_need_a_longer_way_to_be_tempted_by():
     assert not longer("ASB", recipe=point, goal=Goal("AB"))  # either door first is as quick
 
 
-def test_there_are_twenty_seven_levels():
-    with pytest.raises(ValueError, match="levels 1 to 27, not 28"):
-        make(28, 0)
+def test_there_are_thirty_five_levels():
+    with pytest.raises(ValueError, match="levels 1 to 35, not 36"):
+        make(36, 0)

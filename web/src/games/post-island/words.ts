@@ -1,5 +1,5 @@
 // Everything the game says, on the screen and aloud.
-import type { Card, Level, Run, Solid } from './rules'
+import { type Card, has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid } from './rules'
 import { type DoorMark, DOORS } from './scene'
 
 const colour = (mark: string) => DOORS[mark as DoorMark].toLowerCase()
@@ -23,12 +23,34 @@ const squaresFor = (squares: number, all: boolean) =>
     ? `You only have ${squares} squares for cards. Every coloured doormat gets a parcel. Find the quickest way round, then press Go.`
     : `You only have ${squares} squares for cards. Find the quickest way to the red doormat, then press Go.`
 
+const NAMES: Record<Hazard, string> = { R: 'dragon', F: 'fire', P: 'hole', M: 'slime' }
+const THINGS: Record<Hazard, readonly [name: string, use: string]> = {
+  R: ['feather', 'tickle the dragon'],
+  F: ['bucket', 'put out the fire'],
+  P: ['plank', 'cover the hole'],
+  M: ['mop', 'clean up the slime'],
+}
+const THEN = 'take the parcel to the red doormat.'
+const fetch = (kinds: readonly Hazard[]) =>
+  `Fetch the ${kinds.map(kind => `${THINGS[kind][0]} to ${THINGS[kind][1]}`).join(' and the ')}. Then ${THEN}`
+const avoid = (kind?: Hazard) => `Keep away from ${kind ? `the ${NAMES[kind]}` : 'anything nasty'}, and ${THEN}`
+
+/** What to do about the hazards, if there are any. */
+function warn(level: Level): string | null {
+  const kinds = HAZARDS.filter(kind => has(level, kind))
+  const fetched = kinds.filter(kind => has(level, ITEMS[kind]))
+  if (fetched.length > 0) return fetch(fetched)
+  if (kinds.length === 0) return null
+  return avoid(kinds.length === 1 ? kinds[0] : undefined)
+}
+
 /** What to do. */
-export function ask({ kind, stops, in_order, squares, answer }: Level): string {
+export function ask(level: Level): string {
+  const { kind, stops, in_order, squares, answer } = level
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
   if (kind === 'predict') return PREDICT
   if (squares) return squaresFor(squares, Boolean(stops))
-  if (!stops) return answer ? deliverTo(answer) : DELIVER
+  if (!stops) return answer ? deliverTo(answer) : (warn(level) ?? DELIVER)
   return in_order ? inOrder(stops.split('')) : DELIVER_ALL
 }
 
@@ -52,11 +74,21 @@ const BUMPED: Record<Solid, string> = {
   X: 'The gate was shut.',
   edge: 'She fell off the edge of the island.',
 }
+const CAUGHT: Record<Hazard, string> = {
+  R: 'The dragon got her!',
+  F: 'Ouch, that is hot!',
+  P: 'She fell down the hole!',
+  M: 'She is stuck in the slime!',
+}
+const caught = (kind: Hazard, fetched: boolean) =>
+  `${CAUGHT[kind]} ${fetched ? `Fetch the ${THINGS[kind][0]} first.` : 'Find a way round.'}`
 const tooSoon = (went: string, due: string) => `Not the ${door(went)} yet! The ${door(due)} comes first.`
 
 /** What happened, and after a miss, what was in the way and where the parcel goes. */
-export function ending({ stops, in_order, squares, answer }: Level, { end, moves, mat, place }: Run): string {
+export function ending(level: Level, { end, moves, mat, place }: Run): string {
+  const { stops, in_order, squares, answer } = level
   if (end === 'delivered') return stops ? DELIVERED_ALL : DELIVERED
+  if (end === 'caught') return caught(mat as Hazard, has(level, ITEMS[mat as Hazard]))
   if (end === 'too soon') return tooSoon(mat, stops![place.got.length]!)
   if (end === 'stopped short') {
     if (answer && mat in DOORS) return wrongDoor(mat, answer)
@@ -104,6 +136,9 @@ export const LINES: readonly string[] = [
   DELIVERED_ALL,
   ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(squares => [squaresFor(squares, false), squaresFor(squares, true)]),
   FULL,
+  avoid(),
+  ...HAZARDS.flatMap(kind => [avoid(kind), fetch([kind]), caught(kind, true), caught(kind, false)]),
+  ...HAZARDS.flatMap((kind, at) => HAZARDS.slice(at + 1).map(next => fetch([kind, next]))),
   ...MARKS.flatMap(mark => [deliverTo(mark), fixTo(mark), short(colour(mark))]),
   ...pairs.map(([went, to]) => wrongDoor(went, to)),
   SHORT_ALL,

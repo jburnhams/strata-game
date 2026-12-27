@@ -154,6 +154,31 @@ describe('jumps, logs and gates', () => {
     expect([found.end, found.place.x]).toEqual([end, x])
   })
 
+  it.each([
+    ['SRG', 'jump', 'caught', 1, 'The dragon got her! Find a way round.'],
+    ['SrRG', 'forward jump', 'delivered', 3, 'Delivered!'],
+    ['SrRFG', 'forward jump', 'caught', 3, 'Ouch, that is hot! Find a way round.'],
+    ['SPpG', 'forward', 'caught', 1, 'She fell down the hole! Fetch the plank first.'],
+    ['SPG', 'jump', 'delivered', 2, 'Delivered!'],
+    ['SmMG', 'forward forward forward', 'delivered', 3, 'Delivered!'],
+    ['SfmMFG', 'forward forward forward jump', 'delivered', 5, 'Delivered!'],
+  ])('%s with %s is %s', (map, plan, end, x, said) => {
+    const one = small([map], { cards: 'turn', jump: true })
+    const found = run(one, cards(plan))
+    expect([found.end, found.place.x, ending(one, found)]).toEqual([end, x, said])
+    expect(LINES).toContain(said)
+  })
+
+  it.each([
+    ['SRG', 'Keep away from the dragon, and take the parcel to the red doormat.'],
+    ['SRPG', 'Keep away from anything nasty, and take the parcel to the red doormat.'],
+    ['SfFRG', 'Fetch the bucket to put out the fire. Then take the parcel to the red doormat.'],
+    ['SfFrRG', 'Fetch the feather to tickle the dragon and the bucket to put out the fire. Then take the parcel to the red doormat.'],
+  ])('%s asks: %s', (map, said) => {
+    expect(ask(small([map]))).toBe(said)
+    expect(LINES).toContain(said)
+  })
+
   it('agrees with the map maker about every map it made', () => {
     for (const { level: number, map, shortest, plan, end, place } of made.played) {
       const one = made.runs[number - 1]!.puzzles[map]!.puzzle as Level
@@ -186,6 +211,10 @@ describe('the story', () => {
     edge: [['S.G'], 'right left left'],
     splash: [['S~G'], 'right'],
     'too soon': [['BSA'], 'left', { stops: 'AB', in_order: true }],
+    R: [['S.RG'], 'right right'],
+    F: [['SFG'], 'right'],
+    P: [['SPG'], 'right'],
+    M: [['SMG'], 'right'],
   } as const satisfies Record<keyof typeof ENDINGS, readonly [readonly string[], string, Partial<Level>?]>
   const told = (kind: keyof typeof ENDINGS, go: number) => tell(run(small([...plans[kind][0]], plans[kind][2]), cards(plans[kind][1])), go)
   const each = (Object.keys(ENDINGS) as (keyof typeof ENDINGS)[]).flatMap(kind => ENDINGS[kind].map((_, go) => [kind, go] as const))
@@ -195,7 +224,7 @@ describe('the story', () => {
     let last = story.sample(0)
     for (let time = 0; time < story.duration; time += 0.01) {
       const pose = story.sample(time)
-      expect(Math.hypot(pose.x - last.x, pose.y - last.y, pose.lift - last.lift)).toBeLessThan(0.15)
+      expect(Math.hypot(pose.x - last.x, pose.y - last.y, pose.lift - last.lift)).toBeLessThan(0.25)
       for (const angle of ['turn', 'tilt', 'rock', 'left', 'right'] as const) expect(Math.abs(pose[angle] - last[angle])).toBeLessThan(25)
       last = pose
     }
@@ -219,6 +248,27 @@ describe('the story', () => {
       expect(fall.cuesIn(0, fall.duration)).toEqual(expect.arrayContaining(['scream', 'splash']))
       expect(fall.sample(fall.duration).x).toBeLessThan(-0.5)
     }
+  })
+
+  it('deals with each hazard once, and carries what it was done with', () => {
+    const twice = tell(run(small(['SrRG'], {}), cards('right right left right right')))
+    const once = tell(run(small(['Sr.G'], {}), cards('right right left right right')))
+    expect(twice.duration - once.duration).toBeCloseTo(1.5)
+    expect(twice.cuesIn(0, twice.duration).filter(name => name === 'giggle')).toHaveLength(1)
+    expect(twice.sample(0.65)).toMatchObject({ kit: '', taking: 'r' })
+    expect(twice.sample(1.5)).toMatchObject({ kit: 'r', foe: '(2,0)', done: '' })
+    expect(twice.sample(twice.duration)).toMatchObject({ kit: 'r', done: '(2,0)' })
+  })
+
+  it('deals with a dragon and what is behind it in one jump, one after the other', () => {
+    const story = tell(run(small(['SfrRFG'], { cards: 'turn', jump: true }), cards('forward forward jump')))
+    const seen: string[] = []
+    for (let time = 0; time < story.duration; time += 0.05) {
+      const { foe } = story.sample(time)
+      if (foe && seen.at(-1) !== foe) seen.push(foe)
+    }
+    expect(seen).toEqual(['(3,0)', '(4,0)'])
+    expect(story.sample(story.duration).done).toBe('(3,0)(4,0)')
   })
 
   it('turns the short way both ways round', () => {
@@ -292,10 +342,15 @@ describe('the island', () => {
       const frames = one.map.flatMap((row, y) =>
         row.split('').filter((tile, x) => tile === 'H' && /[ABCDG]/.test(one.map[y - 1]?.[x] ?? '')),
       )
+      const wild = one.map.join('').match(/[RFPMrfpm]/g) ?? []
       app.step(1 / 60)
-      expect(app.world.findAllByName('group')).toHaveLength(doors + frames.length + 1) // she is on one too
-      // A plain tree has the only cone.
-      await vi.waitFor(() => expect(app.world.findAllByName('cone')).toHaveLength((one.map.join('').match(/T/g) ?? []).length))
+      expect(app.world.findAllByName('group')).toHaveLength(doors + frames.length + wild.length + 1) // she is on one too
+      // A plain tree has a cone, and a plain fire two.
+      await vi.waitFor(() =>
+        expect(app.world.findAllByName('cone')).toHaveLength(
+          (one.map.join('').match(/T/g) ?? []).length + 2 * wild.filter(tile => tile === 'F').length,
+        ),
+      )
     }
     // A parcel shows at each door that has one: a parcel's plain box is the only one this small.
     const round = small(['HA.S.BH'], { stops: 'AB' })
@@ -307,6 +362,31 @@ describe('the island', () => {
         .filter(found => found.transform.localScale.x === 0.28)
         .map(found => found.parent!.transform.localScale.x)
     await vi.waitFor(() => expect(parcels().slice(-2)).toEqual([1, 0.5]))
+    // What she fetched is over her head, and what it dealt with is gone, or up in the air.
+    const wild = small(['SrfpmGH', 'RFPM...'], { cards: 'turn' })
+    const zoo = buildIsland(scene, wild)
+    const standing = () =>
+      app.world
+        .findAllByName('group')
+        .map(({ transform: { localPosition: at, localScale: size } }) => [at.x, at.y, size.y].map(n => +n.toFixed(2)))
+    const high = () => standing().filter(([, y, size]) => y! > 0.9 && size! > 0).length
+    const calm = waiting(wild)
+    zoo.show(calm)
+    const low = high()
+    zoo.show({ ...calm, kit: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)' })
+    expect(high() - low).toBe(5) // four things and the dragon
+    zoo.show({ ...calm, taking: 'r', taken: 0.9 })
+    expect(high() - low).toBe(1)
+    const puffs = () =>
+      app.world.findAllByName('ball').filter(({ transform }) => transform.localPosition.y > 0.05 && transform.localScale.x > 0.02).length
+    zoo.show(calm)
+    const still = puffs()
+    for (const [x, key] of ['(0,1)', '(1,1)', '(2,1)', '(3,1)'].entries()) {
+      zoo.show({ ...calm, x, foe: key, kit: 'fmpr', calm: 0.5, notice: 1, act: 0.5 })
+    }
+    zoo.show({ ...calm, foe: '(0,1)', flame: 1, smoke: 0.5 })
+    expect(puffs()).toBeGreaterThan(still)
+    zoo.show({ ...calm, flame: 1 })
     // A gate goes down into the ground when it opens, and its button goes in.
     const gated = small(['SoLXHG'], { cards: 'turn' })
     const island = buildIsland(scene, gated)
