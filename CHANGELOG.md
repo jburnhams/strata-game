@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (The Treasure Maze: a new game)
+
+**Find the treasure in a hedge maze, from above and then from inside it.** Asked: "ok, ready to start building it for real?", with a generator by difficulty, curated levels in chapters as Post Island has them, and the same tutorial. The spec is learning-research `games/treasure-maze/README.md`.
+
+- **new** `src/strata_game/treasure_maze.py`: the six chapters' recipes and the maze maker over `strata_python.games.maze`; registered as the `treasure-maze` ladder in `ladders.py`.
+- **new** `web/src/games/treasure-maze/`: 18 mazes (`levels.json`), chapter words (`chapters.json`), the rules, the camera (whole maze, closer, behind the hero), the blocks it is built from, the little map, the screen and Pip's lesson; added to `games/registry.ts`.
+- `web/src/engine/block-scene.ts`: a scene with its own camera can move it (`aim`) and ask the picture's shape (`aspect`).
+- **new** tests: `tests/unit/test_treasure_maze.py`, `tests/utils/treasure_maze_levels.py`, `web/tests/{unit,integration}/` for the maze. Shelf baselines moved, for the new card.
+- Not in yet: the shared chapter screens, first person, keys and clues, and models made for it in Etch (plain shapes stand in).
+
 ## 2026-12-27 (Potion Shop: no more black picture, and a question mark for help)
 
 **The picture no longer goes black when a jar of feathers comes back, and help has a button of its own.** Asked: "screen when black after a level done?", "to click bramble for help, need a questionmark next to her to click as currently to easy to do instead of potion infront".

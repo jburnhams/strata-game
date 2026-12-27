@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { soundUrls } from '../../src/games/treasure-maze/assets'
+import { glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
+import { follow, headingOf, hop, LEVELS, type Level, reach, safeWay, waysFrom } from '../../src/games/treasure-maze/rules'
+import { LINES, opening } from '../../src/games/treasure-maze/words'
+
+// A passage east from the start that turns south, then splits: treasure to the west, mud to the east.
+const level: Level = {
+  ...LEVELS[0]!,
+  grid: ['#########', '#...#####', '###.#####', '#.......#', '#########'],
+  start: { x: 1, y: 1 },
+  facing: 'east',
+  treasure: { x: 1, y: 3 },
+  traps: [{ x: 7, y: 3 }],
+}
+
+describe('the maze rules', () => {
+  it('turns left and right from the way you face', () => {
+    expect(headingOf('north', 'left')).toBe('west')
+    expect(headingOf('west', 'right')).toBe('north')
+    expect(headingOf('east', 'back')).toBe('west')
+  })
+
+  it('hops one room, and stops at a hedge', () => {
+    expect(hop(level, level.start, 'east')).toEqual({
+      cells: [
+        { x: 2, y: 1 },
+        { x: 3, y: 1 },
+      ],
+      facing: 'east',
+      end: 'stopped',
+    })
+    expect(hop(level, level.start, 'north').end).toBe('wall')
+    expect(hop(level, { x: 3, y: 3 }, 'west').end).toBe('found')
+    expect(hop(level, { x: 5, y: 3 }, 'east').end).toBe('trapped')
+  })
+
+  it('follows a passage round its bends as far as the next split, the mud or the treasure', () => {
+    const walk = follow(level, level.start, 'east')
+    expect(walk.cells[walk.cells.length - 1]).toEqual({ x: 3, y: 3 })
+    expect(walk).toMatchObject({ facing: 'south', end: 'stopped' })
+    expect(follow(level, { x: 3, y: 3 }, 'west').end).toBe('found')
+    expect(follow(level, { x: 3, y: 3 }, 'east').end).toBe('trapped')
+    expect(follow(level, level.start, 'west').end).toBe('wall')
+    // Off the edge of the picture counts as hedge.
+    expect(follow(level, { x: 40, y: 1 }, 'east').end).toBe('wall')
+    expect(follow(level, { x: 1, y: 40 }, 'east').end).toBe('wall')
+    // It comes to rest on the start, and at a dead end.
+    expect(follow(level, { x: 3, y: 1 }, 'west').cells).toHaveLength(2)
+    expect(follow({ ...level, start: { x: 5, y: 1 } }, { x: 3, y: 1 }, 'west').end).toBe('stopped')
+  })
+
+  it('walks to a pressed place only along one open way', () => {
+    expect(reach(level, level.start, { x: 3, y: 2 })).toEqual({
+      cells: [
+        { x: 2, y: 1 },
+        { x: 3, y: 1 },
+        { x: 3, y: 2 },
+      ],
+      facing: 'south',
+      end: 'stopped',
+    })
+    expect(reach(level, level.start, { x: 2, y: 1 })!.facing).toBe('east')
+    expect(reach(level, level.start, { x: 3, y: 3 })!.end).toBe('stopped')
+    expect(reach(level, level.start, level.treasure)).toBeNull()
+  })
+
+  it('has a safe way through every maze made by hand', () => {
+    for (const one of LEVELS) {
+      const way = safeWay(one)
+      expect(way[0]).toEqual(one.start)
+      expect(way[way.length - 1]).toEqual(one.treasure)
+      expect(waysFrom(one.grid, one.start)).toContain(one.facing)
+    }
+    expect(safeWay({ ...level, traps: [{ x: 3, y: 2 }] })).toEqual([])
+  })
+
+  it('has a line for every chapter, and a sound by number', () => {
+    for (const { chapter } of LEVELS) expect(LINES).toContain(opening(chapter))
+    expect(soundUrls().cheer).toContain('/api/etch/')
+  })
+})
+
+describe('the camera', () => {
+  const hero = toWorld({ x: 1, y: 1 }, 9)
+
+  it('puts north away from the viewer', () => {
+    expect(hero).toEqual([-3, 0, 3])
+  })
+
+  it('comes closer chapter by chapter, and stands behind the way you face', () => {
+    const whole = poseFor('whole', hero, 'north', 9, 1.5)
+    const near = poseFor('near', hero, 'north', 9, 1.5)
+    expect(whole.at).toEqual([0, 0, 0])
+    expect(near.at).toEqual([-3, 0, 3])
+    expect(near.from[1]).toBeLessThan(whole.from[1])
+    expect(poseFor('behind', hero, 'north', 9, 1.5).from[2]).toBeLessThan(hero[2])
+    expect(poseFor('behind', hero, 'south', 9, 1.5).from[2]).toBeGreaterThan(hero[2])
+    expect(poseFor('behind', hero, 'east', 9, 1.5).from[0]).toBeLessThan(hero[0])
+    expect(poseFor('behind', hero, 'west', 9, 1.5).from[0]).toBeGreaterThan(hero[0])
+  })
+
+  it('glides there instead of jumping', () => {
+    const from = { from: [0, 10, 0], at: [0, 0, 0] } as const
+    const to = { from: [0, 0, 0], at: [2, 0, 0] } as const
+    expect(glide(from, to, 0)).toEqual(from)
+    const part = glide(from, to, 0.2)
+    expect(part.from[1]).toBeGreaterThan(0)
+    expect(part.from[1]).toBeLessThan(10)
+    expect(glide(from, to, 10).at[0]).toBeCloseTo(2)
+  })
+})

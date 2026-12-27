@@ -1,0 +1,8 @@
+[
+  {"id": "find", "title": "Find the treasure", "hint": "Walk to the treasure. Press the maze, or use the arrows.", "show": "find-1", "plan": ["south"]},
+  {"id": "arrows", "title": "Just the arrows", "hint": "Now only the arrows will move you.", "show": "arrows-4", "plan": ["east", "north", "west"]},
+  {"id": "mud", "title": "Mind the mud", "hint": "Mud sends you back. Find a way round it.", "show": "mud-7", "plan": ["south", "west", "south", "west", "west", "north", "north", "east", "south"]},
+  {"id": "close", "title": "A closer look", "hint": "You can't see it all at once. Zoom out when you need to.", "show": "close-10", "plan": ["east", "south", "east", "east"]},
+  {"id": "inside", "title": "Down inside", "hint": "Look first. Then left and right are yours.", "show": "inside-13", "plan": ["west", "north", "east", "north", "west"]},
+  {"id": "quick", "title": "Look quickly", "hint": "The map will not wait, and your trail fades.", "show": "quick-16", "plan": ["east", "east", "south", "south", "south", "east", "north"]}
+]

@@ -1,0 +1,235 @@
+import { fireEvent, render } from '@testing-library/react'
+import { installFakeSpeech } from 'strata-react/testing'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { PACE } from '../../src/games/treasure-maze/TreasureMazeView'
+import { MiniMap } from '../../src/games/treasure-maze/MiniMap'
+import { follow, headingOf, hop, type Heading, LEVELS, type Level, same, type Spot, type Turn } from '../../src/games/treasure-maze/rules'
+import { SAY, LESSON } from '../../src/games/treasure-maze/words'
+import { timeFor } from '../../src/tutorial'
+import { picture } from '../utils/room'
+import { act, openApp, screen, waitFor, within } from '../utils/render'
+
+let app: import('@ignifx/core').App | null = null
+let clock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
+
+vi.mock('@ignifx/core', async importOriginal => {
+  const actual = await importOriginal<typeof import('@ignifx/core')>()
+  return {
+    ...actual,
+    createApp: async (options: import('@ignifx/core').CreateAppOptions) => {
+      clock = actual.createManualClock()
+      app = await actual.createApp({ ...options, canvas: undefined, headless: true, clock, logLevel: 'error' })
+      return app
+    },
+  }
+})
+
+let speech: ReturnType<typeof installFakeSpeech>
+beforeEach(() => {
+  Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
+  localStorage.clear()
+  speech = installFakeSpeech()
+})
+afterEach(() => {
+  speech.uninstall()
+  vi.restoreAllMocks()
+  app = null
+})
+
+vi.setConfig({ testTimeout: 90_000 })
+const SLOW = { timeout: 20_000 }
+
+/** Lets this many seconds pass in the scene. */
+const pass = (seconds: number) => {
+  for (let i = 0; i < Math.ceil(seconds / 0.05); i += 1)
+    act(() => {
+      clock!.advance(50)
+      app!.step(0.05)
+    })
+}
+
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const said = () => screen.getByRole('status').textContent
+
+async function open({ taught = true } = {}) {
+  if (taught) localStorage.setItem('taught:treasure-maze:guest', 'yes')
+  openApp('/games/treasure-maze')
+  await screen.findByRole('heading', { name: /In you go/ }, SLOW)
+  await waitFor(() => expect(app).not.toBeNull(), SLOW)
+  pass(0.2)
+}
+
+async function goTo(number: number) {
+  const before = app
+  for (let n = 1; n < number; n += 1) press('Next')
+  if (number > 1) await waitFor(() => expect(app).not.toBe(before), SLOW)
+  await act(async () => {})
+  pass(0.2)
+}
+
+const WAYS: Record<Heading, string> = { north: 'Up', south: 'Down', west: 'Left', east: 'Right' }
+const TURNS: Record<Turn, string> = { ahead: 'Ahead', back: 'Back', left: 'Left', right: 'Right' }
+
+/** The arrows to press, in order, to reach the treasure without stepping in the mud. */
+function solution(level: Level): string[] {
+  const behind = level.camera === 'behind'
+  type State = { at: Spot; facing: Heading; presses: string[] }
+  const queue: State[] = [{ at: level.start, facing: level.facing, presses: [] }]
+  const seen = new Set<string>()
+  for (const state of queue) {
+    for (const turn of ['ahead', 'right', 'back', 'left'] as const) {
+      const way = headingOf(state.facing, turn)
+      const walk = behind ? follow(level, state.at, way) : hop(level, state.at, way)
+      if (walk.end === 'wall' || walk.end === 'trapped') continue
+      const at = walk.cells[walk.cells.length - 1]!
+      const presses = [...state.presses, behind ? TURNS[turn] : WAYS[way]]
+      if (walk.end === 'found') return presses
+      const key = `${at.x},${at.y},${walk.facing}`
+      if (!seen.has(key)) {
+        seen.add(key)
+        queue.push({ at, facing: walk.facing, presses })
+      }
+    }
+  }
+  throw new Error(`no way through ${level.id}`)
+}
+
+function solve(level: Level) {
+  for (const name of solution(level)) {
+    press(name)
+    pass(PACE * level.grid.length * 3)
+  }
+}
+
+const numberOf = (test: (level: Level) => boolean) => LEVELS.findIndex(test) + 1
+
+describe('The Treasure Maze', () => {
+  it('walks with the arrows and the keys to the treasure, and counts it', async () => {
+    await open()
+    expect(said()).toBe(SAY.walk)
+    const level = LEVELS[0]!
+    const blocked = (['north', 'east', 'south', 'west'] as const).find(way => hop(level, level.start, way).end === 'wall')!
+    press(WAYS[blocked])
+    expect(said()).toBe(SAY.wall)
+    fireEvent.keyDown(document.body, { key: 'x' }) // not an arrow
+    solve(level)
+    expect(said()).toBe(SAY.found)
+    expect(screen.getByText('1 of 18 found')).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // nothing moves once it is found
+    expect(said()).toBe(SAY.found)
+  })
+
+  it('walks to where the maze is pressed, and turns the sound off', async () => {
+    await open()
+    const grid = screen.getByRole('button', { name: 'Walk to where you press' })
+    vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 100 } as DOMRect)
+    const busy = () => screen.getByRole('button', { name: 'Up' }).hasAttribute('disabled')
+    fireEvent.click(grid, { clientX: 50, clientY: 50 }) // no picture yet, so the press lands nowhere
+    expect(busy()).toBe(false)
+    picture(app!, 1, 1) // as many pixels as an engine with no picture counts
+    pass(1)
+    for (let x = 5; x < 100 && !busy(); x += 10)
+      for (let y = 5; y < 100 && !busy(); y += 10) fireEvent.click(grid, { clientX: x, clientY: y })
+    expect(busy()).toBe(true)
+    fireEvent.click(grid, { clientX: 50, clientY: 50 }) // and nothing more while walking
+    pass(PACE * 30)
+    press('Sound')
+    expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('teaches the first maze with Pip: an arrow is pressed to go on', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      await open({ taught: false })
+      expect(said()).toBe(LESSON.maze)
+      await act(() => vi.advanceTimersByTimeAsync(timeFor(said()!)))
+      act(() => speech.finish())
+      await waitFor(() => expect(said()).toBe(LESSON.arrow), SLOW)
+      press(solution(LEVELS[0]!)[0]!)
+      pass(PACE * 40)
+      await waitFor(() => expect(said()).toBe(LESSON.go), SLOW)
+      await act(() => vi.advanceTimersByTimeAsync(timeFor(said()!)))
+      act(() => speech.finish())
+      await waitFor(() => expect(localStorage.getItem('taught:treasure-maze:guest')).toBe('yes'), SLOW)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('draws the mud on the little map', () => {
+    const level = LEVELS.find(one => one.traps.length > 0)!
+    const { container } = render(<MiniMap level={level} hero={level.start} />)
+    expect(container.querySelectorAll('circle')).toHaveLength(level.traps.length + 1)
+  })
+
+  it('sends you back from the mud', async () => {
+    await open()
+    const number = numberOf(level => level.traps.length > 0 && findMud(level) !== null)
+    await goTo(number)
+    for (const name of findMud(LEVELS[number - 1]!)!) {
+      press(name)
+      pass(PACE * 40)
+    }
+    expect(said()).toBe(SAY.mud)
+  })
+
+  it('comes down behind the hero: look, go, turn, and look again from above', async () => {
+    await open()
+    const number = numberOf(level => level.camera === 'behind' && level.study === null)
+    await goTo(number)
+    expect(said()).toBe(SAY.look)
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // not before going
+    press('Go')
+    pass(1)
+    expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
+    press('Look from above')
+    expect(screen.queryByRole('img', { name: 'Map' })).not.toBeInTheDocument()
+    press('Come down')
+    solve(LEVELS[number - 1]!)
+    expect(said()).toBe(SAY.found)
+  })
+
+  it('counts down the look, and only allows so many more', async () => {
+    await open()
+    const number = numberOf(level => level.study !== null)
+    const level = LEVELS[number - 1]!
+    vi.useFakeTimers({ shouldAdvanceTime: true }) // before the maze is drawn, so its countdown is on this clock
+    try {
+      await goTo(number)
+      for (let second = 0; second <= level.study!; second += 1) await act(() => vi.advanceTimersByTimeAsync(1000))
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(said()).toBe(SAY.walk)
+    expect(screen.queryByRole('img', { name: 'Map' })).not.toBeInTheDocument()
+    for (let look = level.zooms!; look > 0; look -= 1) {
+      press(`Look from above (${look})`)
+      press('Come down')
+    }
+    expect(screen.getByRole('button', { name: 'Look from above (0)' })).toBeDisabled()
+    const arrows = within(screen.getByRole('group', { name: 'Arrows' }))
+    fireEvent.click(arrows.getByRole('button', { name: TURNS.ahead }))
+    pass(PACE * 40)
+  })
+})
+
+/** Presses that end in the mud, when one or two will do it. */
+function findMud(level: Level): string[] | null {
+  if (level.camera !== 'whole') return null
+  const ways = ['north', 'east', 'south', 'west'] as const
+  let states: { at: Spot; presses: string[] }[] = [{ at: level.start, presses: [] }]
+  for (let depth = 0; depth < 12; depth += 1) {
+    const next: typeof states = []
+    for (const state of states) {
+      for (const way of ways) {
+        const walk = hop(level, state.at, way)
+        if (walk.end === 'trapped') return [...state.presses, WAYS[way]]
+        if (walk.end !== 'stopped') continue
+        const at = walk.cells[walk.cells.length - 1]!
+        if (!same(at, level.start)) next.push({ at, presses: [...state.presses, WAYS[way]] })
+      }
+    }
+    states = next.slice(0, 200)
+  }
+  return null
+}

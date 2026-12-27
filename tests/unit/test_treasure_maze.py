@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import treasure_maze_levels
+
+from strata_game import treasure_maze
+from strata_game.ladders import ladder_of
+
+WEB = Path(__file__).parents[2] / "web" / "src" / "games" / "treasure-maze"
+
+
+def test_every_level_makes_a_maze_with_a_safe_way_to_the_treasure() -> None:
+    ladder = ladder_of("treasure-maze")
+    assert len(ladder.levels) == len(treasure_maze.LADDER)
+    for level, recipe in enumerate(treasure_maze.LADDER, start=1):
+        made = treasure_maze.make(level, 7)
+        assert made == treasure_maze.make(level, 7)
+        assert made.chapter == treasure_maze.chapter_of(level)
+        assert len(made.grid) == 2 * recipe.size + 1
+        assert len(made.traps) == recipe.traps
+        traps = {(spot.x, spot.y) for spot in made.traps}
+        seen = {(made.start.x, made.start.y)}
+        queue = list(seen)
+        for x, y in queue:
+            for near in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if made.grid[near[1]][near[0]] != "#" and near not in seen and near not in traps:
+                    seen.add(near)
+                    queue.append(near)
+        assert (made.treasure.x, made.treasure.y) in seen
+
+
+@pytest.mark.parametrize("level", [0, len(treasure_maze.LADDER) + 1])
+def test_there_is_no_maze_off_the_ladder(level: int) -> None:
+    with pytest.raises(ValueError, match="levels 1 to"):
+        treasure_maze.make(level, 1)
+
+
+def test_a_maze_that_cannot_hold_its_mud_is_tried_again_then_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    tries: list[int] = []
+
+    def none(*_args: object) -> list[tuple[int, int]]:
+        tries.append(1)
+        return []
+
+    monkeypatch.setattr(treasure_maze, "lay_traps", none)
+    muddy = next(level for level, recipe in enumerate(treasure_maze.LADDER, start=1) if recipe.traps)
+    with pytest.raises(RuntimeError, match="No maze"):
+        treasure_maze.make(muddy, 1)
+    assert tries
+
+
+def test_the_hand_kept_levels_are_those_the_maker_writes() -> None:
+    assert json.loads((WEB / "levels.json").read_text()) == treasure_maze_levels.made_by_hand()
+
+
+def test_each_chapter_has_its_words_and_its_little_show() -> None:
+    chapters = json.loads((WEB / "chapters.json").read_text())
+    levels = json.loads((WEB / "levels.json").read_text())
+    assert [chapter["id"] for chapter in chapters] == list(treasure_maze.CHAPTERS)
+    for chapter in chapters:
+        assert chapter["title"]
+        assert chapter["hint"]
+        assert chapter["plan"]
+        assert chapter["show"] == next(level["id"] for level in levels if level["chapter"] == chapter["id"])

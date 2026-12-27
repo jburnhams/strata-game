@@ -121,6 +121,10 @@ export type SunState = {
 export type BlockScene = {
   /** What the picture is seen from. */
   readonly camera: Entity
+  /** Moves the camera here, looking there. Only for a scene opened with a camera of its own. */
+  readonly aim: (from: readonly [x: number, y: number, z: number], at: readonly [x: number, y: number, z: number]) => void
+  /** The picture's width over its height. */
+  readonly aspect: () => number
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
   readonly model: (url: string, options: ModelOptions) => ModelBlock
@@ -536,6 +540,14 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
 
   return {
     camera: eye,
+    aim: (from, [x, y, z]) => {
+      eye.transform.localPosition.set(...from)
+      eye.transform.lookAt({ x, y, z })
+    },
+    aspect: () => {
+      const canvas = app.renderer.surface
+      return canvas ? canvas.width / canvas.height : 1
+    },
     add: (shape, { colour, at = [0, 0, 0], size = [1, 1, 1], glow, solid, on }) => {
       const block = make(shape, on)
       block.place(...at)

@@ -830,6 +830,44 @@ export interface components {
              */
             stops: string;
         };
+        /**
+         * MazeOut
+         * @description One maze, in the shape of the game's own `levels.json`.
+         */
+        MazeOut: {
+            /**
+             * Camera
+             * @enum {string}
+             */
+            camera: "whole" | "near" | "behind";
+            /** Chapter */
+            chapter: string;
+            /**
+             * Facing
+             * @enum {string}
+             */
+            facing: "north" | "east" | "south" | "west";
+            /** Grid */
+            grid: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Overview */
+            overview: boolean;
+            /** Point */
+            point: boolean;
+            start: components["schemas"]["Spot"];
+            /** Study */
+            study: number | null;
+            /** Trail */
+            trail: number | null;
+            /** Traps */
+            traps: components["schemas"]["Spot"][];
+            treasure: components["schemas"]["Spot"];
+            /** Zooms */
+            zooms: number | null;
+        };
         /** Order */
         Order: {
             /**
@@ -981,7 +1019,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"];
             /** Score */
             score: number | null;
             /** Tries */
@@ -1102,6 +1140,13 @@ export interface components {
             };
             /** Making */
             making: number;
+        };
+        /** Spot */
+        Spot: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /**
          * StorageKeysOut
