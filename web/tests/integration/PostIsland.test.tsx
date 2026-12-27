@@ -316,6 +316,15 @@ describe('Post Island', () => {
       const clip = (line: string) => `/api/speech/${LINES.indexOf(line)}.wav`
       const done = speech.clips().slice(before)
       expect(done.filter(line => line !== clip('Go')).slice(0, 4)).toEqual(['Forward', 'Right', 'Turn left', 'Forward'].map(clip))
+      // What she never gets to is not said.
+      for (let i = 0; i < 4; i += 1) key('Backspace')
+      for (const card of ['ArrowLeft', 'f']) key(card)
+      const then = speech.clips().length
+      key('Enter')
+      play(8)
+      expect(screen.getByRole('status')).toHaveTextContent('She fell off the edge of the island.')
+      expect(speech.clips().slice(then)).toContain(clip('Left'))
+      expect(speech.clips().slice(then)).not.toContain(clip('Forward'))
     } finally {
       speech.uninstall()
     }
