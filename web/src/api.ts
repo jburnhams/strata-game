@@ -31,6 +31,7 @@ export function profileProblem(name: string): string | undefined {
 }
 
 export const etchBaseUrl = () => api.url('/api/etch')
+// Already base-prefixed for raw `fetch`; pass `'/api/taxonomy'` (unprefixed) to `createTaxonomyApi`.
 export const taxonomyBaseUrl = () => api.url('/api/taxonomy')
 export const taxonomyConceptsUrl = () => api.url('/api/taxonomy/v1/concepts')
 export const etchPictureUrl = (name: string, _size = 128, look?: string, colour?: string) => {

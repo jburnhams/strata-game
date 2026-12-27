@@ -1,13 +1,13 @@
 import { Model } from '@ignifx/core'
 import { fireEvent, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { installFakeSpeech } from 'strata-react/testing'
+import { installFakeSpeech, renderWithStrata } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadTheatreAssets } from '../../src/games/silly-theatre/assets'
-import '../../src/games/silly-theatre/SillyTheatreView'
+import { SillyTheatreView } from '../../src/games/silly-theatre/SillyTheatreView'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import { taxonomyConceptsError } from '../../src/mocks/handlers'
-import { THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
+import { TAXONOMY_CONCEPT_FIXTURES, THEATRE_MODEL_META_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 import { REQUESTS } from '../../src/games/silly-theatre/requests'
 import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
 import { openApp, act, screen, waitFor } from '../utils/render'
@@ -357,6 +357,44 @@ describe('SillyTheatre', () => {
     server.resetHandlers()
     await user.click(retryBtn)
     expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+  })
+
+  it('uses /game/api/taxonomy/* without double-prefixing under <base href="/game/">', async () => {
+    const baseEl = document.createElement('base')
+    baseEl.setAttribute('href', '/game/')
+    document.head.appendChild(baseEl)
+    const seen: string[] = []
+    server.use(
+      http.get('*/game/api/taxonomy/v1/concepts', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json({ version: 1, concepts: TAXONOMY_CONCEPT_FIXTURES, called: {} })
+      }),
+      http.get('*/game/api/taxonomy/v1/colouring', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json([])
+      }),
+      http.get('*/game/api/etch/v1/models/:name/meta', ({ request }) => {
+        seen.push(request.url)
+        return new HttpResponse(null, { status: 404 })
+      }),
+      http.post('*/game/api/speech', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json({ clips: {}, making: 0 })
+      }),
+      http.get('*/game/game/*', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json({ detail: 'double prefix' }, { status: 404 })
+      }),
+    )
+    try {
+      renderWithStrata(<SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />)
+      expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+      await waitFor(() => expect(seen.some(u => u.includes('/game/api/taxonomy/v1/colouring'))).toBe(true), SLOW)
+      expect(seen.some(u => u.includes('/game/api/taxonomy/v1/concepts'))).toBe(true)
+      expect(seen.filter(u => u.includes('/game/game/'))).toEqual([])
+    } finally {
+      baseEl.remove()
+    }
   })
 
   it('shows empty state when Taxonomy returns no concepts', async () => {

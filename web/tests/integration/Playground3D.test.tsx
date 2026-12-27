@@ -259,6 +259,32 @@ describe('Playground3DView', () => {
     await Promise.resolve()
   })
 
+  it('uses /game/api/taxonomy/v1/concepts without double-prefixing under <base href="/game/">', async () => {
+    const baseEl = document.createElement('base')
+    baseEl.setAttribute('href', '/game/')
+    document.head.appendChild(baseEl)
+    const seen: string[] = []
+    clearWorldCatalogCache()
+    server.use(
+      http.get('*/game/api/taxonomy/v1/concepts', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json({ version: 1, concepts: TAXONOMY_CONCEPT_FIXTURES, called: {} })
+      }),
+      http.get('*/game/game/*', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json({ detail: 'double prefix' }, { status: 404 })
+      }),
+    )
+    try {
+      renderWithStrata(<Playground3DView wasmBinary={loadHavokWasm()} webgpuAvailable={false} onExit={() => undefined} />)
+      expect(await screen.findByRole('button', { name: 'apple' })).toBeInTheDocument()
+      expect(seen.some(u => u.includes('/game/api/taxonomy/v1/concepts'))).toBe(true)
+      expect(seen.filter(u => u.includes('/game/game/'))).toEqual([])
+    } finally {
+      baseEl.remove()
+    }
+  })
+
   it('shows DataView error and retries cleanly when Taxonomy is unreachable', async () => {
     const user = userEvent.setup()
     clearWorldCatalogCache()

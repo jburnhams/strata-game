@@ -15,7 +15,7 @@ import {
   useSayOnShow,
 } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
-import { etchPictureUrl, taxonomyBaseUrl } from '../../api'
+import { etchPictureUrl } from '../../api'
 import { createPlayhead, type Playhead, useSounds } from '../../engine'
 import { Narration } from '../../speech'
 import type { GameComponentProps } from '../registry'
@@ -54,10 +54,9 @@ function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: G
   const [tense, setTense] = useState<VerbTense>('present')
   const [muted, setMuted] = useState(false)
   const [showFacts, setShowFacts] = useState(false)
-  const taxonomyUrl = taxonomyBaseUrl()
   const assetsLoad = useLoad({
-    queryKey: ['theatre-assets', taxonomyUrl, defaultLook],
-    queryFn: ({ signal }) => loadTheatreAssets(taxonomyUrl, signal),
+    queryKey: ['theatre-assets', defaultLook],
+    queryFn: ({ signal }) => loadTheatreAssets(undefined, signal),
   })
   const assets = assetsLoad.status === 'ready' ? assetsLoad.data : EMPTY_ASSETS
 
