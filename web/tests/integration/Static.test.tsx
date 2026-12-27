@@ -1,7 +1,7 @@
 // The static edition (`src/publish.ts`): it plays from its own files and asks no server anything.
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { renderRoutes } from 'strata-react/testing'
+import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { server } from '../utils/server'
 import { screen, waitFor } from '../utils/render'
@@ -72,9 +72,15 @@ describe('the static edition', () => {
     expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
   })
 
-  it('still plays when the clips are missing', async () => {
-    server.use(http.get('*/speech.json', () => new HttpResponse(null, { status: 404 })))
-    renderRoutes(edition.routes, { route: '/post-island' })
-    expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
+  it('still plays when the clips are missing, in the browser’s own voice', async () => {
+    const speech = installFakeSpeech()
+    try {
+      server.use(http.get('*/speech.json', () => new HttpResponse(null, { status: 404 })))
+      renderRoutes(edition.routes, { route: '/post-island' })
+      expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
+      await waitFor(() => expect(speech.said.map(({ text }) => text).join(' ')).toContain('First deliveries'))
+    } finally {
+      speech.uninstall()
+    }
   })
 })
