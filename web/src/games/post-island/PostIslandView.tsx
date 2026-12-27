@@ -261,6 +261,10 @@ const WANTED = 'ring-4 ring-[#ffb703] ring-offset-2'
 /** A place in the strip, lit while a card is held over it. */
 const SQUARE = 'rounded-control data-over:ring-4 data-over:ring-primary'
 
+/** Full screen the plan is one row however long, so that it reads in order: its places and cards narrow to fit. */
+const NARROWS = 'min-w-0 max-w-14 flex-1'
+const FITS = 'aspect-square h-auto! w-full! [&>svg]:max-w-[70%]'
+
 /** The colour of a door, with words that show up on it. */
 const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], color: mark === 'C' ? '#1c1917' : '#ffffff' })
 
@@ -520,7 +524,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             inert={watching}
             className={
               wide
-                ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 landscape:ms-52 landscape:me-40`
+                ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 items-center justify-center gap-1 p-1 portrait:mt-13 landscape:ms-52 landscape:me-40`
                 : 'flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full'
             }
           >
@@ -529,14 +533,14 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
               const now = clip === index ? 'step' : undefined
               const square = drag.target(String(index))
-              const look = lookOf(card)
+              const look = wide ? `${lookOf(card)} ${FITS}` : lookOf(card)
               return (
                 <li
                   key={`${index}-${card}`}
                   ref={square.ref}
                   data-teach={`square ${index}`}
                   data-over={square['data-over']}
-                  className={SQUARE}
+                  className={wide ? `${SQUARE} ${NARROWS}` : SQUARE}
                 >
                   {locked ? (
                     <span role="img" aria-label={name} aria-current={now} className={look}>
@@ -576,14 +580,14 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   ref={square.ref}
                   data-teach={`square ${plan.length + space}`}
                   data-over={square['data-over']}
-                  className={SQUARE}
+                  className={wide ? `${SQUARE} ${NARROWS}` : SQUARE}
                 >
                   <button
                     type="button"
                     aria-label={space === 0 ? 'Next card' : 'Empty square'}
                     aria-pressed={space === 0 ? picked === null : undefined}
                     onClick={() => setPicked(null)}
-                    className="block size-14 cursor-pointer rounded-control border-2 border-dashed border-border outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle"
+                    className={`block size-14 cursor-pointer rounded-control border-2 border-dashed border-border outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle ${wide ? FITS : ''}`}
                   />
                 </li>
               )
