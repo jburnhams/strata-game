@@ -2,6 +2,10 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: the plan stays on one row full screen)
+
+**A long plan narrows instead of wrapping.** Asked: "cards at top or bottom ... so remain a full row - gets confusing when they wrap onto second row".
+
 ## 2026-12-27 (Post Island: full screen laid out for phones)
 
 **The island gets the whole screen, with the controls round its edges.** Asked: "Landscape isn’t great ... seeing island as big as possible is primary aim and then floating controls and having them as minimal as possible - say cards at top, controls at bottom? Or landscape then cards at top, controls at side?" (upright it was broken too).
