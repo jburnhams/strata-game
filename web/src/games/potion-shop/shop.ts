@@ -26,6 +26,7 @@ import {
   pieceUrl,
 } from './assets'
 import type { Hint } from './help'
+import { THINGS_ABOUT } from './words'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -153,6 +154,8 @@ const SECONDS: Record<Clip, number> = { idle: 4, walk: 1, talk: 2.5, laugh: 2, s
 export type Shop = {
   readonly room: Room
   readonly loose: readonly Loose[]
+  /** What a loose thing is called. */
+  readonly nameOf: (thing: Loose) => string | undefined
   readonly puffs: Puffs
   readonly customer: () => Customer
   readonly welcome: (order: Order, jars: readonly Thing[], jug: Jug) => void
@@ -314,6 +317,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
   let bright = 1
 
   const loose: Loose[] = []
+  const names = new Map<Loose, string>()
   const stand = (
     name: Piece,
     [x, y, z]: Place,
@@ -335,6 +339,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
     const plain = (on: Block) => room.add('box', { on, colour: colour || '#7a4c9c', at: [0, size[1] / 2, 0], size })
     piece(name, thing.block, plain, [0, 0, 0], scale, colour, material)
     loose.push(thing)
+    names.set(thing, THINGS_ABOUT[name.startsWith('bottle') ? 'bottle' : name.startsWith('book') ? 'book' : 'cactus'])
   }
   const { wares, cactuses } = stock()
   for (const { shape, colour, material, at, scale, turn } of wares) {
@@ -421,6 +426,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
   return {
     room,
     loose,
+    nameOf: thing => names.get(thing),
     puffs,
     customer: () => customer!,
     welcome: (order, things, jug) => {

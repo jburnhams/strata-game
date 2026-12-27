@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Potion Shop: customers walk forwards, things say their names)
+
+- Customers faced the wrong way as they walked in and out.
+- Pressing a jar, the ladle, the lever, the dragon, the penguin or Bramble says its name, as does resting a mouse on
+  it; pressing a bottle, book or cactus on a shelf says what it is.
+
 ## 2026-12-27 (Post Island: the plan stays on one row full screen)
 
 **A long plan narrows instead of wrapping.** Asked: "cards at top or bottom ... so remain a full row - gets confusing when they wrap onto second row".
