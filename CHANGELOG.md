@@ -10,6 +10,26 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - A device that draws under 28 frames a second is drawn plainly from the next puzzle on, for as long as the tab is open.
 - Full screen on a phone held sideways, "Go again" reads "Again", which fits.
 
+## 2026-12-27 (Turn the Day and shared town kit)
+
+**First playable version of Turn the Day (`turn-the-day`) on top of the shared `web/src/town/` kit, with dynamic sun/sky/lamps, geared 3D clock hands, and all 12 levels ported verbatim from `days.py`.** Asked: "import all to etch and start work on game".
+
+- **new** `src/strata_game/turn_the_day.py`, `tests/utils/turn_the_day_runs.py`, `tests/unit/test_turn_the_day.py`, `web/src/mocks/turn-the-day-runs.json`: exact `ApiModel` port of `games/turn-the-day/days.py` (all 12 levels, `judge()`, all 7 `slip()` cases; 24/24 `examples.json` parity verified), registered in `src/strata_game/ladders.py`. `web/openapi.json`, `web/src/api.generated.ts` and `web/src/api.ts` (`Day`, `Bell`) updated.
+- `web/src/engine/block-scene.ts`, `web/src/engine/index.ts`: added `SunState` and `BlockScene.setSun()` for live directional sun/moon arc and hemispheric fill updates.
+- **new** `web/src/town/{day,layout,scene,index}.ts`: pure `dayAt(minutes)` lighting/sky/lamp/window curve, 6-layer `TownDocument` types + A* `findPath()` + `TURN_THE_DAY_TOWN` mapping all 21 jobs to progressively unlocked places, and `openTown()` loading Etch models with plain-shape fallbacks, a prominent 3D clock face with geared hands, dusk lamps, and A*-walking townsfolk.
+- **new** `web/src/games/turn-the-day/{rules,story,help,words,assets,ClockDial,TurnTheDayView,index}.ts(x)`: full 12-level clock game with drag/tap/keyboard controls, AM/PM toggle, picture clue strip with chain links and digital tickets, rewindable `tellDay()` playback, Web Audio bell chimes, Dot's 4-stage hint helper, and Free Day after finishing a 5-day week. Registered in `web/src/games/registry.ts` and mocked in `web/src/mocks/handlers.ts`.
+- Tests & stories: `web/tests/unit/{engine,town,turn-the-day}.test.ts(x)`, **new** `web/tests/integration/TurnTheDay.test.tsx`, `web/stories/play.stories.tsx` (`TurnTheDayFallback`, `TurnTheDayPhone`, `TurnTheDayTickets`).
+
+## 2026-12-27 (Post Island: Pip guides)
+
+**On the first delivery Pip points at each button and the child presses it, so the first plan is the child's own.** Asked: "tutorial should guide you through first level - ie showing which button to click on but then requiring user to do each one - and explain the whole thing about cards - ie action doesnt happen immediately but instead writes the plan for it. we call it cards which is fine but i think need to explain a bit more - they cards describing the planned journey".
+
+- `web/src/games/post-island/lesson.ts`: new words. The cards are a plan of her journey, one step each, and after the first Pip points out that Tuppence has not moved. **new** `cards.ts` has the cards' names, which Pip needs too.
+- `web/src/tutorial/Tutorial.tsx`: a step that is `todo` waits for the player, however long that takes, and is said again every 12 seconds. `onAsk` tells the game what to leave switched on: only that button, or its key, works, with a ring round it. This replaces `act`, with which Pip pressed things.
+- The delivery counts once Pip has finished, and skipping keeps the cards laid so far. Both used to be cleared away.
+- `Pip.tsx`: the hand comes in from the side to point at something over its words, as the cards are when full screen.
+- Full screen on a phone, the Starters and Postbag choice is on the splash screens only, and not where a phone is upright. With it, the bar of buttons lay over the first cards, or under Back and Next.
+
 ## 2026-12-27 (Post Island: the plan stays on one row full screen)
 
 **A long plan narrows instead of wrapping.** Asked: "cards at top or bottom ... so remain a full row - gets confusing when they wrap onto second row".

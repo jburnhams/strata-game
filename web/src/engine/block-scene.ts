@@ -108,6 +108,14 @@ export type ModelBlock = Block & {
   readonly dim: (share: number) => void
 }
 
+export type SunState = {
+  readonly at: readonly [number, number, number]
+  readonly intensity: number
+  readonly colour: string
+  readonly skyColour?: string
+  readonly skyIntensity?: number
+}
+
 export type BlockScene = {
   /** What the picture is seen from. */
   readonly camera: Entity
@@ -124,6 +132,8 @@ export type BlockScene = {
   readonly onPicture: (x: number, y: number, z: number) => readonly [left: number, top: number] | null
   /** Updates the camera clear colour (`#rrggbb`). */
   readonly setSky: (colour: string) => void
+  /** Updates the main directional light and optional hemispheric fill light. */
+  readonly setSun: (state: SunState) => void
   /** Removes every block. */
   readonly clear: () => void
 }
@@ -591,6 +601,14 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     },
     setSky: colour => {
       camera.clearColor = hexColor(colour)
+    },
+    setSun: state => {
+      sun.transform.localPosition.set(...state.at)
+      sun.transform.lookAt({ x: 0, y: 0, z: 0 })
+      sunlight.intensity = state.intensity
+      sunlight.color = srgb(state.colour)
+      if (state.skyColour !== undefined) fill.color = srgb(state.skyColour)
+      if (state.skyIntensity !== undefined) fill.intensity = state.skyIntensity
     },
     clear: () => {
       for (const mixer of mixers) disposeMixer(mixer)

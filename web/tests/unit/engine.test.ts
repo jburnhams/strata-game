@@ -245,6 +245,8 @@ describe('openBlockScene', () => {
       skyIntensity: 1.1,
     })
     scene.setSky('#6da8db')
+    scene.setSun({ at: [10, 20, -10], intensity: 2.2, colour: '#ffeedd' })
+    scene.setSun({ at: [-10, 12, -10], intensity: 1.4, colour: '#ffbb88', skyColour: '#445577', skyIntensity: 0.6 })
     const box = scene.add('box', { colour: '#ff0000' })
     box.turn(45, 10, 20)
     expect(box.entity.transform.localEulerAngles.z).toBeCloseTo(20)

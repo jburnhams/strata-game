@@ -62,6 +62,16 @@ export const GAMES: readonly GameDefinition[] = [
     load: () => import('./potion-shop'),
   },
   {
+    slug: 'turn-the-day',
+    title: 'Turn the Day',
+    summary: 'Set the town clock for every bell, pull the lever, and watch the whole day unfold.',
+    coverName: 'clock',
+    modes: [{ id: 'week', title: 'A week of days' }],
+    packs: [{ id: 'town', title: 'Clock Tower Square' }],
+    launchActions: [{ label: 'Play Turn the Day', mode: 'week', pack: 'town' }],
+    load: () => import('./turn-the-day'),
+  },
+  {
     slug: 'silly-theatre',
     title: 'The Silly Theatre',
     summary: 'Build a sentence from word tiles and watch the puppets act it out literally.',
