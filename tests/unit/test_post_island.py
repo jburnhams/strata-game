@@ -135,6 +135,11 @@ def test_every_map_fits_its_recipe(level: int):
             straight = solve(tame, start, deck_of(recipe), goal)
             assert straight
             assert straight[0] < length
+        assert (made.compass, made.lacks) == (recipe.compass, recipe.lacks)
+        if recipe.lacks:  # the turn there is no card for is made with three of the other
+            assert recipe.lacks not in plan
+            other = "turn_left" if recipe.lacks == "turn_right" else "turn_right"
+            assert ",".join([other] * 3) in ",".join(plan)
         if recipe.facing_up:
             assert made.facing == "up"
 
@@ -194,6 +199,6 @@ def test_counted_squares_need_a_longer_way_to_be_tempted_by():
     assert not longer("ASB", recipe=point, goal=Goal("AB"))  # either door first is as quick
 
 
-def test_there_are_thirty_five_levels():
-    with pytest.raises(ValueError, match="levels 1 to 35, not 36"):
-        make(36, 0)
+def test_there_are_thirty_eight_levels():
+    with pytest.raises(ValueError, match="levels 1 to 38, not 39"):
+        make(39, 0)
