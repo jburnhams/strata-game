@@ -90,7 +90,7 @@ def test_a_run_has_one_other_level_for_a_change_unless_something_comes_back():
 def test_chapters_say_where_a_level_is_and_what_goes_with_it():
     ladder = LADDERS[GAME]
     firsts = [first for _, first in ladder.chapters]
-    assert (firsts[0], len(firsts)) == (1, 9)
+    assert (firsts[0], len(firsts)) == (1, 10)
     assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 9]
     for chapter, first in enumerate(firsts):
         size = [ladder.chapter(level) for level in range(1, len(ladder.levels) + 1)].count(chapter)

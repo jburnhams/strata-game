@@ -207,7 +207,7 @@ class MapOut(ApiModel):
     compass: bool = False
     lacks: Literal["", "turn_left", "turn_right"] = ""
     squares: int = 0  # the most cards the plan may have, or 0 for as many as the strip holds
-    hand: list[Card] = []  # the cards dealt, each to be laid once, or none for as many of any as are wanted
+    hand: list[Card]  # the cards dealt, each to be laid once, or none for as many of any as are wanted
     use_all: bool = False  # she does not set off until every card of the hand is laid
 
 

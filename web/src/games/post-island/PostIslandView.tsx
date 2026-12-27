@@ -326,8 +326,8 @@ const WANTED = 'ring-4 ring-[#ffb703] ring-offset-2'
 /** A place in the strip, lit while a card is held over it. */
 const SQUARE = 'rounded-control data-over:ring-4 data-over:ring-primary'
 
-/** Full screen the plan is one row however long, so that it reads in order: its places and cards narrow to fit. */
-const NARROWS = 'min-w-0 max-w-14 flex-1'
+/** Full screen a card never gets too small to see or press: a long plan carries on to another row. */
+const SIZED = 'w-12 flex-none min-[900px]:w-14'
 const FITS = 'aspect-square h-auto! w-full! [&>svg]:max-w-[70%]'
 
 /** The colour of a door, with words that show up on it. */
@@ -432,6 +432,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   // On a phone the place for the next card is also the bin, unless a card is picked; a full plan has a bin of its own.
   const bin = phone && !locked && !watching && plan.length > 0 && picked === null
   const binOnly = phone && !locked && spaces === 0 && plan.length > 0
+  // On a phone held sideways there is room for only a few cards between the buttons in the corners, so more go below.
+  const crowded = phone && plan.length + (binOnly ? 1 : spaces) > 4
   const go = () => {
     if (plan.length === 0) return
     if (waits) {
@@ -606,7 +608,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             inert={watching}
             className={
               wide
-                ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 items-center justify-center gap-1 p-1 portrait:mt-13 landscape:ms-52 landscape:me-40`
+                ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-52 landscape:me-40'}`
                 : 'flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full'
             }
           >
@@ -622,7 +624,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   ref={square.ref}
                   data-teach={`square ${index}`}
                   data-over={square['data-over']}
-                  className={wide ? `${SQUARE} ${NARROWS}` : SQUARE}
+                  className={wide ? `${SQUARE} ${SIZED}` : SQUARE}
                 >
                   {locked ? (
                     <span role="img" aria-label={name} aria-current={now} className={look}>
@@ -663,7 +665,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   ref={square.ref}
                   data-teach={`square ${plan.length + space}`}
                   data-over={square['data-over']}
-                  className={wide ? `${SQUARE} ${NARROWS}` : SQUARE}
+                  className={wide ? `${SQUARE} ${SIZED}` : SQUARE}
                 >
                   <button
                     type="button"
@@ -762,8 +764,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             aria-label={dealt ? 'Your hand' : 'Add a card'}
             className={
               wide
-                ? 'col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:row-start-2 landscape:grid landscape:grid-cols-2 landscape:content-end landscape:overflow-y-auto' +
-                  (dealt ? ' landscape:grid-cols-1! landscape:justify-items-center' : '')
+                ? `col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt ? 'landscape:grid-cols-1 landscape:justify-items-center' : 'landscape:grid-cols-2'} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`
                 : 'flex flex-wrap gap-2'
             }
           >
