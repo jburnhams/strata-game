@@ -256,7 +256,7 @@
     },
     {
       "id": "tour-3", "name": "Feather, mop, and off", "chapter": "tour", "cards": "turn", "facing": "right",
-      "map": [".M.Rr.", "HGT...", ".T..M.", "T~..m.", "....S."],
+      "map": [".M.Rr.", "HGT...", ".T....", "T~..m.", "....S."],
       "given": [], "kind": "deliver",
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.quarter_half_turns"]
     },

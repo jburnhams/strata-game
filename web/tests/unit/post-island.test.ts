@@ -325,14 +325,31 @@ describe('the story', () => {
     }
   })
 
-  it('deals with each hazard once, and carries what it was done with', () => {
+  it('deals with each hazard once, which uses up what it was done with', () => {
     const twice = tell(run(small(['SrRG'], {}), cards('right right left right right')))
     const once = tell(run(small(['Sr.G'], {}), cards('right right left right right')))
-    expect(twice.duration - once.duration).toBeCloseTo(1.5)
+    expect(twice.duration - once.duration).toBeCloseTo(1.8)
     expect(twice.cuesIn(0, twice.duration).filter(name => name === 'giggle')).toHaveLength(1)
     expect(twice.sample(0.65)).toMatchObject({ kit: '', taking: 'r' })
     expect(twice.sample(1.5)).toMatchObject({ kit: 'r', foe: '(2,0)', done: '' })
-    expect(twice.sample(twice.duration)).toMatchObject({ kit: 'r', done: '(2,0)' })
+    expect(twice.sample(twice.duration)).toMatchObject({ kit: '', used: 'r', done: '(2,0)' })
+  })
+
+  it('mops from side to side, and the mop goes when the slime has', () => {
+    const story = tell(run(small(['SmMG']), cards('right right right')))
+    const times = Array.from({ length: 200 }, (_, i) => (i / 200) * story.duration)
+    const poses = times.map(time => story.sample(time)).filter(({ foe }) => foe === '(2,0)')
+    expect(Math.min(...poses.map(({ rock }) => rock))).toBeLessThan(-8)
+    expect(Math.max(...poses.map(({ rock }) => rock))).toBeGreaterThan(8)
+    expect(story.cuesIn(0, story.duration).filter(name => name === 'squish')).toHaveLength(4)
+    expect(story.sample(story.duration)).toMatchObject({ kit: '', used: 'm', done: '(2,0)' })
+  })
+
+  it('has one thing for one hazard, and a cleared square stays clear', () => {
+    const end = (map: string, plan: string, more: Partial<Level> = {}) => run(small([map], more), cards(plan)).end
+    expect(end('SmMMG', 'right right right right')).toBe('caught')
+    expect(end('SmM.G', 'right right right left left right right right')).toBe('delivered')
+    expect(end('SrRRG', 'forward jump', { cards: 'turn', jump: true })).toBe('caught')
   })
 
   it('deals with a dragon and what is behind it in one jump, one after the other', () => {
@@ -448,8 +465,10 @@ describe('the island', () => {
     const calm = waiting(wild)
     zoo.show(calm)
     const low = high()
-    zoo.show({ ...calm, kit: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)' })
-    expect(high() - low).toBe(4) // three things and the dragon, as the plank is down
+    zoo.show({ ...calm, kit: 'fmpr' })
+    expect(high() - low).toBe(4)
+    zoo.show({ ...calm, used: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)', laid: { '(2,1)': 0 } })
+    expect(high() - low).toBe(1) // only the dragon, as the plank is down and the rest is used
     zoo.show({ ...calm, taking: 'r', taken: 0.9 })
     expect(high() - low).toBe(1)
     // One plank, which goes from over her head to the hole, and lies the way that she faced.

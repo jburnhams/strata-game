@@ -63,6 +63,13 @@ def test_a_hazard_ends_the_go_unless_its_thing_was_fetched():
     assert row("SfRG", "jump") == (2, "caught")
 
 
+def test_a_thing_is_used_up_and_what_it_cleared_stays_clear():
+    assert row("SmMMG", *["forward"] * 4) == (3, "caught")
+    assert row("SrRRG", "forward", "jump") == (3, "caught")
+    back = ("right", "right", "left", "left", "right", "right", "right")
+    assert row("SmMG", *back) == (3, "delivered")
+
+
 def visits(cells: str, goal: Goal, *plan: post_island.Card) -> tuple[int, str, str]:
     at, end = run((cells,), Place(cells.index("S"), 0, 1), plan, goal)
     return at.x, end, at.got

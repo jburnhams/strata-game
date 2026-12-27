@@ -41,8 +41,10 @@ export type Place = {
   readonly heading: Heading
   readonly open: boolean
   readonly got: string
-  /** The things fetched, in the order of the alphabet. */
+  /** The things carried, in the order of the alphabet. */
   readonly kit: string
+  /** The squares that had a thing or a hazard and are bare now, as `spot` writes them, sorted. */
+  readonly gone: readonly string[]
 }
 /** A bump has the tile that it was against (`hit`), and how many squares away that was (`reach`, 2 for the far side of a jump). */
 export type Move = {
@@ -52,9 +54,10 @@ export type Move = {
   readonly what: What
   readonly hit?: Solid
   readonly reach?: number
-  /** The hazards on the way that what she carries deals with, though she may have done so before. */
+  /** The hazards on the way that she deals with, each of which uses up what she carried for it. */
   readonly deals?: readonly Spot[]
 }
+export const spot = (x: number, y: number) => `(${x},${y})`
 export type Spot = { readonly x: number; readonly y: number; readonly kind: Hazard }
 /** `mat` is the square she ends on. */
 export type Run = {
@@ -94,7 +97,7 @@ export function tileAt(level: Level, x: number, y: number): string {
 
 export function startOf(level: Level): Place {
   const y = level.map.findIndex(row => row.includes('S'))
-  return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false, got: '', kit: '' }
+  return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false, got: '', kit: '', gone: [] }
 }
 
 const SOLID = ['H', 'T', 'L', 'X', 'edge'] as const
@@ -129,20 +132,34 @@ export function step(level: Level, from: Place, card: Card): Move {
       reach: blocks(ahead, from.open) && !(far === 2 && ahead === 'L') ? 1 : far,
     }
   // Not over a dragon either, unless it has been tickled.
-  const met: Spot[] = []
-  if (far === 2 && ahead === 'R') met.push({ x: from.x + dx, y: from.y + dy, kind: ahead })
-  if (isHazard(there)) met.push({ x, y, kind: there })
-  const foe = met.find(({ kind }) => !from.kit.includes(ITEMS[kind]))
-  if (foe) return { card, from, to: { ...from, x: foe.x, y: foe.y, heading }, what: 'caught' }
-  const picks = (Object.values(ITEMS) as string[]).includes(there) && !from.kit.includes(there)
-  const kit = picks ? [...from.kit.split(''), there].sort().join('') : from.kit
-  const to = { x, y, heading, open: from.open || there === 'o', got: from.got, kit }
+  let { kit, gone } = from
+  const deals: Spot[] = []
+  const met =
+    far === 2 && ahead === 'R'
+      ? [
+          { x: from.x + dx, y: from.y + dy, kind: ahead },
+          { x, y, kind: there },
+        ]
+      : [{ x, y, kind: there }]
+  for (const { x, y, kind } of met) {
+    if (!isHazard(kind) || gone.includes(spot(x, y))) continue
+    if (!kit.includes(ITEMS[kind])) return { card, from, to: { ...from, x, y, heading, kit, gone }, what: 'caught', deals }
+    kit = kit.replace(ITEMS[kind], '')
+    gone = [...gone, spot(x, y)].sort()
+    deals.push({ x, y, kind })
+  }
+  const picks = (Object.values(ITEMS) as string[]).includes(there) && !kit.includes(there) && !gone.includes(spot(x, y))
+  if (picks) {
+    kit = [...kit.split(''), there].sort().join('')
+    gone = [...gone, spot(x, y)].sort()
+  }
+  const to = { x, y, heading, open: from.open || there === 'o', got: from.got, kit, gone }
   const { stops = '' } = level
   if (stops.includes(there) && !from.got.includes(there)) {
     if (level.in_order && there !== stops[from.got.length]) return { card, from, to, what: 'too soon' }
     return { card, from, to: { ...to, got: [...from.got.split(''), there].sort().join('') }, what: 'ok' }
   }
-  return { card, from, to, what: there === '~' ? 'splash' : 'ok', deals: met }
+  return { card, from, to, what: there === '~' ? 'splash' : 'ok', deals }
 }
 
 /** A bump, a splash, a hazard or a door too soon ends the run. Delivered means stopped on the (last) doormat after the last card. */
@@ -170,7 +187,7 @@ export function solve(level: Level): Card[] | null {
     for (const plan of edge) {
       const { place, end } = run(level, plan)
       if (end === 'delivered') return plan
-      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit}`
+      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit},${place.gone.join()}`
       if (end !== 'stopped short' || seen.has(key)) continue
       seen.add(key)
       for (const card of deckOf(level)) next.push([...plan, card])
