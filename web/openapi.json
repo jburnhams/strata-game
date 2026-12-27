@@ -1173,25 +1173,9 @@
       ],
       "title": "Connector"
      },
-     "ending": {
-      "anyOf": [
-       {
-        "enum": [
-         ".",
-         "!",
-         "?"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ending"
-     },
      "kind": {
       "enum": [
-       "ending",
+       "actor-verb",
        "mood",
        "adverb",
        "colour-wear",
@@ -1252,8 +1236,7 @@
      "adverb",
      "colour",
      "prop",
-     "connector",
-     "ending"
+     "connector"
     ],
     "title": "TheatreGoal",
     "type": "object"
@@ -1281,6 +1264,16 @@
      },
      "goal": {
       "$ref": "#/components/schemas/TheatreGoal"
+     },
+     "hints": {
+      "default": "pictures",
+      "enum": [
+       "pictures",
+       "mixed",
+       "words"
+      ],
+      "title": "Hints",
+      "type": "string"
      },
      "id": {
       "title": "Id",
@@ -1317,6 +1310,7 @@
      "given",
      "deck",
      "goal",
+     "hints",
      "weather",
      "is_check"
     ],

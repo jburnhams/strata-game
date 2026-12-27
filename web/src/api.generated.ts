@@ -1129,13 +1129,11 @@ export interface components {
             colour: ("red" | "blue") | null;
             /** Connector */
             connector: ("and" | "but" | "because" | "when" | "if") | null;
-            /** Ending */
-            ending: ("." | "!" | "?") | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "ending" | "mood" | "adverb" | "colour-wear" | "silly-hat" | "chair-weight" | "connector" | "because-mood" | "rain-umbrella";
+            kind: "actor-verb" | "mood" | "adverb" | "colour-wear" | "silly-hat" | "chair-weight" | "connector" | "because-mood" | "rain-umbrella";
             /** Mood */
             mood: ("happy" | "sad" | "angry" | "surprised") | null;
             /** Prop */
@@ -1155,6 +1153,12 @@ export interface components {
             /** Given */
             given: string[];
             goal: components["schemas"]["TheatreGoal"];
+            /**
+             * Hints
+             * @default pictures
+             * @enum {string}
+             */
+            hints: "pictures" | "mixed" | "words";
             /** Id */
             id: string;
             /**

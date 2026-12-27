@@ -96,7 +96,6 @@ export type StagePose = {
 
 export type Performance = {
   readonly story: Sequence<StagePose>
-  readonly endless: boolean
   readonly outcomes: readonly string[]
   readonly notes: readonly string[]
   readonly factsUsed: readonly string[]
@@ -498,11 +497,9 @@ export function direct(
     outcomes.add('because-order')
     notes.unshift('Cause plays first, then the effect!')
   }
-  if (script.ending === 'none') outcomes.add('loop')
   if (script.ending === '?') outcomes.add('question')
   if (script.ending === '!') outcomes.add('exclamation')
 
-  const endless = script.ending === 'none'
   const spotlight = script.ending === '!'
   const clips: SequenceClip<StagePose>[] = []
 
@@ -603,23 +600,6 @@ export function direct(
         caption: 'Boo! Not quite — try again!',
       }),
     })
-  } else if (script.ending === '.') {
-    clips.push({
-      seconds: 1.1,
-      cues: [{ at: 0.08, name: 'applause' }],
-      pose: t => ({
-        curtain: 1,
-        audienceClip: 'applause',
-        audienceT: t,
-        tomatoes: HIDDEN_TOMATOES,
-        spotlight: false,
-        rain,
-        sepia,
-        shakeX: 0,
-        actors: endActors.map(a => ({ ...a, clip: 'bow', clipT: t })),
-        caption: notes[0]!,
-      }),
-    })
   } else if (script.ending === '!') {
     clips.push({
       seconds: 1.1,
@@ -662,26 +642,25 @@ export function direct(
     })
   } else {
     clips.push({
-      seconds: 0.8,
-      cues: [],
+      seconds: 1.1,
+      cues: [{ at: 0.08, name: 'applause' }],
       pose: t => ({
         curtain: 1,
-        audienceClip: 'idle',
+        audienceClip: 'applause',
         audienceT: t,
         tomatoes: HIDDEN_TOMATOES,
         spotlight: false,
         rain,
         sepia,
         shakeX: 0,
-        actors: endActors.map(a => ({ ...a, clip: 'idle', clipT: t, sillyMark: 'stop' })),
-        caption: 'No full stop! Where does the sentence end?',
+        actors: endActors.map(a => ({ ...a, clip: 'bow', clipT: t })),
+        caption: notes[0]!,
       }),
     })
   }
 
   return {
     story: sequence(clips),
-    endless,
     outcomes: [...outcomes],
     notes,
     factsUsed: [...factsUsed],
