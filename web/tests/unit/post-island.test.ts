@@ -6,7 +6,7 @@ import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-
 import data from '../../src/games/post-island/levels.json'
 import { CHAPTERS, FIRSTS, opening } from '../../src/games/post-island/chapters'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
-import { ENDINGS, SEA, tell } from '../../src/games/post-island/story'
+import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
 import { ask, ending, guessed, LINES } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
@@ -325,14 +325,46 @@ describe('the story', () => {
     }
   })
 
-  it('deals with each hazard once, and carries what it was done with', () => {
+  it('deals with each hazard once, and what did it goes when there is no other to do', () => {
     const twice = tell(run(small(['SrRG'], {}), cards('right right left right right')))
     const once = tell(run(small(['Sr.G'], {}), cards('right right left right right')))
-    expect(twice.duration - once.duration).toBeCloseTo(1.5)
-    expect(twice.cuesIn(0, twice.duration).filter(name => name === 'giggle')).toHaveLength(1)
+    expect(twice.duration - once.duration).toBeCloseTo(3.4)
+    expect(twice.cuesIn(0, twice.duration).filter(name => name === 'giggle')).toHaveLength(3)
     expect(twice.sample(0.65)).toMatchObject({ kit: '', taking: 'r' })
     expect(twice.sample(1.5)).toMatchObject({ kit: 'r', foe: '(2,0)', done: '' })
-    expect(twice.sample(twice.duration)).toMatchObject({ kit: 'r', done: '(2,0)' })
+    expect(twice.sample(twice.duration)).toMatchObject({ kit: '', used: 'r', done: '(2,0)' })
+  })
+
+  it('tickles a dragon in three places while it laughs harder, and the feather goes', () => {
+    const [tummy, side, chin] = [0.2, 0.45, 0.68].map(tickling)
+    expect(tummy).toMatchObject({ side: 0, chin: 0 })
+    expect(side).toMatchObject({ side: 1, chin: 0 })
+    expect(chin).toMatchObject({ side: 0, chin: 1 })
+    expect(chin!.laughing).toBeGreaterThan(side!.laughing)
+    expect(tickling(1).laughing).toBe(0)
+  })
+
+  it('mops from side to side, and the mop goes when the slime has', () => {
+    const story = tell(run(small(['SmMG']), cards('right right right')))
+    const times = Array.from({ length: 200 }, (_, i) => (i / 200) * story.duration)
+    const poses = times.map(time => story.sample(time)).filter(({ foe }) => foe === '(2,0)')
+    expect(Math.min(...poses.map(({ rock }) => rock))).toBeLessThan(-8)
+    expect(Math.max(...poses.map(({ rock }) => rock))).toBeGreaterThan(8)
+    expect(story.cuesIn(0, story.duration).filter(name => name === 'squish')).toHaveLength(4)
+    expect(story.sample(story.duration)).toMatchObject({ kit: '', used: 'm', done: '(2,0)' })
+  })
+
+  it('keeps a mop for as long as there is slime on the island', () => {
+    const told = (map: string[], plan: string) => tell(run(small(map), cards(plan)))
+    const both = told(['SmMMG'], 'right right right right')
+    const pops = (story: ReturnType<typeof tell>) => story.cuesIn(0, story.duration).filter(name => name === 'pop').length
+    expect(both.sample(both.starts[2]! + 0.01)).toMatchObject({ kit: 'm', used: '', done: '(2,0)' })
+    expect(both.sample(both.starts[3]! + 0.01)).toMatchObject({ kit: '', used: 'm', done: '(2,0)(3,0)' })
+    expect(both.sample(both.duration)).toMatchObject({ kit: '', used: 'm' })
+    expect(pops(both)).toBe(2) // as she takes it, and as it goes
+    const other = told(['SmMG', '...M'], 'right right right')
+    expect(other.sample(other.duration)).toMatchObject({ kit: 'm', used: '' })
+    expect(pops(other)).toBe(1)
   })
 
   it('deals with a dragon and what is behind it in one jump, one after the other', () => {
@@ -448,8 +480,10 @@ describe('the island', () => {
     const calm = waiting(wild)
     zoo.show(calm)
     const low = high()
-    zoo.show({ ...calm, kit: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)' })
-    expect(high() - low).toBe(4) // three things and the dragon, as the plank is down
+    zoo.show({ ...calm, kit: 'fmpr' })
+    expect(high() - low).toBe(4)
+    zoo.show({ ...calm, used: 'fmpr', done: '(0,1)(1,1)(2,1)(3,1)', laid: { '(2,1)': 0 } })
+    expect(high() - low).toBe(0) // the plank is down, and the rest is gone, the dragon too
     zoo.show({ ...calm, taking: 'r', taken: 0.9 })
     expect(high() - low).toBe(1)
     // One plank, which goes from over her head to the hole, and lies the way that she faced.

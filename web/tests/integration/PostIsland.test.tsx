@@ -390,7 +390,7 @@ describe('Post Island', () => {
     await user.click(button('Blue'))
     expect(button('Blue')).toHaveAttribute('aria-pressed', 'true')
     play(6)
-    expect(screen.getByRole('status')).toHaveTextContent('She stopped at the purple door. Rewind and watch.')
+    expect(screen.getByRole('status')).toHaveTextContent('She stopped at the purple door.')
     await user.click(button('Purple'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Yes, the purple door!')

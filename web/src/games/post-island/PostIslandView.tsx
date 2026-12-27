@@ -29,7 +29,7 @@ import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Seque
 import { lowSpec } from '../../engine/quality'
 import { STATIC } from '../../publish'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
-import { FLOATING, useImmersive } from '../../screens/immersive'
+import { FLOATING, useImmersive, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import { HoldButton } from '../../screens/HoldButton'
@@ -82,6 +82,9 @@ type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: 
 /** Whether what has the focus uses this key itself: a button takes Enter, the slider and the doors take the arrows. */
 const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
+
+/** A screen as small as a phone's, either way up. */
+const PHONE = '(max-width: 639px), (max-height: 500px)'
 
 const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
 const chapterOf = (level: Level) => CHAPTERS.findIndex(({ id }) => id === level.chapter)
@@ -309,6 +312,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   // What Pip has asked for, which is then all that works.
   const [asked, setAsked] = useState<string | null>(null)
   const off = (what: string) => watching && asked !== what
+  // A phone has the cards, Go and a bin, and nothing else: cards are still dragged into order.
+  const phone = useMedia(PHONE)
   const page = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
@@ -351,12 +356,16 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     onDrop: (what, square) => {
       const [from, to] = [Number(what), Number(square)]
       if (Number.isNaN(from)) change(plan.toSpliced(to, 1, what as Card), null)
+      else if (phone && to === plan.length) change(plan.toSpliced(from, 1), null) // dropped in the bin
       else if (from !== Math.min(to, plan.length - 1)) change(moved(plan, from, to), null)
     },
   })
   const held = drag.drag && (plan[Number(drag.drag.id)] ?? (drag.drag.id as Card))
   const Held = held && ICONS[held]
   const spaces = locked ? 0 : level.squares ? level.squares - plan.length : full ? 0 : 1
+  // On a phone the place for the next card is also the bin, unless a card is picked; a full plan has a bin of its own.
+  const bin = phone && !locked && !watching && plan.length > 0 && picked === null
+  const binOnly = phone && !locked && spaces === 0 && plan.length > 0
   const go = () => {
     if (plan.length === 0) return
     const result = run(level, plan)
@@ -574,7 +583,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 </li>
               )
             })}
-            {Array.from({ length: spaces }, (_, space) => {
+            {Array.from({ length: binOnly ? 1 : spaces }, (_, space) => {
+              const binned = space === 0 && (bin || binOnly)
               const square = drag.target(String(plan.length + space))
               return (
                 <li
@@ -586,11 +596,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 >
                   <button
                     type="button"
-                    aria-label={space === 0 ? 'Next card' : 'Empty square'}
-                    aria-pressed={space === 0 ? picked === null : undefined}
-                    onClick={() => setPicked(null)}
-                    className={`block size-14 cursor-pointer rounded-control border-2 border-dashed border-border outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle ${wide ? FITS : ''}`}
-                  />
+                    aria-label={binned ? 'Take off' : space === 0 ? 'Next card' : 'Empty square'}
+                    aria-pressed={!binned && space === 0 ? picked === null : undefined}
+                    onClick={() => (binned ? remove() : setPicked(null))}
+                    className={`grid size-14 cursor-pointer place-items-center rounded-control border-2 border-dashed border-border text-foreground outline-offset-2 aria-pressed:border-primary aria-pressed:bg-info-subtle [&>svg]:size-6 ${wide ? FITS : ''}`}
+                  >
+                    {binned && <Trash2 aria-hidden />}
+                  </button>
                 </li>
               )
             })}
@@ -599,55 +611,58 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             <Button
               size="lg"
               data-teach="go"
-              className={`${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''}`}
+              aria-label={phone ? (show ? 'Go again' : 'Go') : undefined}
+              className={`${phone ? `min-w-24 [&>svg]:size-7! ${wide ? '' : 'w-full'}` : ''} ${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''}`}
               disabled={plan.length === 0 || off('go')}
               onClick={go}
             >
               <Play aria-hidden />
-              {show ? (wide ? 'Again' : 'Go again') : 'Go'}
+              {!phone && (show ? (wide ? 'Again' : 'Go again') : 'Go')}
             </Button>
           )}
         </div>
         {/* Always here, greyed out until they are any use, so the picture never changes size. */}
-        <div
-          inert={watching}
-          // Full screen these lie over the foot of the picture once there is something for them to do.
-          className={
-            wide
-              ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 flex-wrap items-center gap-2 self-end justify-self-center p-1 landscape:col-end-2 landscape:row-start-3 landscape:justify-self-start ${plan.length > 0 && !watching ? 'flex' : 'hidden'}`
-              : 'flex flex-wrap items-end gap-x-6 gap-y-3'
-          }
-        >
-          <div className={wide ? 'grid w-32 gap-1' : 'grid min-w-48 flex-1 gap-1'}>
-            <span className={wide ? 'sr-only' : 'type-caption text-muted-foreground'}>Rewind</span>
-            <Slider
-              aria-label="Rewind"
-              hideValue
-              disabled={!show}
-              min={0}
-              max={show?.story.duration ?? 1}
-              step={0.01}
-              value={time}
-              onChange={look}
-            />
-          </div>
-          {!locked && (
-            <div role="group" aria-label="Change the picked card" className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={!picked} onClick={() => shift(picked!, -1)}>
-                <ChevronLeft aria-hidden />
-                <span className={wide ? 'sr-only' : ''}>Earlier</span>
-              </Button>
-              <Button variant="outline" disabled={picked === null || picked === plan.length - 1} onClick={() => shift(picked!, 1)}>
-                <span className={wide ? 'sr-only' : ''}>Later</span>
-                <ChevronRight aria-hidden />
-              </Button>
-              <Button variant="outline" disabled={watching || plan.length === 0} onClick={remove}>
-                <Trash2 aria-hidden />
-                <span className={wide ? 'sr-only' : ''}>Take off</span>
-              </Button>
+        {!phone && (
+          <div
+            inert={watching}
+            // Full screen these lie over the foot of the picture once there is something for them to do.
+            className={
+              wide
+                ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 flex-wrap items-center gap-2 self-end justify-self-center p-1 landscape:col-end-2 landscape:row-start-3 landscape:justify-self-start ${plan.length > 0 && !watching ? 'flex' : 'hidden'}`
+                : 'flex flex-wrap items-end gap-x-6 gap-y-3'
+            }
+          >
+            <div className={wide ? 'grid w-32 gap-1' : 'grid min-w-48 flex-1 gap-1'}>
+              <span className={wide ? 'sr-only' : 'type-caption text-muted-foreground'}>Rewind</span>
+              <Slider
+                aria-label="Rewind"
+                hideValue
+                disabled={!show}
+                min={0}
+                max={show?.story.duration ?? 1}
+                step={0.01}
+                value={time}
+                onChange={look}
+              />
             </div>
-          )}
-        </div>
+            {!locked && (
+              <div role="group" aria-label="Change the picked card" className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={!picked} onClick={() => shift(picked!, -1)}>
+                  <ChevronLeft aria-hidden />
+                  <span className={wide ? 'sr-only' : ''}>Earlier</span>
+                </Button>
+                <Button variant="outline" disabled={picked === null || picked === plan.length - 1} onClick={() => shift(picked!, 1)}>
+                  <span className={wide ? 'sr-only' : ''}>Later</span>
+                  <ChevronRight aria-hidden />
+                </Button>
+                <Button variant="outline" disabled={watching || plan.length === 0} onClick={remove}>
+                  <Trash2 aria-hidden />
+                  <span className={wide ? 'sr-only' : ''}>Take off</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
         {locked ? (
           <div
             role="group"
