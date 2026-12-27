@@ -117,12 +117,18 @@ export const unplayed = (level: Level, plan: readonly Card[]) => level.use_all =
 const TIMES: Partial<Record<Card, number>> = { loop_2: 2, loop_3: 3, loop_4: 4 }
 /** How many times a loop goes round, or undefined for any other card. */
 export const timesOf = (card: Card) => TIMES[card]
-/** The first square after the cards that a loop at this square has in it. */
-export const loopEnd = (level: Level, index: number) => index + 1 + (level.body ?? 1)
+/** The first square after a card and all that goes with it: for a loop, the cards in it, one of which may be another loop. */
+function endOf(level: Level, plan: readonly Card[], at: number): number {
+  const card = plan[at]
+  if (!card || !timesOf(card)) return at + 1
+  let end = at + 1
+  for (let inside = 0; inside < (level.body ?? 1); inside += 1) end = endOf(level, plan, end)
+  return end
+}
 /** Which loop each square of a plan is in, by the square of its card, which counts as in it too. */
 export function loopAt(level: Level, plan: readonly Card[], index: number): number | undefined {
-  const at = plan.findLastIndex((card, square) => square <= index && timesOf(card) !== undefined)
-  return at >= 0 && index < loopEnd(level, at) ? at : undefined
+  for (let at = 0; at <= index; at = endOf(level, plan, at)) if (plan[at] && timesOf(plan[at]) && index < endOf(level, plan, at)) return at
+  return undefined
 }
 const isBig = (card: Card): card is Big => card.endsWith('_two')
 

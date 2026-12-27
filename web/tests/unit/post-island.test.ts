@@ -207,6 +207,7 @@ describe('big steps and loops', () => {
     const where = (one: Level, plan: string) => [0, 1, 2, 3, 4].map(index => loopAt(one, cards(plan), index))
     expect(where(line, 'up loop_2 up')).toEqual([undefined, 1, 1, undefined, undefined])
     expect(where({ ...line, body: 2 }, 'up loop_2')).toEqual([undefined, 1, 1, 1, undefined])
+    expect(where({ ...line, body: 2 }, 'loop_2 loop_3 up up right')).toEqual([0, 0, 0, 0, 0]) // one in another
   })
 
   it('says what the purple card does, and has a clip for it', () => {
