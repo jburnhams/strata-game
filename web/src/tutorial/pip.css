@@ -1,0 +1,74 @@
+/* How Pip moves. Each only plays for someone who has not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pip {
+    transition: translate 800ms cubic-bezier(0.4, 1.3, 0.5, 1);
+  }
+  .pip-glove {
+    transform-origin: 50% 90%;
+    animation: pip-bob 1.6s ease-in-out infinite;
+  }
+  .pip-glove[data-mood='wave'] {
+    animation: pip-wave 0.7s ease-in-out infinite;
+  }
+  .pip-glove[data-mood='cheer'] {
+    animation: pip-cheer 0.8s ease-in-out infinite;
+  }
+  .pip-glove[data-mood='tap'] {
+    animation: pip-tap 0.45s ease-out;
+  }
+  .pip-ring {
+    animation: pip-ring 0.6s ease-out forwards;
+  }
+  .pip-says {
+    animation: pip-says 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+}
+
+@keyframes pip-bob {
+  50% {
+    transform: translateY(6px) rotate(-4deg);
+  }
+}
+
+@keyframes pip-wave {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes pip-cheer {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+  50% {
+    transform: translateY(-26px) rotate(14deg) scale(0.95, 1.08);
+  }
+}
+
+@keyframes pip-tap {
+  40% {
+    transform: translateY(-4px) scale(0.82);
+  }
+}
+
+@keyframes pip-ring {
+  from {
+    opacity: 0.9;
+    scale: 0.3;
+  }
+  to {
+    opacity: 0;
+    scale: 1.8;
+  }
+}
+
+@keyframes pip-says {
+  from {
+    transform: scale(0.94);
+  }
+}

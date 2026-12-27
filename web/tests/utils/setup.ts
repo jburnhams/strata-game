@@ -7,6 +7,7 @@ import { resetMock, server } from './server'
 // jsdom does no layout and has no ResizeObserver: Strata's shims give measuring components (tables,
 // virtual lists) a box to render into, and a working localStorage where Node 25+ hides jsdom's. Real layout is checked by the visual suite in Chromium.
 installLayoutShims()
+Element.prototype.scrollIntoView = () => undefined
 
 // An endpoint without a handler fails the test, so a screen cannot quietly depend on a real server.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))

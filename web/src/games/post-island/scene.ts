@@ -8,7 +8,11 @@ export type DoorMark = keyof typeof DOORS
 export const DOOR_COLOURS: Record<string, string> = { A: '#d64545', B: '#3b74d9', C: '#ffdf3d', D: '#8b4fc4', G: '#d64545' }
 const GATE_COLOUR = '#e8792b'
 
-export type Island = { readonly show: (pose: Pose) => void }
+export type Island = {
+  readonly show: (pose: Pose) => void
+  /** Where a square is in the picture, as shares of its width and height. */
+  readonly spot: (x: number, y: number) => readonly [left: number, top: number] | null
+}
 
 /** The robot as it waits at the start. */
 export function waiting(level: Level): Pose {
@@ -372,5 +376,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     })
   }
   show(waiting(level))
-  return { show }
+  return {
+    show,
+    spot: (x, y) => {
+      const [px, pz] = at(x, y)
+      return scene.onPicture(px, 0.1, pz)
+    },
+  }
 }

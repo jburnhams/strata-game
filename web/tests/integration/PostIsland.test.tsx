@@ -10,8 +10,10 @@ import type { RunOut } from '../../src/api'
 import { REST } from '../../src/runs/Round'
 import { type Level, LEVELS, solve } from '../../src/games/post-island/rules'
 import { opening } from '../../src/games/post-island/chapters'
+import { LESSON, suits } from '../../src/games/post-island/lesson'
 import { ask, LINES } from '../../src/games/post-island/words'
 import { LINGER } from '../../src/speech'
+import { timeFor } from '../../src/tutorial'
 import { server } from '../utils/server'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
@@ -32,9 +34,14 @@ vi.mock('@ignifx/core', async importOriginal => {
 
 beforeEach(() => {
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
+  for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:post-island:${player}`, 'yes')
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
 // A whole engine starts for each test, which takes seconds on a busy machine.
 const SLOW = { timeout: 20_000 }
@@ -78,6 +85,73 @@ const solveIt = async (user: ReturnType<typeof openApp>['user'], run: RunOut, at
   play(8)
   expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
 }
+
+describe('Pip', () => {
+  const says = () => screen.getByRole('status').textContent!
+  /** Lets a step go by, and says what comes next. */
+  const step = () => {
+    act(() => {
+      vi.advanceTimersByTime(timeFor(says()))
+    })
+    return says()
+  }
+  const meet = async () => {
+    localStorage.clear()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { user } = openApp('/games/post-island', { user: { advanceTimers: vi.advanceTimersByTime } })
+    await begin(user)
+    await user.click(button('Sound')) // a recording never ends here, and Pip waits for it
+    await stage('Delivery 1, Next door')
+    return user
+  }
+
+  it('shows how the first delivery is done, once, then leaves it to the player', async () => {
+    const user = await meet()
+    expect(says()).toBe(LESSON.hello)
+    expect(screen.getByTestId('pip')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Your plan' })).toHaveAttribute('inert')
+    key('ArrowUp') // only Pip plays for now
+    expect(step()).toBe(LESSON.who)
+    expect(step()).toBe(LESSON.mat)
+    expect(plan()).toEqual([])
+    expect(step()).toBe(LESSON.card)
+    expect(step()).toBe(LESSON.more)
+    expect(plan()).toEqual(['Right'])
+    expect(step()).toBe(LESSON.go)
+    expect(plan()).toEqual(['Right', 'Right'])
+    expect(step()).toBe(LESSON.watch)
+    expect(step()).toBe(LESSON.watch) // for as long as she takes
+    play(8)
+    expect(says()).toBe(LESSON.yours)
+    expect(step()).toBe(ask(LEVELS[0]!))
+    expect(plan()).toEqual([])
+    expect(screen.queryByTestId('pip')).toBeNull()
+    expect(screen.getByText('0 of 41 delivered')).toBeInTheDocument()
+
+    await user.click(button('Chapters'))
+    await begin(user)
+    await stage('Delivery 1, Next door')
+    expect(says()).toBe(ask(LEVELS[0]!))
+    await user.click(button('Show me'))
+    expect(says()).toBe(LESSON.hello)
+    expect(LINES).toEqual(expect.arrayContaining([...Object.values(LESSON), 'Show me', 'Skip']))
+  })
+
+  it('can be skipped', async () => {
+    const user = await meet()
+    await user.click(button('Skip'))
+    expect(says()).toBe(ask(LEVELS[0]!))
+    expect(localStorage.getItem('taught:post-island:guest')).toBe('yes')
+    await user.click(button('Right'))
+    expect(plan()).toEqual(['Right'])
+  })
+
+  it('has no lesson for a puzzle that its words do not fit', () => {
+    const fits = LEVELS.filter(suits).map(({ id }) => id)
+    expect(fits).toContain(LEVELS[0]!.id)
+    for (const id of ['predict', 'fix'] as const) expect(LEVELS.filter(suits).some(({ kind }) => kind === id)).toBe(false)
+  })
+})
 
 describe('Post Island', () => {
   it('opens each chapter with a splash screen that acts out the new thing, and any can be chosen', async () => {

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Hand,
   Redo2,
   type LucideIcon,
   Play,
@@ -25,10 +26,12 @@ import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Seque
 import { STATIC } from '../../publish'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
+import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { CHAPTERS, FIRSTS } from './chapters'
 import { ChapterSplash } from './ChapterSplash'
+import { lesson, suits } from './lesson'
 import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
@@ -83,10 +86,19 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [muted, setMuted] = useState(false)
   // The chapter whose splash screen has been seen. Any other opens with its own.
   const [opened, setOpened] = useState<number | null>(null)
+  const [taught, setTaught] = useTaught('post-island', playerId)
   const play = useSounds(soundUrls, muted)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number, toChapter: (chapter: number) => void) =>
     opened === chapter ? (
-      <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} />
+      <Delivery
+        level={level}
+        number={number}
+        onTry={onTry}
+        play={play}
+        muted={muted}
+        lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
+        webgpuAvailable={webgpuAvailable}
+      />
     ) : (
       <ChapterSplash
         chapter={chapter}
@@ -237,10 +249,15 @@ type DeliveryProps = {
   onTry: (done: boolean) => void
   play: (name: SoundName) => void
   muted: boolean
+  /** Pip can show how this one is done, and does so unasked until it has been seen or skipped. */
+  lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
 }
 
-function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry }: DeliveryProps) {
+  const [watching, setWatching] = useState(taught?.taught === false && webgpuAvailable !== false)
+  const [open, setOpen] = useState(false)
+  const page = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
   const [guess, setGuess] = useState<DoorMark | null>(null)
@@ -300,6 +317,17 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     setFinished(false)
     setPicked(null)
   }
+  /** An empty plan, before and after Pip has a go. */
+  const teach = (on: boolean) => {
+    setPlan(level.given)
+    setPicked(null)
+    setShow(null)
+    setTime(0)
+    setFinished(false)
+    setUntouched(true)
+    setWatching(on)
+    if (!on) taught!.onTaught()
+  }
   const answer = (mark: DoorMark) => {
     setGuess(mark)
     go()
@@ -330,14 +358,14 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
       if (ended) {
         setFinished(true)
         // The plan to predict always arrives, so there it is the answer that counts.
-        onTry(locked ? guess === level.answer : show.run.end === 'delivered')
+        if (!watching) onTry(locked ? guess === level.answer : show.run.end === 'delivered')
       }
     }
     island.current?.show(show ? show.story.sample(show.head.time) : rest)
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (locked || keepsKey(event.target, event.key)) return
+    if (watching || locked || keepsKey(event.target, event.key)) return
     const card = KEYS[level.cards][event.key]
     if (card && deckOf(level).includes(card)) add(card)
     else if (event.key === 'Backspace' && plan.length > 0) remove()
@@ -363,35 +391,51 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     return guessed(guess, level.answer!)
   }
   // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
-  useSayOnShow(finished || untouched ? said() : null, { muted })
+  useSayOnShow(!watching && (finished || untouched) ? said() : null, { muted })
 
   return (
-    <main className="grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3">
+    <main ref={page} className="grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3">
       <div>
         <h2 className="type-title">
           {number}. {level.name}
         </h2>
-        <div className="flex items-center gap-1">
-          <p role="status" className="type-body">
-            {said()}
-          </p>
-          <SayAgain text={said()} />
-        </div>
+        {watching && open ? (
+          <Tutorial
+            steps={lesson(level, { add, go, arrived: finished, spot: island.current!.spot })}
+            within={page}
+            muted={muted}
+            onEnd={() => teach(false)}
+          />
+        ) : (
+          <div className="flex items-center gap-1">
+            <p role="status" className="type-body">
+              {said()}
+            </p>
+            <SayAgain text={said()} />
+            {taught && (
+              <Button size="sm" variant="outline" disabled={!open} onClick={() => teach(true)}>
+                <Hand aria-hidden />
+                Show me
+              </Button>
+            )}
+          </div>
+        )}
         {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
-      <div className="relative min-h-52">
+      <div data-teach="island" className="relative min-h-52">
         <EngineStage
           label={`Delivery ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
           className="absolute inset-0 min-h-0"
           onOpen={(scene: BlockScene) => {
             island.current = buildIsland(scene, level)
+            setOpen(true)
           }}
           onFrame={onFrame}
         />
       </div>
-      <section aria-label="Your plan" className="grid gap-3 rounded-surface border border-border bg-card p-3">
+      <section aria-label="Your plan" inert={watching && open} className="grid gap-3 rounded-surface border border-border bg-card p-3">
         <div className="flex flex-wrap items-center gap-3">
           <ol aria-label="Cards in order" className="flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
             {plan.map((card, index) => {
@@ -448,7 +492,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
             })}
           </ol>
           {!locked && (
-            <Button size="lg" disabled={plan.length === 0} onClick={go}>
+            <Button size="lg" data-teach="go" disabled={plan.length === 0} onClick={go}>
               <Play aria-hidden />
               {show ? 'Go again' : 'Go'}
             </Button>
@@ -510,6 +554,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
                 <div
                   key={card}
                   role="presentation"
+                  data-teach={card}
                   className="flex flex-1 touch-none"
                   onPointerDownCapture={drag.source(card).onPointerDown}
                 >
