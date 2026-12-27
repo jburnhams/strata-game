@@ -215,6 +215,15 @@
     "She stopped at the yellow door. Rewind and watch.",
     "Yes, the purple door!",
     "She stopped at the purple door. Rewind and watch.",
+    "Chapter 1. First deliveries. Tell Tuppence the way, one card at a time.",
+    "Chapter 2. So many parcels. There is more than one door now. Look out for the colours!",
+    "Chapter 3. Something nasty. Something is waiting on the island. Can you find a way round?",
+    "Chapter 4. The right tool. What do you think the feather is for?",
+    "Chapter 5. Through her eyes. New cards! Now she goes the way she is looking.",
+    "Chapter 6. Round and round. What if she could only turn one way?",
+    "Chapter 7. Jump! Logs and puddles cannot stop her now.",
+    "Chapter 8. The shut gate. The way is blocked. What do you think the button does?",
+    "Chapter 9. The grand tour. Everything you know, all in one trip!",
     "Up",
     "Right",
     "Down",
@@ -243,7 +252,9 @@
     "Harder",
     "New set",
     "Next level",
-    "Save it again"
+    "Save it again",
+    "Chapters",
+    "Let’s go!"
    ]
   }
  ]

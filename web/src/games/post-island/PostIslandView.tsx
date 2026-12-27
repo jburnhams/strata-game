@@ -27,6 +27,8 @@ import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
+import { CHAPTERS, FIRSTS } from './chapters'
+import { ChapterSplash } from './ChapterSplash'
 import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
@@ -72,16 +74,32 @@ const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
 
 const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
+const chapterOf = (level: Level) => CHAPTERS.findIndex(({ id }) => id === level.chapter)
 
 /** The ones made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
 export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
   const bag = useRun('post-island', playerId)
   const flashtap = useFromFlashtap()
   const [muted, setMuted] = useState(false)
+  // The chapter whose splash screen has been seen. Any other opens with its own.
+  const [opened, setOpened] = useState<number | null>(null)
   const play = useSounds(soundUrls, muted)
-  const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
-    <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} />
-  )
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number, toChapter: (chapter: number) => void) =>
+    opened === chapter ? (
+      <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} />
+    ) : (
+      <ChapterSplash
+        chapter={chapter}
+        muted={muted}
+        busy={bag.starting}
+        choose={!flashtap}
+        webgpuAvailable={webgpuAvailable}
+        onGo={to => {
+          setOpened(to)
+          if (to !== chapter) toChapter(to)
+        }}
+      />
+    )
   const sound = (
     <Button
       size="sm"
@@ -123,6 +141,11 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
                 ]}
               />
             )}
+            {!flashtap && (
+              <Button size="sm" variant="outline" disabled={opened === null} onClick={() => setOpened(null)}>
+                Chapters
+              </Button>
+            )}
             {bag.starting && (
               <p role="status" className="type-body-sm">
                 Packing the postbag…
@@ -136,9 +159,20 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
             {!flashtap && sound}
           </header>
           {STATIC || bag.id === null ? (
-            <Round turns={STARTERS} doneWord="delivered" draw={draw} />
+            <Round
+              turns={STARTERS}
+              doneWord="delivered"
+              draw={(level, number, onTry, goTo) => draw(level, number, onTry, chapterOf(level), to => goTo(FIRSTS[to]!))}
+            />
           ) : (
-            <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting}>
+            <RunRound<MapOut>
+              id={bag.id}
+              doneWord="delivered"
+              // The chapter is the run's own. Some of its maps come from others.
+              draw={(level, number, onTry, run) => draw(level, number, onTry, run.chapter!, to => bag.start(run.chapters[to]!.first))}
+              onStart={bag.start}
+              busy={bag.starting}
+            >
               {flashtap && sound}
             </RunRound>
           )}

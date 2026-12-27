@@ -94,6 +94,7 @@ class Recipe:
     clutter: float = 0.3  # the share of squares with something on them
     doors: int = 1  # that get a parcel
     others: int = 0  # doors that get none, so the colour that is asked for matters
+    predict: bool = False  # the plan is there and works: say which of the four doors it goes to
     mend: bool = False  # there is a plan already, with a mistake in it, which goes to one of any other doors
     in_order: bool = False  # the doors have an order, and it is not the one the shortest way round would take
     hazards: str = ""  # kinds that are only to be kept away from, and make the way longer
@@ -101,48 +102,78 @@ class Recipe:
     squares: bool = False  # only as many cards as the shortest plan has, and there is a longer way that does not fit
 
 
-# Easiest first. Each brings in one thing, then the next uses it with what came before. A first guess: what players
-# score will say which are really harder.
-LADDER: tuple[Recipe, ...] = (
-    Recipe("Next door", 5, 3, "point", (2, 3)),
-    Recipe("Round the corner", 5, 4, "point", (3, 4), turns=(1, 1)),
-    Recipe("The right colour", 5, 4, "point", (3, 5), turns=(1, 2), others=2, clutter=0.45),
-    Recipe("Mend the plan", 5, 4, "point", (3, 5), turns=(1, 2), mend=True),
-    Recipe("Two parcels", 5, 4, "point", (4, 6), turns=(1, 3), routes=4, doors=2),
-    Recipe("Mind the pond", 5, 4, "point", (5, 6), turns=(2, 3), detour=2),
-    Recipe("Beware of the dragon", 5, 4, "point", (4, 6), turns=(1, 4), hazards="R"),
-    Recipe("Just enough squares", 5, 4, "point", (5, 6), turns=(2, 4), detour=2, routes=1, clutter=0.4, squares=True),
-    Recipe("This one, then that one", 5, 4, "point", (5, 8), turns=(1, 4), routes=4, doors=2, in_order=True),
-    Recipe("Put out the fire", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F"),
-    Recipe("The wrong door", 6, 5, "point", (5, 7), turns=(2, 4), others=2, mend=True, clutter=0.4),
-    Recipe("Three parcels", 6, 5, "point", (7, 10), turns=(2, 6), routes=4, doors=3),
-    Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
-    Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R"),
-    Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
-    Recipe("Two kinds of card", 5, 4, "both", (3, 5), turns=(1, 2), compass=True),
-    Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True, compass=True),
-    Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2), compass=True),
-    Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4),
-    Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
-    Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
-    Recipe("Two jobs", 6, 5, "point", (7, 12), turns=(2, 8), fetch="FR", routes=4, clutter=0.45),
-    Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
-    Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
-    Recipe("Only left turns", 5, 4, "turn", (6, 9), turns=(3, 4), lacks="turn_right"),
-    Recipe("Mend the turns", 5, 5, "turn", (5, 7), turns=(1, 3), others=1, mend=True),
-    Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
-    Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
-    Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1),
-    Recipe("Mind the hole", 5, 5, "turn", (6, 9), turns=(2, 4), fetch="P"),
-    Recipe("Only right turns", 5, 5, "turn", (8, 12), turns=(4, 6), lacks="turn_left", clutter=0.4),
-    Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
-    Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35),
-    Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
-    Recipe("Everything at once", 6, 6, "turn", (8, 8), turns=(2, 4), button=True, jump=True, routes=1, clutter=0.4),
-    Recipe("The clever round", 6, 5, "turn", (9, 12), turns=(2, 6), doors=3, squares=True),
-    Recipe("Dragon island", 6, 6, "turn", (9, 12), turns=(2, 6), fetch="MR", routes=4, clutter=0.45),
-    Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True),
-)
+# Chapters, easiest first. Each brings in one new thing with its first level, and the rest are about as hard as each other
+# but ask for different things: another door, a plan to mend or to follow, cards that are counted. The ids are those of
+# `web/src/games/post-island/chapters.json`, which has their titles and what each opens with. A first guess: what players
+# score will say which levels are really harder.
+CHAPTERS: dict[str, tuple[Recipe, ...]] = {
+    "start": (
+        Recipe("Next door", 5, 3, "point", (2, 3)),
+        Recipe("Round the corner", 5, 4, "point", (3, 4), turns=(1, 1)),
+        Recipe("The right colour", 5, 4, "point", (3, 5), turns=(1, 2), others=2, clutter=0.45),
+        Recipe("Mend the plan", 5, 4, "point", (3, 5), turns=(1, 2), mend=True),
+        Recipe("Where will it stop?", 6, 5, "point", (4, 5), turns=(1, 2), others=3, predict=True, clutter=0.4),
+        Recipe("Mind the pond", 5, 4, "point", (5, 6), turns=(2, 3), detour=2),
+    ),
+    "parcels": (
+        Recipe("Two parcels", 5, 4, "point", (4, 6), turns=(1, 3), routes=4, doors=2),
+        Recipe(
+            "Just enough squares", 5, 4, "point", (5, 6), turns=(2, 4), detour=2, routes=1, clutter=0.4, squares=True
+        ),
+        Recipe("This one, then that one", 5, 4, "point", (5, 8), turns=(1, 4), routes=4, doors=2, in_order=True),
+        Recipe("The wrong door", 6, 5, "point", (5, 7), turns=(2, 4), others=2, mend=True, clutter=0.4),
+        Recipe("Three parcels", 6, 5, "point", (7, 10), turns=(2, 6), routes=4, doors=3),
+    ),
+    "danger": (
+        Recipe("Beware of the dragon", 5, 4, "point", (4, 6), turns=(1, 4), hazards="R"),
+        Recipe("Mend it quickly", 5, 4, "point", (4, 6), turns=(1, 4), hazards="P", mend=True),
+        Recipe("Two doors and a dragon", 6, 5, "point", (5, 8), turns=(1, 5), routes=4, doors=2, hazards="R"),
+        Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
+        Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
+    ),
+    "tools": (
+        Recipe("Put out the fire", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F"),
+        Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R"),
+        Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
+        Recipe("Two jobs", 6, 5, "point", (7, 12), turns=(2, 8), fetch="FR", routes=4, clutter=0.45),
+        Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
+    ),
+    "eyes": (
+        Recipe("Two kinds of card", 5, 4, "both", (3, 5), turns=(1, 2), compass=True),
+        Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True, compass=True),
+        Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2), compass=True),
+        Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4),
+        Recipe("Which door now?", 6, 5, "turn", (4, 6), turns=(1, 2), others=3, predict=True, clutter=0.4),
+        Recipe("Mend the turns", 5, 5, "turn", (5, 7), turns=(1, 3), others=1, mend=True),
+    ),
+    "round": (
+        Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
+        Recipe("Only left turns", 5, 4, "turn", (6, 9), turns=(3, 4), lacks="turn_right"),
+        Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
+        Recipe("Only right turns", 5, 5, "turn", (8, 12), turns=(4, 6), lacks="turn_left", clutter=0.4),
+        Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
+    ),
+    "jump": (
+        Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
+        Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
+        Recipe("The muddled jump", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, mend=True),
+        Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1),
+        Recipe("Mind the hole", 5, 5, "turn", (6, 9), turns=(2, 4), fetch="P"),
+    ),
+    "gate": (
+        Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
+        Recipe("The muddled gate", 5, 5, "turn", (6, 8), turns=(1, 3), button=True, mend=True),
+        Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35),
+        Recipe("Two behind the gate", 6, 5, "turn", (7, 11), turns=(1, 5), routes=4, doors=2, button=True),
+    ),
+    "tour": (
+        Recipe("Everything at once", 6, 6, "turn", (8, 8), turns=(2, 4), button=True, jump=True, routes=1, clutter=0.4),
+        Recipe("The clever round", 6, 5, "turn", (9, 12), turns=(2, 6), doors=3, squares=True),
+        Recipe("Dragon island", 6, 6, "turn", (9, 12), turns=(2, 6), fetch="MR", routes=4, clutter=0.45),
+        Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True),
+    ),
+}
+LADDER: tuple[Recipe, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
 
 
 class MapOut(ApiModel):
@@ -155,7 +186,7 @@ class MapOut(ApiModel):
     facing: Heading
     map: list[str]
     given: list[Card]
-    kind: Literal["deliver", "fix"]
+    kind: Literal["deliver", "fix", "predict"]
     answer: str = ""  # the colour of the door for the parcel, when it is one of several
     stops: str = ""  # the doors to visit when there are several, in their order if they have one
     in_order: bool = False
@@ -499,6 +530,8 @@ def make(level: int, seed: int) -> MapOut:
         [],
     )  # it fits, so there is one
     given: list[Card] = []
+    if recipe.predict:
+        given = plan
     if recipe.mend:
         astray, others = mistakes(draft, deck_of(recipe), plan)
         given = rng.choice(astray or others)
@@ -510,7 +543,7 @@ def make(level: int, seed: int) -> MapOut:
         facing=HEADINGS[draft.heading],
         map=list(draft.grid),
         given=given,
-        kind="fix" if recipe.mend else "deliver",
+        kind="fix" if recipe.mend else "predict" if recipe.predict else "deliver",
         answer=draft.goal.to if recipe.others else "",
         stops=draft.goal.stops,
         in_order=draft.goal.in_order,

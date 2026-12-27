@@ -45,7 +45,7 @@ describe('the static edition', () => {
     await waitFor(() => expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(start), { timeout: 20_000 })
     expect(Number(bar.getAttribute('aria-valuenow'))).toBeLessThan(Number(bar.getAttribute('aria-valuemax')))
     release()
-    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
   })
 
   it('goes from the shelf to the hand-made levels, with no postbag', async () => {
@@ -59,7 +59,7 @@ describe('the static edition', () => {
     const user = userEvent.setup()
     renderRoutes(edition.routes, { route: '/' })
     await user.click(screen.getByRole('link', { name: 'Play Post Island' }))
-    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
     expect(screen.queryByText('Postbag')).not.toBeInTheDocument()
     await waitFor(() => expect(asked).toHaveLength(1))
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
@@ -69,12 +69,12 @@ describe('the static edition', () => {
   it('ignores a run in the address, which only a server could answer', async () => {
     server.use(http.get('*/speech.json', () => HttpResponse.json({})))
     renderRoutes(edition.routes, { route: '/post-island?run=1' })
-    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
   })
 
   it('still plays when the clips are missing', async () => {
     server.use(http.get('*/speech.json', () => new HttpResponse(null, { status: 404 })))
     renderRoutes(edition.routes, { route: '/post-island' })
-    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
   })
 })

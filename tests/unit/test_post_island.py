@@ -106,7 +106,11 @@ def test_every_map_fits_its_recipe(level: int):
         assert routes <= recipe.routes
         assert run(grid, start, plan, goal)[1] == "delivered"
         assert sum("".join(grid).count(mark) for mark in post_island.MATS) == recipe.doors + recipe.others
-        assert (made.kind, bool(made.given)) == (("fix", True) if recipe.mend else ("deliver", False))
+        kind = "fix" if recipe.mend else "predict" if recipe.predict else "deliver"
+        assert (made.kind, bool(made.given)) == (kind, kind != "deliver")
+        if recipe.predict:  # it works, and there is a door of every colour to choose from
+            assert run(grid, start, made.given, goal)[1] == "delivered"
+            assert set(post_island.COLOURS) <= set("".join(grid))
         if recipe.mend:
             assert len(made.given) == length
             at, end = run(grid, start, made.given, goal)
@@ -199,6 +203,6 @@ def test_counted_squares_need_a_longer_way_to_be_tempted_by():
     assert not longer("ASB", recipe=point, goal=Goal("AB"))  # either door first is as quick
 
 
-def test_there_are_thirty_eight_levels():
-    with pytest.raises(ValueError, match="levels 1 to 38, not 39"):
-        make(39, 0)
+def test_there_are_forty_five_levels():
+    with pytest.raises(ValueError, match="levels 1 to 45, not 46"):
+        make(46, 0)

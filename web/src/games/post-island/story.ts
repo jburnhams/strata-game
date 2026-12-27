@@ -861,13 +861,15 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
       seconds: what === 'splash' ? 0.9 : 0.7,
       cues: [
         cue(0, 'whir'),
-        ...(what === 'bump' && hit !== 'edge' && !crash
-          ? [cue(0.7, 'bump')]
-          : what === 'splash'
-            ? [cue(0.7, 'splash')]
-            : taking
-              ? [cue(0.7, 'pop')]
-              : []),
+        ...(crash === 'perch'
+          ? [cue(0.95, 'thud')] // down on the log; the other crashes are heard in the ending
+          : what === 'bump' && hit !== 'edge' && !crash
+            ? [cue(0.7, 'bump')]
+            : what === 'splash'
+              ? [cue(0.7, 'splash')]
+              : taking
+                ? [cue(0.7, 'pop')]
+                : []),
       ],
       pose: t => {
         const spun = facing === 0 ? 1 : ease(Math.min(1, t / facing))

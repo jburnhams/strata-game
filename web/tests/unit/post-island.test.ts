@@ -4,6 +4,7 @@ import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
 import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
+import { CHAPTERS, FIRSTS, opening } from '../../src/games/post-island/chapters'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell } from '../../src/games/post-island/story'
 import { ask, ending, guessed, LINES } from '../../src/games/post-island/words'
@@ -54,7 +55,7 @@ describe('the rules', () => {
 
   it('has squares for the quickest way and no more, where they are counted', () => {
     const counted = LEVELS.filter(found => found.squares)
-    expect(counted).toHaveLength(2)
+    expect(counted).toHaveLength(3)
     for (const one of counted) expect(solve({ ...one, squares: 0 })).toHaveLength(one.squares!)
     const over = run(level('green-10'), cards('right up up right right'))
     expect(ending(level('green-10'), over)).toBe('That way needs more squares than you have. Look for a quicker way.')
@@ -120,6 +121,25 @@ describe('the rules', () => {
     expect([found.end, ending(both, found)]).toEqual([end, said])
     expect(LINES).toContain(said)
     expect(LINES).toContain(ask(both))
+  })
+
+  it('comes in chapters, each with at least four deliveries of more than one kind, and in the map maker’s order', () => {
+    expect(CHAPTERS.map(({ id }) => id)).toEqual(made.runs[0]!.chapters.map(({ id }) => id))
+    expect(FIRSTS).toEqual([...FIRSTS].sort((a, b) => a - b))
+    CHAPTERS.forEach(({ id, show, plan }, at) => {
+      const own = LEVELS.slice(FIRSTS[at], FIRSTS[at + 1])
+      expect(own.map(({ chapter }) => chapter)).toEqual(own.map(() => id))
+      expect(own.length).toBeGreaterThanOrEqual(4)
+      expect(new Set(own.map(one => one.kind + Boolean(one.stops) + Boolean(one.squares))).size).toBeGreaterThan(1)
+      expect(LINES).toContain(opening(at))
+      // The little show ends as it should: only the nasty chapter goes wrong.
+      expect(run(show, plan).end).toBe(id === 'danger' ? 'caught' : 'delivered')
+    })
+  })
+
+  it.each(LEVELS.map(one => [one.id, one] as const))('%s can be done, and a plan to mend cannot', (_id, one) => {
+    expect(solve(one)).not.toBeNull()
+    expect(run(one, one.given).end === 'delivered').toBe(one.kind === 'predict')
   })
 
   it('stops at a bump, and at the edge of the island', () => {
@@ -263,6 +283,10 @@ describe('the story', () => {
     expect(flat.sample(flat.duration).flat).toBe(1)
   })
 
+  it('lands on a log with a thud', () => {
+    for (let go = 0; go < ENDINGS.perch.length; go += 1) expect(told('perch', go).cuesIn(0, 0.7)).toContain('thud')
+  })
+
   it('ends up on top of a log, whether she walked into it or jumped onto it', () => {
     for (const [kind, x] of [
       ['trip', 1],
@@ -384,7 +408,7 @@ describe('the island', () => {
       const frames = one.map.flatMap((row, y) =>
         row.split('').filter((tile, x) => tile === 'H' && /[ABCDG]/.test(one.map[y - 1]?.[x] ?? '')),
       )
-      const wild = one.map.join('').match(/[RFPMrfpm]/g) ?? []
+      const wild = one.map.join('').match(/[RFPMrfpmX]/g) ?? []
       app.step(1 / 60)
       expect(app.world.findAllByName('group')).toHaveLength(doors + Number(Boolean(one.compass)) + frames.length + wild.length + 1) // she is on one too
       // A plain tree has a cone, and a plain fire two.

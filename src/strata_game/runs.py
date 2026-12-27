@@ -42,6 +42,13 @@ class RunPuzzleOut(ApiModel):
     puzzle: Puzzle
 
 
+class ChapterOut(ApiModel):
+    """A chapter of a game's levels. The game has its title, by the id."""
+
+    id: str
+    first: int  # its first level
+
+
 class RunOut(ApiModel):
     """A run, with the level to play after it as things stand."""
 
@@ -54,6 +61,8 @@ class RunOut(ApiModel):
     name: str
     score: float | None
     next_level: int
+    chapter: int | None  # which of the chapters the level is in, from 0; None for a game without
+    chapters: list[ChapterOut]
     puzzles: list[RunPuzzleOut]
 
 
@@ -132,9 +141,13 @@ def owed(played: Sequence[Sequence[tuple[int, float]]], level: int) -> list[int]
     return [at for _, at in sorted(due)]
 
 
-def compose(level: int, back: Sequence[int] = ()) -> list[Slot]:
-    """What a run holds. It opens at its level, brings things back in the middle, and ends on something that should go well."""
+def compose(level: int, back: Sequence[int] = (), mate: int | None = None) -> list[Slot]:
+    """What a run holds. It opens at its level, brings things back in the middle, and ends on something that should go well.
+    `mate` is another level, for a change, when there is nothing to bring back. Only one, so that the level still decides
+    the score."""
     slots = [Slot(level) for _ in range(LENGTH - 1)] + [Slot(max(1, level - 1))]
+    if mate is not None:
+        slots[1] = Slot(mate)
     for place, at in zip((1, 3), back[:RETURNS], strict=False):
         slots[place] = Slot(at, back=True)
     return slots
@@ -186,6 +199,8 @@ def _out(s: Session, run: GameRun) -> RunOut:
         name=ladder.name(run.level),
         score=run_score([_score(row) for row in run.puzzles]),
         next_level=_next(runs, ladder),
+        chapter=ladder.chapter(run.level),
+        chapters=[ChapterOut(id=chapter, first=first) for chapter, first in ladder.chapters],
         puzzles=[
             RunPuzzleOut(
                 position=row.position,
@@ -234,7 +249,9 @@ def start(
         raise ValueError(f"This game has levels 1 to {len(ladder.levels)}, not {level}.")
     if seed is None:
         seed = secrets.randbelow(2**31)
-    slots = compose(level, owed([_tried(run) for run in before], level))
+    mates = ladder.mates(level)
+    mate = mates[seed % len(mates)] if mates else None
+    slots = compose(level, owed([_tried(run) for run in before], level), mate)
     run = GameRun(
         profile_id=profile_id,
         game_slug=game_slug,

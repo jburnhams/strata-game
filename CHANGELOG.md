@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: chapters)
+
+**The levels come in nine chapters, each with a splash screen that hints at the one new thing it brings.** Asked: "Group the levels into chapters and have similar difficulty levels / features within each chapter - ie variety. Have a nice splash screen / title for each chapter giving a hint as to the new thing it introduces".
+
+- `src/strata_game/post_island.py`: `CHAPTERS` replaces the flat list: 45 levels, 7 of them new (a plan to follow to one of four doors, a mistake among holes, jumps or gates, a dragon between two doors, two doors behind a gate). Ladder version 6, so every player starts again from level 1.
+- `src/strata_game/ladders.py`, `runs.py`: any game's ladder may have chapters. Then a run swaps one of its puzzles for an earlier one of the chapter, for a change, and says which chapter it is in.
+- **new** `web/src/games/post-island/chapters.json`, `chapters.ts`, `ChapterSplash.tsx`: each chapter's title, hint and little show, where Tuppence meets the new thing over and over. The Chapters button brings it back, and any chapter can be picked there, but not when Flashtap has chosen the level.
+- `levels.json`: 41 made by hand, 18 of them new, sorted into the same chapters, with at least four in each.
+- `web/src/runs/Round.tsx`, `RunRound.tsx`: a game's `draw` is told how to go to another puzzle, or which run it is in.
+- Corrected: a jump onto a log landed without a sound (`story.ts`), since the falls below.
+
 ## 2026-12-27 (Post Island: more ways to go wrong)
 
 **Logs and blocked jumps have falls of their own, and every wrong move has more of them.** Asked: "add more animations for wrong moves - ie falling over log, a jump into an obstacle (ie one is on landing spot so attempts jump and then falls over). have more comical fall options".
