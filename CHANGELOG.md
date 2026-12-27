@@ -10,6 +10,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - More endings for a tree or house walked into, the edge, the water and a hole. They take turns, as before, and use the sounds she already had.
 - `scene.ts`: she can be squashed flat front to back, and stars circle her head.
 
+## 2026-12-27 (static edition: Games goes home on a tap)
+
+**The Games button on the public site takes one tap.** Asked: "Games button top left should go back to homepage"; it needed holding for a second.
+
+- `web/src/games/post-island/PostIslandView.tsx`: a plain button in the static edition; the hold stays in the app. `web/tests/integration/Static.test.tsx`: taps it.
+
 ## 2026-12-27 (card picture: its things as models)
 
 **The sign, pillar box, envelope and title scene are in Etch.** Asked: put the models and scene for the title graphic in Etch.

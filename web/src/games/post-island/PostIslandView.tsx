@@ -101,7 +101,15 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
         <div className={`grid min-h-screen gap-3 bg-background p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`}>
           {/* Flashtap's page around this one shows the name, and every line of a tablet's height counts. */}
           <header className={flashtap ? 'sr-only' : 'flex flex-wrap items-center gap-3'}>
-            {!flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />}
+            {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
+            {!flashtap &&
+              (STATIC ? (
+                <Button size="sm" variant="outline" onClick={onExit}>
+                  Games
+                </Button>
+              ) : (
+                <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+              ))}
             <h1 className="type-heading">Post Island</h1>
             {/* A postbag is made by the server, so the static edition has the ones made by hand only. */}
             {!STATIC && !flashtap && (
