@@ -2,7 +2,7 @@
 // puzzle and calls `onTry` at the end of each go.
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
-import { Button, useSearchParam } from 'strata-react'
+import { Button } from 'strata-react'
 
 /** A puzzle, and how it has gone so far. */
 export type Turn<P> = { readonly puzzle: P; readonly tries: number; readonly done: boolean }
@@ -37,8 +37,6 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
     ),
   )
   const { puzzle } = turns[position]!
-  // Flashtap opens a game with `?from=flashtap`, and decides itself what comes next.
-  const [from] = useSearchParam<string>('from', { default: '' })
   const [leaving, setLeaving] = useState(false)
   const goOn = useEffectEvent(() => {
     setLeaving(false)
@@ -61,7 +59,7 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
     }
   }, [leaving])
   const onTry = (done: boolean, helped = false) => {
-    if (done && from !== 'flashtap') setLeaving(true)
+    if (done) setLeaving(true)
     const before = record[position]!
     if (before.done) return
     const after = { tries: before.tries + 1, done }

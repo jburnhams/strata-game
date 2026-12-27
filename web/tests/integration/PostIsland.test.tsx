@@ -133,12 +133,22 @@ describe('Post Island', () => {
     await waitFor(() => expect(mock.runs.size).toBe(2), SLOW)
   })
 
-  it('stays where it is when it was opened from Flashtap', async () => {
-    const { user } = openApp('/games/post-island?from=flashtap')
-    await stage('Delivery 1, Next door')
-    await deliver(user)
-    await rest()
-    expect(screen.getByRole('heading', { name: '1. Next door' })).toBeInTheDocument()
+  it('plays a run for Flashtap: no way out or choice of level, and says when it is over', async () => {
+    const told = vi.spyOn(window.parent, 'postMessage')
+    const run = made.runs[0] as RunOut
+    const done = run.puzzles.map(puzzle => ({ ...puzzle, tries: 1, done: puzzle.position < 3 }))
+    mock.runs.set(7, { ...run, id: 7, puzzles: done })
+    const { user } = openApp('/games/post-island?run=7&from=flashtap')
+    await stage('Delivery 4, Next door')
+    for (const name of ['Games', 'Easier', 'Harder', 'New set', 'Next level'])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Starters' })).not.toBeInTheDocument()
+    await solveIt(user, run, 3)
+    await stage('Delivery 5, Next door') // by itself
+    await solveIt(user, run, 4)
+    expect(told).not.toHaveBeenCalled() // not before the last dance
+    await waitFor(() => expect(told).toHaveBeenCalledWith({ type: 'strata-game:finished', run: 7 }, '*'), SLOW)
+    expect(mock.runs.size).toBe(1) // Flashtap makes the next one
   })
 
   it('edits the plan with buttons', async () => {
