@@ -29,6 +29,10 @@ npm run dev                       # Vite dev server proxying /api to :8381
 npm run build                     # writes into src/strata_game/server/static/
 ```
 
+## Static edition
+
+Post Island is also published to GitHub Pages as plain files: see [docs/publishing.md](docs/publishing.md).
+
 ## Checks
 
 ```bash

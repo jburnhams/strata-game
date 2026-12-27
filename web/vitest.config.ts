@@ -6,7 +6,7 @@ import viteConfig from './vite.config.ts'
 process.env.TZ = 'UTC'
 
 export default mergeConfig(
-  viteConfig,
+  viteConfig({ command: 'serve', mode: 'test' }),
   defineConfig({
     test: {
       projects: [
@@ -29,7 +29,7 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/main.tsx', 'src/mocks/**'],
+        exclude: ['src/main.tsx', 'src/static/main.tsx', 'src/mocks/**'],
         reporter: ['text', 'lcov'],
       },
     },

@@ -4,7 +4,10 @@ import { defineConfig } from 'vite-plus'
 
 // `npm run build` writes into the Python package, so `./game serve` serves the built app.
 // `npm run dev` runs the dev server with hot reload and proxies /api to a running `./game serve` (port 8381).
-export default defineConfig({
+// `npm run build:pages` makes the static edition (`src/publish.ts`), served from a folder of this name.
+const PAGES_BASE = process.env.PAGES_BASE ?? '/strata-game/'
+
+export default defineConfig(({ mode }) => ({
   // Vite+ replaces Biome: `vp fmt` is Oxfmt, `vp lint` is Oxlint. The style is what the code was written in (single quotes,
   // no semicolons, 140 columns), so adopting the formatter does not change the look of the code.
   fmt: {
@@ -16,6 +19,7 @@ export default defineConfig({
     ignorePatterns: [
       'storybook-static',
       'dist-visual',
+      'dist-pages',
       'coverage',
       'tests/visual',
       '.storybook/public',
@@ -29,7 +33,15 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: ['storybook-static', 'dist-visual', 'coverage', 'tests/visual', '.storybook/public', 'src/api.generated.ts'],
+    ignorePatterns: [
+      'storybook-static',
+      'dist-visual',
+      'dist-pages',
+      'coverage',
+      'tests/visual',
+      '.storybook/public',
+      'src/api.generated.ts',
+    ],
     options: { typeAware: true },
     // The type-aware rules the template has always enforced (Oxlint's default correctness rules stay on).
     rules: {
@@ -47,13 +59,14 @@ export default defineConfig({
       'typescript/no-implied-eval': 'error',
     },
   },
-  base: './', // relative asset paths, so the app works at the server's root and behind a reverse proxy at a path (the server's <base> tag and api.ts BASE do the same for routes and the API)
+  base: mode === 'pages' ? PAGES_BASE : './', // relative asset paths, so the app works at the server's root and behind a reverse proxy at a path (the server's <base> tag and api.ts BASE do the same for routes and the API)
   plugins: [react(), tailwindcss()],
   build: {
-    outDir: '../src/strata_game/server/static',
+    outDir: mode === 'pages' ? 'dist-pages' : '../src/strata_game/server/static',
     emptyOutDir: true,
+    ...(mode === 'pages' ? { rollupOptions: { input: 'pages.html' } } : {}),
     // One bundle of about 800 kB (245 kB gzipped), most of it React, React Aria, React Router, TanStack and Strata. A local app loads it once; split routes with lazy() when that stops being true.
     chunkSizeWarningLimit: 1000,
   },
   server: { proxy: { '/api': 'http://127.0.0.1:8381' } },
-})
+}))

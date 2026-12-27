@@ -28,6 +28,8 @@ jobs:
         with:
           python-version: '3.13'
           enable-cache: true
+      - name: ffmpeg, which the export tests run
+        run: ${{ runner.os == 'macOS' && 'brew install ffmpeg' || 'choco install -y ffmpeg' }}
       - run: uv sync --locked
       - run: uv run --locked pytest tests/unit -n auto
       - if: ${{ !cancelled() }}

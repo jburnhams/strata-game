@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react'
 import { ClipsProvider } from 'strata-react'
 import { api } from '../api'
+import { bundled, STATIC } from '../publish'
+
+/** The static edition's clips, all made before it was published. */
+const published = async (): Promise<Record<string, string>> => {
+  const answer = await fetch(bundled('speech.json'))
+  if (!answer.ok) return {} // the browser's voice says every line
+  const files = (await answer.json()) as Record<string, string>
+  return Object.fromEntries(Object.entries(files).map(([line, file]) => [line, bundled(file)]))
+}
 
 type NarrationProps = {
   /** The game's slug. */
@@ -19,7 +28,8 @@ type NarrationProps = {
  * has, and for a line that is not in `lines` or `parts`, the browser's voice says it.
  */
 export function Narration({ game, lines, parts, split, children }: NarrationProps) {
-  const load = async () => (await api.post('/api/speech', { json: { lines: [...lines], parts: parts ? [...parts] : [] } })).clips
+  const load = async () =>
+    STATIC ? published() : (await api.post('/api/speech', { json: { lines: [...lines], parts: parts ? [...parts] : [] } })).clips
   return (
     <ClipsProvider lang="en-GB" queryKey={['speech', game]} load={load} {...(split ? { split } : {})}>
       {children}
