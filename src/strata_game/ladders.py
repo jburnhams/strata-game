@@ -27,7 +27,7 @@ LADDERS = {
     ladder.slug: ladder
     for ladder in (
         Ladder("post-island", 5, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),
-        Ladder("silly-theatre", 1, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
+        Ladder("silly-theatre", 2, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
         Ladder("potion-shop", 1, tuple(recipe.name for recipe in potion_shop.LADDER), potion_shop.make),
     )
 }

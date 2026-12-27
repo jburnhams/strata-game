@@ -11,7 +11,7 @@ import { modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
 import { matchRequest, REQUESTS } from '../../src/games/silly-theatre/requests'
-import { displayWord, formatSentence, wordById } from '../../src/games/silly-theatre/vocab'
+import { displayWord, formatSentence, wordById, wordPicture, WORDS } from '../../src/games/silly-theatre/vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, sayWord, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import sillyRuns from '../../src/mocks/silly-theatre-runs.json'
@@ -60,6 +60,17 @@ describe('vocab, parser, and words', () => {
     expect(displayWord(wordById('jump')!, 'past')).toBe('jumped')
     expect(displayWord(wordById('jump')!, 'progressive')).toBe('is jumping')
     expect(displayWord(wordById('bear')!, 'past')).toBe('bear')
+    expect(wordPicture(wordById('bear')!)).toBe('bear')
+    expect(wordPicture(wordById('hat')!)).toBe('top hat')
+    expect(wordPicture(wordById('sit')!)).toBe('seat')
+    expect(wordPicture(wordById('sad')!)).toBe('sad')
+    expect(wordPicture(wordById('the')!)).toBeUndefined()
+    expect(wordPicture(wordById('is')!)).toBeUndefined()
+    for (const w of WORDS) {
+      if (w.kind !== 'punctuation' && w.id !== 'the' && w.id !== 'is') {
+        expect(wordPicture(w), w.id).toBeTruthy()
+      }
+    }
     expect(formatSentence(['the', 'bear', 'jump', 'nope', '.'], 'past')).toBe('The bear jumped.')
     expect(formatSentence(['.'], 'present')).toBe('.')
     expect(formatSentence([], 'present')).toBe('')
@@ -75,6 +86,7 @@ describe('vocab, parser, and words', () => {
     expect(sayWord(wordById('?')!, 'present')).toBe('question mark')
     expect(sayWord(wordById('jump')!, 'past')).toBe('jumped')
     expect(splitTheatreSpeech('')).toEqual([])
+    expect(splitTheatreSpeech('...')).toEqual(['...'])
     expect(splitTheatreSpeech(REQUESTS[0]!.ask)).toEqual([REQUESTS[0]!.ask])
     expect(splitTheatreSpeech('The bear jumps slowly.')).toEqual(['the bear', 'jumps slowly'])
     expect(splitTheatreSpeech('The duck wears blue hat.')).toEqual(['the duck', 'wears', 'blue hat'])
@@ -184,8 +196,7 @@ describe('director and requests', () => {
 
   it('applies Taxonomy affordances, masses, actions, colouring, connectors, and punctuation', () => {
     const empty = direct(parseScript([]), baseAssets, 'sunny')
-    expect(empty.endless).toBe(true)
-    expect(empty.outcomes).toContain('loop')
+    expect(empty.outcomes).toEqual([])
 
     const sillyHat = direct(parseScript(['the', 'cat', 'wear', 'cake', '.']), baseAssets, 'sunny')
     expect(sillyHat.outcomes).toContain('silly-hat')
@@ -407,8 +418,9 @@ describe('director and requests', () => {
     expect(bigBear.story.sample(1).shakeX).not.toBe(0)
     const tinyBear = direct(parseScript(['tiny', 'bear', 'wear', 'blue', 'umbrella', '.']), baseAssets, 'sunny')
     expect(tinyBear.story.sample(1).caption).toContain('holds')
-    const missingStop = direct(parseScript(['the', 'bear', 'jump']), baseAssets, 'sunny')
-    expect(missingStop.story.sample(missingStop.story.duration - 0.1).caption).toContain('No full stop')
+    const noStop = direct(parseScript(['the', 'bear', 'jump']), baseAssets, 'sunny')
+    expect(noStop.story.sample(noStop.story.duration - 0.1).audienceClip).toBe('applause')
+    expect(noStop.story.sample(noStop.story.duration - 0.1).actors[0]?.clip).toBe('bow')
     expect(direct(parseScript(['the', 'penguin', 'sing', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain('sweetly')
     expect(direct(parseScript(['the', 'dragon', 'eat', 'red', 'cake', '.']), baseAssets, 'sunny').story.sample(1).caption).toContain(
       'munches',
@@ -536,48 +548,42 @@ describe('director and requests', () => {
 
   it('matches all 10 starter requests and agrees with every Python ladder run fixture', () => {
     const samples: Record<string, string[]> = {
-      'full-stop': ['the', 'bear', 'jump', '.'],
-      'make-sad': ['the', 'bear', 'is', 'sad', '.'],
-      'how-fast': ['the', 'frog', 'jump', 'slowly', '.'],
-      'describe-and-wear': ['the', 'duck', 'wear', 'blue', 'hat', '.'],
-      'silly-wear': ['the', 'cat', 'wear', 'cake', '.'],
-      'big-crash': ['the', 'elephant', 'sit', 'chair', '.'],
-      'join-and': ['the', 'bear', 'dance', 'and', 'the', 'duck', 'sing', '.'],
-      'join-but': ['the', 'frog', 'sleep', 'but', 'the', 'fox', 'sing', 'loudly', '!'],
-      'because-drop': ['the', 'bear', 'is', 'sad', 'because', 'drop', 'cake', '.'],
-      'weather-check': ['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains', '.'],
+      'pick-animal': ['the', 'frog', 'jump'],
+      'make-sad': ['the', 'bear', 'is', 'sad'],
+      'pick-action': ['the', 'duck', 'dance'],
+      'who-and-what': ['the', 'cat', 'sleep'],
+      'how-fast': ['the', 'frog', 'jump', 'slowly'],
+      'describe-and-wear': ['the', 'duck', 'wear', 'blue', 'hat'],
+      'read-and-pick': ['the', 'bear', 'is', 'happy'],
+      'silly-wear': ['the', 'cat', 'wear', 'cake'],
+      'join-and': ['the', 'bear', 'dance', 'and', 'the', 'duck', 'sing'],
+      'weather-check': ['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains'],
     }
     for (const req of REQUESTS) {
       const script = parseScript(samples[req.id]!)
       const perf = direct(script, baseAssets, req.weather)
       expect(matchRequest(req, script, perf.outcomes), req.id).toBe(true)
     }
-    const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains', '.'])
+    const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains'])
     expect(matchRequest(REQUESTS.at(-1)!, rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
-    const comfySit = parseScript(['the', 'frog', 'sit', 'chair', '.'])
-    expect(
-      matchRequest(
-        REQUESTS.find(r => r.id === 'big-crash')!,
-        comfySit,
-        direct(comfySit, baseAssets, 'sunny').outcomes,
-      ),
-    ).toBe(true)
-    const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon', '.'])
-    expect(
-      matchRequest(
-        REQUESTS.find(r => r.id === 'because-drop')!,
-        noFeeling,
-        [],
-      ),
-    ).toBe(false)
-    const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when', '.'])
-    expect(
-      matchRequest(
-        REQUESTS.find(r => r.id === 'weather-check')!,
-        missingRain,
-        ['dry'],
-      ),
-    ).toBe(false)
+    const heavyReq = (sillyRuns.runs[7]!.puzzles.find(p => p.puzzle.goal.kind === 'chair-weight') ?? null)?.puzzle as
+      | TheatreRequestOut
+      | undefined
+    if (heavyReq) {
+      const comfySit = parseScript(['the', 'frog', 'sit', 'chair'])
+      expect(matchRequest(heavyReq, comfySit, direct(comfySit, baseAssets, 'sunny').outcomes)).toBe(false)
+      const squashSit = parseScript(['the', 'elephant', 'sit', 'chair'])
+      expect(matchRequest(heavyReq, squashSit, direct(squashSit, baseAssets, 'sunny').outcomes)).toBe(true)
+    }
+    const becauseReq = (sillyRuns.runs[9]!.puzzles.find(p => p.puzzle.goal.kind === 'because-mood') ?? null)?.puzzle as
+      | TheatreRequestOut
+      | undefined
+    if (becauseReq) {
+      const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon'])
+      expect(matchRequest(becauseReq, noFeeling, [])).toBe(false)
+    }
+    const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when'])
+    expect(matchRequest(REQUESTS.at(-1)!, missingRain, ['dry'])).toBe(false)
 
     // Cross-language agreement with `tests/utils/silly_theatre_runs.py`.
     for (const ask of sillyRuns.asks) expect(PROMPT_LINES, ask).toContain(ask)
