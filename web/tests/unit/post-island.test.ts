@@ -276,6 +276,11 @@ describe('the story', () => {
     }
   })
 
+  it('has an ending for a plan with no cards too, where she never leaves the start', () => {
+    const story = tell(run(small(['S.G']), []))
+    expect(story.sample(story.duration)).toMatchObject({ x: 0, y: 0 })
+  })
+
   it('falls on her back after a bump, and off the edge into the sea', () => {
     const bump = told('bump', 0)
     expect(bump.sample(bump.duration - 0.5).tilt).toBeLessThan(-80)
