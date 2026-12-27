@@ -88,8 +88,8 @@ const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
 async function startRun(slug: string, request: Request) {
   const pool = RUN_POOLS[slug]
   if (!pool) return refused(`There is no game called ${slug} with levels.`, 404)
-  const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
-  const made = pool.find(run => run.level === (level ?? 1))
+  const { profile_id: player, level, chapter } = (await request.json()) as { profile_id?: number; level?: number; chapter?: string }
+  const made = pool.find(run => run.level === (level ?? run.chapters.find(({ id }) => id === chapter)?.first ?? 1))
   if (!made) return refused(`This game has levels 1 to ${pool.length}, not ${level}.`)
   const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
   mock.runs.set(run.id, run)
@@ -312,6 +312,7 @@ export const startRunAfter = (sent: Promise<void>) =>
     await sent
     return startRun(String(params.slug), request)
   })
+export const storageFails = http.all(at(paths.storageKey), down)
 export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
 export const startRunFails = http.post(at(paths.gameRuns), down)
 export const reportGoAfter = (sent: Promise<void>) =>

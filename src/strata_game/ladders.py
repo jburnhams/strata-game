@@ -8,9 +8,11 @@ import itertools
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from strata_game import post_island, potion_shop, silly_theatre, turn_the_day
+from strata_game import post_island, potion_shop, silly_theatre, treasure_maze, turn_the_day
 
-Puzzle = post_island.MapOut | silly_theatre.TheatreRequestOut | potion_shop.Order | turn_the_day.Day
+Puzzle = (
+    post_island.MapOut | silly_theatre.TheatreRequestOut | potion_shop.Order | turn_the_day.Day | treasure_maze.MazeOut
+)
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,14 @@ class Ladder:
     def chapter(self, level: int) -> int | None:
         """Which chapter a level is in, from 0."""
         return sum(first <= level for _, first in self.chapters) - 1 if self.chapters else None
+
+    def levels_of(self, chapter: str) -> range:
+        """The levels of the chapter with this id."""
+        for at, (name, first) in enumerate(self.chapters):
+            if name == chapter:
+                after = self.chapters[at + 1][1] if at + 1 < len(self.chapters) else len(self.levels) + 1
+                return range(first, after)
+        raise ValueError(f"There is no chapter called {chapter} in {self.slug}.")
 
     def mates(self, level: int) -> range:
         """The levels before this one to mix in with it: those of its chapter, or of the last one when it opens a new
@@ -48,7 +58,7 @@ LADDERS = {
     for ladder in (
         Ladder(
             "post-island",
-            6,
+            7,
             tuple(recipe.name for recipe in post_island.LADDER),
             post_island.make,
             _firsts({chapter: len(recipes) for chapter, recipes in post_island.CHAPTERS.items()}),
@@ -56,6 +66,13 @@ LADDERS = {
         Ladder("silly-theatre", 3, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
         Ladder("potion-shop", 1, tuple(recipe.name for recipe in potion_shop.LADDER), potion_shop.make),
         Ladder("turn-the-day", 1, tuple(recipe.name for recipe in turn_the_day.LADDER), turn_the_day.make),
+        Ladder(
+            "treasure-maze",
+            1,
+            tuple(recipe.name for recipe in treasure_maze.LADDER),
+            treasure_maze.make,
+            _firsts({chapter: len(recipes) for chapter, recipes in treasure_maze.CHAPTERS.items()}),
+        ),
     )
 }
 

@@ -123,6 +123,10 @@ export type SunState = {
 export type BlockScene = {
   /** What the picture is seen from. */
   readonly camera: Entity
+  /** Moves the camera here, looking there. Only for a scene opened with a camera of its own. */
+  readonly aim: (from: readonly [x: number, y: number, z: number], at: readonly [x: number, y: number, z: number]) => void
+  /** The picture's width over its height. */
+  readonly aspect: () => number
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
   readonly model: (url: string, options: ModelOptions) => ModelBlock
@@ -288,7 +292,7 @@ export function syncJointNodes(group: AnimationGroup, jointNodes: ReadonlyMap<nu
 }
 
 /** How far back the camera stands for a floor, with things up to `height` on it, to fill a picture of this shape. */
-export function standBack(width: number, depth: number, aspect: number, height = 1.6, view = VIEW, slope = SLOPE): number {
+export function standBack(width: number, depth: number, aspect: number, height = 1.6, slope = SLOPE, view = VIEW): number {
   const reach = Math.tan((view * Math.PI) / 360)
   const [up, along] = [Math.sin(slope), Math.cos(slope)]
   const near = (depth / 2) * along
@@ -376,7 +380,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     const [yaw, slope] = [(view.yaw * Math.PI) / 180, (view.slope * Math.PI) / 180]
     const [width, depth] = floor
     const [sin, cos] = [Math.abs(Math.sin(yaw)), Math.cos(yaw)] // the floor, as wide and deep as it looks from there
-    const away = standBack(width * cos + depth * sin, width * sin + depth * cos, shape, 1.6, view.fov, slope)
+    const away = standBack(width * cos + depth * sin, width * sin + depth * cos, shape, 1.6, slope, view.fov)
     if (!low && options.cartoon) sunlight.shadows.maxDistance = away * 1.8
     const out = away * Math.cos(slope)
     eye.transform.localPosition.set(-out * Math.sin(yaw), away * Math.sin(slope), -out * Math.cos(yaw))
@@ -555,6 +559,14 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
 
   return {
     camera: eye,
+    aim: (from, [x, y, z]) => {
+      eye.transform.localPosition.set(...from)
+      eye.transform.lookAt({ x, y, z })
+    },
+    aspect: () => {
+      const canvas = app.renderer.surface
+      return canvas ? canvas.width / canvas.height : 1
+    },
     add: (shape, { colour, at = [0, 0, 0], size = [1, 1, 1], glow, solid, on }) => {
       const block = make(shape, on)
       block.place(...at)

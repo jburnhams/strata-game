@@ -2,12 +2,13 @@ import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
-import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-island/rules'
+import { type Card, leftOf, type Level, LEVELS, run, solve, unplayed } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
-import { CHAPTERS, FIRSTS, opening } from '../../src/games/post-island/chapters'
+import { opening } from '../../src/chapters/words'
+import { CHAPTERS } from '../../src/games/post-island/chapters'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
-import { ask, ending, guessed, LINES } from '../../src/games/post-island/words'
+import { ask, ending, guessed, LINES, NOT_YET } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
 const cards = (words: string) => words.split(' ') as Card[]
@@ -72,6 +73,18 @@ describe('the rules', () => {
     for (const { puzzles } of made.runs) for (const { puzzle } of puzzles) expect(LINES).toContain(ask(puzzle as Level))
   })
 
+  it('takes cards from a hand, and wants them all played where it says so', () => {
+    const hand = cards('right right right up down')
+    const all = small(['T.T..', 'S..GH', '~T.~.'], { hand, use_all: true })
+    expect(leftOf(all, cards('right up'))).toEqual(cards('right right down'))
+    expect(leftOf(all, cards('left'))).toEqual(hand)
+    expect([unplayed(all, cards('right right right')), unplayed(all, hand)]).toEqual([true, false])
+    expect(solve(all)).toHaveLength(5)
+    expect(solve({ ...all, use_all: false })).toEqual(cards('right right right'))
+    expect(solve({ ...all, hand: cards('right right') })).toBeNull()
+    for (const line of [NOT_YET, ask(all), ask({ ...all, use_all: false }), ask({ ...all, stops: 'AB' })]) expect(LINES).toContain(line)
+  })
+
   it('green-12 goes to the wrong door as given, and one card mends it', () => {
     const wrong = run(level('green-12'), level('green-12').given)
     expect(ending(level('green-12'), wrong)).toBe('That is the red door. The parcel is for the blue door.')
@@ -134,13 +147,14 @@ describe('the rules', () => {
 
   it('comes in chapters, each with at least four deliveries of more than one kind, and in the map maker’s order', () => {
     expect(CHAPTERS.map(({ id }) => id)).toEqual(made.runs[0]!.chapters.map(({ id }) => id))
-    expect(FIRSTS).toEqual([...FIRSTS].sort((a, b) => a - b))
-    CHAPTERS.forEach(({ id, show, plan }, at) => {
-      const own = LEVELS.slice(FIRSTS[at], FIRSTS[at + 1])
-      expect(own.map(({ chapter }) => chapter)).toEqual(own.map(() => id))
-      expect(own.length).toBeGreaterThanOrEqual(4)
+    expect([...new Set(LEVELS.map(({ chapter }) => chapter))]).toEqual(CHAPTERS.map(({ id }) => id))
+    CHAPTERS.forEach((chapter, at) => {
+      const { id, show, plan } = chapter
+      const own = LEVELS.filter(one => one.chapter === id)
+      expect(own.filter(({ bonus }) => bonus)).toHaveLength(1)
+      expect(own.filter(({ bonus }) => !bonus).length).toBeGreaterThanOrEqual(4)
       expect(new Set(own.map(one => one.kind + Boolean(one.stops) + Boolean(one.squares))).size).toBeGreaterThan(1)
-      expect(LINES).toContain(opening(at))
+      expect(LINES).toContain(opening(chapter, at))
       // The little show ends as it should: only the nasty chapter goes wrong.
       expect(run(show, plan).end).toBe(id === 'danger' ? 'caught' : 'delivered')
     })

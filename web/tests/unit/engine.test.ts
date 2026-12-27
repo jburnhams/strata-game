@@ -549,12 +549,17 @@ describe('a cartoon view', () => {
     scene.frame(6, 3)
     const { x, z } = scene.camera.transform.localPosition
     expect([x < 0, z < 0]).toEqual([true, true])
+    expect(x / z).toBeCloseTo(Math.tan(Math.PI / 6)) // turned 30 degrees
     expect(scene.camera.getComponent(Camera)?.fov).toBeCloseTo(12)
     app.dispose()
   })
 })
 
 describe('standBack', () => {
+  it('stands further back for a longer lens', () => {
+    expect(standBack(4, 4, 2, 1.6, Math.PI / 4, 12)).toBeGreaterThan(standBack(4, 4, 2))
+  })
+
   it('is set by height on a wide screen and by width on a narrow one', () => {
     expect(standBack(4, 4, 2)).toBe(standBack(5, 4, 2))
     expect(standBack(5, 4, 0.5)).toBeGreaterThan(standBack(4, 4, 0.5))

@@ -144,6 +144,15 @@ def test_every_map_fits_its_recipe(level: int):
             assert recipe.lacks not in plan
             other = "turn_left" if recipe.lacks == "turn_right" else "turn_right"
             assert ",".join([other] * 3) in ",".join(plan)
+        assert (bool(made.hand), made.use_all) == (recipe.hand != "", recipe.hand in ("order", "all"))
+        if recipe.hand:
+            ways = list(post_island.plays(grid, start, made.hand, goal, made.use_all))
+            assert ways
+            assert all(run(grid, start, way, goal)[1] == "delivered" for way in ways)
+            assert recipe.hand == "spare" or len(ways) <= recipe.plays
+            assert len(made.hand) == length + (recipe.hand != "order") * 2
+            if recipe.hand != "order":  # fewer would do, so the rest are to spare, or to be fitted in
+                assert any(post_island.plays(grid, start, made.hand, goal, False))
         if recipe.facing_up:
             assert made.facing == "up"
 
@@ -203,6 +212,16 @@ def test_counted_squares_need_a_longer_way_to_be_tempted_by():
     assert not longer("ASB", recipe=point, goal=Goal("AB"))  # either door first is as quick
 
 
-def test_there_are_forty_five_levels():
-    with pytest.raises(ValueError, match="levels 1 to 45, not 46"):
-        make(46, 0)
+def test_a_hand_is_laid_once_each_and_to_the_last_card_if_it_must_be():
+    grid, start = (".....", "S..GH"), Place(0, 1, 1)
+    all_of = [*("right",) * 3, "up", "down"]
+    some = list(post_island.plays(grid, start, all_of, post_island.ONE_DOOR, False))
+    every = list(post_island.plays(grid, start, all_of, post_island.ONE_DOOR, True))
+    assert ["right"] * 3 in some
+    assert {len(way) for way in every} == {5}
+    assert not list(post_island.plays(grid, start, ["right", "right"], post_island.ONE_DOOR, False))
+
+
+def test_there_are_fifty_two_levels():
+    with pytest.raises(ValueError, match="levels 1 to 52, not 53"):
+        make(53, 0)

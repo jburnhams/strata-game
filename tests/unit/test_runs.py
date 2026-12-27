@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from strata_game import profiles, runs
 from strata_game.ladders import LADDERS
 from strata_game.models import RunPuzzle
-from strata_game.runs import Slot, compose, next_level, owed, puzzle_score, run_score
+from strata_game.runs import Slot, compose, compose_chapter, next_level, owed, puzzle_score, run_score
 
 GAME = "post-island"
 
@@ -90,8 +90,8 @@ def test_a_run_has_one_other_level_for_a_change_unless_something_comes_back():
 def test_chapters_say_where_a_level_is_and_what_goes_with_it():
     ladder = LADDERS[GAME]
     firsts = [first for _, first in ladder.chapters]
-    assert (firsts[0], len(firsts)) == (1, 9)
-    assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 8]
+    assert (firsts[0], len(firsts)) == (1, 10)
+    assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 9]
     for chapter, first in enumerate(firsts):
         size = [ladder.chapter(level) for level in range(1, len(ladder.levels) + 1)].count(chapter)
         assert 4 <= size <= 6
@@ -103,7 +103,7 @@ def test_chapters_say_where_a_level_is_and_what_goes_with_it():
 
 def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, player: int):
     first = runs.start(db_session, GAME, player)
-    assert (first.level, first.levels, first.name, first.score) == (1, 45, "Next door", None)
+    assert (first.level, first.levels, first.name, first.score) == (1, 52, "Next door", None)
     done = play(db_session, first, (1, True), (1, True), (1, True))
     assert (done.score, done.next_level) == (1.0, 3)
 
@@ -171,8 +171,29 @@ def test_the_api(client: TestClient):
     assert client.get("/api/runs/999").status_code == 404
     assert client.post("/api/games/boing-box/runs", json={}).status_code == 404
     assert client.post(f"/api/games/{GAME}/runs", json={"profile_id": 999}).status_code == 404
-    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 46})
-    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 45, not 46.")
+    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 53})
+    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 52, not 53.")
     player = client.post("/api/profiles", json={"name": "Fox"}).json()["id"]
     client.post(f"/api/games/{GAME}/runs", json={"profile_id": player})
     assert client.get(f"/api/profiles/{player}/progress").json()[0]["runs"] == 1
+
+
+def test_a_bag_of_one_chapter_has_all_kinds_of_its_levels_and_what_was_missed_there():
+    bag = compose_chapter(range(12, 18), [3, 14], seed=1)
+    levels = [slot.level for slot in bag]
+    assert levels == sorted(set(levels))
+    assert set(levels) <= set(range(12, 18))
+    assert [slot.level for slot in bag if slot.back] == [14]
+    assert bag != compose_chapter(range(12, 18), [3, 14], seed=2)
+    assert [slot.level for slot in compose_chapter(range(4, 6), [], seed=1)].count(4) in (2, 3)
+    assert {slot.level for slot in compose_chapter(range(4, 5), [4], seed=1)} == {4}
+
+
+def test_a_run_of_a_chapter(client: TestClient):
+    url = f"/api/games/{GAME}/runs"
+    run = client.post(url, json={"chapter": "hand", "seed": 3}).json()
+    assert run["chapters"][run["chapter"]]["id"] == "hand"
+    assert {p["level"] for p in run["puzzles"]} <= set(range(12, 18))
+    assert client.post(url, json={"chapter": "tour"}).status_code == 200
+    assert client.post(url, json={"chapter": "nowhere"}).status_code == 400
+    assert client.post(url, json={"chapter": "hand", "level": 2}).status_code == 400

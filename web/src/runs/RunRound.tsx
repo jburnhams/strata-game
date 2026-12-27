@@ -13,6 +13,8 @@ type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void, run: RunOut) => ReactNode
   /** Start another run: `useRun`'s `start`. */
   onStart: (level: number) => void
+  /** Told when every puzzle is done, for a run that is not followed by another. Then there is no choice of level either. */
+  onEnd?: () => void
   busy: boolean
   /** The game's own controls, first in the row. */
   children?: ReactNode
@@ -34,7 +36,7 @@ export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P
   return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
 }
 
-function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, children, floating }: RunRoundProps<P>) {
+function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, onEnd, busy, children, floating }: RunRoundProps<P>) {
   const client = useQueryClient()
   const flashtap = useFromFlashtap()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
@@ -63,14 +65,16 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, childr
           onGo={go => report.mutate(go)}
           onEnd={() => {
             // The next level is only known once the last go is saved.
-            if (!flashtap && !busy && !report.isPending && !report.isError) onStart(run.next_level)
+            if (flashtap || busy || report.isPending || report.isError) return
+            if (onEnd) onEnd()
+            else onStart(run.next_level)
           }}
           draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry, run)}
         >
           {children}
           {flashtap ? (
             run.puzzles.every(({ done }) => done) && <Finished id={run.id} />
-          ) : (
+          ) : onEnd ? null : (
             <>
               <Button size="sm" variant="outline" disabled={busy || run.level === 1} onClick={() => onStart(run.level - 1)}>
                 Easier
