@@ -2,15 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
-## 2026-12-27 (Post Island on GitHub Pages)
+## 2026-12-27 (Post Island as a static site)
 
-**Post Island published to GitHub Pages.** A standalone version of the games, starting with Post Island's hand-made levels, with a rendered picture for each.
+**A static edition of Post Island, for Cloudflare.** A standalone version of the games, starting with Post Island's hand-made levels, with a rendered picture for each.
 
 - **new** `src/strata_game/publish.py`, `cli.py`: `game export` bundles the listed models, sounds, voice clips (as mp3) and card pictures, with their licences, and `--release` uploads and pins it.
 - **new** `web/pages.html`, `web/src/static/`, `web/src/publish.ts`, `web/publish.json`: the static edition; `vite.config.ts`, `package.json`: `build:pages`.
 - `web/src/api.ts`, `speech/Narration.tsx`: the static edition reads its own files; `games/post-island/PostIslandView.tsx`: no postbag there.
 - **new** `scripts/render_card.py`: the ray-traced card picture.
-- **new** `.github/workflows/pages.yml`, `deploy/pages.json`, `docs/publishing.md`; `ci.yml` builds the static edition; `ci.yml` and `extended.yml` install ffmpeg.
+- **new** `scripts/deploy-static`, `deploy/pages.json`, `docs/publishing.md`; `ci.yml` builds the static edition; `ci.yml` and `extended.yml` install ffmpeg.
 
 ## 2026-12-27 (Post Island: a dragon, fire, holes and slime, and things to fetch)
 

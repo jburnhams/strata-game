@@ -4,8 +4,8 @@ import { defineConfig } from 'vite-plus'
 
 // `npm run build` writes into the Python package, so `./game serve` serves the built app.
 // `npm run dev` runs the dev server with hot reload and proxies /api to a running `./game serve` (port 8381).
-// `npm run build:pages` makes the static edition (`src/publish.ts`), served from a folder of this name.
-const PAGES_BASE = process.env.PAGES_BASE ?? '/strata-game/'
+// `npm run build:pages` makes the static edition (`src/publish.ts`), served from the root unless `PAGES_BASE` names a folder.
+const PAGES_BASE = process.env.PAGES_BASE ?? '/'
 
 export default defineConfig(({ mode }) => ({
   // Vite+ replaces Biome: `vp fmt` is Oxfmt, `vp lint` is Oxlint. The style is what the code was written in (single quotes,

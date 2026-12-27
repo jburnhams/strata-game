@@ -1,7 +1,7 @@
 """The bundle for the static edition: every model, sound, voice clip and card picture that the published games use.
 
 `web/publish.json` says what (it is written from the web code, and a test keeps it current). The bundle is one archive
-that the Pages workflow unpacks beside the built site. Only what is listed goes in, only under an open licence, and
+that `scripts/deploy-static` unpacks beside the built site. Only what is listed goes in, only under an open licence, and
 nothing about any player."""
 
 import gzip
@@ -146,7 +146,7 @@ def build(
 
 
 def release(built: Built, pin: Path) -> str:
-    """Uploads the bundle as a release asset (with `gh`) and pins it in `pin`, which the Pages workflow reads."""
+    """Uploads the bundle as a release asset (with `gh`) and pins it in `pin`, which `scripts/deploy-static` reads."""
     tag = f"pages-assets-{built.sha256[:12]}"
     view = ["gh", "release", "view", tag]
     there = subprocess.run(view, capture_output=True, check=False).returncode == 0  # noqa: S603
