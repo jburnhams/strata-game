@@ -76,7 +76,7 @@ export const paths = {
 async function startRun(request: Request) {
   const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
   const made = (postIsland.runs as RunOut[]).find(run => run.level === (level ?? 1))
-  if (!made) return refused(`This game has levels 1 to 12, not ${level}.`)
+  if (!made) return refused(`This game has levels 1 to 18, not ${level}.`)
   const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }
   mock.runs.set(run.id, run)
   return HttpResponse.json(run)

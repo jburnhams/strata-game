@@ -4,8 +4,8 @@ import data from './levels.json'
 
 export type Heading = 'up' | 'right' | 'down' | 'left'
 export type Card = Heading | 'forward' | 'turn_left' | 'turn_right' | 'jump'
-export type What = 'ok' | 'bump' | 'splash'
-export type End = 'delivered' | 'stopped short' | 'bump' | 'splash'
+export type What = 'ok' | 'bump' | 'splash' | 'too soon'
+export type End = 'delivered' | 'stopped short' | 'bump' | 'splash' | 'too soon'
 
 export type Level = {
   readonly id: string
@@ -18,10 +18,20 @@ export type Level = {
   readonly answer?: string
   /** There is a jump card as well. */
   readonly jump?: boolean
+  /** The doors to visit when there are several, in their order if they have one. */
+  readonly stops?: string
+  readonly in_order?: boolean
 }
 
-/** Where the robot is: column, row from the far side, the way it faces, and whether it has stepped on the button. */
-export type Place = { readonly x: number; readonly y: number; readonly heading: Heading; readonly open: boolean }
+/** Where the robot is: column, row from the far side, the way it faces, whether it has stepped on the button, and which of
+ * several doors have their parcel, in the order of the alphabet. */
+export type Place = {
+  readonly x: number
+  readonly y: number
+  readonly heading: Heading
+  readonly open: boolean
+  readonly got: string
+}
 /** A bump has the tile that it was against (`hit`), and how many squares away that was (`reach`, 2 for the far side of a jump). */
 export type Move = {
   readonly card: Card
@@ -31,10 +41,18 @@ export type Move = {
   readonly hit?: Solid
   readonly reach?: number
 }
-export type Run = { readonly start: Place; readonly moves: readonly Move[]; readonly place: Place; readonly end: End }
+/** `mat` is the square she ends on. */
+export type Run = {
+  readonly start: Place
+  readonly moves: readonly Move[]
+  readonly place: Place
+  readonly end: End
+  readonly mat: string
+}
 
 export const HEADINGS: readonly Heading[] = ['up', 'right', 'down', 'left']
-export const MAX_CARDS = 8
+/** What the strip holds: longer for several doors. */
+export const maxCards = (level: Level) => (level.stops ? 12 : 8)
 export const LEVELS = data.levels as readonly Level[]
 const DECKS = data.cards as Record<Level['cards'], readonly Card[]>
 export const deckOf = (level: Level): readonly Card[] => (level.jump ? [...DECKS[level.cards], 'jump'] : DECKS[level.cards])
@@ -47,7 +65,7 @@ export function tileAt(level: Level, x: number, y: number): string {
 
 export function startOf(level: Level): Place {
   const y = level.map.findIndex(row => row.includes('S'))
-  return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false }
+  return { x: level.map[y]!.indexOf('S'), y, heading: level.facing, open: false, got: '' }
 }
 
 const SOLID = ['H', 'T', 'L', 'X', 'edge'] as const
@@ -78,10 +96,16 @@ export function step(level: Level, from: Place, card: Card): Move {
       hit,
       reach: blocks(ahead, from.open) && !(far === 2 && ahead === 'L') ? 1 : far,
     }
-  return { card, from, to: { x, y, heading, open: from.open || there === 'o' }, what: there === '~' ? 'splash' : 'ok' }
+  const to = { x, y, heading, open: from.open || there === 'o', got: from.got }
+  const { stops = '' } = level
+  if (stops.includes(there) && !from.got.includes(there)) {
+    if (level.in_order && there !== stops[from.got.length]) return { card, from, to, what: 'too soon' }
+    return { card, from, to: { ...to, got: [...from.got.split(''), there].sort().join('') }, what: 'ok' }
+  }
+  return { card, from, to, what: there === '~' ? 'splash' : 'ok' }
 }
 
-/** A bump or a splash ends the run. Delivered means stopped on the doormat after the last card. */
+/** A bump, a splash or a door too soon ends the run. Delivered means stopped on the (last) doormat after the last card. */
 export function run(level: Level, plan: readonly Card[]): Run {
   const start = startOf(level)
   const moves: Move[] = []
@@ -90,22 +114,23 @@ export function run(level: Level, plan: readonly Card[]): Run {
     const move = step(level, place, card)
     moves.push(move)
     place = move.to
-    if (move.what !== 'ok') return { start, moves, place, end: move.what }
+    if (move.what !== 'ok') return { start, moves, place, end: move.what, mat: tileAt(level, place.x, place.y) }
   }
   const mat = tileAt(level, place.x, place.y)
-  return { start, moves, place, end: mat === (level.answer ?? 'G') ? 'delivered' : 'stopped short' }
+  const home = level.stops ? level.stops.includes(mat) && place.got.length === level.stops.length : mat === (level.answer ?? 'G')
+  return { start, moves, place, end: home ? 'delivered' : 'stopped short', mat }
 }
 
 /** One shortest plan that delivers, or null when the strip is too short for any. */
 export function solve(level: Level): Card[] | null {
   let edge: Card[][] = [[]]
   const seen = new Set<string>()
-  for (let length = 0; length <= MAX_CARDS; length += 1) {
+  for (let length = 0; length <= maxCards(level); length += 1) {
     const next: Card[][] = []
     for (const plan of edge) {
       const { place, end } = run(level, plan)
       if (end === 'delivered') return plan
-      const key = `${place.x},${place.y},${place.heading},${place.open}`
+      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got}`
       if (end !== 'stopped short' || seen.has(key)) continue
       seen.add(key)
       for (const card of deckOf(level)) next.push([...plan, card])

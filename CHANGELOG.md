@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: rounds of several doors, clearer questions, spoken buttons)
+
+**Tuppence can have a parcel for several doors, "which door?" is answered with coloured buttons, and buttons say their names** (branch `claude/many-doors`).
+Asked: clearer instructions for the plans to mend and to predict, only coloured door buttons for the second, voice on all buttons, and deliveries to several doors, first in any order and later in a set one.
+
+- `src/strata_game/post_island.py`: a `Goal` is the one mat or several coloured ones, in any order or a set one. Six new levels make eighteen. Where the order is set, the shortest way round is never the one asked for. Several doors allow twelve cards. `ladders.py`: the ladder is version 2, so levels start again for every player.
+- `web/src/games/post-island/`: `rules.ts` follows, with a new end, "too soon", for a door out of its order. Each door opens as its parcel comes, and is ticked over the picture. Three more maps in `levels.json`. A plan to predict has no controls but the doors, and pressing one is the answer.
+- **new** `web/src/speech/SayButtons.tsx`: goes round a game and says the name of any button that is pressed, or that a mouse rests on while nothing else is being said.
+
 ## 2026-12-27 (fix double `/game/game` prefix on taxonomy requests)
 
 **Fixed Silly Theatre and Physics Playground 3D requesting `/game/game/api/taxonomy/v1/concepts` behind the `/game/` reverse proxy** (branch `fix/taxonomy-base-double-prefix`).

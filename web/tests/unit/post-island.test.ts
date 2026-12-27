@@ -6,7 +6,7 @@ import { type Card, type Level, LEVELS, run, solve } from '../../src/games/post-
 import data from '../../src/games/post-island/levels.json'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell } from '../../src/games/post-island/story'
-import { ASK, ending, guessed, LINES } from '../../src/games/post-island/words'
+import { ask, ending, guessed, LINES } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
 const cards = (words: string) => words.split(' ') as Card[]
@@ -63,18 +63,35 @@ describe('the rules', () => {
     ['SLXG', 'jump', 'X', 'The gate was shut.'],
     ['SG', 'turn_left forward', 'edge', 'She fell off the edge of the island.'],
   ])('%s: %s bumps against %s', (row, plan, hit, said) => {
-    const bump = run(small([row], { cards: 'turn', jump: true }), cards(plan))
+    const one = small([row], { cards: 'turn', jump: true })
+    const bump = run(one, cards(plan))
     expect(bump.moves.at(-1)!.hit).toBe(hit)
-    expect(ending(bump)).toBe(`Bump! ${said} The parcel goes to the red doormat.`)
-    expect(LINES).toContain(ending(bump))
+    expect(ending(one, bump)).toBe(`Bump! ${said} The parcel goes to the red doormat.`)
+    expect(LINES).toContain(ending(one, bump))
   })
 
   it('has a clip for every line, each once', () => {
     const plans = ['right', 'right right', 'right right right']
-    const said = plans.map(plan => ending(run(small(['S.G~']), cards(plan))))
+    const said = plans.map(plan => ending(small(['S.G~']), run(small(['S.G~']), cards(plan))))
     expect(new Set(said).size).toBe(3)
-    for (const line of [...said, ...Object.values(ASK), guessed('A', 'D'), guessed('D', 'D')]) expect(LINES).toContain(line)
+    for (const line of [...said, ...LEVELS.map(ask), guessed('A', 'D'), guessed('D', 'D')]) expect(LINES).toContain(line)
     expect(new Set(LINES).size).toBe(LINES.length)
+  })
+
+  it.each([
+    [{}, 'right left left', 'delivered', 'Every parcel delivered!'],
+    [{}, 'left', 'stopped short', 'The cards ran out, and there are still parcels to deliver.'],
+    [{}, 'left right right right', 'stopped short', 'Every parcel is delivered, but she walked on. Stop on the last doormat.'],
+    [{}, 'up', 'bump', 'Bump! She fell off the edge of the island. Every coloured doormat gets a parcel.'],
+    [{ in_order: true }, 'right left left', 'delivered', 'Every parcel delivered!'],
+    [{ in_order: true }, 'left right', 'too soon', 'Not the red door yet! The blue door comes first.'],
+    [{ in_order: true }, 'up', 'bump', 'Bump! She fell off the edge of the island. Remember which door comes first.'],
+  ])('with doors to visit %o, %s is %s', (order, plan, end, said) => {
+    const both = small(['ASB.'], { stops: 'BA', ...order })
+    const found = run(both, cards(plan))
+    expect([found.end, ending(both, found)]).toEqual([end, said])
+    expect(LINES).toContain(said)
+    expect(LINES).toContain(ask(both))
   })
 
   it('stops at a bump, and at the edge of the island', () => {
@@ -141,8 +158,9 @@ describe('the story', () => {
     bump: [['STG'], 'right'],
     edge: [['S.G'], 'right left left'],
     splash: [['S~G'], 'right'],
-  } as const satisfies Record<keyof typeof ENDINGS, readonly [readonly string[], string]>
-  const told = (kind: keyof typeof ENDINGS, go: number) => tell(run(small([...plans[kind][0]]), cards(plans[kind][1])), go)
+    'too soon': [['BSA'], 'left', { stops: 'AB', in_order: true }],
+  } as const satisfies Record<keyof typeof ENDINGS, readonly [readonly string[], string, Partial<Level>?]>
+  const told = (kind: keyof typeof ENDINGS, go: number) => tell(run(small([...plans[kind][0]], plans[kind][2]), cards(plans[kind][1])), go)
   const each = (Object.keys(ENDINGS) as (keyof typeof ENDINGS)[]).flatMap(kind => ENDINGS[kind].map((_, go) => [kind, go] as const))
 
   it.each(each)('moves smoothly through ending %s %i', (kind, go) => {
@@ -201,6 +219,18 @@ describe('the story', () => {
     expect(heard(['S~G'], 'right')).toEqual(['whir', 'splash', 'grumble'])
   })
 
+  it('gives each parcel as she gets there, and the last one at the end', () => {
+    const story = tell(run(small(['ASB'], { stops: 'AB' }), cards('left right right')))
+    expect(story.sample(0.6)).toMatchObject({ given: '', door: 0 })
+    expect(story.sample(1.39)).toMatchObject({ given: '', at: 'A', door: expect.closeTo(1) as number })
+    expect(story.sample(1.5)).toMatchObject({ given: 'A', door: 0 })
+    expect(story.sample(story.duration)).toMatchObject({ given: 'A', at: 'B', door: 1 })
+    expect(story.cuesIn(0, story.duration)).toEqual(['whir', 'bell', 'whir', 'whir', 'bell', 'cheer'])
+    // Coming back to a door that has its parcel gives it no other.
+    const again = tell(run(small(['ABS'], { stops: 'AB' }), cards('left left right')))
+    expect(again.sample(again.duration)).toMatchObject({ given: 'AB' })
+  })
+
   it('jumps high over a log, and opens the gate as she lands on the button', () => {
     const jump = tell(run(small(['SLG'], { cards: 'turn', jump: true }), cards('jump')))
     expect(jump.sample(0.35)).toMatchObject({ x: 1 })
@@ -240,6 +270,16 @@ describe('the island', () => {
       // A plain tree has the only cone.
       await vi.waitFor(() => expect(app.world.findAllByName('cone')).toHaveLength((one.map.join('').match(/T/g) ?? []).length))
     }
+    // A parcel shows at each door that has one: a parcel's plain box is the only one this small.
+    const round = small(['HA.S.BH'], { stops: 'AB' })
+    const visits = buildIsland(scene, round)
+    visits.show({ ...waiting(round), given: 'A', at: 'B', door: 0.5 })
+    const parcels = () =>
+      app.world
+        .findAllByName('box')
+        .filter(found => found.transform.localScale.x === 0.28)
+        .map(found => found.parent!.transform.localScale.x)
+    await vi.waitFor(() => expect(parcels().slice(-2)).toEqual([1, 0.5]))
     // A gate goes down into the ground when it opens, and its button goes in.
     const gated = small(['SoLXHG'], { cards: 'turn' })
     const island = buildIsland(scene, gated)

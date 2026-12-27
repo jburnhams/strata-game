@@ -1,17 +1,36 @@
 // Everything the game says, on the screen and aloud.
-import type { Level, Run, Solid } from './rules'
+import type { Card, Level, Run, Solid } from './rules'
 import { type DoorMark, DOORS } from './scene'
 
-export const ASK: Record<Level['kind'], string> = {
-  deliver: 'Lay out the cards that take Tuppence to the red doormat, then press Go.',
-  fix: 'Somebody muddled this plan. Can you mend it?',
-  predict: 'The plan is ready. Which door will Tuppence stop at?',
+const colour = (mark: string) => DOORS[mark as DoorMark].toLowerCase()
+const door = (mark: string) => `${colour(mark)} door`
+
+const DELIVER = 'Lay out the cards that take Tuppence to the red doormat, then press Go.'
+const FIX = 'There is a mistake in this plan. Press Go to see what goes wrong. Then press the wrong card and choose a better one.'
+const PREDICT = 'Follow the cards with your finger. Which door will Tuppence stop at? Press its colour.'
+const DELIVER_ALL = 'There is a parcel for every coloured doormat. Visit them all, in any order you like, then press Go.'
+const inOrder = (stops: readonly string[]) =>
+  `Take the parcels in this order: first the ${stops.map(door).join(', then the ')}. Lay out the cards, then press Go.`
+
+/** What to do. */
+export function ask({ kind, stops, in_order }: Level): string {
+  if (kind === 'fix') return FIX
+  if (kind === 'predict') return PREDICT
+  if (!stops) return DELIVER
+  return in_order ? inOrder(stops.split('')) : DELIVER_ALL
 }
 
 const DELIVERED = 'Delivered!'
+const DELIVERED_ALL = 'Every parcel delivered!'
 const SHORT = 'The cards ran out, and she is not on the red doormat yet.'
+const SHORT_ALL = 'The cards ran out, and there are still parcels to deliver.'
+const PAST = 'Every parcel is delivered, but she walked on. Stop on the last doormat.'
 const SPLASH = 'Splash! She went in the water.'
-const REMINDER = 'The parcel goes to the red doormat.'
+const REMINDERS = {
+  one: 'The parcel goes to the red doormat.',
+  all: 'Every coloured doormat gets a parcel.',
+  order: 'Remember which door comes first.',
+}
 const BUMPED: Record<Solid, string> = {
   T: 'A tree was in the way.',
   H: 'A house was in the way.',
@@ -19,26 +38,63 @@ const BUMPED: Record<Solid, string> = {
   X: 'The gate was shut.',
   edge: 'She fell off the edge of the island.',
 }
+const tooSoon = (went: string, due: string) => `Not the ${door(went)} yet! The ${door(due)} comes first.`
 
 /** What happened, and after a miss, what was in the way and where the parcel goes. */
-export function ending({ end, moves }: Run): string {
-  if (end === 'delivered') return DELIVERED
-  if (end === 'stopped short') return SHORT
-  return `${end === 'splash' ? SPLASH : `Bump! ${BUMPED[moves.at(-1)!.hit!]}`} ${REMINDER}`
+export function ending({ stops, in_order }: Level, { end, moves, mat, place }: Run): string {
+  if (end === 'delivered') return stops ? DELIVERED_ALL : DELIVERED
+  if (end === 'too soon') return tooSoon(mat, stops![place.got.length]!)
+  if (end === 'stopped short') {
+    if (!stops) return SHORT
+    return place.got.length === stops.length ? PAST : SHORT_ALL
+  }
+  const reminder = REMINDERS[stops ? (in_order ? 'order' : 'all') : 'one']
+  return `${end === 'splash' ? SPLASH : `Bump! ${BUMPED[moves.at(-1)!.hit!]}`} ${reminder}`
 }
-
-const door = (mark: string) => `${DOORS[mark as DoorMark].toLowerCase()} door`
 
 /** What is said about a door that was guessed. */
 export const guessed = (guess: string | null, answer: string) =>
   guess === answer ? `Yes, the ${door(answer)}!` : `She stopped at the ${door(answer)}. Rewind and watch.`
 
+export const CARD_NAMES: Record<Card, string> = {
+  up: 'Up',
+  right: 'Right',
+  down: 'Down',
+  left: 'Left',
+  forward: 'Forward',
+  turn_left: 'Turn left',
+  turn_right: 'Turn right',
+  jump: 'Jump',
+}
+
+/** The other buttons on the screen. */
+const BUTTONS =
+  'Go,Go again,Next card,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again'.split(',')
+
+/** Every way to pick doors one after another, from two to three of them. */
+const MARKS = Object.keys(DOORS)
+const pairs = MARKS.flatMap(a => MARKS.filter(b => b !== a).map(b => [a, b] as const))
+const threes = pairs.flatMap(two => MARKS.filter(c => !two.includes(c)).map(c => [...two, c] as const))
+
 /** Every line the game says, so each has its clip. */
 export const LINES: readonly string[] = [
-  ...Object.values(ASK),
+  DELIVER,
+  FIX,
+  PREDICT,
+  DELIVER_ALL,
   DELIVERED,
+  DELIVERED_ALL,
   SHORT,
-  `${SPLASH} ${REMINDER}`,
-  ...Object.values(BUMPED).map(what => `Bump! ${what} ${REMINDER}`),
-  ...Object.keys(DOORS).flatMap(mark => [guessed(mark, mark), guessed(null, mark)]),
+  SHORT_ALL,
+  PAST,
+  ...[...pairs, ...threes].map(inOrder),
+  ...pairs.map(([went, due]) => tooSoon(went, due)),
+  ...Object.values(REMINDERS).flatMap(reminder => [
+    `${SPLASH} ${reminder}`,
+    ...Object.values(BUMPED).map(what => `Bump! ${what} ${reminder}`),
+  ]),
+  ...MARKS.flatMap(mark => [guessed(mark, mark), guessed(null, mark)]),
+  ...Object.values(CARD_NAMES),
+  ...Object.values(DOORS),
+  ...BUTTONS,
 ]

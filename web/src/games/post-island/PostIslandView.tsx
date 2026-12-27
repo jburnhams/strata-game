@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Check,
   ChevronLeft,
   ChevronRight,
   Redo2,
@@ -21,23 +22,23 @@ import { Button, SayAgain, Slider, ToggleGroup, useSayOnShow } from 'strata-reac
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { Round, RunRound, useRun } from '../../runs'
-import { Narration } from '../../speech'
+import { Narration, SayButtons } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
-import { type Card, deckOf, type Level, LEVELS, MAX_CARDS, type Run, run } from './rules'
-import { buildIsland, type DoorMark, DOORS, type Island, waiting } from './scene'
+import { type Card, deckOf, type Level, LEVELS, maxCards, type Run, run } from './rules'
+import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
-import { ASK, ending, guessed, LINES } from './words'
+import { ask, CARD_NAMES, ending, guessed, LINES } from './words'
 
-const CARDS: Record<Card, { name: string; icon: LucideIcon }> = {
-  up: { name: 'Up', icon: ArrowUp },
-  right: { name: 'Right', icon: ArrowRight },
-  down: { name: 'Down', icon: ArrowDown },
-  left: { name: 'Left', icon: ArrowLeft },
-  forward: { name: 'Forward', icon: ArrowBigUpDash },
-  turn_left: { name: 'Turn left', icon: RotateCcw },
-  turn_right: { name: 'Turn right', icon: RotateCw },
-  jump: { name: 'Jump', icon: Redo2 },
+const ICONS: Record<Card, LucideIcon> = {
+  up: ArrowUp,
+  right: ArrowRight,
+  down: ArrowDown,
+  left: ArrowLeft,
+  forward: ArrowBigUpDash,
+  turn_left: RotateCcw,
+  turn_right: RotateCw,
+  jump: Redo2,
 }
 
 const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
@@ -51,9 +52,9 @@ type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: 
 const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
 
-const FIRST_TEN = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
+const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
 
-/** The ten made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
+/** The ones made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
 export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
   const bag = useRun('post-island', playerId)
   const [muted, setMuted] = useState(false)
@@ -62,41 +63,74 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
     <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} />
   )
   return (
-    <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
-      <header className="flex flex-wrap items-center gap-3">
-        <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
-        <h1 className="type-heading">Post Island</h1>
-        <ToggleGroup
-          label="Deliveries"
-          value={bag.id === null ? 'first' : 'bag'}
-          onChange={to => (to === 'bag' ? bag.start() : bag.close())}
-          options={[
-            { value: 'first', label: 'First ten' },
-            { value: 'bag', label: 'Postbag' },
-          ]}
-        />
-        {bag.starting && (
-          <p role="status" className="type-body-sm">
-            Packing the postbag…
-          </p>
-        )}
-        {bag.failed && (
-          <p role="alert" className="type-body-sm text-danger">
-            The postbag did not arrive. Try again.
-          </p>
-        )}
-        <Button size="sm" variant="ghost" className="ms-auto" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
-          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-        </Button>
-      </header>
-      <Narration game="post-island" lines={LINES}>
-        {bag.id === null ? (
-          <Round turns={FIRST_TEN} doneWord="delivered" draw={draw} />
-        ) : (
-          <RunRound id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
-        )}
-      </Narration>
-    </div>
+    <Narration game="post-island" lines={LINES}>
+      <SayButtons muted={muted}>
+        <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
+          <header className="flex flex-wrap items-center gap-3">
+            <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+            <h1 className="type-heading">Post Island</h1>
+            <ToggleGroup
+              label="Deliveries"
+              value={bag.id === null ? 'first' : 'bag'}
+              onChange={to => (to === 'bag' ? bag.start() : bag.close())}
+              options={[
+                { value: 'first', label: 'Starters' },
+                { value: 'bag', label: 'Postbag' },
+              ]}
+            />
+            {bag.starting && (
+              <p role="status" className="type-body-sm">
+                Packing the postbag…
+              </p>
+            )}
+            {bag.failed && (
+              <p role="alert" className="type-body-sm text-danger">
+                The postbag did not arrive. Try again.
+              </p>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ms-auto"
+              aria-label="Sound"
+              data-say=""
+              aria-pressed={!muted}
+              onClick={() => setMuted(!muted)}
+            >
+              {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+            </Button>
+          </header>
+          {bag.id === null ? (
+            <Round turns={STARTERS} doneWord="delivered" draw={draw} />
+          ) : (
+            <RunRound id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
+          )}
+        </div>
+      </SayButtons>
+    </Narration>
+  )
+}
+
+const CARD =
+  'relative grid size-14 place-items-center rounded-control border-2 border-border bg-background outline-offset-2 aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
+
+/** The colour of a door, with words that show up on it. */
+const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], color: mark === 'C' ? '#1c1917' : '#ffffff' })
+
+/** The doors that get a parcel, ticked as they do, with arrows between them if they have an order. */
+function Stops({ stops, inOrder, given }: { stops: string; inOrder: boolean; given: string }) {
+  return (
+    <ol aria-label={inOrder ? 'Doors, in order' : 'Doors, in any order'} className="flex flex-wrap items-center gap-2 pt-1">
+      {stops.split('').map((mark, index) => (
+        <li key={mark} className="flex items-center gap-2">
+          {inOrder && index > 0 && <ArrowRight aria-hidden className="size-5" />}
+          <span style={paint(mark)} className="flex h-9 min-w-20 items-center justify-center gap-1 rounded-control px-3 type-heading">
+            {DOORS[mark as DoorMark]}
+            {given.includes(mark) && <Check aria-label="delivered" className="size-5" />}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -132,9 +166,9 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     setShow(null) // the old run no longer matches the cards, so there is nothing to rewind
     setFinished(false)
   }
-  const full = plan.length >= MAX_CARDS
+  const full = plan.length >= maxCards(level)
   const add = (card: Card) => {
-    if (locked || (picked === null && full)) return
+    if (picked === null && full) return
     // It takes the place of the picked card, which stays picked so another can be tried.
     change(picked === null ? [...plan, card] : plan.with(picked, card), picked)
   }
@@ -144,9 +178,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     next.splice(index + by, 0, ...next.splice(index, 1))
     change(next, index + by)
   }
-  const ready = plan.length > 0 && (!locked || guess !== null)
   const go = () => {
-    if (!ready) return
+    if (plan.length === 0) return
     const result = run(level, plan)
     const story = tell(result, goes.current)
     goes.current += 1
@@ -158,13 +191,17 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     setFinished(false)
     setPicked(null)
   }
+  const answer = (mark: DoorMark) => {
+    setGuess(mark)
+    go()
+  }
   const look = (to: number) => {
     show!.head.seek(to)
     setTime(show!.head.time)
   }
   const pick = (index: number) => {
-    if (picked === index && !locked) return remove()
-    setPicked(picked === index ? null : index)
+    if (picked === index) return remove()
+    setPicked(index)
     // A card shows its own moment, just before it is over. Cards after a splash or a bump were never done.
     if (show && index < show.run.moves.length) look(show.story.starts[index + 1]! - 0.01)
   }
@@ -187,10 +224,10 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (keepsKey(event.target, event.key)) return
+    if (locked || keepsKey(event.target, event.key)) return
     const card = KEYS[level.cards][event.key]
     if (card && deckOf(level).includes(card)) add(card)
-    else if (event.key === 'Backspace' && !locked && plan.length > 0) remove()
+    else if (event.key === 'Backspace' && plan.length > 0) remove()
     else if (event.key === 'Enter') go()
     else return
     event.preventDefault()
@@ -201,9 +238,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
     return () => window.removeEventListener('keydown', listen)
   }, [])
 
+  // The parcels given by the moment on show.
+  const pose = show?.story.sample(time)
+  const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
+
   const said = () => {
-    if (!finished) return ASK[level.kind]
-    if (!locked) return ending(show!.run)
+    if (!finished) return ask(level)
+    if (!locked) return ending(level, show!.run)
     return guessed(guess, level.answer!)
   }
   // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
@@ -221,6 +262,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
           </p>
           <SayAgain text={said()} />
         </div>
+        {level.stops && <Stops stops={level.stops} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
       <div className="relative min-h-64">
@@ -238,26 +280,35 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
         <div className="flex flex-wrap items-center gap-3">
           <ol aria-label="Cards in order" className="flex min-h-16 flex-1 flex-wrap items-center gap-2">
             {plan.map((card, index) => {
-              const { name, icon: Icon } = CARDS[card]
+              const Icon = ICONS[card]
+              const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
+              const now = clip === index ? 'step' : undefined
               return (
                 <li key={`${index}-${card}`}>
-                  <button
-                    type="button"
-                    aria-label={`Card ${index + 1}, ${name}`}
-                    aria-pressed={picked === index}
-                    aria-description={picked === index && !locked ? 'Press again to take it off' : undefined}
-                    aria-current={clip === index ? 'step' : undefined}
-                    onClick={() => pick(index)}
-                    className="group relative grid size-14 cursor-pointer place-items-center rounded-control border-2 border-border bg-background outline-offset-2 aria-pressed:border-primary aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7"
-                  >
-                    <Icon aria-hidden />
-                    {picked === index && !locked && (
-                      // Always shown where there is no pointer to hover with.
-                      <span className="absolute -end-2.5 -top-2.5 grid size-6 place-items-center rounded-full bg-danger text-background group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [&>svg]:size-4">
-                        <X aria-hidden />
-                      </span>
-                    )}
-                  </button>
+                  {locked ? (
+                    <span role="img" aria-label={name} aria-current={now} className={CARD}>
+                      <Icon aria-hidden />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={name}
+                      data-say={CARD_NAMES[card]}
+                      aria-pressed={picked === index}
+                      aria-description={picked === index ? 'Press again to take it off' : undefined}
+                      aria-current={now}
+                      onClick={() => pick(index)}
+                      className={`${CARD} group cursor-pointer aria-pressed:border-primary`}
+                    >
+                      <Icon aria-hidden />
+                      {picked === index && (
+                        // Always shown where there is no pointer to hover with.
+                        <span className="absolute -end-2.5 -top-2.5 grid size-6 place-items-center rounded-full bg-danger text-background group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [&>svg]:size-4">
+                          <X aria-hidden />
+                        </span>
+                      )}
+                    </button>
+                  )}
                 </li>
               )
             })}
@@ -273,10 +324,12 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
               </li>
             )}
           </ol>
-          <Button size="lg" disabled={!ready} onClick={go}>
-            <Play aria-hidden />
-            {show ? 'Go again' : 'Go'}
-          </Button>
+          {!locked && (
+            <Button size="lg" disabled={plan.length === 0} onClick={go}>
+              <Play aria-hidden />
+              {show ? 'Go again' : 'Go'}
+            </Button>
+          )}
         </div>
         {/* Always here, greyed out until they are any use, so the picture never changes size. */}
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -311,19 +364,24 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
           )}
         </div>
         {locked ? (
-          <ToggleGroup
-            label="Which door?"
-            value={guess ?? ''}
-            onChange={mark => {
-              setGuess(mark as DoorMark)
-              change(plan, null)
-            }}
-            options={Object.entries(DOORS).map(([value, label]) => ({ value, label }))}
-          />
+          <div role="group" aria-label="Which door?" className="flex flex-wrap gap-3">
+            {(Object.keys(DOORS) as DoorMark[]).map(mark => (
+              <button
+                key={mark}
+                type="button"
+                aria-pressed={guess === mark}
+                onClick={() => answer(mark)}
+                style={paint(mark)}
+                className="min-h-16 min-w-32 flex-1 cursor-pointer rounded-control type-title outline-offset-2 aria-pressed:ring-4 aria-pressed:ring-foreground aria-pressed:ring-offset-2"
+              >
+                {DOORS[mark]}
+              </button>
+            ))}
+          </div>
         ) : (
           <div role="group" aria-label="Add a card" className="flex flex-wrap gap-2">
             {deckOf(level).map(card => {
-              const { name, icon: Icon } = CARDS[card]
+              const Icon = ICONS[card]
               return (
                 <Button
                   key={card}
@@ -334,7 +392,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
                   onClick={() => add(card)}
                 >
                   <Icon aria-hidden />
-                  <span className="max-sm:sr-only">{name}</span>
+                  <span className="max-sm:sr-only">{CARD_NAMES[card]}</span>
                 </Button>
               )
             })}

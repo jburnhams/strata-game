@@ -9,7 +9,7 @@ from pathlib import Path
 
 from strata_game import post_island, runs
 from strata_game.ladders import LADDERS
-from strata_game.post_island import HEADINGS, LADDER, Place
+from strata_game.post_island import HEADINGS, LADDER, Goal, Place
 from strata_game.runs import RunOut, RunPuzzleOut
 
 FILE = Path(__file__).parents[2] / "web" / "src" / "mocks" / "post-island-runs.json"
@@ -53,13 +53,14 @@ def played(run: RunOut) -> list[dict[str, object]]:
     for one in run.puzzles:
         grid, deck = tuple(one.puzzle.map), post_island.deck_of(LADDER[one.level - 1])
         start = Place(*post_island.find(grid, "S"), HEADINGS.index(one.puzzle.facing))
-        found = post_island.solve(grid, start, deck)
+        goal = Goal(one.puzzle.stops, one.puzzle.in_order)
+        found = post_island.solve(grid, start, deck, goal)
         assert found, one.puzzle.id
         slip = list(found[2])
         slip[rng.randrange(len(slip))] = rng.choice(deck)
         for plan in (found[2], slip):
-            at, end = post_island.run(grid, start, plan)
-            place = {"x": at.x, "y": at.y, "heading": HEADINGS[at.heading], "open": at.open}
+            at, end = post_island.run(grid, start, plan, goal)
+            place = {"x": at.x, "y": at.y, "heading": HEADINGS[at.heading], "open": at.open, "got": at.got}
             rows.append(
                 {
                     "level": run.level,

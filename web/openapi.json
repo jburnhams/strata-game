@@ -117,6 +117,11 @@
       "title": "Id",
       "type": "string"
      },
+     "in_order": {
+      "default": false,
+      "title": "In Order",
+      "type": "boolean"
+     },
      "jump": {
       "title": "Jump",
       "type": "boolean"
@@ -136,6 +141,11 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "stops": {
+      "default": "",
+      "title": "Stops",
+      "type": "string"
      }
     },
     "required": [
@@ -146,7 +156,9 @@
      "facing",
      "map",
      "given",
-     "kind"
+     "kind",
+     "stops",
+     "in_order"
     ],
     "title": "MapOut",
     "type": "object"

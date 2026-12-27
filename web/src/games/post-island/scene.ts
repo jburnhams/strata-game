@@ -5,7 +5,7 @@ import { CALM, degrees, type Pose, SEA } from './story'
 
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
-const DOOR_COLOURS: Record<string, string> = { A: '#d64545', B: '#3b74d9', C: '#ffdf3d', D: '#8b4fc4', G: '#d64545' }
+export const DOOR_COLOURS: Record<string, string> = { A: '#d64545', B: '#3b74d9', C: '#ffdf3d', D: '#8b4fc4', G: '#d64545' }
 const GATE_COLOUR = '#e8792b'
 
 export type Island = { readonly show: (pose: Pose) => void }
@@ -67,8 +67,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
   // High cliffs, so that falling off is a long way down, and hardly any rim, so one step past the last square is off.
   scene.add('box', { colour: '#c9a46a', at: [0, SEA / 2 - 0.11, 0], size: [width + 0.06, -SEA - 0.22, depth + 0.06] })
 
-  const flags: Block[] = []
-  const parcels: Block[] = []
+  const doors: { mark: string; flag: Block; parcel: Block }[] = []
   const bars: Block[] = []
   const buttons: Block[] = []
   let pond: readonly [x: number, z: number] | null = null
@@ -147,13 +146,14 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         else flag.place(hx, 0.7, hz)
         scene.add('post', { colour: '#6b5b4a', at: [0, 0.3, 0], size: [0.05, 0.6, 0.05], on: flag })
         scene.add('box', { colour: door, at: [0.2, 0.48, 0], size: [0.38, 0.24, 0.04], on: flag })
-        if (tile === (level.answer ?? 'G')) {
-          flags.push(flag)
-          parcels.push(
-            put('parcel', px + 0.3, 0.05, pz - 0.3, 20, on => {
+        if ((level.stops || level.answer || 'G').includes(tile)) {
+          doors.push({
+            mark: tile,
+            flag,
+            parcel: put('parcel', px + 0.3, 0.05, pz - 0.3, 20, on => {
               scene.add('box', { colour: '#c99a5b', at: [0, 0.12, 0], size: [0.28, 0.22, 0.28], on })
             }),
-          )
+          })
         }
       }
     }
@@ -194,8 +194,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const out = side === 'left' ? 1 : -1
       for (const part of ['arm', 'hand']) robot.swing(`${side} ${part}`, [out * SHOULDER[0], SHOULDER[1]], out * raised)
     }
-    for (const flag of flags) flag.scale(1 + pose.door * 0.5, 1 + pose.door, 1 + pose.door * 0.5)
-    for (const parcel of parcels) parcel.scale(pose.door, pose.door, pose.door)
+    for (const { mark, flag, parcel } of doors) {
+      const open = pose.given.includes(mark) ? 1 : mark === pose.at ? pose.door : 0
+      flag.scale(1 + open * 0.5, 1 + open, 1 + open * 0.5)
+      parcel.scale(open, open, open)
+    }
     for (const gate of bars) gate.scale(1, 1 - pose.open * 0.95, 1) // down into the ground
     for (const button of buttons) button.scale(0.52, 0.12 - pose.open * 0.08, 0.52)
     const sea = pose.lift < SEA / 2 // a bigger splash, a long way down

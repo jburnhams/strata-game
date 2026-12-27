@@ -6,6 +6,7 @@ from strata_game.post_island import (
     DECKS,
     HEADINGS,
     LADDER,
+    Goal,
     MapOut,
     Place,
     Recipe,
@@ -50,6 +51,28 @@ def test_a_button_opens_every_gate_for_good():
     assert at == Place(1, 0, 1, open=True)
 
 
+def visits(cells: str, goal: Goal, *plan: post_island.Card) -> tuple[int, str, str]:
+    at, end = run((cells,), Place(cells.index("S"), 0, 1), plan, goal)
+    return at.x, end, at.got
+
+
+def test_several_doors_each_get_a_parcel():
+    both = Goal("BA")
+    assert visits("ASB", both, "right", "left", "left") == (0, "delivered", "AB")
+    assert visits("ASB", both, "left", "right", "right") == (2, "delivered", "AB")
+    assert visits("ASB", both, "left", "right") == (1, "stopped short", "A")
+    assert visits("SAB.", both, "right", "right", "right") == (3, "stopped short", "AB")  # past the last mat
+    assert visits("SAB", both, "jump") == (2, "stopped short", "B")  # over a mat is not on it
+
+
+def test_doors_in_order():
+    blue_first = Goal("BA", in_order=True)
+    assert visits("ASB", blue_first, "right", "left", "left") == (0, "delivered", "AB")
+    assert visits("ASB", blue_first, "left", "right") == (0, "too soon", "")
+    found = solve(("ASB",), Place(1, 0, 1), DECKS["point"], blue_first)
+    assert found == (3, 1, ["right", "left", "left"])
+
+
 def test_solve_counts_every_shortest_plan():
     assert solve(("S.", ".G"), Place(0, 0, 0), DECKS["point"]) == (2, 2, ["right", "down"])
     assert solve(("STG",), Place(0, 0, 1), DECKS["turn"]) is None
@@ -62,17 +85,23 @@ def test_every_map_fits_its_recipe(level: int):
         made = make(level, seed)
         grid, start = tuple(made.map), start_of(made)
         assert (len(grid[0]), len(grid)) == (recipe.width, recipe.height)
-        found = solve(grid, start, deck_of(recipe))
+        goal = Goal(made.stops, made.in_order)
+        assert (len(goal.stops) or 1, goal.in_order) == (recipe.doors, recipe.in_order)
+        found = solve(grid, start, deck_of(recipe), goal)
         assert found
         length, routes, plan = found
         assert recipe.length[0] <= length <= recipe.length[1]
         assert routes <= recipe.routes
-        assert run(grid, start, plan)[1] == "delivered"
+        assert run(grid, start, plan, goal)[1] == "delivered"
         if recipe.jump:
-            assert solve(grid, start, DECKS[recipe.cards]) is None
+            assert solve(grid, start, DECKS[recipe.cards], goal) is None
             assert "jump" in plan
         if recipe.button:
             assert solve(tuple(r.replace("X", "T") for r in grid), start, deck_of(recipe)) is None
+        if recipe.in_order:  # the shortest way round is the wrong way round
+            anyhow = solve(grid, start, deck_of(recipe), Goal(goal.stops))
+            assert anyhow
+            assert anyhow[0] < length
         if recipe.facing_up:
             assert made.facing == "up"
 
@@ -105,6 +134,6 @@ def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
     )
 
 
-def test_there_are_twelve_levels():
-    with pytest.raises(ValueError, match="levels 1 to 12, not 13"):
-        make(13, 0)
+def test_there_are_eighteen_levels():
+    with pytest.raises(ValueError, match="levels 1 to 18, not 19"):
+        make(19, 0)
