@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { dayAt, findPath, placeForJob, TURN_THE_DAY_TOWN } from '../../src/town'
+import {
+  altAzToUnit,
+  dayAt,
+  findPath,
+  mixHex,
+  placeForJob,
+  SKY_PRESETS,
+  skyAt,
+  STAR_CATALOG,
+  sunriseSunset,
+  TURN_THE_DAY_TOWN,
+} from '../../src/town'
 
 const ALL_21_JOBS = [
   'The bakery opens',
@@ -25,45 +36,138 @@ const ALL_21_JOBS = [
   'The owl gets up',
 ] as const
 
+describe('astronomy', () => {
+  it('maps compass altitude/azimuth into ignifx left-handed world axes', () => {
+    const north = altAzToUnit(0, 0)
+    const east = altAzToUnit(0, 90)
+    const south = altAzToUnit(0, 180)
+    const west = altAzToUnit(0, 270)
+    const zenith = altAzToUnit(90, 0)
+
+    expect(north[2]).toBeCloseTo(-1, 5)
+    expect(east[0]).toBeCloseTo(-1, 5)
+    expect(south[2]).toBeCloseTo(1, 5)
+    expect(west[0]).toBeCloseTo(1, 5)
+    expect(zenith[1]).toBeCloseTo(1, 5)
+  })
+
+  it('computes realistic UK sunrise and sunset times across all four seasons', () => {
+    const spring = sunriseSunset(SKY_PRESETS.spring)
+    const summer = sunriseSunset(SKY_PRESETS.summer)
+    const autumn = sunriseSunset(SKY_PRESETS.autumn)
+    const winter = sunriseSunset(SKY_PRESETS.winter)
+
+    // UK spring (~15 Apr BST): sunrise ~06:04, sunset ~19:57
+    expect(spring.sunriseMinutes).toBeGreaterThan(340)
+    expect(spring.sunriseMinutes).toBeLessThan(390)
+    expect(spring.sunsetMinutes).toBeGreaterThan(1170)
+    expect(spring.sunsetMinutes).toBeLessThan(1225)
+    // Summer days are longer than spring/autumn, which are longer than winter.
+    expect(summer.sunsetMinutes - summer.sunriseMinutes).toBeGreaterThan(spring.sunsetMinutes - spring.sunriseMinutes)
+    expect(spring.sunsetMinutes - spring.sunriseMinutes).toBeGreaterThan(autumn.sunsetMinutes - autumn.sunriseMinutes)
+    expect(autumn.sunsetMinutes - autumn.sunriseMinutes).toBeGreaterThan(winter.sunsetMinutes - winter.sunriseMinutes)
+  })
+
+  it('tracks real Moon phase names, daytime vs night visibility, and star visibility', () => {
+    expect(STAR_CATALOG.length).toBeGreaterThan(90)
+    // Exercise every lunar phase bucket.
+    const phases = [0, 3.5, 7.5, 11, 14.8, 18.5, 22.5, 26].map(
+      lunarAgeDays => skyAt(0, { ...SKY_PRESETS.spring, lunarAgeDays }).moon.phaseName,
+    )
+    expect(phases).toEqual([
+      'New moon',
+      'Waxing crescent',
+      'First quarter',
+      'Waxing gibbous',
+      'Full moon',
+      'Waning gibbous',
+      'Last quarter',
+      'Waning crescent',
+    ])
+
+    // Midday: sun high, zero stars visible.
+    const noon = skyAt(780, SKY_PRESETS.spring)
+    expect(noon.sun.altitudeDeg).toBeGreaterThan(40)
+    expect(noon.stars).toHaveLength(0)
+
+    // Pre-dawn UK winter (04:00 GMT): dark sky, Moon below horizon, rich visible starfield.
+    const deepNight = skyAt(240, SKY_PRESETS.winter)
+    expect(deepNight.sun.altitudeDeg).toBeLessThan(-14)
+    expect(deepNight.stars.length).toBeGreaterThan(25)
+    expect(deepNight.moon.visibility).toBe(0)
+
+    // Evening UK spring (21:30 BST): waxing gibbous Moon visible above horizon washing very faint stars near it.
+    const evening = skyAt(1290, SKY_PRESETS.spring)
+    expect(evening.moon.altitudeDeg).toBeGreaterThan(0)
+    expect(evening.moon.visibility).toBeGreaterThan(0.3)
+
+    // Twilight (sun just below horizon): fewer stars than full night.
+    const springSun = sunriseSunset(SKY_PRESETS.spring)
+    const twilight = skyAt(springSun.sunsetMinutes + 25, SKY_PRESETS.spring)
+    expect(twilight.stars.length).toBeLessThan(deepNight.stars.length)
+  })
+})
+
 describe('dayAt', () => {
   it('is a pure function of minutes since midnight and wraps negatives', () => {
     expect(dayAt(480)).toEqual(dayAt(480))
     expect(dayAt(-60)).toEqual(dayAt(1380))
     expect(dayAt(480 + 1440)).toEqual(dayAt(480))
+    expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080')
   })
 
-  it('covers night, dawn, morning, midday, afternoon, and dusk lighting', () => {
-    expect(dayAt(120).phase).toBe('night')
-    expect(dayAt(120).isNight).toBe(true)
-    expect(dayAt(120).lampGlow).toBe(1)
-    expect(dayAt(120).windowGlow).toBe(0.9)
+  it('produces zero direct light (no shadows) on moonless dark nights and real sources otherwise', () => {
+    // UK winter at 04:00 GMT (moonless astronomical night): ZERO directional light!
+    const moonless = dayAt(240, SKY_PRESETS.winter)
+    expect(moonless.phase).toBe('night')
+    expect(moonless.isNight).toBe(true)
+    expect(moonless.directSource).toBe('none')
+    expect(moonless.sunIntensity).toBe(0)
+    expect(moonless.lampGlow).toBe(1)
+    expect(moonless.windowGlow).toBe(1)
+    expect(moonless.groundColour).toBe('#080c18')
 
-    expect(dayAt(340).phase).toBe('dawn')
-    expect(dayAt(340).lampGlow).toBe(1)
-    expect(dayAt(340).windowGlow).toBe(0.7)
+    // UK spring evening (~22:00 BST): Moon above horizon -> soft moonlight direct source.
+    const moonlit = dayAt(1320, SKY_PRESETS.spring)
+    expect(moonlit.directSource).toBe('moon')
+    expect(moonlit.sunIntensity).toBeGreaterThan(0)
+    expect(moonlit.sunIntensity).toBeLessThan(0.35)
+    expect(moonlit.lampGlow).toBe(1)
 
-    expect(dayAt(390).phase).toBe('dawn')
-    expect(dayAt(540).phase).toBe('morning')
-    expect(dayAt(720).phase).toBe('midday')
-    expect(dayAt(720).lampGlow).toBe(0)
-    expect(dayAt(720).windowGlow).toBe(0)
+    const springSun = sunriseSunset(SKY_PRESETS.spring)
 
-    expect(dayAt(960).phase).toBe('afternoon')
-    expect(dayAt(1140).phase).toBe('dusk')
-    expect(dayAt(1140).lampGlow).toBeGreaterThan(0)
+    // Dawn / sunrise transition in UK spring.
+    const dawn = dayAt(springSun.sunriseMinutes + 10, SKY_PRESETS.spring)
+    expect(dawn.phase).toBe('dawn')
+    expect(dawn.directSource).toBe('sun')
+    expect(dawn.sunIntensity).toBeGreaterThan(0)
 
-    expect(dayAt(1260).phase).toBe('night')
-    expect(dayAt(1260).isNight).toBe(true)
-    expect(dayAt(1260).windowGlow).toBe(0.9)
+    // Midday UK spring: bright sun, lamps off, windows dark.
+    const midday = dayAt(780, SKY_PRESETS.spring)
+    expect(midday.phase).toBe('midday')
+    expect(midday.directSource).toBe('sun')
+    expect(midday.lampGlow).toBe(0)
+    expect(midday.windowGlow).toBe(0)
 
-    // Smooth twilight blends at sunrise (360) and sunset (1200): no intensity or position snaps.
-    expect(Math.abs(dayAt(360).sunIntensity - dayAt(360.001).sunIntensity)).toBeLessThan(0.05)
-    expect(Math.abs(dayAt(1200).sunIntensity - dayAt(1200.001).sunIntensity)).toBeLessThan(0.05)
-    expect(Math.abs(dayAt(1200).sunAt[0] - dayAt(1200.001).sunAt[0])).toBeLessThan(0.05)
-    expect(dayAt(345).lampGlow).toBe(1)
-    expect(dayAt(375).phase).toBe('dawn')
-    expect(dayAt(1185).phase).toBe('dusk')
-    expect(dayAt(1215).lampGlow).toBe(1)
+    // Morning, afternoon, and dusk phases.
+    expect(dayAt(540, SKY_PRESETS.spring).phase).toBe('morning')
+    expect(dayAt(960, SKY_PRESETS.spring).phase).toBe('afternoon')
+    expect(dayAt(springSun.sunsetMinutes - 10, SKY_PRESETS.spring).phase).toBe('dusk')
+    // Evening twilight just after sunset with moon below horizon hits 'none' branch in twilight.
+    const twilightNoMoon = dayAt(springSun.sunsetMinutes + 15, { ...SKY_PRESETS.spring, lunarAgeDays: 0 })
+    expect(twilightNoMoon.directSource).toBe('none')
+    expect(twilightNoMoon.sunIntensity).toBe(0)
+    // Morning twilight before sunrise (sunAlt in [-4, 0]).
+    const preRise = dayAt(springSun.sunriseMinutes - 10, SKY_PRESETS.spring)
+    expect(preRise.skyIntensity).toBeGreaterThan(0.16)
+    expect(preRise.groundColour).not.toBe('#080c18')
+    // Moon above horizon during daytime does not trigger moonlight directSource.
+    const dayMoon = dayAt(1020, SKY_PRESETS.spring)
+    expect(dayMoon.directSource).toBe('sun')
+    // Low moon near horizon hits moon-rise warm colour interpolation and positive sunAlt twilight fill branch.
+    const lowMoon = dayAt(900, { ...SKY_PRESETS.spring, lunarAgeDays: 14.8 })
+    expect(lowMoon.skyColour).toBeTruthy()
+    expect(dayAt(springSun.sunriseMinutes + 2, SKY_PRESETS.spring).sunColour).toMatch(/^#[0-9a-f]{6}$/)
   })
 })
 

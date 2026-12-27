@@ -1,7 +1,7 @@
 // Pure timeline builder turning a planned day into a rewindable `Sequence<DayFrame>`.
 
 import { type Sequence, sequence, type SequenceClip } from '../../engine'
-import { type Mood, placeForJob, type TownBeat, type TownDocument } from '../../town'
+import { type BakeryMode, type Mood, placeForJob, type TownBeat, type TownDocument } from '../../town'
 import { type Day, HALF, late } from './rules'
 
 export type OutcomeKind = 'right' | 'late' | 'early' | 'wrong_half' | 'clash'
@@ -69,7 +69,18 @@ const moodOf = (kind: OutcomeKind): Mood => {
   return 'grumpy'
 }
 
+const bakeryModeOf = (kind: OutcomeKind): BakeryMode => {
+  if (kind === 'right') return 'on_time'
+  if (kind === 'early') return 'too_early'
+  return 'too_late'
+}
+
 const lineFor = (o: BellOutcome): string => {
+  if (o.placeId === 'bakery') {
+    if (o.kind === 'right') return 'The bakery opens: warm bread for everyone!'
+    if (o.kind === 'early') return 'The bakery opens: too dark and empty — the baker is cross!'
+    return 'The bakery opens: hungry customers queuing outside — it’s still shut!'
+  }
   if (o.kind === 'right') return `${o.job}: right on time!`
   if (o.kind === 'late') return `${o.job}: running late!`
   if (o.kind === 'early') return `${o.job}: way too early!`
@@ -92,26 +103,31 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument, f
 
   for (const item of order) {
     const place = town.places[item.placeId]!
+    const isBakery = place.id === 'bakery'
     const startMin = prevMinutes
     const endMin = item.rung
     const fromNode = prevNode
     clips.push({
-      seconds: 2.2,
+      seconds: isBakery ? 4.8 : 2.2,
       cues: [{ at: 0.45, name: item.kind === 'right' ? `bell:${item.note}` : 'miss' }],
       pose: progress => ({
         activeIndex: item.index,
-        headline: free ? `${item.job}: ding dong!` : lineFor(item),
+        headline: isBakery ? lineFor(item) : free ? `${item.job}: ding dong!` : lineFor(item),
         outcomes,
         beat: {
-          minutes: startMin + (endMin - startMin) * Math.min(1, progress * 1.4),
+          minutes: startMin + (endMin - startMin) * Math.min(1, progress * (isBakery ? 2.2 : 1.4)),
           focus: place.id,
-          walker: {
-            fromNode,
-            toNode: place.approach_node_id,
-            progress: Math.min(1, progress * 1.5),
-            mood: progress > 0.65 ? moodOf(item.kind) : 'walk',
-          },
-          badge: { placeId: place.id, colour: BADGE_COLOUR[item.kind] },
+          ...(isBakery
+            ? { bakery: { mode: bakeryModeOf(item.kind), progress } }
+            : {
+                walker: {
+                  fromNode,
+                  toNode: place.approach_node_id,
+                  progress: Math.min(1, progress * 1.5),
+                  mood: progress > 0.65 ? moodOf(item.kind) : 'walk',
+                },
+                badge: { placeId: place.id, colour: BADGE_COLOUR[item.kind] },
+              }),
         },
       }),
     })

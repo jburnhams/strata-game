@@ -104,6 +104,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **The island is no longer turned.** Asked: "I only meant isometric as a reference to art style, please put back with same orientation so up and left and right still have clear meanings". The long lens and richer colours stay.
 
+## 2026-12-27 (Turn the Day: astronomical sky simulator and populated 7am bakery)
+
+**Real UK Sun, phased Moon, and northern-hemisphere stars with zero phantom shadows on moonless nights, plus a populated 7am Bakery opening with Baker Cow and Potion Shop customers carrying bread on `carry.two`.** Asked: "let's have an actual moon and sun and stars with realistic visibility and positioning for a set location and time of year (uk in spring say). think about actual light source and positioning - ie currently it's dark but they got shadows! have sunset and sunrise.", "the bakery opening at 7am - it needs populating - we need an oven, baked goods and shopkeeper and customers - use the potion shop animals."
+
+- `web/src/engine/block-scene.ts`, `web/src/engine/room.ts`: raised camera `far` to `360`, added `SunState.groundColour`, `BlockOptions.{unlit,castShadows,receiveShadows}`, `Block.lookAt()`, disabled shadows on `board()` panels, and added `Room.skyDome()` (inward-facing equirectangular UV sphere aligned to compass `(az, alt)`).
+- **new** `web/src/town/astronomy.ts`: pure UK ephemeris (`SKY_PRESETS` for spring/summer/autumn/winter at `51.5° N`), `altAzToUnit()`, `sunriseSunset()`, NOAA/Spencer solar position, inclined lunar orbit + phase + `brightLimbAngleRad` + daytime/night contrast `visibility`, and ~110 real northern-hemisphere stars (`STAR_CATALOG`) dimmed by solar depression, horizon extinction, and moonlight wash.
+- `web/src/town/day.ts`: `dayAt(minutes, location)` now drives clear/sky/ground colours and directional light from real solar/lunar altitude — `sunIntensity = 0` (`directSource: 'none'`) on moonless nights so nothing casts phantom shadows.
+- **new** `web/src/town/sky.ts`: `createSkyRig()` rendering the equirectangular atmospheric gradient, azimuth-wrapped sunrise/sunset glow, Belt of Venus, moonlight scatter halo, catalog stars, solar billboard, and phased lunar billboard with maria texture and earthshine.
+- **new** `web/src/town/bakery.ts`: `createBakeryStage()` populating the Bakery bay with oven + ember glow + rising baking puffs, scaled `shop counter`, Etch baked goods (`bread`, `baguette bread`, `croissant`, `bagel`, `cupcake`, `bread roll` crate), dynamic `OPEN`/`CLOSED` sign, Baker Cow (`cow`, `standing`), and 3 Potion Shop customers (`goat`, `fox`, `hedgehog`, `shopper`) carrying loaves attached to `carry.two` across `idle`, `on_time`, `too_early`, and `too_late` modes.
+- `web/src/town/{layout,scene,index}.ts`: fixed Bakery front-facing camera (`[-6.2, 3.8, -0.8] -> [-10, 1.5, -8.5]`), added horizon ground skirt (`260 × 260m`), `CAMERA_PRESETS` (`overview`, `east`, `west`, `sky`), `scale: 0.72` for the real Bakery model, `setLocation`, `setView`, `orbit`, `step`, and `TownBeat.bakery`.
+- `src/strata_game/turn_the_day.py`, `tests/unit/test_turn_the_day.py`, `web/src/mocks/turn-the-day-runs.json`: Level 1 opening puzzle (`seed % 5 == 0`) starts at 5:00 am with the single 7:00 am Bakery bell (`halves: true`, `step: 60`).
+- `web/src/games/turn-the-day/{story,words,TurnTheDayView}.ts(x)`: 4.8s bakery choreography & headlines, pointer-drag look-around, camera view buttons (`Town`, `Bakery`, `Sunrise`, `Sunset`, `Sky`), season selector, live sunrise/sunset/phase caption, and `dayAt(300)` initial room lighting.
+
 ## 2026-12-27 (Post Island: big steps and loops)
 
 **Two new chapters bring in cleverer cards: a big step goes two squares at once, and a loop does the next card or two again and again.** Asked: "having finite cards, the more complex cards like a double move, or a conditional, or an until or a loop". Until and if come next.
