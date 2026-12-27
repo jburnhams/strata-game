@@ -74,9 +74,15 @@ export const paths = {
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
 } as const
 
+const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
+  'post-island': postIsland.runs as RunOut[],
+  'silly-theatre': sillyTheatre.runs as RunOut[],
+}
+
 async function startRun(slug: string, request: Request) {
+  const pool = RUN_POOLS[slug]
+  if (!pool) return refused(`There is no game called ${slug} with levels.`, 404)
   const { profile_id: player, level } = (await request.json()) as { profile_id?: number; level?: number }
-  const pool = slug === 'silly-theatre' ? (sillyTheatre.runs as RunOut[]) : (postIsland.runs as RunOut[])
   const made = pool.find(run => run.level === (level ?? 1))
   if (!made) return refused(`This game has levels 1 to ${pool.length}, not ${level}.`)
   const run = { ...made, id: mock.runs.size + 1, profile_id: player ?? null }

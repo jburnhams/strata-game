@@ -135,14 +135,15 @@ export function matchRequest(request: TheatreRequestOut, script: Script, outcome
     case 'ending':
       return script.ending === g.ending && script.clauses.some(c => c.subject.word.id === g.actor)
     case 'mood':
-      return script.ending === '.' && script.clauses.some(c => c.subject.word.id === g.actor && c.mood === g.mood)
+      return script.ending === g.ending && script.clauses.some(c => c.subject.word.id === g.actor && c.mood === g.mood)
     case 'adverb':
       return (
-        script.ending === '.' && script.clauses.some(c => c.subject.word.id === g.actor && c.verb?.id === g.verb && c.adverb === g.adverb)
+        script.ending === g.ending &&
+        script.clauses.some(c => c.subject.word.id === g.actor && c.verb?.id === g.verb && c.adverb === g.adverb)
       )
     case 'colour-wear':
       return (
-        script.ending === '.' &&
+        script.ending === g.ending &&
         script.clauses.some(
           c => c.subject.word.id === g.actor && c.verb?.id === 'wear' && c.object?.word.id === g.prop && c.object.colour === g.colour,
         )

@@ -580,6 +580,7 @@ describe('director and requests', () => {
     ).toBe(false)
 
     // Cross-language agreement with `tests/utils/silly_theatre_runs.py`.
+    for (const ask of sillyRuns.asks) expect(PROMPT_LINES, ask).toContain(ask)
     for (const row of sillyRuns.answers) {
       const run = sillyRuns.runs.find(r => r.level === row.level)!
       const req = run.puzzles[row.position]!.puzzle as TheatreRequestOut

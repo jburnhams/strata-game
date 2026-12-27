@@ -92,7 +92,16 @@ def text() -> str:
     bags = [made(level) for level in range(1, len(LADDER) + 1)]
     lines = [bag.model_dump_json() for bag in bags]
     rows = [json.dumps(row, separators=(",", ":")) for bag in bags for row in answers(bag)]
-    return '{\n"runs": [\n' + ",\n".join(lines) + '\n],\n"answers": [\n' + ",\n".join(rows) + "\n]\n}\n"
+    asks = json.dumps(silly_theatre.all_asks(), indent=1)
+    return (
+        '{\n"asks": '
+        + asks
+        + ',\n"runs": [\n'
+        + ",\n".join(lines)
+        + '\n],\n"answers": [\n'
+        + ",\n".join(rows)
+        + "\n]\n}\n"
+    )
 
 
 if __name__ == "__main__":
