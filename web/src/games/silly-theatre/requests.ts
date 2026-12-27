@@ -90,7 +90,7 @@ export const REQUESTS: readonly RequestSpec[] = [
     ask: 'Use "but" and end with an exclamation mark.',
     skill: 'Contrast (but) and !',
     given: [],
-    deck: ['the', 'frog', 'robot', 'sleep', 'sing', 'loudly', 'but', '!'],
+    deck: ['the', 'frog', 'fox', 'sleep', 'sing', 'loudly', 'but', '!'],
     match: script => script.connector === 'but' && script.clauses.length >= 2 && script.ending === '!',
   },
   {
@@ -114,7 +114,7 @@ export const REQUESTS: readonly RequestSpec[] = [
     isCheck: true,
     weather: 'rainy',
     given: [],
-    deck: ['the', 'duck', 'pirate', 'queen', 'wear', 'umbrella', 'hat', 'when', 'if', 'it-rains', '.'],
+    deck: ['the', 'duck', 'penguin', 'dragon', 'wear', 'umbrella', 'hat', 'when', 'if', 'it-rains', '.'],
     match: (script, outcomes) =>
       (script.connector === 'when' || script.connector === 'if') &&
       script.clauses.some(c => c.rainCondition) &&

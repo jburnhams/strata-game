@@ -824,8 +824,16 @@ export interface components {
         };
         /** SpeechIn */
         SpeechIn: {
-            /** Lines */
+            /**
+             * Lines
+             * @default []
+             */
             lines: string[];
+            /**
+             * Parts
+             * @default []
+             */
+            parts: string[];
         };
         /** SpeechOut */
         SpeechOut: {
@@ -930,7 +938,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     proxy_etch_instance_glb_api_etch_v1_instances__model_id__model_glb_get: {
         parameters: {
-            query?: never;
+            query?: {
+                colour?: string | null;
+            };
             header?: never;
             path: {
                 model_id: number;
@@ -1033,6 +1043,7 @@ export interface operations {
             query?: {
                 variant?: string;
                 detail?: string;
+                colour?: string | null;
             };
             header?: never;
             path: {

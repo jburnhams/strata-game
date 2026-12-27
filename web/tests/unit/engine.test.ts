@@ -1,3 +1,22 @@
+const animMocks = vi.hoisted(() => ({
+  createAnimationManager: vi.fn(() => ({ id: 'mgr' })),
+  enableAnimationBlending: vi.fn(),
+  addAnimationGroup: vi.fn(),
+  playAnimation: vi.fn(),
+  setAnimationWeight: vi.fn(),
+  stopAnimation: vi.fn(),
+  removeAnimationGroup: vi.fn(),
+  updateAnimationManager: vi.fn(),
+}))
+
+vi.mock('@babylonjs/lite', async importOriginal => {
+  const actual = await importOriginal<typeof import('@babylonjs/lite')>()
+  return {
+    ...actual,
+    ...animMocks,
+  }
+})
+
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp, createManualClock, Model, type ModelAsset } from '@ignifx/core'
@@ -179,6 +198,90 @@ describe('openBlockScene', () => {
     surface.mockReturnValue({ width: 400, height: 800 } as unknown as HTMLCanvasElement)
     app.step(1 / 60)
     expect(far()).toBeGreaterThan(wide)
+    app.dispose()
+  })
+
+  it('supports fixed camera, sky, turn roll, visibility, unique URLs, pose playback, and bone attachments', async () => {
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined, {
+      sky: '#241a2e',
+      camera: { position: [0, 1.35, 6.2], lookAt: [0, 0.95, 0], fov: 36 },
+      sunAt: [-3, 6, 5],
+      skyIntensity: 1.1,
+    })
+    scene.setSky('#6da8db')
+    const box = scene.add('box', { colour: '#ff0000' })
+    box.turn(45, 10, 20)
+    expect(box.entity.transform.localEulerAngles.z).toBeCloseTo(20)
+    box.visible(false)
+    expect(box.entity.active).toBe(false)
+    box.pose('idle', 0.5) // no-op on plain shape
+    expect(box.attach('head', box)).toBe(false) // no-op on plain shape
+
+    vi.stubGlobal('document', { baseURI: 'http://game/app/' })
+    const asked: { url: string; done: (model: ModelAsset) => void }[] = []
+    vi.spyOn(app.assets, 'loadAsync').mockImplementation(
+      ((url: string) => new Promise<ModelAsset>(done => asked.push({ url, done }))) as never,
+    )
+    const onLoad = vi.fn()
+    const actor = scene.model('actor.glb', { unique: true, onLoad, instead: () => undefined })
+    const hat = scene.add('box', { colour: '#1565c0' })
+    const queuedThenGone = scene.add('box', { colour: '#1565c0' })
+    const gone = scene.add('box', { colour: '#1565c0' })
+    gone.entity.destroy()
+
+    // Queued before model finishes loading; unique appends #inst=<n>.
+    expect(asked[0]!.url).toBe('http://game/app/actor.glb#inst=1')
+    actor.pose('walk', 0.4)
+    expect(actor.attach('head', hat)).toBe(false)
+    expect(actor.attach('hand.R', queuedThenGone)).toBe(false)
+    expect(actor.attach('hand.L', gone)).toBe(false)
+    queuedThenGone.entity.destroy()
+
+    // Without engine or animations, mixer stays empty cleanly.
+    const origLite = Object.getOwnPropertyDescriptor(app, 'lite')
+    Object.defineProperty(app, 'lite', { get: () => ({ engine: null }), configurable: true })
+    asked[0]!.done(null as never)
+    await vi.waitFor(() => expect(onLoad).toHaveBeenCalledOnce())
+    actor.pose('walk', 0.5)
+
+    // Attach fake animations and nodes to cover mixer + bone attachment + cleanup.
+    const modelComp = app.world.findByName('body')!.getComponent(Model)!
+    const walk = { name: 'walk', duration: 2, loopAnimation: true, weight: 0, currentTime: 0 }
+    const idle = { name: 'idle', duration: 4, loopAnimation: true, weight: 0, currentTime: 0 }
+    Object.defineProperty(app, 'lite', { get: () => ({ engine: {} }), configurable: true })
+    Object.defineProperty(modelComp, 'animations', { get: () => [walk, idle], configurable: true })
+    Object.defineProperty(modelComp, 'nodes', { get: () => new Map([['head', {}]]), configurable: true })
+    const attachSpy = vi.spyOn(modelComp, 'attachToNode').mockImplementation(bone => bone === 'head')
+
+    actor.pose('walk', 1.4) // clamps to 1
+    expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
+    expect(animMocks.enableAnimationBlending).toHaveBeenCalledOnce()
+    expect(animMocks.playAnimation).toHaveBeenCalledTimes(2)
+    expect(walk.currentTime).toBe(2)
+    expect(animMocks.setAnimationWeight).toHaveBeenCalledWith(walk, 1)
+    expect(animMocks.setAnimationWeight).toHaveBeenCalledWith(idle, 0)
+    expect(animMocks.updateAnimationManager).toHaveBeenCalled()
+
+    actor.pose('missing', 0.2) // unknown clip returns early
+    actor.pose('idle', 0.25) // reuses existing mixer
+    expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
+    expect(idle.currentTime).toBe(1)
+
+    expect(actor.attach('head', hat)).toBe(true) // already attached via flushAttachments
+    expect(actor.attach('missing', hat)).toBe(false)
+    expect(attachSpy).toHaveBeenCalledWith('head', hat.entity)
+
+    // Keep camera fixed on step when fixedCamera was provided.
+    const camZ = app.world.findByName('camera')!.transform.position.z
+    await app.start()
+    app.step(1 / 60)
+    expect(app.world.findByName('camera')!.transform.position.z).toBeCloseTo(camZ)
+
+    scene.clear()
+    expect(animMocks.stopAnimation).toHaveBeenCalledTimes(2)
+    expect(animMocks.removeAnimationGroup).toHaveBeenCalledTimes(2)
+    if (origLite) Object.defineProperty(app, 'lite', origLite)
     app.dispose()
   })
 })

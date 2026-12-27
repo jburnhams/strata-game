@@ -23,9 +23,9 @@ export const ACTORS: readonly WordDef[] = [
   { id: 'duck', label: 'duck', kind: 'actor', concept: 'duck' },
   { id: 'cat', label: 'cat', kind: 'actor', concept: 'cat' },
   { id: 'elephant', label: 'elephant', kind: 'actor', concept: 'elephant' },
-  { id: 'robot', label: 'robot', kind: 'actor', concept: 'robot' },
-  { id: 'pirate', label: 'pirate', kind: 'actor', concept: 'pirate' },
-  { id: 'queen', label: 'queen', kind: 'actor', concept: 'queen' },
+  { id: 'fox', label: 'fox', kind: 'actor', concept: 'fox' },
+  { id: 'penguin', label: 'penguin', kind: 'actor', concept: 'penguin' },
+  { id: 'dragon', label: 'dragon', kind: 'actor', concept: 'dragon' },
 ]
 
 export const PROPS: readonly WordDef[] = [

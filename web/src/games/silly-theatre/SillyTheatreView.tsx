@@ -1,17 +1,19 @@
 import { ChevronLeft, ChevronRight, CloudRain, Info, Play, Square, Sun, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, NativeSelect, Slider, ToggleGroup } from 'strata-react'
+import { Button, NativeSelect, SayAgain, Slider, stopSpeaking, ToggleGroup, useClips, useSayOnShow } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { etchPictureUrl, taxonomyBaseUrl } from '../../api'
 import { createPlayhead, type Playhead, useSounds } from '../../engine'
+import { Narration } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { BUILTIN_WORLD_CONCEPTS } from '../world'
 import { FALLBACK_META, loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls } from './assets'
-import { direct, type Performance } from './director'
+import { direct, type Performance, type Verdict } from './director'
 import { parseScript } from './parser'
-import { PuppetStage } from './PuppetStage'
 import { REQUESTS } from './requests'
+import { TheatreStage3D } from './TheatreStage3D'
 import { type BackdropName, BACKDROPS, displayWord, formatSentence, TRAY_GROUPS, type VerbTense, wordById } from './vocab'
+import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, splitTheatreSpeech } from './words'
 
 const FALLBACK_ASSETS: TheatreAssets = {
   world: BUILTIN_WORLD_CONCEPTS,
@@ -22,30 +24,16 @@ const FALLBACK_ASSETS: TheatreAssets = {
 
 type Show = { readonly performance: Performance; readonly head: Playhead }
 
-function cancelSpeech(): void {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel()
-    } catch {
-      // Gracefully ignore restricted speech engines.
-    }
-  }
+/** Quick, playful 3D rigged theatre driven directly by live `strata-taxonomy` facts, `strata-etch` GLBs/sounds, and shared `Narration`. */
+export function SillyTheatreView(props: GameComponentProps) {
+  return (
+    <Narration game="silly-theatre" lines={PROMPT_LINES} parts={PHRASE_LINES} split={splitTheatreSpeech}>
+      <TheatrePlay {...props} />
+    </Narration>
+  )
 }
 
-function speak(text: string, enabled: boolean): void {
-  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
-  cancelSpeech()
-  try {
-    const utter = new SpeechSynthesisUtterance(text)
-    utter.lang = 'en-GB'
-    window.speechSynthesis.speak(utter)
-  } catch {
-    // Gracefully ignore restricted speech engines.
-  }
-}
-
-/** Quick, playful 2D puppet theatre driven directly by live `strata-taxonomy` facts and `strata-etch` SVGs/regions/sounds. */
-export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameComponentProps) {
+function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: GameComponentProps) {
   const [mode, setMode] = useState<'requests' | 'free'>('requests')
   const [index, setIndex] = useState(0)
   const [done, setDone] = useState<ReadonlySet<string>>(new Set())
@@ -63,17 +51,23 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [statusText, setStatusText] = useState(request.ask)
-  const rafRef = useRef<number | null>(null)
-  const lastRef = useRef<number>(0)
+
+  const clips = useClips()
+  const promptText = mode === 'requests' ? request.ask : FREE_STAGE_PROMPT
+  useSayOnShow(promptText, { muted })
 
   const playSound = useSounds(theatreSoundUrls, muted)
   const playSoundRef = useRef(playSound)
   playSoundRef.current = playSound
+  const showRef = useRef<Show | null>(show)
+  showRef.current = show
+  const playingRef = useRef(playing)
+  playingRef.current = playing
 
   useEffect(() => {
     let active = true
     const controller = new AbortController()
-    void loadTheatreAssets(taxonomyBaseUrl(), defaultLook, controller.signal).then(loaded => {
+    void loadTheatreAssets(taxonomyBaseUrl(), controller.signal).then(loaded => {
       if (active) setAssets(loaded)
     })
     return () => {
@@ -82,25 +76,17 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
     }
   }, [defaultLook])
 
+  useEffect(() => () => stopSpeaking(), [])
+
   const stopLoop = () => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
+    showRef.current?.head.pause()
     setPlaying(false)
   }
 
-  useEffect(
-    () => () => {
-      stopLoop()
-      cancelSpeech()
-    },
-    [],
-  )
-
   const previewPerformance = useMemo(() => direct(parseScript(tiles), assets, weather, tense), [tiles, assets, weather, tense])
   const activePerf = show?.performance ?? previewPerformance
-  const pose = activePerf.story.sample(show ? time : 0.45)
+  // Curtain stays closed while building the sentence and opens when Go is pressed.
+  const pose = activePerf.story.sample(show ? time : 0)
 
   const resetShow = (nextTiles: readonly string[], nextPicked: number | null = null) => {
     stopLoop()
@@ -121,7 +107,7 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
   const switchMode = (nextMode: 'requests' | 'free') => {
     setMode(nextMode)
     if (nextMode === 'free') {
-      setStatusText('Build any silly sentence, then press Go.')
+      setStatusText(FREE_STAGE_PROMPT)
       resetShow([], null)
     } else {
       openRequest(index)
@@ -129,6 +115,10 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
   }
 
   const addTile = (id: string) => {
+    const word = wordById(id)
+    if (word && word.kind !== 'punctuation' && !muted) {
+      clips.say(displayWord(word, tense))
+    }
     const at = picked === null ? tiles.length : picked + 1
     resetShow([...tiles.slice(0, at), id, ...tiles.slice(at)], picked === null ? null : at)
   }
@@ -143,45 +133,42 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
   const runShow = () => {
     stopLoop()
     const script = parseScript(tiles)
-    const performance = direct(script, assets, weather, tense)
+    const trial = direct(script, assets, weather, tense, 'free')
+    const matched = mode === 'requests' && request.match(script, trial.outcomes)
+    const verdict: Verdict = mode === 'requests' && !trial.endless ? (matched ? 'right' : 'wrong') : 'free'
+    const performance = direct(script, assets, weather, tense, verdict)
     const head = createPlayhead(performance.story.duration)
     head.play()
-    setShow({ performance, head })
+    const nextShow = { performance, head }
+    showRef.current = nextShow
+    setShow(nextShow)
     setTime(0)
     setPlaying(true)
     setPicked(null)
-    speak(formatSentence(tiles, tense), !muted)
+    const sentenceText = formatSentence(tiles, tense)
+    if (!muted) clips.say(sentenceText)
 
-    const matched = mode === 'requests' && request.match(script, performance.outcomes)
     const summary = performance.notes.join(' ')
-    setStatusText(matched ? `${summary} You did it!` : summary)
+    setStatusText(verdict === 'right' ? `${summary} You did it!` : verdict === 'wrong' ? 'Boo! Not quite — try again!' : summary)
     if (matched) setDone(before => new Set(before).add(request.id))
+  }
 
-    lastRef.current = globalThis.performance.now()
-    const tick = () => {
-      const now = globalThis.performance.now()
-      const dt = Math.min(0.05, Math.max(0, (now - lastRef.current) / 1000))
-      lastRef.current = now
-      const before = head.time
-      const ended = head.tick(dt)
-      for (const cue of performance.story.cuesIn(before, head.time)) {
-        playSoundRef.current(cue as TheatreSoundName)
-      }
-      if (ended && performance.endless) {
-        head.seek(Math.min(0.45, performance.story.duration))
-        head.play()
-        setTime(head.time)
-        rafRef.current = requestAnimationFrame(tick)
-        return
-      }
-      setTime(head.time)
-      if (ended) {
-        stopLoop()
-      } else {
-        rafRef.current = requestAnimationFrame(tick)
-      }
+  const onStageFrame = (dt: number) => {
+    const current = showRef.current
+    if (!current || !playingRef.current) return
+    const before = current.head.time
+    const ended = current.head.tick(Math.min(0.05, Math.max(0, dt)))
+    for (const cue of current.performance.story.cuesIn(before, current.head.time)) {
+      playSoundRef.current(cue as TheatreSoundName)
     }
-    rafRef.current = requestAnimationFrame(tick)
+    if (ended && current.performance.endless) {
+      current.head.seek(Math.min(0.65, current.performance.story.duration))
+      current.head.play()
+      setTime(current.head.time)
+      return
+    }
+    setTime(current.head.time)
+    if (ended) setPlaying(false)
   }
 
   const seekTo = (to: number) => {
@@ -246,7 +233,7 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
           aria-pressed={!muted}
           onClick={() =>
             setMuted(m => {
-              if (!m) cancelSpeech()
+              if (!m) stopSpeaking()
               return !m
             })
           }
@@ -265,9 +252,7 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
               </h2>
               <p className="type-body-sm text-muted-foreground">{request.skill}</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => speak(request.ask, !muted)}>
-              Read again
-            </Button>
+            <SayAgain text={request.ask} />
             <p className="type-caption ms-auto text-muted-foreground">
               {done.size} of {REQUESTS.length} played
             </p>
@@ -287,12 +272,13 @@ export function SillyTheatreView({ onExit, defaultLook = 'child-vivid' }: GameCo
         </p>
 
         <div className="mx-auto w-full max-w-3xl">
-          <PuppetStage
-            label={sentence ? `Stage showing: ${sentence}` : 'Empty puppet stage'}
+          <TheatreStage3D
+            label={sentence ? `Stage showing: ${sentence}` : 'Empty theatre stage'}
             pose={pose}
             metaByName={activePerf.metaByName}
             backdrop={backdrop}
-            look={defaultLook}
+            onFrame={onStageFrame}
+            webgpuAvailable={webgpuAvailable}
           />
         </div>
 
