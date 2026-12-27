@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: the island comes to life)
+
+**Surf, ripples, two boats, gulls, butterflies and swaying trees on capable devices.** Asked: "ok there's a tiny shadow, but i think we could be a lot more impressive!".
+
+- **new** `web/src/games/post-island/ambient.ts`. Weak devices draw none of it, and it stays still where less motion is asked for.
+
 ## 2026-12-27 (Post Island: a richer island on capable devices)
 
 **Deeper shadows, grass and flowers, and layered cliffs.** Asked: "i not seeing shadows, much lighting, and low res poly on pc - a lot of scope to make graphics better please".
