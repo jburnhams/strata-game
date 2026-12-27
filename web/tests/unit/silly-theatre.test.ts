@@ -566,22 +566,16 @@ describe('director and requests', () => {
     }
     const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains'])
     expect(matchRequest(REQUESTS.at(-1)!, rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
-    const heavyReq = (sillyRuns.runs[7]!.puzzles.find(p => p.puzzle.goal.kind === 'chair-weight') ?? null)?.puzzle as
-      | TheatreRequestOut
-      | undefined
-    if (heavyReq) {
-      const comfySit = parseScript(['the', 'frog', 'sit', 'chair'])
-      expect(matchRequest(heavyReq, comfySit, direct(comfySit, baseAssets, 'sunny').outcomes)).toBe(false)
-      const squashSit = parseScript(['the', 'elephant', 'sit', 'chair'])
-      expect(matchRequest(heavyReq, squashSit, direct(squashSit, baseAssets, 'sunny').outcomes)).toBe(true)
-    }
-    const becauseReq = (sillyRuns.runs[9]!.puzzles.find(p => p.puzzle.goal.kind === 'because-mood') ?? null)?.puzzle as
-      | TheatreRequestOut
-      | undefined
-    if (becauseReq) {
-      const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon'])
-      expect(matchRequest(becauseReq, noFeeling, [])).toBe(false)
-    }
+    const heavyReq = sillyRuns.runs[7]!.puzzles.find(p => p.puzzle.goal.kind === 'chair-weight')?.puzzle as TheatreRequestOut | undefined
+    expect(heavyReq).toBeDefined()
+    const comfySit = parseScript(['the', 'frog', 'sit', 'chair'])
+    expect(matchRequest(heavyReq!, comfySit, direct(comfySit, baseAssets, 'sunny').outcomes)).toBe(false)
+    const squashSit = parseScript(['the', 'elephant', 'sit', 'chair'])
+    expect(matchRequest(heavyReq!, squashSit, direct(squashSit, baseAssets, 'sunny').outcomes)).toBe(true)
+    const becauseReq = sillyRuns.runs[9]!.puzzles.find(p => p.puzzle.goal.kind === 'because-mood')?.puzzle as TheatreRequestOut | undefined
+    expect(becauseReq).toBeDefined()
+    const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon'])
+    expect(matchRequest(becauseReq!, noFeeling, [])).toBe(false)
     const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when'])
     expect(matchRequest(REQUESTS.at(-1)!, missingRain, ['dry'])).toBe(false)
 
