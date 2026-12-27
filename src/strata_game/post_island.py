@@ -22,6 +22,7 @@ from strata_python.search import anneal_state
 Heading = Literal["up", "right", "down", "left"]
 Card = Literal["up", "right", "down", "left", "forward", "turn_left", "turn_right", "jump"]
 Cards = Literal["point", "both", "turn"]
+Hand = Literal["", "order", "spare", "all"]
 End = Literal["delivered", "stopped short", "bump", "splash", "too soon", "caught"]
 Grid = tuple[str, ...]
 
@@ -100,6 +101,10 @@ class Recipe:
     hazards: str = ""  # kinds that are only to be kept away from, and make the way longer
     fetch: str = ""  # kinds with their thing to fetch, and no plan that fits the strip does without it
     squares: bool = False  # only as many cards as the shortest plan has, and there is a longer way that does not fit
+    # Cards are dealt, and each can be laid once: those of the shortest plan to put in order, two more than are needed, or
+    # two more that have to be played as well.
+    hand: Hand = ""
+    plays: int = 0  # with a hand to play to the last card, the most ways there may be to do that
 
 
 # Chapters, easiest first. Each brings in one new thing with its first level, and the rest are about as hard as each other
@@ -123,6 +128,14 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("This one, then that one", 5, 4, "point", (5, 8), turns=(1, 4), routes=4, doors=2, in_order=True),
         Recipe("The wrong door", 6, 5, "point", (5, 7), turns=(2, 4), others=2, mend=True, clutter=0.4),
         Recipe("Three parcels", 6, 5, "point", (7, 10), turns=(2, 6), routes=4, doors=3),
+    ),
+    "hand": (
+        Recipe("Put them in order", 5, 4, "point", (3, 5), turns=(1, 2), hand="order", plays=3),
+        Recipe("Two to spare", 5, 4, "point", (4, 5), turns=(1, 3), hand="spare"),
+        Recipe("Play them all", 5, 4, "point", (3, 4), turns=(0, 2), hand="all", plays=8),
+        Recipe("A hand for two doors", 5, 4, "point", (4, 6), turns=(1, 4), doors=2, hand="order", plays=4),
+        Recipe("One way to play it", 6, 5, "point", (6, 8), turns=(3, 6), routes=1, clutter=0.4, hand="order", plays=1),
+        Recipe("Every last card", 6, 5, "point", (4, 6), turns=(1, 4), clutter=0.45, hand="all", plays=3),
     ),
     "danger": (
         Recipe("Beware of the dragon", 5, 4, "point", (4, 6), turns=(1, 4), hazards="R"),
@@ -150,6 +163,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
         Recipe("Only left turns", 5, 4, "turn", (6, 9), turns=(3, 4), lacks="turn_right"),
         Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
+        Recipe("A hand of turns", 5, 5, "turn", (6, 8), turns=(2, 3), hand="order", plays=2),
         Recipe("Only right turns", 5, 5, "turn", (8, 12), turns=(4, 6), lacks="turn_left", clutter=0.4),
         Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
     ),
@@ -193,6 +207,8 @@ class MapOut(ApiModel):
     compass: bool = False
     lacks: Literal["", "turn_left", "turn_right"] = ""
     squares: int = 0  # the most cards the plan may have, or 0 for as many as the strip holds
+    hand: list[Card] = []  # the cards dealt, each to be laid once, or none for as many of any as are wanted
+    use_all: bool = False  # she does not set off until every card of the hand is laid
 
 
 def tile(grid: Grid, x: int, y: int) -> str:
@@ -282,6 +298,18 @@ def solve(
     return None
 
 
+def plays(grid: Grid, at: Place, hand: Sequence[Card], goal: Goal, use_all: bool) -> Iterator[list[Card]]:
+    """Every plan that delivers with these cards, each laid once, or with all of them."""
+    if _home(grid, at, goal) and not (use_all and hand):
+        yield []
+    for card in dict.fromkeys(hand):
+        to, what = step(grid, at, card, goal)
+        if what == "ok":
+            left = list(hand)
+            left.remove(card)
+            yield from ([card, *rest] for rest in plays(grid, to, left, goal, use_all))
+
+
 def turns_in(plan: Sequence[Card]) -> int:
     """Changes of direction: turning cards, or a pointing card that is not the one before it."""
     if any(c in ("forward", "turn_left", "turn_right", "jump") for c in plan):
@@ -344,6 +372,22 @@ def longer_way(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> bool:
     return any(way is not None and way[0] > len(plan) for way in around)
 
 
+def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]]:
+    """The hands that could be dealt for this shortest plan, in the order of the deck."""
+    deck = deck_of(recipe)
+    if recipe.hand == "order":
+        more: list[tuple[Card, ...]] = [()]
+    elif recipe.hand == "spare":
+        more = list(itertools.combinations(deck, 2))
+    else:  # there and back, which has to be fitted in somewhere
+        more = [("up", "down"), ("right", "left")]
+    dealt = [sorted([*plan, *extra], key=deck.index) for extra in more]
+    if recipe.hand == "spare":
+        return dealt
+    ways = [sum(1 for _ in plays(draft.grid, draft.start, hand, draft.goal, True)) for hand in dealt]
+    return [hand for hand, count in zip(dealt, ways, strict=True) if 1 <= count <= recipe.plays]
+
+
 def fault(recipe: Recipe, draft: Draft) -> float:
     """How far a map is from its recipe: 0 when it fits exactly. The parts add up, so the search can feel its way."""
     grid, start, goal = draft.grid, draft.start, draft.goal
@@ -394,11 +438,14 @@ def fault(recipe: Recipe, draft: Draft) -> float:
         if recipe.in_order:
             anyhow = solve(grid, start, deck_of(recipe), Goal(goal.stops))
             bad += 2 * (anyhow is not None and anyhow[0] == length)
+        if recipe.hand:
+            bad += 2 * (not hands(recipe, draft, plan))
     else:
         bad += 2 * (len(recipe.fetch) + (recipe.hazards != "") + (recipe.lacks != ""))
         bad += 2 * (
             (recipe.squares or recipe.jump) + recipe.button + recipe.in_order + (recipe.mend and recipe.others > 0)
         )
+        bad += 2 * (recipe.hand != "")
     return bad
 
 
@@ -535,6 +582,7 @@ def make(level: int, seed: int) -> MapOut:
     if recipe.mend:
         astray, others = mistakes(draft, deck_of(recipe), plan)
         given = rng.choice(astray or others)
+    hand = rng.choice(hands(recipe, draft, plan)) if recipe.hand else []
     return MapOut(
         id=f"made-{level}-{seed}",
         name=recipe.name,
@@ -550,4 +598,6 @@ def make(level: int, seed: int) -> MapOut:
         compass=recipe.compass,
         lacks=recipe.lacks,
         squares=length if recipe.squares else 0,
+        hand=hand,
+        use_all=recipe.hand in ("order", "all"),
     )

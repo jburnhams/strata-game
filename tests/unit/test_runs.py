@@ -91,7 +91,7 @@ def test_chapters_say_where_a_level_is_and_what_goes_with_it():
     ladder = LADDERS[GAME]
     firsts = [first for _, first in ladder.chapters]
     assert (firsts[0], len(firsts)) == (1, 9)
-    assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 8]
+    assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 9]
     for chapter, first in enumerate(firsts):
         size = [ladder.chapter(level) for level in range(1, len(ladder.levels) + 1)].count(chapter)
         assert 4 <= size <= 6
@@ -103,7 +103,7 @@ def test_chapters_say_where_a_level_is_and_what_goes_with_it():
 
 def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, player: int):
     first = runs.start(db_session, GAME, player)
-    assert (first.level, first.levels, first.name, first.score) == (1, 45, "Next door", None)
+    assert (first.level, first.levels, first.name, first.score) == (1, 52, "Next door", None)
     done = play(db_session, first, (1, True), (1, True), (1, True))
     assert (done.score, done.next_level) == (1.0, 3)
 
@@ -171,8 +171,8 @@ def test_the_api(client: TestClient):
     assert client.get("/api/runs/999").status_code == 404
     assert client.post("/api/games/boing-box/runs", json={}).status_code == 404
     assert client.post(f"/api/games/{GAME}/runs", json={"profile_id": 999}).status_code == 404
-    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 46})
-    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 45, not 46.")
+    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 53})
+    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 52, not 53.")
     player = client.post("/api/profiles", json={"name": "Fox"}).json()["id"]
     client.post(f"/api/games/{GAME}/runs", json={"profile_id": player})
     assert client.get(f"/api/profiles/{player}/progress").json()[0]["runs"] == 1

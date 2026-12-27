@@ -26,6 +26,16 @@ const squaresFor = (squares: number, all: boolean) =>
     ? `You only have ${squares} squares for cards. Every coloured doormat gets a parcel. Find the quickest way round, then press Go.`
     : `You only have ${squares} squares for cards. Find the quickest way to the red doormat, then press Go.`
 
+// With a hand of cards.
+const dealt = (useAll: boolean, all: boolean) => {
+  const where = all ? 'take a parcel to every coloured doormat' : 'take Tuppence to the red doormat'
+  return useAll
+    ? `Play every card in your hand to ${where}. Then press Go.`
+    : `You have more cards than you need. Pick the ones that ${where}, then press Go.`
+}
+/** Said for pressing Go with cards still in a hand that has to be played. */
+export const NOT_YET = 'Not yet! Play every card in your hand first.'
+
 const NAMES: Record<Hazard, string> = { R: 'dragon', F: 'fire', P: 'hole', M: 'slime' }
 const THINGS: Record<Hazard, readonly [name: string, use: string]> = {
   R: ['feather', 'tickle the dragon'],
@@ -67,6 +77,7 @@ export function ask(level: Level): string {
   const { kind, stops, in_order, squares, answer } = level
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
   if (kind === 'predict') return PREDICT
+  if (level.hand?.length) return dealt(level.use_all === true, Boolean(stops))
   if (squares) return squaresFor(squares, Boolean(stops))
   if (!stops) return answer ? deliverTo(answer) : (warn(level) ?? cardsAre(level) + DELIVER)
   return in_order ? inOrder(stops.split('')) : DELIVER_ALL
@@ -143,6 +154,8 @@ export const LINES: readonly string[] = [
   DELIVERED_ALL,
   ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(squares => [squaresFor(squares, false), squaresFor(squares, true)]),
   ...[BOTH, HERS, ...Object.values(ONE_WAY)].map(first => `${first} ${DELIVER}`),
+  ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),
+  NOT_YET,
   FULL,
   avoid(),
   ...HAZARDS.flatMap(kind => [avoid(kind), fetch([kind]), caught(kind, true), caught(kind, false)]),

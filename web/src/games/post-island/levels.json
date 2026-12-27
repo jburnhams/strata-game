@@ -93,6 +93,36 @@
       "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour"]
     },
     {
+      "id": "hand-1", "name": "Shuffled cards", "chapter": "hand", "cards": "point", "facing": "right",
+      "map": ["..GH.", ".T.T.", "S...."],
+      "given": [], "kind": "deliver", "hand": ["up", "up", "right", "right"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "hand-2", "name": "Too many cards", "chapter": "hand", "cards": "point", "facing": "right",
+      "map": ["..T..", "S.~GH", "T...."],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "right", "right", "down", "down", "left"],
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "hand-3", "name": "Play them all", "chapter": "hand", "cards": "point", "facing": "right",
+      "map": ["T.T..", "S..GH", "~T.~."],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "right", "right", "down"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "hand-4", "name": "A hand for two doors", "chapter": "hand", "cards": "point", "facing": "right",
+      "map": ["H.T.", "A..T", "~S.B", "T..H"],
+      "given": [], "kind": "deliver", "stops": "AB", "hand": ["up", "right", "right", "right", "down", "left"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "hand-5", "name": "Every last card", "chapter": "hand", "cards": "point", "facing": "right",
+      "map": ["..~T..", ".T..T.", "S.T.~.", "~....G", "T.~.TH"],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "right", "right", "right", "right", "down", "down"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "green-13", "name": "Sticky slime", "chapter": "danger", "cards": "point", "facing": "right",
       "map": ["..~..", "S.MGH", ".....", "...T."],
       "given": [], "kind": "deliver",

@@ -137,6 +137,11 @@ describe('full screen', () => {
     // Where there is only a door to name, the doors take the cards' place.
     for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
+    // A hand of cards stands where the cards to add do.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    await user.click(screen.getByRole('button', { name: 'Chapter 3, A hand of cards' }))
+    await user.click(screen.getByRole('button', { name: 'Let’s go!' }))
+    expect(screen.getByRole('group', { name: 'Your hand' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)

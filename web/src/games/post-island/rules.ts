@@ -31,6 +31,10 @@ export type Level = {
   readonly in_order?: boolean
   /** The most cards the plan may have, each with a square to fill, or 0 for as many as the strip holds. */
   readonly squares?: number
+  /** The cards dealt, each to be laid once, or none for as many of any as are wanted. */
+  readonly hand?: readonly Card[]
+  /** She does not set off until every card of the hand is laid. */
+  readonly use_all?: boolean
 }
 
 /** Where the robot is: column, row from the far side, the way it faces, whether it has stepped on the button, and which of
@@ -80,13 +84,22 @@ export const has = (level: Level, tile: string) => level.map.some(row => row.inc
 
 /** What the strip holds: the squares there are, or else more for several doors or with something to fetch. */
 export const maxCards = (level: Level) =>
-  level.squares || (level.stops || level.lacks || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8)
+  level.hand?.length || level.squares || (level.stops || level.lacks || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8)
 export const LEVELS = data.levels as readonly Level[]
 const DECKS = data.cards as Record<Level['cards'], readonly Card[]>
 export function deckOf(level: Level): readonly Card[] {
   const deck = DECKS[level.cards].filter(card => card !== level.lacks)
   return level.jump ? [...deck, 'jump'] : deck
 }
+/** The cards that can still be laid: with a hand, those of it that are not in the plan. */
+export function leftOf(level: Level, plan: readonly Card[]): readonly Card[] {
+  if (!level.hand?.length) return deckOf(level)
+  const left = [...level.hand]
+  for (const card of plan) if (left.includes(card)) left.splice(left.indexOf(card), 1)
+  return left
+}
+/** Whether there are cards in the hand that have to be laid before she sets off. */
+export const unplayed = (level: Level, plan: readonly Card[]) => level.use_all === true && leftOf(level, plan).length > 0
 /** Whether a card is from her own point of view. */
 export const isHers = (card: Card) => !(HEADINGS as readonly Card[]).includes(card)
 
@@ -174,11 +187,12 @@ export function solve(level: Level): Card[] | null {
     const next: Card[][] = []
     for (const plan of edge) {
       const { place, end } = run(level, plan)
-      if (end === 'delivered') return plan
-      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit}`
-      if (end !== 'stopped short' || seen.has(key)) continue
+      if (end === 'delivered' && !unplayed(level, plan)) return plan
+      const left = leftOf(level, plan)
+      const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit},${left.join()}`
+      if (!['stopped short', 'delivered'].includes(end) || seen.has(key)) continue
       seen.add(key)
-      for (const card of deckOf(level)) next.push([...plan, card])
+      for (const card of new Set(left)) next.push([...plan, card])
     }
     edge = next
   }

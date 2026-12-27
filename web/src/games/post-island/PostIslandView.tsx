@@ -22,7 +22,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { type PointerEventHandler, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOnShow } from 'strata-react'
 import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
@@ -39,10 +39,10 @@ import { CHAPTERS, FIRSTS } from './chapters'
 import { ChapterSplash } from './ChapterSplash'
 import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
-import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
+import { type Card, deckOf, type Heading, isHers, leftOf, type Level, LEVELS, maxCards, moved, type Run, run, unplayed } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
-import { ask, ending, guessed, LINES } from './words'
+import { ask, ending, guessed, LINES, NOT_YET } from './words'
 
 const ICONS: Record<Card, LucideIcon> = {
   up: ArrowUp,
@@ -245,7 +245,67 @@ const PLAIN = 'border-border bg-background aria-[current=step]:bg-info-subtle'
 /** Her own cards are in her colour, so they are not taken for the ones that go by the map. */
 const HERS = 'bg-[#cdeeea] text-[#134e4a] border-[#2f9d92]'
 
-const lookOf = (card: Card) => `${CARD} ${isHers(card) ? HERS : PLAIN}`
+const lookOf = (card: Card, paper = false) => `${CARD} ${isHers(card) ? HERS : paper ? PAPER : PLAIN}`
+
+/** A card in the hand, and the gap it leaves when it is laid. Those of a kind lie over each other. */
+const DEALT =
+  'relative grid h-20 w-14 shrink-0 place-items-center rounded-[10px] border-2 not-first:-ms-9 transition-[translate] duration-200 motion-reduce:transition-none'
+
+/** Paper, for the cards of a hand, wherever they are. */
+const PAPER = 'border-[#c9b68f] bg-[#fffaf0] text-[#1c1917]'
+
+/** The cards of the hand, those of a kind together. A press lays the top one, or it can be dragged. */
+function HandOfCards({
+  hand,
+  left,
+  wide,
+  onLay,
+  onHold,
+}: {
+  hand: readonly Card[]
+  left: readonly Card[]
+  wide: boolean
+  onLay: (card: Card) => void
+  onHold: (card: Card) => PointerEventHandler
+}) {
+  return [...new Set(hand)].map(card => {
+    const Icon = ICONS[card]
+    const more = left.filter(one => one === card).length
+    const all = hand.filter(one => one === card)
+    // They go from underneath, so the one on top is there until the last.
+    const gone = all.length - more
+    return (
+      <div key={card} role="presentation" className="touch-none" onPointerDownCapture={more > 0 ? onHold(card) : undefined}>
+        <button
+          type="button"
+          aria-label={`${CARD_NAMES[card]}, ${more} left`}
+          data-say={CARD_NAMES[card]}
+          disabled={more === 0}
+          onClick={() => onLay(card)}
+          className="group flex cursor-grab rounded-[10px] p-0.5 outline-offset-2 disabled:cursor-default"
+        >
+          {all.map((_, index) => (
+            <span
+              key={index}
+              className={`${DEALT} ${wide ? 'landscape:h-[clamp(2.5rem,10.5dvh,5rem)]' : ''} ${
+                index < gone
+                  ? 'border-dashed border-border opacity-50'
+                  : `${isHers(card) ? HERS : PAPER} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-hover:-translate-y-1`
+              }`}
+            >
+              {index >= gone && (
+                <>
+                  <Icon aria-hidden className="absolute start-1 top-1 size-3" />
+                  <Icon aria-hidden className="size-8" />
+                </>
+              )}
+            </span>
+          ))}
+        </button>
+      </div>
+    )
+  })
+}
 
 /** Which way she faces after a card, in its corner. */
 function Faces({ way }: { way: Heading }) {
@@ -322,6 +382,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const [time, setTime] = useState(0)
   const [finished, setFinished] = useState(false)
   const [untouched, setUntouched] = useState(true)
+  const [early, setEarly] = useState(false) // Go was pressed with cards still to play
   const goes = useRef(number) // so each go, and each delivery, ends in a different way
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
@@ -336,14 +397,18 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     play('tap')
     setUntouched(false)
     setPlan(next)
+    setEarly(false)
     setPicked(pick)
     setTime(0)
     setShow(null) // the old run no longer matches the cards, so there is nothing to rewind
     setFinished(false)
   }
   const full = plan.length >= maxCards(level)
+  const dealt = Boolean(level.hand?.length)
+  const left = leftOf(level, plan)
+  const waits = unplayed(level, plan)
   const add = (card: Card) => {
-    if (picked === null && full) return
+    if ((picked === null && full) || !left.includes(card)) return
     // It takes the place of the picked card, which stays picked so another can be tried.
     change(picked === null ? [...plan, card] : plan.with(picked, card), picked)
   }
@@ -362,12 +427,17 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   })
   const held = drag.drag && (plan[Number(drag.drag.id)] ?? (drag.drag.id as Card))
   const Held = held && ICONS[held]
-  const spaces = locked ? 0 : level.squares ? level.squares - plan.length : full ? 0 : 1
+  const counted = level.use_all ? maxCards(level) : level.squares
+  const spaces = locked ? 0 : counted ? counted - plan.length : full ? 0 : 1
   // On a phone the place for the next card is also the bin, unless a card is picked; a full plan has a bin of its own.
   const bin = phone && !locked && !watching && plan.length > 0 && picked === null
   const binOnly = phone && !locked && spaces === 0 && plan.length > 0
   const go = () => {
     if (plan.length === 0) return
+    if (waits) {
+      setUntouched(false)
+      return setEarly(true)
+    }
     const result = run(level, plan)
     const story = tell(result, goes.current)
     goes.current += 1
@@ -452,12 +522,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const visits = level.stops || (!locked && level.answer) // the doors to go to, where they have colours
 
   const said = () => {
+    if (early) return NOT_YET
     if (!finished) return ask(level)
     if (!locked) return ending(level, show!.run)
     return guessed(guess, level.answer!)
   }
   // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
-  useSayOnShow(!watching && (finished || untouched) ? said() : null, { muted })
+  useSayOnShow(!watching && (finished || untouched || early) ? said() : null, { muted })
 
   return (
     <main
@@ -544,7 +615,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
               const now = clip === index ? 'step' : undefined
               const square = drag.target(String(index))
-              const look = wide ? `${lookOf(card)} ${FITS}` : lookOf(card)
+              const look = `${lookOf(card, dealt)} ${wide ? FITS : ''}`
               return (
                 <li
                   key={`${index}-${card}`}
@@ -612,8 +683,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
               size="lg"
               data-teach="go"
               aria-label={phone ? (show ? 'Go again' : 'Go') : undefined}
-              className={`${phone ? `min-w-24 [&>svg]:size-7! ${wide ? '' : 'w-full'}` : ''} ${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''}`}
+              className={`${phone ? `min-w-24 [&>svg]:size-7! ${wide ? '' : 'w-full'}` : ''} ${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''} ${waits ? 'opacity-50' : ''}`}
               disabled={plan.length === 0 || off('go')}
+              // It looks shut until the whole hand is played, and says why when pressed.
+              aria-disabled={waits || undefined}
+              data-say={waits ? '' : undefined}
               onClick={go}
             >
               <Play aria-hidden />
@@ -685,37 +759,48 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         ) : (
           <div
             role="group"
-            aria-label="Add a card"
+            aria-label={dealt ? 'Your hand' : 'Add a card'}
             className={
               wide
-                ? 'col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:row-start-2 landscape:grid landscape:grid-cols-2 landscape:content-end landscape:overflow-y-auto'
+                ? 'col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:row-start-2 landscape:grid landscape:grid-cols-2 landscape:content-end landscape:overflow-y-auto' +
+                  (dealt ? ' landscape:grid-cols-1! landscape:justify-items-center' : '')
                 : 'flex flex-wrap gap-2'
             }
           >
-            {deckOf(level).map(card => {
-              const Icon = ICONS[card]
-              return (
-                // Round the button, so a card can still be dragged onto another when there is no room for more.
-                <div
-                  key={card}
-                  role="presentation"
-                  data-teach={card}
-                  className="flex flex-1 touch-none"
-                  onPointerDownCapture={off(card) ? undefined : drag.source(card).onPointerDown}
-                >
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
-                    disabled={(full && picked === null) || off(card)}
-                    onClick={() => !drag.dragged() && add(card)}
+            {level.hand && dealt ? (
+              <HandOfCards
+                hand={level.hand}
+                left={left}
+                wide={wide}
+                onLay={card => !drag.dragged() && add(card)}
+                onHold={card => drag.source(card).onPointerDown}
+              />
+            ) : (
+              deckOf(level).map(card => {
+                const Icon = ICONS[card]
+                return (
+                  // Round the button, so a card can still be dragged onto another when there is no room for more.
+                  <div
+                    key={card}
+                    role="presentation"
+                    data-teach={card}
+                    className="flex flex-1 touch-none"
+                    onPointerDownCapture={off(card) ? undefined : drag.source(card).onPointerDown}
                   >
-                    <Icon aria-hidden />
-                    <span className={wide ? 'sr-only' : 'max-sm:sr-only'}>{CARD_NAMES[card]}</span>
-                  </Button>
-                </div>
-              )
-            })}
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
+                      disabled={(full && picked === null) || off(card)}
+                      onClick={() => !drag.dragged() && add(card)}
+                    >
+                      <Icon aria-hidden />
+                      <span className={wide ? 'sr-only' : 'max-sm:sr-only'}>{CARD_NAMES[card]}</span>
+                    </Button>
+                  </div>
+                )
+              })
+            )}
           </div>
         )}
       </section>
@@ -723,7 +808,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         <span
           data-testid="held-card"
           aria-hidden
-          className={`${lookOf(held)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
+          className={`${lookOf(held, dealt)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
           style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
         >
           <Held />

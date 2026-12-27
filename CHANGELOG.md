@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: a hand of cards)
+
+**A new third chapter deals real cards instead of buttons: each can be laid once, and on most levels all of them have to be played before Go will work.** Asked: "perhaps one earlier chapter, instead of buttons, has literal cards to lay? then another quirk could be, must them all - ie cant press go button until all played".
+
+- Three kinds of hand: the cards of the shortest way, to be put in order; two more than are needed, to be left over; and two more that have to be played too, so a detour has to be fitted in. Six made-up levels in the chapter, one with turning cards in "Round and round", and five maps made by hand.
+- `web/src/games/post-island/PostIslandView.tsx`: the hand lies where the buttons were, those of a kind over each other. A laid card leaves a gap, and goes back when it is taken off or swapped. Pressing Go too soon says why it will not.
+- `src/strata_game/post_island.py`: `plays` finds every way to play a hand, and `hands` deals only those with few enough ways. `rules.ts`: `leftOf`, `unplayed`.
+- The ladder is version 7, with fifty-two levels: everyone starts again from the first.
+
 ## 2026-12-27 (Post Island: fewer controls on a phone)
 
 **A phone has the cards, a play button and a bin.** Asked: "I think can simplify controls on a phone. Play icon no word for go. No rewind or timeline, bin icon in dashed new card slot".

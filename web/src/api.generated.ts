@@ -795,6 +795,11 @@ export interface components {
             facing: "up" | "right" | "down" | "left";
             /** Given */
             given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
+            /**
+             * Hand
+             * @default []
+             */
+            hand: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
             /** Id */
             id: string;
             /**
@@ -829,6 +834,11 @@ export interface components {
              * @default
              */
             stops: string;
+            /**
+             * Use All
+             * @default false
+             */
+            use_all: boolean;
         };
         /** Order */
         Order: {

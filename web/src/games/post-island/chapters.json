@@ -12,6 +12,12 @@
     "plan": ["up", "left", "right", "right"]
   },
   {
+    "id": "hand", "title": "A hand of cards",
+    "hint": "These are all the cards you get! Once a card is laid, it is gone from your hand.",
+    "show": {"cards": "point", "facing": "right", "map": ["~..GH", "S.T.."], "hand": ["up", "right", "right", "right"], "use_all": true},
+    "plan": ["right", "up", "right", "right"]
+  },
+  {
     "id": "danger", "title": "Something nasty",
     "hint": "Something is waiting on the island. Can you find a way round?",
     "show": {"cards": "point", "facing": "right", "map": ["T...~", "S.R.G", "....H"]},
