@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island looks like a cartoon isometric game)
+
+**The island is seen from a corner, with richer colours.** Asked: "See if any slightly more interesting looks we could apply. This is a fun slightly cartoony vibe we want. Classic isometric 3d game style".
+
+- Nearly isometric: turned 30 degrees, a 12 degree lens. Less than a true 45, so the up arrow still plainly points up.
+- No ink outlines: the engine's post-processing turned the picture black when the canvas changed size.
+
 ## 2026-12-27 (chapters, for every game)
 
 **A game can be told in chapters, with a map to go to any level, and Post Island is the first on it.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all. Need a better way to navigate them - ie skip chapters or levels within a chapter. Perhaps players have to complete certain number of levels to open next chapter. Ie most of them but can then have additional bonus levels per chapter - could be offered choice. Also look at random level generation per chapter".

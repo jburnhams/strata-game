@@ -44,6 +44,8 @@ export type BlockShape = 'box' | 'ball' | 'post' | 'cone'
 export type BlockSceneOptions = {
   /** Sky / clear colour hex (`#rrggbb`). */
   readonly sky?: string
+  /** Seen as a cartoon game is: from a corner through a long lens, in richer colours. */
+  readonly cartoon?: boolean
   /** Fixed camera placement; disables `frame()` auto-repositioning when set. */
   readonly camera?: {
     readonly position: readonly [x: number, y: number, z: number]
@@ -176,6 +178,8 @@ export function srgb(hex: string) {
 
 const VIEW = 32 // degrees from the top of the picture to the bottom
 const SLOPE = Math.PI / 4 // how far down the camera looks
+/** Nearly isometric, turned little enough that the arrow for up still plainly points up the island. All in degrees. */
+const CARTOON = { yaw: 30, slope: 38, fov: 12 }
 const DEFAULT_SKY = { r: 0.5, g: 0.78, b: 0.88, a: 1 }
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -288,8 +292,8 @@ export function syncJointNodes(group: AnimationGroup, jointNodes: ReadonlyMap<nu
 }
 
 /** How far back the camera stands for a floor, with things up to `height` on it, to fill a picture of this shape. */
-export function standBack(width: number, depth: number, aspect: number, height = 1.6, slope = SLOPE): number {
-  const reach = Math.tan((VIEW * Math.PI) / 360)
+export function standBack(width: number, depth: number, aspect: number, height = 1.6, slope = SLOPE, view = VIEW): number {
+  const reach = Math.tan((view * Math.PI) / 360)
   const [up, along] = [Math.sin(slope), Math.cos(slope)]
   const near = (depth / 2) * along
   const front = ((depth / 2) * up) / reach + near
@@ -356,7 +360,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const fixedCamera = options.camera
   const point = new Vec3()
   const camera = eye.addComponent(Camera, {
-    fov: fixedCamera?.fov ?? VIEW,
+    fov: fixedCamera?.fov ?? (options.cartoon ? CARTOON.fov : VIEW),
     far: 200,
     clearColor: options.sky ? hexColor(options.sky) : DEFAULT_SKY,
   })
@@ -364,6 +368,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     eye.transform.localPosition.set(...fixedCamera.position)
     eye.transform.lookAt({ x: fixedCamera.lookAt[0], y: fixedCamera.lookAt[1], z: fixedCamera.lookAt[2] })
   }
+  const view = options.cartoon ? CARTOON : { yaw: 0, slope: (SLOPE * 180) / Math.PI, fov: VIEW }
   let floor = [1, 1] as readonly [width: number, depth: number]
   let shape = 0
   const fit = () => {
@@ -372,8 +377,13 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     const next = canvas ? canvas.width / canvas.height : 1
     if (next === shape) return
     shape = next
-    const away = standBack(...floor, shape)
-    eye.transform.localPosition.set(0, away * Math.sin(SLOPE), -away * Math.cos(SLOPE))
+    const [yaw, slope] = [(view.yaw * Math.PI) / 180, (view.slope * Math.PI) / 180]
+    const [width, depth] = floor
+    const [sin, cos] = [Math.abs(Math.sin(yaw)), Math.cos(yaw)] // the floor, as wide and deep as it looks from there
+    const away = standBack(width * cos + depth * sin, width * sin + depth * cos, shape, 1.6, slope, view.fov)
+    if (!low && options.cartoon) sunlight.shadows.maxDistance = away * 1.8
+    const out = away * Math.cos(slope)
+    eye.transform.localPosition.set(-out * Math.sin(yaw), away * Math.sin(slope), -out * Math.cos(yaw))
     eye.transform.lookAt({ x: 0, y: 0, z: 0 })
   }
   const low = lowSpec()
