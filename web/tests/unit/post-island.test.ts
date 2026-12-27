@@ -436,6 +436,24 @@ describe('the story', () => {
 })
 
 describe('the island', () => {
+  it('leaves the grass and the cliffs bare on a weak device', async () => {
+    const boxes = async () => {
+      const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+      buildIsland(
+        openBlockScene(app, () => undefined),
+        LEVELS[0]!,
+      )
+      const found = app.world.findAllByName('box').length
+      app.dispose()
+      return found
+    }
+    vi.stubGlobal('document', { baseURI: 'http://localhost/' })
+    const dressed = await boxes()
+    vi.stubGlobal('location', { search: '?quality=low' })
+    expect(await boxes()).toBeLessThan(dressed)
+    vi.unstubAllGlobals()
+  })
+
   it('builds every level and shows a pose, even with no models to be had', async () => {
     vi.stubGlobal('document', { baseURI: 'http://game/', querySelector: () => null })
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })

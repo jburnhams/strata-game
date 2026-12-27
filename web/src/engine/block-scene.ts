@@ -359,17 +359,20 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const sunAt = options.sunAt ?? (low ? [-6, 12, -5] : [-9, 9, -4])
   sun.transform.localPosition.set(...sunAt)
   sun.transform.lookAt({ x: 0, y: 0, z: 0 })
-  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: (options.sunIntensity ?? 2.6) * (low ? 1 : 1.7) })
+  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: (options.sunIntensity ?? 2.6) * (low ? 1 : 1.55) })
   sunlight.color = srgb(options.sunColour ?? (low ? '#ffffff' : '#ffe6bd'))
   sunlight.shadows.enabled = !low
   if (!low) {
     // Finer, and soft at the edges.
     sunlight.shadows.technique = 'pcf'
     sunlight.shadows.mapSize = 2048
+    // Deep enough to be seen on a bright screen.
+    sunlight.shadows.darkness = 0.25
+    sunlight.shadows.maxDistance = 40
   }
   const fill = app.world
     .createEntity('sky light')
-    .addComponent(Light, { type: 'hemispheric', intensity: (options.skyIntensity ?? 0.9) * (low ? 1 : 1.05) })
+    .addComponent(Light, { type: 'hemispheric', intensity: (options.skyIntensity ?? 0.9) * (low ? 1 : 0.85) })
   if (options.skyColour) fill.color = srgb(options.skyColour)
   else if (!low) fill.color = srgb('#b9d4ff') // shade is bluer than sunlight
 

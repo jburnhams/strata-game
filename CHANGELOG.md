@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: a richer island on capable devices)
+
+**Deeper shadows, grass and flowers, and layered cliffs.** Asked: "i not seeing shadows, much lighting, and low res poly on pc - a lot of scope to make graphics better please".
+
+- A stronger sun against less sky light, and darker shadows.
+- Tufts, flowers and pebbles round the edges of empty squares, and earth and stones in the cliff. Weak devices get neither.
+
 ## 2026-12-27 (Post Island: cards wrap rather than shrink)
 
 **Full screen, a long plan carries on to a second row.** Asked: "they should wrap rather than get tiny - ie have min size".
