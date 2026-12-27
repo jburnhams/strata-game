@@ -14,10 +14,10 @@
     animation: pip-cheer 0.8s ease-in-out infinite;
   }
   .pip-glove[data-mood='tap'] {
-    animation: pip-tap 0.45s ease-out;
+    animation: pip-tap 1.4s ease-out 0.8s infinite;
   }
   .pip-ring {
-    animation: pip-ring 0.6s ease-out forwards;
+    animation: pip-ring 1.4s ease-out 0.8s infinite;
   }
   .pip-says {
     animation: pip-says 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
@@ -51,17 +51,28 @@
 }
 
 @keyframes pip-tap {
-  40% {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  20% {
     transform: translateY(-4px) scale(0.82);
   }
 }
 
 @keyframes pip-ring {
-  from {
-    opacity: 0.9;
+  0%,
+  15% {
+    opacity: 0;
     scale: 0.3;
   }
-  to {
+  20% {
+    opacity: 0.9;
+    scale: 0.4;
+  }
+  70%,
+  100% {
     opacity: 0;
     scale: 1.8;
   }

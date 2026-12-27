@@ -1,7 +1,8 @@
 // Everything the game says, on the screen and aloud.
-import { type Card, has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid } from './rules'
+import { has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid } from './rules'
 import { CHAPTERS, opening } from './chapters'
-import { LESSON } from './lesson'
+import { CARD_NAMES } from './cards'
+import { LESSON_LINES } from './lesson'
 import { type DoorMark, DOORS } from './scene'
 
 const colour = (mark: string) => DOORS[mark as DoorMark].toLowerCase()
@@ -121,17 +122,6 @@ export function ending(level: Level, { end, moves, mat, place }: Run): string {
 export const guessed = (guess: string | null, answer: string) =>
   guess === answer ? `Yes, the ${door(answer)}!` : `She stopped at the ${door(answer)}. Rewind and watch.`
 
-export const CARD_NAMES: Record<Card, string> = {
-  up: 'Up',
-  right: 'Right',
-  down: 'Down',
-  left: 'Left',
-  forward: 'Forward',
-  turn_left: 'Turn left',
-  turn_right: 'Turn right',
-  jump: 'Jump',
-}
-
 /** The other buttons on the screen. */
 const BUTTONS =
   'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again,Chapters,Let’s go!,Show me,Skip'.split(
@@ -168,7 +158,7 @@ export const LINES: readonly string[] = [
     ...Object.values(BUMPED).map(what => `Bump! ${what} ${target}`),
   ]),
   ...MARKS.flatMap(mark => [guessed(mark, mark), guessed(null, mark)]),
-  ...Object.values(LESSON),
+  ...LESSON_LINES,
   ...CHAPTERS.map((_, at) => opening(at)),
   ...Object.values(CARD_NAMES),
   ...Object.values(DOORS),

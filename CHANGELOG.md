@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: Pip guides)
+
+**On the first delivery Pip points at each button and the child presses it, so the first plan is the child's own.** Asked: "tutorial should guide you through first level - ie showing which button to click on but then requiring user to do each one - and explain the whole thing about cards - ie action doesnt happen immediately but instead writes the plan for it. we call it cards which is fine but i think need to explain a bit more - they cards describing the planned journey".
+
+- `web/src/games/post-island/lesson.ts`: new words. The cards are a plan of her journey, one step each, and after the first Pip points out that Tuppence has not moved. **new** `cards.ts` has the cards' names, which Pip needs too.
+- `web/src/tutorial/Tutorial.tsx`: a step that is `todo` waits for the player, however long that takes, and is said again every 12 seconds. `onAsk` tells the game what to leave switched on: only that button, or its key, works, with a ring round it. This replaces `act`, with which Pip pressed things.
+- The delivery counts once Pip has finished, and skipping keeps the cards laid so far. Both used to be cleared away.
+- `Pip.tsx`: the hand comes in from the side to point at something over its words, as the cards are when full screen.
+- Full screen on a phone, the Starters and Postbag choice is on the splash screens only, and not where a phone is upright. With it, the bar of buttons lay over the first cards, or under Back and Next.
+
 ## 2026-12-27 (Post Island: the plan stays on one row full screen)
 
 **A long plan narrows instead of wrapping.** Asked: "cards at top or bottom ... so remain a full row - gets confusing when they wrap onto second row".
