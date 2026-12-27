@@ -113,6 +113,24 @@ describe('Playground3DView', () => {
           concepts: [
             ...TAXONOMY_CONCEPT_FIXTURES.filter(c => c.name === 'duck' || c.name === 'table' || c.name === 'ball'),
             {
+              id: 903,
+              name: 'cloud',
+              heading: 'cloud',
+              plural: '',
+              kind: 'illustration',
+              kind_of: [],
+              meaning: '',
+              merged: {},
+              names: [{ text: 'cloud', tags: '', source: 'added' }],
+              subject_group: '',
+              variants: '',
+              world_variants: {},
+              category: 'nature',
+              description: 'A fluffy cloud.',
+              pronunciation: null,
+              world: null,
+            },
+            {
               id: 902,
               name: 'apple',
               heading: 'apple',
@@ -180,10 +198,13 @@ describe('Playground3DView', () => {
     await waitFor(() => expect(inspector).toHaveTextContent('ball'))
     await waitFor(() => expect(inspector.querySelectorAll('li').length).toBeGreaterThan(0))
 
-    // Exercise bare concept (no materials/sound), mid-air duck (fallback relations list), then table (with materials).
+    // Exercise bare concept (no materials/sound), null-world concept, mid-air duck (fallback relations list), then table (with materials).
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'apple' }))
     await waitFor(() => expect(inspector).toHaveTextContent('Unknown'))
+    await waitFor(() => expect(inspector).toHaveTextContent('None'))
+    await user.click(screen.getByRole('button', { name: 'cloud' }))
+    await waitFor(() => expect(inspector).toHaveTextContent('cloud'))
     await waitFor(() => expect(inspector).toHaveTextContent('None'))
     await user.click(screen.getByRole('button', { name: 'duck' }))
     await waitFor(() => expect(inspector).toHaveTextContent('duck'))

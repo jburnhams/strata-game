@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { etchBestSoundUrl, etchModelMetaUrl, etchModelUrl, etchPictureUrl, taxonomyColouringUrl } from '../../src/api'
-import { loadTheatreAssets, modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
+import { modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
 import { REQUESTS } from '../../src/games/silly-theatre/requests'
@@ -129,116 +129,6 @@ describe('assets', () => {
     expect(urls.fox_bark).toContain('name=fox&action=bark')
     expect(urls.penguin_honk).toContain('name=penguin&action=honk')
     expect(urls.dragon_roar).toContain('name=dragon&action=roar')
-  })
-
-  it('loads live taxonomy, etch model metadata, and colouring, and propagates taxonomy errors', async () => {
-    vi.stubGlobal('fetch', (input: string) => {
-      if (input.includes('/v1/concepts')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              concepts: [
-                {
-                  id: 91,
-                  name: 'bear',
-                  heading: 'bear',
-                  category: 'animal',
-                  description: '',
-                  pronunciation: null,
-                  world: { ...TAXONOMY_CONCEPT_FIXTURES[9]!.world },
-                },
-                {
-                  id: 633,
-                  name: 'top hat',
-                  heading: 'top hat',
-                  category: 'clothing',
-                  description: '',
-                  pronunciation: null,
-                  world: { ...TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'top hat')!.world },
-                },
-              ],
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
-          ),
-        )
-      }
-      if (input.includes('/models/bear/meta')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ concept_id: 91, parts: [], width: 0.8, height: 1.7, depth: 0.6 }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      }
-      if (input.includes('/models/frog/meta')) {
-        return Promise.resolve(new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-      }
-      if (input.includes('/models/top%20hat/meta')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ concept_id: 633, parts: [{ id: 'body' }] }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      }
-      if (input.includes('/colouring')) {
-        return Promise.resolve(
-          new Response(JSON.stringify([{ concept_id: 633, any_colour: true, usual: [] }]), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      }
-      return Promise.resolve(new Response(null, { status: 404 }))
-    })
-    const live = await loadTheatreAssets('http://tax')
-    expect(live.live).toBe(true)
-    expect(live.metaByName.bear?.height).toBe(1.7)
-    expect(live.metaByName['top hat']?.hasParts).toBe(true)
-    expect(live.metaByName.frog?.height).toBe(1.0) // derived default when neither Etch nor Taxonomy provides size_m
-    expect(live.colouringById[633]?.any_colour).toBe(true)
-
-    clearWorldCatalogCache()
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
-    await expect(loadTheatreAssets('http://tax')).rejects.toThrow('offline')
-
-    clearWorldCatalogCache()
-    vi.stubGlobal('fetch', (input: string) => {
-      if (input.includes('/v1/concepts')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              concepts: [{ id: 91, name: 'bear', heading: 'bear', category: 'animal', description: '', pronunciation: null, world: null }],
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
-          ),
-        )
-      }
-      if (input.includes('/models/duck/meta')) return Promise.reject(new Error('etch down'))
-      if (input.includes('/colouring')) return Promise.resolve(new Response(null, { status: 500 }))
-      return Promise.resolve(new Response(null, { status: 404 }))
-    })
-    const partial = await loadTheatreAssets('http://tax')
-    expect(partial.live).toBe(false)
-    expect(partial.colouringById).toEqual({})
-    expect(partial.metaByName.bear?.conceptId).toBe(91)
-    expect(partial.metaByName.bear?.hasParts).toBe(false)
-
-    clearWorldCatalogCache()
-    let colouringRequested = false
-    vi.stubGlobal('fetch', (input: string) => {
-      if (input.includes('/v1/concepts')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ concepts: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
-        )
-      }
-      if (input.includes('/colouring')) colouringRequested = true
-      return Promise.resolve(new Response(null, { status: 404 }))
-    })
-    const empty = await loadTheatreAssets('http://tax')
-    expect(empty.live).toBe(false)
-    expect(empty.colouringById).toEqual({})
-    expect(colouringRequested).toBe(false)
   })
 })
 

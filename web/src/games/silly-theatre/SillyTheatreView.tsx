@@ -250,7 +250,7 @@ function TheatrePlay({ onExit, defaultLook = 'child-vivid', webgpuAvailable }: G
       <main className="grid gap-3">
         <DataView
           state={assetsLoad}
-          isEmpty={() => false}
+          isEmpty={loaded => loaded.world.length === 0}
           empty={<EmptyState title="No concepts available" />}
           skeleton={
             <div role="status" aria-label="Loading stage" className="grid gap-3">

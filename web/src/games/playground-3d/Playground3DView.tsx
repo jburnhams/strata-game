@@ -206,7 +206,7 @@ export function Playground3DView({
                   </div>
                   <div>
                     <dt className="type-caption text-muted-foreground">Sound</dt>
-                    <dd>{Object.values(snapshot.selected.concept.world!.sound_actions)[0] || 'None'}</dd>
+                    <dd>{Object.values(snapshot.selected.concept.world?.sound_actions ?? {})[0] || 'None'}</dd>
                   </div>
                 </dl>
                 {snapshot.selected.concept.world && snapshot.selected.concept.world.affordances.length > 0 && (

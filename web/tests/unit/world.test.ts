@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { HttpResponse, http } from 'msw'
+import { setupServer } from 'msw/node'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import {
   clearWorldCatalogCache,
   computeBodySpec,
@@ -10,17 +12,14 @@ import {
 } from '../../src/games/world'
 import { TAXONOMY_CONCEPT_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
+const taxServer = setupServer()
 
+beforeAll(() => taxServer.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
+  taxServer.resetHandlers()
   clearWorldCatalogCache()
-  vi.unstubAllGlobals()
 })
+afterAll(() => taxServer.close())
 
 describe('world facts client and physics helpers', () => {
   it('loads live Taxonomy concepts directly, caches results, and propagates errors without fallback', async () => {
@@ -77,31 +76,36 @@ describe('world facts client and physics helpers', () => {
       world: null,
     }
 
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ version: 1, concepts: [custom, bareNew, ignored], called: {} }))
-    vi.stubGlobal('fetch', fetchMock)
+    let requests = 0
+    taxServer.use(
+      http.get('http://tax/api/taxonomy/v1/concepts', () => {
+        requests += 1
+        return HttpResponse.json({ version: 1, concepts: [custom, bareNew, ignored], called: {} })
+      }),
+    )
 
-    const loaded = await loadWorldCatalog('/api/taxonomy/')
-    const cached = await loadWorldCatalog('/api/taxonomy')
+    const loaded = await loadWorldCatalog('http://tax/api/taxonomy/')
+    const cached = await loadWorldCatalog('http://tax/api/taxonomy')
     expect(cached).toBe(loaded)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(requests).toBe(1)
     expect(loaded.find(c => c.name === 'cow')?.world?.size_m).toBe(1.55)
     expect(loaded.find(c => c.name === 'unfacted')?.world).toBeNull()
     expect(loaded.some(c => c.name === '')).toBe(false)
 
     // Non-ok response, invalid JSON shape, and network errors propagate and evict cache so retries succeed.
     clearWorldCatalogCache()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: 'down' }, 503)))
-    await expect(loadWorldCatalog('/api/taxonomy')).rejects.toThrow()
+    taxServer.use(http.get('http://tax/api/taxonomy/v1/concepts', () => HttpResponse.json({ detail: 'down' }, { status: 503 })))
+    await expect(loadWorldCatalog('http://tax/api/taxonomy')).rejects.toThrow()
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({})))
-    await expect(loadWorldCatalog('/api/taxonomy')).rejects.toThrow('invalid concept book')
+    taxServer.use(http.get('http://tax/api/taxonomy/v1/concepts', () => HttpResponse.json({})))
+    await expect(loadWorldCatalog('http://tax/api/taxonomy')).rejects.toThrow('invalid concept book')
 
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-    await expect(loadWorldCatalog('/api/taxonomy')).rejects.toThrow('offline')
+    taxServer.use(http.get('http://tax/api/taxonomy/v1/concepts', () => HttpResponse.error()))
+    await expect(loadWorldCatalog('http://tax/api/taxonomy')).rejects.toThrow()
 
     // Subsequent call after failures retries live fetch without manual cache clearing.
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ version: 2, concepts: [custom], called: {} })))
-    const liveFull = await loadWorldCatalog('/api/taxonomy')
+    taxServer.use(http.get('http://tax/api/taxonomy/v1/concepts', () => HttpResponse.json({ version: 2, concepts: [custom], called: {} })))
+    const liveFull = await loadWorldCatalog('http://tax/api/taxonomy')
     expect(liveFull.find(c => c.name === 'cow')?.category).toBe('livestock')
   })
 

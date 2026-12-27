@@ -374,4 +374,69 @@ describe('Playground3D headless Havok simulation', () => {
     stepFrames(app, clock, 2) // frame driver no-ops after scene.dispose()
     app.dispose()
   })
+
+  it('arms catalog waiting from free preset and cancels pending reload on clear or free preset', async () => {
+    vi.stubGlobal('document', { baseURI: 'http://game/app/', querySelector: () => null })
+    const clock = createManualClock()
+    const app = await createApp({
+      headless: true,
+      clock,
+      logLevel: 'error',
+      extensions: createPhysics3DExtensions({ wasmBinary: loadHavokWasm() }),
+      settings: { physics: { gravity: { x: 0, y: -9.81, z: 0 } } },
+    })
+    vi.spyOn(app.assets, 'loadAsync').mockImplementation((() => new Promise(() => undefined)) as never)
+    const scene = openPhysicsScene3D(app)
+    const counts: number[] = []
+    const game = createPlayground3D(scene, {
+      catalog: [],
+      preset: 'free',
+      onChange: snap => counts.push(snap.itemCount),
+    })
+
+    // Selecting a non-free preset while catalog is empty arms waiting; setCatalog populates it.
+    game.loadPreset('animals')
+    expect(counts.at(-1)).toBe(0)
+    game.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
+    expect(counts.at(-1)).toBeGreaterThan(0)
+
+    // Starting on drawer with empty catalog then clearing cancels pending reload.
+    const scene2 = openPhysicsScene3D(app)
+    let clearedCount = -1
+    const clearedGame = createPlayground3D(scene2, {
+      catalog: [],
+      preset: 'drawer',
+      onChange: snap => {
+        clearedCount = snap.itemCount
+      },
+    })
+    clearedGame.clear()
+    clearedGame.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
+    expect(clearedCount).toBe(0)
+
+    // Starting on drawer with empty catalog then choosing free cancels pending reload and preserves added items.
+    const scene3 = openPhysicsScene3D(app)
+    let freeCount = -1
+    const freeGame = createPlayground3D(scene3, {
+      catalog: [],
+      preset: 'drawer',
+      onChange: snap => {
+        freeCount = snap.itemCount
+      },
+    })
+    freeGame.loadPreset('free')
+    const apple = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name === 'apple')!
+    freeGame.spawnConcept(apple)
+    expect(freeCount).toBe(1)
+    freeGame.setCatalog(TAXONOMY_CONCEPT_FIXTURES)
+    expect(freeCount).toBe(1)
+
+    game.dispose()
+    clearedGame.dispose()
+    freeGame.dispose()
+    scene.dispose()
+    scene2.dispose()
+    scene3.dispose()
+    app.dispose()
+  })
 })

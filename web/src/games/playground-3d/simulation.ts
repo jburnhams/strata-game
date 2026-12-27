@@ -90,7 +90,6 @@ export class Playground3DController {
     this.#onChange = options.onChange
     this.#scene.setGravity(GRAVITIES_3D[this.#gravity].y)
     this.#scene.setCameraPreset(this.#cameraPreset)
-    this.#waitingForCatalog = options.catalog.length === 0 && this.#preset !== 'free'
     this.loadPreset(this.#preset)
   }
 
@@ -243,6 +242,7 @@ export class Playground3DController {
   loadPreset(preset: PresetId3D): void {
     if (this.#disposed) return
     this.#preset = preset
+    this.#waitingForCatalog = this.#catalog.size === 0 && preset !== 'free'
     this.#clearAll()
     if (preset === 'drawer') {
       this.#drawerTarget = 1
@@ -280,6 +280,7 @@ export class Playground3DController {
 
   clear(): void {
     if (this.#disposed) return
+    this.#waitingForCatalog = false
     this.#clearAll()
     this.#emit()
   }

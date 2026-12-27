@@ -3,6 +3,7 @@ import { fireEvent, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadTheatreAssets } from '../../src/games/silly-theatre/assets'
 import '../../src/games/silly-theatre/SillyTheatreView'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import { taxonomyConceptsError } from '../../src/mocks/handlers'
@@ -356,5 +357,112 @@ describe('SillyTheatre', () => {
     server.resetHandlers()
     await user.click(retryBtn)
     expect(await screen.findByText(/1\. Finish the sentence/, {}, SLOW)).toBeInTheDocument()
+  })
+
+  it('shows empty state when Taxonomy returns no concepts', async () => {
+    server.use(http.get('*/api/taxonomy/v1/concepts', () => HttpResponse.json({ version: 1, concepts: [], called: {} })))
+    openApp('/games/silly-theatre')
+    expect(await screen.findByText('No concepts available', {}, SLOW)).toBeInTheDocument()
+  })
+
+  it('loads live taxonomy, etch model metadata, and colouring via MSW and propagates taxonomy errors', async () => {
+    server.use(
+      http.get('http://tax/v1/concepts', () =>
+        HttpResponse.json({
+          concepts: [
+            {
+              id: 91,
+              name: 'bear',
+              heading: 'bear',
+              category: 'animal',
+              description: '',
+              pronunciation: null,
+              world: {
+                variant: '',
+                measure: 'h',
+                size_m: 1.7,
+                mass_kg: 250,
+                shape_hint: 'box',
+                restitution: 0.2,
+                friction: 0.6,
+                typical_materials: [],
+                usual_colours: [],
+                affordances: [],
+                wear_slot: null,
+                actions: [],
+                states: [],
+                material_family: null,
+                density_kg_m3: null,
+                sound_actions: {},
+                parts: [],
+                basis: 'typical',
+                source: 'test',
+              },
+            },
+            {
+              id: 633,
+              name: 'top hat',
+              heading: 'top hat',
+              category: 'clothing',
+              description: '',
+              pronunciation: null,
+              world: null,
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/etch/v1/models/:name/meta', ({ params }) => {
+        const name = decodeURIComponent(String(params.name))
+        if (name === 'bear') return HttpResponse.json({ concept_id: 91, parts: [], width: 0.8, height: 1.7, depth: 0.6 })
+        if (name === 'frog') return HttpResponse.json({})
+        if (name === 'top hat') return HttpResponse.json({ concept_id: 633, parts: [{ id: 'body' }] })
+        return new HttpResponse(null, { status: 404 })
+      }),
+      http.get('http://tax/v1/colouring', () => HttpResponse.json([{ concept_id: 633, any_colour: true, usual: [] }])),
+    )
+    const live = await loadTheatreAssets('http://tax')
+    expect(live.live).toBe(true)
+    expect(live.metaByName.bear?.height).toBe(1.7)
+    expect(live.metaByName['top hat']?.hasParts).toBe(true)
+    expect(live.metaByName.frog?.height).toBe(1.0)
+    expect(live.colouringById[633]?.any_colour).toBe(true)
+
+    clearWorldCatalogCache()
+    server.use(http.get('http://tax/v1/concepts', () => HttpResponse.error()))
+    await expect(loadTheatreAssets('http://tax')).rejects.toThrow()
+
+    clearWorldCatalogCache()
+    server.use(
+      http.get('http://tax/v1/concepts', () =>
+        HttpResponse.json({
+          concepts: [{ id: 91, name: 'bear', heading: 'bear', category: 'animal', description: '', pronunciation: null, world: null }],
+        }),
+      ),
+      http.get('*/api/etch/v1/models/:name/meta', ({ params }) => {
+        if (decodeURIComponent(String(params.name)) === 'duck') return HttpResponse.error()
+        return new HttpResponse(null, { status: 404 })
+      }),
+      http.get('http://tax/v1/colouring', () => new HttpResponse(null, { status: 500 })),
+    )
+    const partial = await loadTheatreAssets('http://tax')
+    expect(partial.live).toBe(false)
+    expect(partial.colouringById).toEqual({})
+    expect(partial.metaByName.bear?.conceptId).toBe(91)
+    expect(partial.metaByName.bear?.hasParts).toBe(false)
+
+    clearWorldCatalogCache()
+    let colouringRequested = false
+    server.use(
+      http.get('http://tax/v1/concepts', () => HttpResponse.json({ concepts: [] })),
+      http.get('*/api/etch/v1/models/:name/meta', () => new HttpResponse(null, { status: 404 })),
+      http.get('http://tax/v1/colouring', () => {
+        colouringRequested = true
+        return HttpResponse.json([])
+      }),
+    )
+    const empty = await loadTheatreAssets('http://tax')
+    expect(empty.live).toBe(false)
+    expect(empty.colouringById).toEqual({})
+    expect(colouringRequested).toBe(false)
   })
 })
