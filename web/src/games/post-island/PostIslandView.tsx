@@ -81,11 +81,25 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
   const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
     <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} />
   )
+  const sound = (
+    <Button
+      size="sm"
+      variant="ghost"
+      className={flashtap ? '' : 'ms-auto'}
+      aria-label="Sound"
+      data-say=""
+      aria-pressed={!muted}
+      onClick={() => setMuted(!muted)}
+    >
+      {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+    </Button>
+  )
   return (
     <Narration game="post-island" lines={LINES}>
       <SayButtons muted={muted}>
-        <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
-          <header className="flex flex-wrap items-center gap-3">
+        <div className={`grid min-h-screen gap-3 bg-background p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`}>
+          {/* Flashtap's page around this one shows the name, and every line of a tablet's height counts. */}
+          <header className={flashtap ? 'sr-only' : 'flex flex-wrap items-center gap-3'}>
             {!flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />}
             <h1 className="type-heading">Post Island</h1>
             {!flashtap && (
@@ -109,22 +123,14 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
                 The postbag did not arrive. Try again.
               </p>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              className="ms-auto"
-              aria-label="Sound"
-              data-say=""
-              aria-pressed={!muted}
-              onClick={() => setMuted(!muted)}
-            >
-              {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-            </Button>
+            {!flashtap && sound}
           </header>
           {bag.id === null ? (
             <Round turns={STARTERS} doneWord="delivered" draw={draw} />
           ) : (
-            <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
+            <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting}>
+              {flashtap && sound}
+            </RunRound>
           )}
         </div>
       </SayButtons>
@@ -316,7 +322,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
   useSayOnShow(finished || untouched ? said() : null, { muted })
 
   return (
-    <main className="grid grid-rows-[auto_minmax(16rem,1fr)_auto] gap-3">
+    <main className="grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3">
       <div>
         <h2 className="type-title">
           {number}. {level.name}
@@ -330,11 +336,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
         {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
-      <div className="relative min-h-64">
+      <div className="relative min-h-52">
         <EngineStage
           label={`Delivery ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
-          className="absolute inset-0"
+          className="absolute inset-0 min-h-0"
           onOpen={(scene: BlockScene) => {
             island.current = buildIsland(scene, level)
           }}
