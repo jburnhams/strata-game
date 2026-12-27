@@ -140,6 +140,8 @@ describe('Post Island', () => {
     mock.runs.set(7, { ...run, id: 7, puzzles: done })
     const { user } = openApp('/games/post-island?run=7&from=flashtap')
     await stage('Delivery 4, Next door')
+    expect(screen.getByRole('heading', { level: 1, name: 'Post Island' })).toBeInTheDocument() // for screen readers
+    expect(screen.getAllByRole('button', { name: 'Sound' })).toHaveLength(1)
     for (const name of ['Games', 'Easier', 'Harder', 'New set', 'Next level'])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Starters' })).not.toBeInTheDocument()
