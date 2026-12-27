@@ -61,15 +61,17 @@ def played(run: RunOut) -> list[dict[str, object]]:
         grid, deck = tuple(one.puzzle.map), post_island.deck_of(LADDER[one.level - 1])
         start = Place(*post_island.find(grid, "S"), HEADINGS.index(one.puzzle.facing))
         goal = goal_of(one.puzzle)
-        found = post_island.solve(grid, start, deck, goal)
+        found = post_island.solve(grid, start, deck, goal, body=one.puzzle.body)
         assert found, one.puzzle.id
         best = found[2]
         if one.puzzle.hand:
-            best = min(post_island.plays(grid, start, one.puzzle.hand, goal, one.puzzle.use_all), key=len)
+            best = min(
+                post_island.plays(grid, start, one.puzzle.hand, goal, one.puzzle.use_all, one.puzzle.body), key=len
+            )
         slip = list(best)
         slip[rng.randrange(len(slip))] = rng.choice(deck)
         for plan in (best, slip):
-            at, end = post_island.run(grid, start, plan, goal)
+            at, end = post_island.run(grid, start, plan, goal, one.puzzle.body)
             place = {
                 "x": at.x,
                 "y": at.y,

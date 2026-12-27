@@ -23,9 +23,9 @@ const next = (card: Card) => `Now tap ${CARD_NAMES[card]}, to plan the next step
 /** Every line of Pip's, whatever the map. */
 export const LESSON_LINES: readonly string[] = [...Object.values(LESSON), ...DECK.flatMap(card => [first(card), next(card)])]
 
-/** Whether this is a delivery that the words are true of: an empty plan, and the one red doormat. */
-export const suits = ({ kind, cards, given, stops, answer }: Level) =>
-  kind === 'deliver' && cards === 'point' && given.length === 0 && !stops && !answer
+/** Whether this is a delivery that the words are true of: an empty plan, any cards, and the one red doormat. */
+export const suits = ({ kind, cards, given, stops, answer, hand }: Level) =>
+  kind === 'deliver' && cards === 'point' && given.length === 0 && !stops && !answer && !hand?.length
 
 /** How the delivery is going. */
 type Going = {

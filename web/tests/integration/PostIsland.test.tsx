@@ -71,13 +71,18 @@ type User = ReturnType<typeof openApp>['user']
 const begin = async (user: User) => user.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
 /** From the first splash screen to the delivery with this id, by the map. */
 const visit = async (user: User, id: string) => {
+  await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+  await visitFromHere(user, id)
+}
+const visitFromHere = async (user: User, id: string) => {
   const level = LEVELS.find(level => level.id === id)!
   const own = LEVELS.filter(({ chapter }) => chapter === level.chapter)
-  await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
   await user.click(screen.getByRole('button', { name: 'Chapters' }))
   await user.click(screen.getByRole('button', { name: new RegExp(`level( \\d)?, ${level.name}`, 'i') }))
   await stage(`Delivery ${[...own.filter(({ bonus }) => !bonus), ...own.filter(({ bonus }) => bonus)].indexOf(level) + 1}, ${level.name}`)
 }
+/** The first level of the map maker's that deals turning cards. */
+const FIRST_HAND_OF_TURNS = 49
 const button = (name: string) => screen.getByRole('button', { name })
 const plan = () =>
   within(screen.getByRole('list', { name: 'Cards in order' }))
@@ -230,8 +235,8 @@ describe('Post Island', () => {
     // A grown-up can open one before its time. (A press of a key counts as a hold.)
     const later = within(screen.getByRole('listitem', { name: 'Jump!' }))
     fireEvent.click(later.getByRole('button', { name: 'Open' }), { detail: 0 })
-    expect(button('Chapter 8, Jump!')).toBeEnabled()
-    expect(button('Chapter 9, The shut gate')).toBeDisabled()
+    expect(button('Chapter 10, Jump!')).toBeEnabled()
+    expect(button('Chapter 11, The shut gate')).toBeDisabled()
   })
 
   it.each([
@@ -597,11 +602,53 @@ describe('Post Island', () => {
     expect(button('Go')).not.toHaveAttribute('aria-disabled') // the others are to spare
   })
 
+  it('deals a big step and a loop, and shows how many times round she is', async () => {
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'big-1')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight', shiftKey: true })
+    key('ArrowRight')
+    expect(plan()).toEqual(['Big step right', 'Right'])
+    await user.click(button('Go'))
+    play(0.3)
+    expect(button('Card 1, Big step right')).toHaveAttribute('aria-current', 'step')
+    play(0.8)
+    expect(button('Card 1, Big step right')).toHaveAttribute('aria-current', 'step') // both squares are the one card
+
+    await visitFromHere(user, 'loop-1')
+    key('5')
+    key('4')
+    await user.click(button('Right, 1 left'))
+    expect(plan()).toEqual(['Do it four times', 'Right'])
+    await user.click(button('Go'))
+    play(0.3)
+    expect(button('Card 2, Right')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByTestId('pass')).toHaveTextContent('1')
+    play(0.8)
+    expect(screen.getByTestId('pass')).toHaveTextContent('2')
+    play(12)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+    expect(screen.queryByTestId('pass')).not.toBeInTheDocument()
+    await user.click(button('Card 2, Right')) // its last time round
+    expect(screen.getByTestId('pass')).toHaveTextContent('4')
+    await user.click(button('Card 1, Do it four times')) // it does nothing itself, so the picture stays
+    expect(screen.getByTestId('pass')).toHaveTextContent('4')
+  })
+
+  it('shows a loop in a plan to follow', async () => {
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'loop-5')
+    await user.click(button('Yellow'))
+    play(3)
+    expect(screen.getByTestId('pass')).toHaveTextContent('2')
+    play(12)
+    expect(screen.getByRole('status')).toHaveTextContent('Yes, the yellow door!')
+  })
+
   it('deals turning cards too', async () => {
-    const run = made.runs[36] as RunOut
+    const run = made.runs[FIRST_HAND_OF_TURNS - 1] as RunOut
     mock.runs.set(7, { ...run, id: 7 })
     const { user } = openApp('/games/post-island?run=7')
-    const at = run.puzzles.findIndex(({ level }) => level === 37)
+    const at = run.puzzles.findIndex(({ level }) => level === FIRST_HAND_OF_TURNS)
     await stage(`Delivery 1, ${run.puzzles[0]!.name}`)
     for (let i = 0; i < at; i += 1) await user.click(button('Next'))
     const level = run.puzzles[at]!.puzzle as Level
@@ -854,7 +901,7 @@ describe('Post Island', () => {
   })
 
   it('goes on with the same run after a reload', async () => {
-    const run = made.runs[51] as RunOut
+    const run = made.runs.at(-1) as RunOut
     mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => (at < 2 ? { ...one, tries: 1, done: true } : one)) })
     const { user } = openApp('/games/post-island?run=7')
     await stage('Delivery 3, The grand round')

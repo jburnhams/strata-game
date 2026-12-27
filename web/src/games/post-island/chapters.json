@@ -24,10 +24,22 @@
     "plan": ["right", "right"]
   },
   {
+    "id": "big", "title": "Big steps",
+    "hint": "A big step goes two squares at once. Could that be too far?",
+    "show": {"cards": "point", "facing": "right", "map": ["S...GH", "~.T..."]},
+    "plan": ["right_two", "right_two"]
+  },
+  {
     "id": "tools", "title": "The right tool",
     "hint": "What do you think the feather is for?",
     "show": {"cards": "point", "facing": "right", "map": ["SrRGH", "~...T"]},
     "plan": ["right", "right", "right"]
+  },
+  {
+    "id": "loop", "title": "Again and again",
+    "hint": "One card can say: do it again! What will you put next to it?",
+    "show": {"cards": "point", "facing": "right", "map": ["S...GH", "T.~..."]},
+    "plan": ["loop_4", "right"]
   },
   {
     "id": "eyes", "title": "Through her eyes",

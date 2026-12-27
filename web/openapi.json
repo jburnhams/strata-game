@@ -232,6 +232,11 @@
       "title": "Answer",
       "type": "string"
      },
+     "body": {
+      "default": 1,
+      "title": "Body",
+      "type": "integer"
+     },
      "cards": {
       "enum": [
        "point",
@@ -266,7 +271,14 @@
         "forward",
         "turn_left",
         "turn_right",
-        "jump"
+        "jump",
+        "up_two",
+        "right_two",
+        "down_two",
+        "left_two",
+        "loop_2",
+        "loop_3",
+        "loop_4"
        ],
        "type": "string"
       },
@@ -283,7 +295,14 @@
         "forward",
         "turn_left",
         "turn_right",
-        "jump"
+        "jump",
+        "up_two",
+        "right_two",
+        "down_two",
+        "left_two",
+        "loop_2",
+        "loop_3",
+        "loop_4"
        ],
        "type": "string"
       },
@@ -365,7 +384,8 @@
      "lacks",
      "squares",
      "hand",
-     "use_all"
+     "use_all",
+     "body"
     ],
     "title": "MapOut",
     "type": "object"

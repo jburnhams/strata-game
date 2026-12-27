@@ -2,7 +2,7 @@ import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
-import { type Card, leftOf, type Level, LEVELS, run, solve, unplayed } from '../../src/games/post-island/rules'
+import { acts, type Card, leftOf, type Level, LEVELS, loopAt, run, solve, unplayed } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { opening } from '../../src/chapters/words'
 import { CHAPTERS } from '../../src/games/post-island/chapters'
@@ -181,6 +181,50 @@ describe('the rules', () => {
   })
 })
 
+describe('big steps and loops', () => {
+  const doing = (one: Level, plan: string) => acts(one, cards(plan)).map(({ card, at, pass }) => `${at} ${card}${pass ? ` ${pass}` : ''}`)
+  const line = small(['S...G'])
+
+  it('takes a big step as two, either of which can go wrong', () => {
+    expect(doing(line, 'up_two right')).toEqual(['0 up', '0 up', '1 right'])
+    expect(run(line, cards('right_two right_two')).end).toBe('delivered')
+    const wet = run(small(['S.~.G']), cards('right_two right'))
+    expect([wet.end, wet.moves.length, wet.moves.at(-1)!.at]).toEqual(['splash', 2, 0])
+  })
+
+  it('goes round a loop with the card or cards after it', () => {
+    expect(doing(line, 'loop_2 right up')).toEqual(['1 right 1', '1 right 2', '2 up'])
+    expect(doing({ ...line, body: 2 }, 'down loop_2 right up_two')).toEqual(
+      '2 right 1,3 up 1,3 up 1,2 right 2,3 up 2,3 up 2'.split(',').toSpliced(0, 0, '0 down'),
+    )
+    expect(doing({ ...line, body: 2 }, 'loop_3 right')).toEqual(['1 right 1', '1 right 2', '1 right 3']) // not full yet
+    expect(doing(line, 'loop_4')).toEqual([])
+    expect(doing(line, 'loop_2 loop_3 up right')).toHaveLength(7) // one in another
+    expect(run(line, cards('loop_4 right')).end).toBe('delivered')
+  })
+
+  it('knows which squares go with a loop', () => {
+    const where = (one: Level, plan: string) => [0, 1, 2, 3, 4].map(index => loopAt(one, cards(plan), index))
+    expect(where(line, 'up loop_2 up')).toEqual([undefined, 1, 1, undefined, undefined])
+    expect(where({ ...line, body: 2 }, 'up loop_2')).toEqual([undefined, 1, 1, 1, undefined])
+    expect(where({ ...line, body: 2 }, 'loop_2 loop_3 up up right')).toEqual([0, 0, 0, 0, 0]) // one in another
+  })
+
+  it('says what the purple card does, and has a clip for it', () => {
+    const hand = cards('right loop_4')
+    for (const one of [
+      { ...line, hand, use_all: true },
+      { ...line, hand },
+      { ...line, hand, body: 2, stops: 'AB' },
+      { ...line, kind: 'predict', given: hand } as Level,
+    ]) {
+      expect(ask(one)).toContain('The purple card')
+      expect(LINES).toContain(ask(one))
+    }
+    expect(ask({ ...line, hand: cards('right right_two') })).not.toContain('purple')
+  })
+})
+
 describe('jumps, logs and gates', () => {
   it.each([
     ['SLG', 'forward', 'bump', 0],
@@ -226,7 +270,8 @@ describe('jumps, logs and gates', () => {
   it('agrees with the map maker about every map it made', () => {
     for (const { level: number, map, shortest, plan, end, place } of made.played) {
       const one = made.runs[number - 1]!.puzzles[map]!.puzzle as Level
-      expect(solve(one)).toHaveLength(shortest)
+      // The cards of a plan to follow are not ones to pick from, so there may be others that are quicker.
+      if (one.kind !== 'predict') expect(solve(one)).toHaveLength(shortest)
       const found = run(one, plan as Card[])
       expect([one.id, found.end, found.place]).toEqual([one.id, end, place])
     }

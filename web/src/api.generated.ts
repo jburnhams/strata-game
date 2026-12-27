@@ -779,6 +779,11 @@ export interface components {
              */
             answer: string;
             /**
+             * Body
+             * @default 1
+             */
+            body: number;
+            /**
              * Cards
              * @enum {string}
              */
@@ -794,9 +799,9 @@ export interface components {
              */
             facing: "up" | "right" | "down" | "left";
             /** Given */
-            given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
+            given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4")[];
             /** Hand */
-            hand: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
+            hand: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4")[];
             /** Id */
             id: string;
             /**

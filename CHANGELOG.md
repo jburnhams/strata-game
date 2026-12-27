@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: big steps and loops)
+
+**Two new chapters bring in cleverer cards: a big step goes two squares at once, and a loop does the next card or two again and again.** Asked: "having finite cards, the more complex cards like a double move, or a conditional, or an until or a loop". Until and if come next.
+
+- "Big steps" and "Again and again": twelve maps made by hand and twelve kinds of made-up level, and a loop of turning cards in "Round and round". They are always dealt as a hand, so the loop is there because there are not enough cards without it.
+- `rules.ts` `acts` and `post_island.py` `expand` turn a plan into single squares and turns, so the story and the scene did not change. The map maker's solver now counts cards, not moves, and tries every way to fill a loop.
+- The squares that a loop has in it are joined to it in purple, and its card counts the times round as she goes. From the keyboard, Shift and an arrow is a big step, and 2, 3 or 4 is a loop.
+- The ladder is version 8, with sixty-five levels: everyone starts again from the first of the made-up ones.
+
 ## 2026-12-27 (Post Island looks like a cartoon isometric game)
 
 **The island is seen from a corner, with richer colours.** Asked: "See if any slightly more interesting looks we could apply. This is a fun slightly cartoony vibe we want. Classic isometric 3d game style".

@@ -11,6 +11,7 @@ from strata_game.post_island import (
     Place,
     Recipe,
     deck_of,
+    expand,
     make,
     run,
     solve,
@@ -99,21 +100,21 @@ def test_every_map_fits_its_recipe(level: int):
         assert (len(grid[0]), len(grid)) == (recipe.width, recipe.height)
         goal = post_island_runs.goal_of(made)
         assert (len(goal.stops) or 1, goal.in_order) == (recipe.doors, recipe.in_order)
-        found = solve(grid, start, deck_of(recipe), goal)
+        found = solve(grid, start, deck_of(recipe), goal, body=recipe.body)
         assert found
         length, routes, plan = found
         assert recipe.length[0] <= length <= recipe.length[1]
         assert routes <= recipe.routes
-        assert run(grid, start, plan, goal)[1] == "delivered"
+        assert run(grid, start, plan, goal, recipe.body)[1] == "delivered"
         assert sum("".join(grid).count(mark) for mark in post_island.MATS) == recipe.doors + recipe.others
         kind = "fix" if recipe.mend else "predict" if recipe.predict else "deliver"
         assert (made.kind, bool(made.given)) == (kind, kind != "deliver")
         if recipe.predict:  # it works, and there is a door of every colour to choose from
-            assert run(grid, start, made.given, goal)[1] == "delivered"
+            assert run(grid, start, made.given, goal, recipe.body)[1] == "delivered"
             assert set(post_island.COLOURS) <= set("".join(grid))
         if recipe.mend:
             assert len(made.given) == length
-            at, end = run(grid, start, made.given, goal)
+            at, end = run(grid, start, made.given, goal, recipe.body)
             assert end != "delivered"
             assert not recipe.others or post_island.tile(grid, at.x, at.y) in post_island.MATS
         assert made.squares == (length if recipe.squares else 0)
@@ -146,13 +147,16 @@ def test_every_map_fits_its_recipe(level: int):
             assert ",".join([other] * 3) in ",".join(plan)
         assert (bool(made.hand), made.use_all) == (recipe.hand != "", recipe.hand in ("order", "all"))
         if recipe.hand:
-            ways = list(post_island.plays(grid, start, made.hand, goal, made.use_all))
+            ways = list(post_island.plays(grid, start, made.hand, goal, made.use_all, recipe.body))
             assert ways
-            assert all(run(grid, start, way, goal)[1] == "delivered" for way in ways)
+            assert all(run(grid, start, way, goal, recipe.body)[1] == "delivered" for way in ways)
             assert recipe.hand == "spare" or len(ways) <= recipe.plays
             assert len(made.hand) == length + (recipe.hand != "order") * 2
             if recipe.hand != "order":  # fewer would do, so the rest are to spare, or to be fitted in
-                assert any(post_island.plays(grid, start, made.hand, goal, False))
+                assert any(post_island.plays(grid, start, made.hand, goal, False, recipe.body))
+        assert sum(card in post_island.BIG for card in plan) >= recipe.big
+        assert sum(card in post_island.LOOPS for card in plan) == bool(recipe.loops)
+        assert made.body == recipe.body
         if recipe.facing_up:
             assert made.facing == "up"
 
@@ -222,6 +226,23 @@ def test_a_hand_is_laid_once_each_and_to_the_last_card_if_it_must_be():
     assert not list(post_island.plays(grid, start, ["right", "right"], post_island.ONE_DOOR, False))
 
 
-def test_there_are_fifty_two_levels():
-    with pytest.raises(ValueError, match="levels 1 to 52, not 53"):
-        make(53, 0)
+def test_big_steps_and_loops():
+    assert expand(["up_two", "right"]) == ["up", "up", "right"]
+    assert expand(["loop_3", "right", "up"]) == ["right"] * 3 + ["up"]
+    assert expand(["loop_2", "right", "up_two", "down"], 2) == ["right", "up", "up"] * 2 + ["down"]
+    assert expand(["loop_2"]) == []  # nothing in it yet
+    assert expand(["loop_2", "loop_3", "right", "up"]) == ["right"] * 6 + ["up"]  # one in another
+    grid = ("S...G",)
+    start = Place(0, 0, 1)
+    assert run(grid, start, ["loop_4", "right"])[1] == "delivered"
+    assert run(("S.~.G",), start, ["right_two", "right_two"]) == (Place(2, 0, 1), "splash")
+    assert solve(grid, start, ("right", "right_two")) == (2, 1, ["right_two", "right_two"])
+    assert solve(grid, start, ("right", "loop_4")) == (2, 1, ["loop_4", "right"])
+    assert solve(("S....G",), start, ("right", "loop_4")) == (3, 2, ["right", "loop_4", "right"])
+    ways = list(post_island.plays(("S....G",), start, ["right", "right", "loop_4"], post_island.ONE_DOOR, True))
+    assert ways == [["right", "loop_4", "right"], ["loop_4", "right", "right"]]
+
+
+def test_there_are_sixty_five_levels():
+    with pytest.raises(ValueError, match="levels 1 to 65, not 66"):
+        make(66, 0)
