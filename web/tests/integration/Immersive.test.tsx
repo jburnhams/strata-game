@@ -1,7 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useImmersive } from '../../src/screens/immersive'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { act, openApp, screen } from '../utils/render'
 
 function Game({ allowed = true }: { allowed?: boolean }) {
@@ -163,6 +163,25 @@ describe('full screen', () => {
     for (let i = 0; i < 8; i += 1) await user.click(screen.getByRole('button', { name: 'Right' }))
     await user.click(screen.getByRole('button', { name: 'Take off' }))
     expect(screen.queryByRole('button', { name: /^Card 8,/ })).not.toBeInTheDocument()
+    // A card dragged onto the bin goes. Each place is 60 wide, in a row from the left.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const at = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
+      return new DOMRect(at * 60, 0, 56, 56)
+    })
+    const first = screen.getByRole('button', { name: /^Card 1,/ })
+    fireEvent.pointerDown(first, { button: 0, isPrimary: true, pointerId: 1, clientX: 500, clientY: 500 })
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 440, clientY: 20 })
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 440, clientY: 20 })
+    expect(screen.queryByRole('button', { name: /^Card 7,/ })).not.toBeInTheDocument()
+    vi.restoreAllMocks()
+  }, 60_000)
+
+  it('keeps the same few buttons on a phone that is not full screen, with Go across it', async () => {
+    device('max-width')
+    const { user } = openApp('/games/post-island')
+    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+    expect(screen.getByRole('button', { name: 'Go' })).toHaveClass('w-full')
+    expect(screen.queryByRole('slider', { name: 'Rewind' })).not.toBeInTheDocument()
   }, 60_000)
 
   it('is the same on a weak device, on the sky it draws', async () => {
