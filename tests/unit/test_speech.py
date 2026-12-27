@@ -33,6 +33,26 @@ def test_a_line_is_made_once_and_served(client: TestClient, monkeypatch: pytest.
     assert asked == [("Delivered!", {"voice": "bf_emma", "language": "en-gb", "seed": 0})]
 
 
+def test_a_line_finished_while_it_was_being_asked_for_is_not_made_again(tmp_path: Path):
+    made: list[str] = []
+    ready = Speech(lambda: tmp_path / "ready", speak=lambda line: line.encode())
+    while not ready.clips(["Delivered!"]).clips:
+        pass
+    looks = iter([tmp_path / "before"])  # the first look finds no clip, and by the next there is one
+
+    def speak(line: str) -> bytes:
+        made.append(line)
+        return b""
+
+    spoken = Speech(lambda: next(looks, tmp_path / "ready"), speak=speak)
+    assert spoken.clips(["Delivered!"]).making == 1
+    worker = next((t for t in threading.enumerate() if t.name == "speech"), None)
+    if worker is not None:
+        worker.join(10)
+    assert made == []
+    assert spoken.clips(["Delivered!"]).making == 0
+
+
 def test_only_its_own_clips_are_served_and_long_lines_refused(client: TestClient):
     for name in ("0123456789abcdef", "settings", "..%2Fsettings"):
         assert client.get(f"/api/speech/{name}.wav").status_code == 404
