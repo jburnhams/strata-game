@@ -1,4 +1,4 @@
-"""Ray-traces a game's card picture: one of its levels, lit by a low sun, with the name in solid letters over it.
+"""Ray-traces a game's card picture: one of its levels, lit by a low sun, with the name on a post office sign on the island.
 
     <python with bpy> scripts/render_card.py --font <a heavy .ttf, such as NotoSerif-Black> --out ~/.game/cards/post-island.jpg
 
@@ -102,7 +102,14 @@ class Etch:
 
 def island(etch: Etch, rows: list[str]) -> None:
     width, depth = len(rows[0]), len(rows)
-    box((0, 0, -0.95), (width + 0.06, depth + 0.06, 1.3), "#c9925a", bevel=0.12)
+    box((0, 0.5, -0.95), (width + 0.06, depth + 1.06, 1.3), "#c9925a", bevel=0.12)
+    for x in range(width):  # a strip behind the board, for the sign
+        box(
+            (x - (width - 1) / 2, (depth + 1) / 2, -0.15),
+            (0.97, 0.97, 0.3),
+            "#86c552" if x % 2 else "#9bd66d",
+            bevel=0.05,
+        )
     for y, row in enumerate(rows):
         for x, tile in enumerate(row):
             px, py = x - (width - 1) / 2, (depth - 1) / 2 - y
@@ -196,22 +203,96 @@ def camera(at, towards, lens: float):
     return eye
 
 
-def title(words: str, font: Path, eye) -> None:
-    """Solid golden letters that face the camera, with a dark rim behind them so they read against the sky."""
+RED, CREAM, GOLD, BLUE, TIMBER = "#c8202a", "#fff3d6", "#f2b632", "#2456a8", "#7a4a2b"
+
+
+def letters(words: str, face, size: float, at, colour: str, depth: float = 0.035, **look):
+    """Solid lettering standing upright, facing us."""
+    curve = bpy.data.curves.new(words, "FONT")
+    curve.body, curve.font, curve.align_x, curve.align_y = words, face, "CENTER", "CENTER"
+    curve.size, curve.extrude, curve.bevel_depth, curve.offset = size, depth, size * 0.008, size * 0.006
+    made = bpy.data.objects.new(words, curve)
+    made.data.materials.append(material(colour, **look))
+    made.location, made.rotation_euler = at, (math.radians(90), 0, 0)
+    bpy.context.collection.objects.link(made)
+    return made
+
+
+def rod(at, radius: float, length: float, colour: str, along_y: bool = False, **look):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=radius, depth=length, location=at)
+    thing = bpy.context.object
+    if along_y:
+        thing.rotation_euler.x = math.radians(90)
+    thing.modifiers.new("bevel", "BEVEL").width = min(0.025, radius / 3)
+    thing.data.materials.append(material(colour, **look))
+    return thing
+
+
+def envelope(at, size: float, roll: float, yaw: float) -> None:
+    holder = bpy.data.objects.new("envelope", None)
+    bpy.context.collection.objects.link(holder)
+    paper = box((0, 0, 0), (size, 0.03, size * 0.64), CREAM, bevel=0.008)
+    w, h = size / 2 - 0.02, size * 0.32 - 0.02
+    parts = [paper]
+    for side in (-1, 1):  # the folds of the flap
+        length, tilt = math.hypot(w, h), math.atan2(h, w)
+        fold = box((side * w / 2, -0.022, h / 2), (length, 0.008, 0.014), "#b08d57", bevel=0)
+        fold.rotation_euler.y = side * tilt
+        parts.append(fold)
+    parts.append(rod((0, -0.03, 0.0), size * 0.075, 0.02, RED, along_y=True, roughness=0.35))  # the seal
+    for part in parts:
+        part.parent = holder
+    holder.location = at
+    holder.rotation_euler = (0, math.radians(roll), math.radians(yaw))
+
+
+def sign(words: str, font: Path, y: float) -> None:
+    """The name as the island's post office sign: red enamel with an airmail edge, on two posts at the back."""
     face = bpy.data.fonts.load(str(font))
-    for name, offset, extrude, back, colour, look in (
-        ("letters", 0.006, 0.09, 0.0, "#ffc83d", {"roughness": 0.25, "metallic": 0.6, "glow": 0.25}),
-        ("rim", 0.04, 0.04, 0.12, "#3a1d52", {"roughness": 0.5}),
-    ):
-        curve = bpy.data.curves.new(name, "FONT")
-        curve.body, curve.font, curve.align_x, curve.align_y = words, face, "CENTER", "CENTER"
-        curve.size, curve.offset, curve.extrude, curve.bevel_depth = 1.0, offset, extrude, 0.008
-        made = bpy.data.objects.new(name, curve)
-        made.data.materials.append(material(colour, **look))
-        bpy.context.collection.objects.link(made)
-        # Placed in the camera's own space: up the picture and in front of it.
-        made.parent = eye
-        made.location = (0, 1.5, -10 - back)
+    wide, tall, middle = 5.1, 1.25, 1.92
+    for x in (-wide / 2 + 0.35, wide / 2 - 0.35):
+        rod((x, y + 0.12, middle / 2), 0.09, middle, TIMBER)
+        ball((x, y + 0.12, middle + tall / 2 + 0.22), 0.13, GOLD, roughness=0.25, metallic=0.7)
+        rod((x, y + 0.12, middle + tall / 2 + 0.05), 0.05, 0.24, TIMBER)
+    box((0, y, middle), (wide + 0.3, 0.14, tall + 0.3), CREAM, bevel=0.06, roughness=0.3)
+    # Airmail stripes all the way round: red and blue, slanted.
+    step = 0.27
+    for edge in (middle + tall / 2 + 0.065, middle - tall / 2 - 0.065):
+        for i in range(int((wide + 0.1) / step)):
+            stripe = box(
+                (-wide / 2 + 0.11 + i * step, y - 0.075, edge), (0.12, 0.012, 0.15), RED if i % 2 else BLUE, bevel=0
+            )
+            stripe.rotation_euler.y = math.radians(30)
+    for x in (-wide / 2 - 0.065, wide / 2 + 0.065):
+        for i in range(int(tall / step)):
+            stripe = box(
+                (x, y - 0.075, middle - tall / 2 + 0.17 + i * step),
+                (0.12, 0.012, 0.12),
+                RED if i % 2 else BLUE,
+                bevel=0,
+            )
+            stripe.rotation_euler.y = math.radians(30)
+    box((0, y - 0.05, middle), (wide, 0.1, tall), RED, bevel=0.03, roughness=0.25)
+    letters(words.upper(), face, 0.82, (0.02, y - 0.14, middle - 0.02), CREAM, roughness=0.35, glow=0.12)
+    for z in (middle + 0.43, middle - 0.43):
+        box((0, y - 0.105, z), (wide - 0.3, 0.02, 0.028), GOLD, bevel=0, roughness=0.25, metallic=0.7)
+    # A round postmark hung on the top edge, with an envelope on it.
+    top = middle + tall / 2 + 0.22
+    rod((0, y - 0.08, top), 0.36, 0.1, GOLD, along_y=True, roughness=0.25, metallic=0.7)
+    rod((0, y - 0.13, top), 0.3, 0.04, RED, along_y=True, roughness=0.25)
+    envelope((0, y - 0.17, top), 0.4, 0, 0)
+
+
+def postbox(at) -> None:
+    """A red pillar box of our own: no crest or lettering of any real post office."""
+    x, y, z = at
+    rod((x, y, z + 0.05), 0.2, 0.1, "#23242a", roughness=0.4)
+    rod((x, y, z + 0.42), 0.17, 0.66, RED, roughness=0.2)
+    rod((x, y, z + 0.78), 0.21, 0.08, RED, roughness=0.2)
+    top = ball((x, y, z + 0.81), 0.19, RED, roughness=0.2)
+    top.scale.z = 0.5
+    box((x, y - 0.165, z + 0.6), (0.19, 0.03, 0.035), "#151515", bevel=0.005)
+    box((x, y - 0.172, z + 0.4), (0.13, 0.02, 0.16), CREAM, bevel=0.005)
 
 
 def main() -> None:
@@ -231,8 +312,15 @@ def main() -> None:
         sky()
         sun(3.6, (1.0, 0.74, 0.45), 55, -50, 2)  # low and warm from the left
         sun(1.6, (0.5, 0.65, 1.0), 60, 140, 8)  # cool rim from behind
-        eye = camera((0.9, -9.1, 4.3), (0, 0.0, 0.62), 43)
-        title("Post Island", args.font, eye)
+        sign("Post Island", args.font, (len(rows) + 1) / 2)
+        postbox((len(rows[0]) / 2 - 0.55, (len(rows) + 1) / 2 - 0.45, 0))
+        for at, size, roll, yaw in (
+            ((-3.35, 0.2, 2.0), 0.55, -18, 20),
+            ((3.4, 0.6, 1.75), 0.5, 16, -22),
+            ((3.05, -0.4, 2.75), 0.36, -10, -12),
+        ):
+            envelope(at, size, roll, yaw)
+        camera((0.9, -10.1, 5.1), (0, 0.4, 1.0), 44)
 
         scene = bpy.context.scene
         scene.render.engine = "CYCLES"
