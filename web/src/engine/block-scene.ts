@@ -127,10 +127,112 @@ const SLOPE = Math.PI / 4 // how far down the camera looks
 const DEFAULT_SKY = { r: 0.5, g: 0.78, b: 0.88, a: 1 }
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
+type GltfSampler = {
+  readonly input: ArrayLike<number>
+  readonly output: ArrayLike<number>
+  readonly interpolation: number
+}
+
+type GltfChannel = {
+  readonly nodeIdx: number
+  readonly samplerIdx: number
+  readonly path: number
+}
+
+type GltfNodeRest = {
+  readonly tx: number
+  readonly ty: number
+  readonly tz: number
+  readonly rx: number
+  readonly ry: number
+  readonly rz: number
+  readonly rw: number
+  readonly sx: number
+  readonly sy: number
+  readonly sz: number
+}
+
+type GltfMixerGroup = AnimationGroup & {
+  readonly _gltfMixer?: readonly [
+    { readonly channels: readonly GltfChannel[]; readonly samplers: readonly GltfSampler[] },
+    readonly GltfNodeRest[],
+    ...unknown[],
+  ]
+}
+
 type MixerState = {
   readonly manager: AnimationManager
   readonly groups: ReadonlyMap<string, AnimationGroup>
   readonly claimed: readonly AnimationGroup[]
+  readonly jointNodes: Map<number, LiteSceneNode>
+}
+
+function keyframeSpan(input: ArrayLike<number>, t: number, step: boolean): readonly [number, number, number] {
+  const last = input.length - 1
+  if (last <= 0 || t <= input[0]!) return [0, 0, 0]
+  if (t >= input[last]!) return [last, last, 0]
+  let lo = 0
+  let hi = last
+  while (lo < hi - 1) {
+    const mid = (lo + hi) >> 1
+    if (input[mid]! <= t) lo = mid
+    else hi = mid
+  }
+  if (step) return [lo, lo, 0]
+  return [lo, hi, (t - input[lo]!) / (input[hi]! - input[lo]!)]
+}
+
+/** Copies animated glTF joint TRS from `group._gltfMixer` onto the cloned `SceneNode`s so `Model.attachToNode` tracks skeletal poses. */
+export function syncJointNodes(group: AnimationGroup, jointNodes: ReadonlyMap<number, LiteSceneNode>): void {
+  const mixer = (group as GltfMixerGroup)._gltfMixer
+  if (!mixer || jointNodes.size === 0) return
+  const [clip, restNodes] = mixer
+  for (const [nodeIdx, node] of jointNodes) {
+    const rest = restNodes[nodeIdx]
+    if (!rest) continue
+    node.position.set(rest.tx, rest.ty, rest.tz)
+    node.rotationQuaternion.set(rest.rx, rest.ry, rest.rz, rest.rw)
+    node.scaling.set(rest.sx, rest.sy, rest.sz)
+  }
+  for (const ch of clip.channels) {
+    const node = jointNodes.get(ch.nodeIdx)
+    const sampler = node ? clip.samplers[ch.samplerIdx] : undefined
+    if (!node || !sampler || sampler.input.length === 0) continue
+    const [a, b, f] = keyframeSpan(sampler.input, group.currentTime, sampler.interpolation === 1)
+    const out = sampler.output
+    if (ch.path === 0 || ch.path === 2) {
+      const i = a * 3
+      const j = b * 3
+      const x = out[i]! + (out[j]! - out[i]!) * f
+      const y = out[i + 1]! + (out[j + 1]! - out[i + 1]!) * f
+      const z = out[i + 2]! + (out[j + 2]! - out[i + 2]!) * f
+      if (ch.path === 0) node.position.set(x, y, z)
+      else node.scaling.set(x, y, z)
+    } else if (ch.path === 1) {
+      const i = a * 4
+      const j = b * 4
+      const ax = out[i]!
+      const ay = out[i + 1]!
+      const az = out[i + 2]!
+      const aw = out[i + 3]!
+      let bx = out[j]!
+      let by = out[j + 1]!
+      let bz = out[j + 2]!
+      let bw = out[j + 3]!
+      if (ax * bx + ay * by + az * bz + aw * bw < 0) {
+        bx = -bx
+        by = -by
+        bz = -bz
+        bw = -bw
+      }
+      const rx = ax + (bx - ax) * f
+      const ry = ay + (by - ay) * f
+      const rz = az + (bz - az) * f
+      const rw = aw + (bw - aw) * f
+      const len = Math.hypot(rx, ry, rz, rw)
+      if (len > 0) node.rotationQuaternion.set(rx / len, ry / len, rz / len, rw / len)
+    }
+  }
 }
 
 /** How far back the camera stands for a floor, with things up to `height` on it, to fill a picture of this shape. */
@@ -248,9 +350,20 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       groups.set(group.name, group)
       claimed.push(group)
     }
-    state.mixer = { manager, groups, claimed }
+    state.mixer = { manager, groups, claimed, jointNodes: new Map() }
     mixers.push(state.mixer)
     return state.mixer
+  }
+
+  const ensureJointNodes = (comp: Model, mixer: MixerState) => {
+    if (mixer.jointNodes.size > 0 || comp.nodes.size === 0) return
+    for (const group of mixer.claimed) {
+      for (const ta of group.targetedAnimations) {
+        if (ta.nodeIndex === undefined || ta.targetName === undefined || mixer.jointNodes.has(ta.nodeIndex)) continue
+        const node = comp.nodes.get(ta.targetName)
+        if (node) mixer.jointNodes.set(ta.nodeIndex, node)
+      }
+    }
   }
 
   const applyPose = (state: ModelState, clip: string, t: number) => {
@@ -264,6 +377,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     }
     target.currentTime = clamp01(t) * target.duration
     updateAnimationManager(mixer.manager, 0)
+    ensureJointNodes(state.model!, mixer)
+    syncJointNodes(target, mixer.jointNodes)
   }
 
   const flushAttachments = (state: ModelState) => {
