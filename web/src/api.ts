@@ -31,8 +31,9 @@ export function profileProblem(name: string): string | undefined {
 }
 
 export const etchBaseUrl = () => api.url('/api/etch')
-// Already base-prefixed for raw `fetch`; pass `'/api/taxonomy'` (unprefixed) to `createTaxonomyApi`.
-export const taxonomyBaseUrl = () => api.url('/api/taxonomy')
+// Unprefixed mount path for `createTaxonomyApi`; `taxonomyBaseUrl()` applies `appBase()` for raw `fetch`.
+export const TAXONOMY_MOUNT = '/api/taxonomy'
+export const taxonomyBaseUrl = () => api.url(TAXONOMY_MOUNT)
 export const taxonomyConceptsUrl = () => api.url('/api/taxonomy/v1/concepts')
 export const etchPictureUrl = (name: string, _size = 128, look?: string, colour?: string) => {
   const params = new URLSearchParams({ format: 'svg', background: 'transparent' })

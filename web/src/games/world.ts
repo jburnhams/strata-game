@@ -1,6 +1,7 @@
 // Shared client and physics-derivation helpers for `strata-taxonomy` concept-level world facts.
 // Reads directly from `strata-taxonomy` via `strata-react/taxonomy` with no bundled fallback catalogue.
 import type { FallbackToneKind } from 'strata-react/game'
+import { TAXONOMY_MOUNT } from '../api'
 import {
   type ColourEntry,
   type Colouring,
@@ -45,7 +46,7 @@ export function clearWorldCatalogCache(): void {
 }
 
 /** Loads live concepts directly from `strata-taxonomy` (`GET /v1/concepts`), propagating errors so callers show Retry. */
-export function loadWorldCatalog(taxonomyBase = '/api/taxonomy'): Promise<readonly WorldConcept[]> {
+export function loadWorldCatalog(taxonomyBase = TAXONOMY_MOUNT): Promise<readonly WorldConcept[]> {
   const api = createTaxonomyApi(taxonomyBase.replace(/\/+$/, ''))
   const key = api.url('/v1/concepts')
   const cached = catalogCache.get(key)

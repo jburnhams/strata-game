@@ -1,7 +1,7 @@
 // Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre.
 // Taxonomy is required (errors propagate to `<DataView>`); Etch model metadata derives dimensions from Taxonomy when unavailable.
 import { type Colouring, createTaxonomyApi } from 'strata-react/taxonomy'
-import { etchBestSoundUrl, etchModelMetaUrl } from '../../api'
+import { etchBestSoundUrl, etchModelMetaUrl, TAXONOMY_MOUNT } from '../../api'
 import { loadWorldCatalog, type WorldConcept } from '../world'
 
 export type ModelMetaSummary = {
@@ -62,7 +62,7 @@ function defaultMetaFromConcept(name: string, variant: string, concept: WorldCon
   }
 }
 
-export async function loadTheatreAssets(taxonomyBase = '/api/taxonomy', signal?: AbortSignal): Promise<TheatreAssets> {
+export async function loadTheatreAssets(taxonomyBase = TAXONOMY_MOUNT, signal?: AbortSignal): Promise<TheatreAssets> {
   const world = await loadWorldCatalog(taxonomyBase)
   const byName = new Map<string, WorldConcept>()
   for (const concept of world) {
