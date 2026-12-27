@@ -1,7 +1,8 @@
 // Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre.
 // Taxonomy is required (errors propagate to `<DataView>`); Etch model metadata derives dimensions from Taxonomy when unavailable.
 import { type Colouring, createTaxonomyApi } from 'strata-react/taxonomy'
-import { etchBestSoundUrl, etchModelMetaUrl, TAXONOMY_MOUNT } from '../../api'
+import { etchBestSoundUrl, etchModelMetaUrl, etchSoundsUrl, etchSoundUrl, TAXONOMY_MOUNT } from '../../api'
+import type { SoundSource } from '../../engine'
 import { loadWorldCatalog, type WorldConcept } from '../world'
 
 export type ModelMetaSummary = {
@@ -153,8 +154,24 @@ const SOUND_SLOTS = {
 
 export type TheatreSoundName = keyof typeof SOUND_SLOTS
 
-export const theatreSoundUrls = () =>
-  Object.fromEntries(Object.entries(SOUND_SLOTS).map(([key, [name, action]]) => [key, etchBestSoundUrl(name, action)])) as Record<
+export async function fetchVariedSoundUrls(name: string, action: string): Promise<readonly string[]> {
+  try {
+    const res = await fetch(etchSoundsUrl(name, action))
+    if (res.ok) {
+      const rows = (await res.json()) as readonly { id?: unknown }[]
+      const urls = rows.filter(r => typeof r.id === 'number').map(r => etchSoundUrl(r.id as number))
+      if (urls.length > 0) return urls
+    }
+  } catch {
+    // Fall back to the single best sound endpoint if listing takes fails.
+  }
+  return [etchBestSoundUrl(name, action)]
+}
+
+export const theatreSoundUrls = (): Record<TheatreSoundName, SoundSource> => ({
+  ...(Object.fromEntries(Object.entries(SOUND_SLOTS).map(([key, [name, action]]) => [key, etchBestSoundUrl(name, action)])) as Record<
     TheatreSoundName,
-    string
-  >
+    SoundSource
+  >),
+  applause: () => fetchVariedSoundUrls('stage', 'applause'),
+})

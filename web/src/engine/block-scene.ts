@@ -136,6 +136,12 @@ export type BlockScene = {
   readonly setSky: (colour: string) => void
   /** Updates the main directional light and optional hemispheric fill light. */
   readonly setSun: (state: SunState) => void
+  /** Moves the camera and optionally updates its vertical field of view in degrees. */
+  readonly setCamera: (
+    position: readonly [x: number, y: number, z: number],
+    lookAt: readonly [x: number, y: number, z: number],
+    fov?: number,
+  ) => void
   /** Removes every block. */
   readonly clear: () => void
 }
@@ -378,17 +384,20 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const sunAt = options.sunAt ?? (low ? [-6, 12, -5] : [-9, 9, -4])
   sun.transform.localPosition.set(...sunAt)
   sun.transform.lookAt({ x: 0, y: 0, z: 0 })
-  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: (options.sunIntensity ?? 2.6) * (low ? 1 : 1.7) })
+  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: (options.sunIntensity ?? 2.6) * (low ? 1 : 1.55) })
   sunlight.color = srgb(options.sunColour ?? (low ? '#ffffff' : '#ffe6bd'))
   sunlight.shadows.enabled = !low
   if (!low) {
     // Finer, and soft at the edges.
     sunlight.shadows.technique = 'pcf'
     sunlight.shadows.mapSize = 2048
+    // Deep enough to be seen on a bright screen.
+    sunlight.shadows.darkness = 0.25
+    sunlight.shadows.maxDistance = 40
   }
   const fill = app.world
     .createEntity('sky light')
-    .addComponent(Light, { type: 'hemispheric', intensity: (options.skyIntensity ?? 0.9) * (low ? 1 : 1.05) })
+    .addComponent(Light, { type: 'hemispheric', intensity: (options.skyIntensity ?? 0.9) * (low ? 1 : 0.85) })
   if (options.skyColour) fill.color = srgb(options.skyColour)
   else if (!low) fill.color = srgb('#b9d4ff') // shade is bluer than sunlight
 
@@ -626,6 +635,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       sunlight.color = srgb(state.colour)
       if (state.skyColour !== undefined) fill.color = srgb(state.skyColour)
       if (state.skyIntensity !== undefined) fill.intensity = state.skyIntensity
+    },
+    setCamera: (position, lookAt, fov) => {
+      eye.transform.localPosition.set(position[0], position[1], position[2])
+      eye.transform.lookAt({ x: lookAt[0], y: lookAt[1], z: lookAt[2] })
+      if (fov !== undefined) camera.fov = fov
     },
     clear: () => {
       for (const mixer of mixers) disposeMixer(mixer)

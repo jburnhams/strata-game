@@ -5,6 +5,10 @@ import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
 import { TurnTheDayView } from '../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../src/api'
+import { ChapterMap } from '../src/chapters/ChapterMap'
+import { standings } from '../src/chapters/progress'
+import { CHAPTERS } from '../src/games/post-island/chapters'
+import { LEVELS } from '../src/games/post-island/rules'
 import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
 import { clearWorldCatalogCache } from '../src/games/world'
 import { mock, taxonomyConceptsError } from '../src/mocks/handlers'
@@ -39,6 +43,30 @@ export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 }),
   render: () => postIsland('/?run=1'),
 }
+const donePart = LEVELS.filter(({ chapter, bonus }) => chapter === CHAPTERS[0]!.id && !bonus).map(({ id }) => id)
+const nothing = () => undefined
+const chapterMap = () => (
+  <ChapterMap
+    book={{
+      chapters: CHAPTERS,
+      standing: standings(CHAPTERS, LEVELS, { done: donePart, opened: [] }),
+      done: donePart,
+      page: { on: 'map' },
+      turn: 0,
+      unsaved: false,
+      goTo: nothing,
+      leave: nothing,
+      finish: nothing,
+      unlock: nothing,
+    }}
+    muted
+    wide={false}
+    onFresh={nothing}
+  />
+)
+export const Chapters: Story = { render: chapterMap }
+export const ChaptersPhone: Story = { tags: ['visual-phone'], render: chapterMap }
+
 export const PotionShopFallback: Story = {
   render: () => (
     <MemoryRouter>

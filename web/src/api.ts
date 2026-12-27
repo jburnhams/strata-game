@@ -52,6 +52,10 @@ export const etchBestSoundUrl = (name: string, action: string) => {
   const params = new URLSearchParams({ name, action })
   return api.url(`/api/etch/v1/sounds/best.wav?${params.toString()}`)
 }
+export const etchSoundsUrl = (name: string, action: string) => {
+  const params = new URLSearchParams({ name, action })
+  return api.url(`/api/etch/v1/sounds?${params.toString()}`)
+}
 export const taxonomyColouringUrl = (conceptIds: readonly number[]) => {
   const params = new URLSearchParams()
   for (const id of conceptIds) params.append('concept', String(id))
