@@ -14,7 +14,7 @@ export {
   type SunState,
 } from './block-scene'
 export { EngineStage, type EngineStageProps } from './EngineStage'
-export { openSounds, type PlaySound, type Sounds, useSounds } from './sounds'
+export { openSounds, type PlaySound, type Sounds, type SoundSource, useSounds } from './sounds'
 export {
   type Body3DHandle,
   type BoxContainer3DHandle,

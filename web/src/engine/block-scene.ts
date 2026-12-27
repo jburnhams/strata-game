@@ -136,6 +136,12 @@ export type BlockScene = {
   readonly setSky: (colour: string) => void
   /** Updates the main directional light and optional hemispheric fill light. */
   readonly setSun: (state: SunState) => void
+  /** Moves the camera and optionally updates its vertical field of view in degrees. */
+  readonly setCamera: (
+    position: readonly [x: number, y: number, z: number],
+    lookAt: readonly [x: number, y: number, z: number],
+    fov?: number,
+  ) => void
   /** Removes every block. */
   readonly clear: () => void
 }
@@ -626,6 +632,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       sunlight.color = srgb(state.colour)
       if (state.skyColour !== undefined) fill.color = srgb(state.skyColour)
       if (state.skyIntensity !== undefined) fill.intensity = state.skyIntensity
+    },
+    setCamera: (position, lookAt, fov) => {
+      eye.transform.localPosition.set(position[0], position[1], position[2])
+      eye.transform.lookAt({ x: lookAt[0], y: lookAt[1], z: lookAt[2] })
+      if (fov !== undefined) camera.fov = fov
     },
     clear: () => {
       for (const mixer of mixers) disposeMixer(mixer)

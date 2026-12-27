@@ -190,7 +190,7 @@ def _l6(req_id: str, rng: random.Random) -> TheatreRequestOut:
         title=f"A {colour} {prop}",
         ask=f"Give the {actor} a {colour} {prop} to wear!",
         skill="Colour and prop",
-        given=["the", actor, "wear", BLANK, BLANK],
+        given=["the", actor, "wear", "a", BLANK, BLANK],
         deck=["red", "blue", "hat", "crown"],
         hints="mixed",
         goal=TheatreGoal(kind="colour-wear", actor=actor, colour=colour, prop=prop),
@@ -211,7 +211,7 @@ def _l8(req_id: str, rng: random.Random) -> TheatreRequestOut:
             title="A silly hat",
             ask=f"What happens if the {actor} wears something silly to eat?",
             skill="Reading: real-world facts",
-            given=["the", actor, "wear", BLANK],
+            given=["the", actor, "wear", "the", BLANK],
             deck=["hat", "cake", "apple", "glasses"],
             hints="words",
             goal=TheatreGoal(kind="silly-hat", actor=actor),
@@ -222,7 +222,7 @@ def _l8(req_id: str, rng: random.Random) -> TheatreRequestOut:
         title="Too heavy!",
         ask="Pick a heavy animal to squash the chair!",
         skill="Reading: size and weight",
-        given=["the", BLANK, "sit", "chair"],
+        given=["the", BLANK, "sit", "on", "the", "chair"],
         deck=[heavy, light1, light2],
         hints="words",
         goal=TheatreGoal(kind="chair-weight"),
@@ -264,7 +264,7 @@ def _l10(req_id: str, rng: random.Random) -> TheatreRequestOut:
             ask='Use "because" to show why an actor is sad or surprised.',
             skill="Cause and effect (because)",
             given=[],
-            deck=["the", actor, "is", "sad", "surprised", "because", "drop", "cake", "balloon"],
+            deck=["the", "a", actor, "is", "sad", "surprised", "because", "drop", "cake", "balloon"],
             hints="words",
             goal=TheatreGoal(kind="because-mood"),
         )
@@ -275,7 +275,7 @@ def _l10(req_id: str, rng: random.Random) -> TheatreRequestOut:
         ask="Make someone use something useful when it rains.",
         skill="Check: when it rains",
         given=[],
-        deck=["the", a1, a2, a3, "wear", "umbrella", "hat", "when", "if", "it-rains"],
+        deck=["the", "a", "an", a1, a2, a3, "hold", "wear", "umbrella", "hat", "when", "if", "it-rains"],
         hints="words",
         weather="rainy",
         is_check=True,
@@ -314,18 +314,18 @@ def example_answer(request: TheatreRequestOut) -> list[str]:
     if g.kind == "adverb":
         return ["the", g.actor or "", g.verb or "", g.adverb or ""]
     if g.kind == "colour-wear":
-        return ["the", g.actor or "", "wear", g.colour or "", g.prop or ""]
+        return ["the", g.actor or "", "wear", "a", g.colour or "", g.prop or ""]
     if g.kind == "silly-hat":
-        return ["the", g.actor or "", "wear", "cake"]
+        return ["the", g.actor or "", "wear", "the", "cake"]
     if g.kind == "chair-weight":
-        return ["the", request.deck[0], "sit", "chair"]
+        return ["the", request.deck[0], "sit", "on", "the", "chair"]
     if g.kind == "connector" and g.connector == "and":
         return ["the", request.deck[1], request.deck[3], "and", request.deck[2], request.deck[4]]
     if g.kind == "connector":
         return ["the", request.deck[1], "sleep", "but", request.deck[2], "sing", "loudly"]
     if g.kind == "because-mood":
-        return ["the", request.deck[1], "is", "sad", "because", "drop", "cake"]
-    return ["the", request.deck[1], "wear", "umbrella", "when", "it-rains"]
+        return ["the", request.deck[2], "is", "sad", "because", "the", request.deck[2], "drop", "a", "cake"]
+    return ["the", request.deck[3], "hold", "an", "umbrella", "when", "it-rains"]
 
 
 def all_asks() -> list[str]:

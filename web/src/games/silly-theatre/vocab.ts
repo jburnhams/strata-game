@@ -53,6 +53,7 @@ export const VERBS: readonly WordDef[] = [
   { id: 'sing', label: 'sings', kind: 'verb', picture: 'sing', forms: { present: 'sings', past: 'sang', progressive: 'is singing' } },
   { id: 'eat', label: 'eats', kind: 'verb', picture: 'eat', forms: { present: 'eats', past: 'ate', progressive: 'is eating' } },
   { id: 'wear', label: 'wears', kind: 'verb', picture: 'shirt', forms: { present: 'wears', past: 'wore', progressive: 'is wearing' } },
+  { id: 'hold', label: 'holds', kind: 'verb', picture: 'hand', forms: { present: 'holds', past: 'held', progressive: 'is holding' } },
   { id: 'ride', label: 'rides', kind: 'verb', picture: 'bicycle', forms: { present: 'rides', past: 'rode', progressive: 'is riding' } },
   { id: 'drop', label: 'drops', kind: 'verb', picture: 'fall', forms: { present: 'drops', past: 'dropped', progressive: 'is dropping' } },
 ]
@@ -77,6 +78,9 @@ export const ADVERBS: readonly WordDef[] = [
 
 export const STRUCTURE: readonly WordDef[] = [
   { id: 'the', label: 'the', kind: 'structure' },
+  { id: 'a', label: 'a', kind: 'structure' },
+  { id: 'an', label: 'an', kind: 'structure' },
+  { id: 'on', label: 'on', kind: 'structure' },
   { id: 'is', label: 'is', kind: 'structure', forms: { present: 'is', past: 'was', progressive: 'is' } },
   {
     id: 'it-rains',
@@ -129,9 +133,6 @@ export const TRAY_GROUPS: readonly { readonly id: string; readonly title: string
   { id: 'describe', title: 'Describe', words: [...ADJECTIVES, ...ADVERBS] },
   { id: 'join', title: 'Join & .!?', words: [...STRUCTURE, ...CONNECTORS, ...PUNCTUATION] },
 ]
-
-export const BACKDROPS = ['stage', 'forest', 'park', 'pond'] as const
-export type BackdropName = (typeof BACKDROPS)[number]
 
 /** Formats a tile sequence as a readable English sentence with proper capital letter and tight punctuation. */
 export function formatSentence(ids: readonly string[], tense: VerbTense): string {

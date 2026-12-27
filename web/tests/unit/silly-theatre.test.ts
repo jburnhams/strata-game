@@ -4,13 +4,16 @@ import {
   etchModelMetaUrl,
   etchModelUrl,
   etchPictureUrl,
+  etchSoundsUrl,
+  etchSoundUrl,
   taxonomyColouringUrl,
   type TheatreRequestOut,
 } from '../../src/api'
-import { modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
+import { fetchVariedSoundUrls, modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
 import { matchRequest, REQUESTS } from '../../src/games/silly-theatre/requests'
+import { FALLBACK_CURTAIN_Z, STAGE_Z, stageCamera } from '../../src/games/silly-theatre/TheatreStage3D'
 import { displayWord, formatSentence, wordById, wordPicture, WORDS } from '../../src/games/silly-theatre/vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, sayWord, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
 import { clearWorldCatalogCache } from '../../src/games/world'
@@ -50,6 +53,8 @@ describe('api URL helpers for Silly Theatre', () => {
     expect(etchModelMetaUrl('bear', 'standing')).toContain('/api/etch/v1/models/bear/meta?variant=standing')
     expect(etchModelMetaUrl('crown')).toBe('/api/etch/v1/models/crown/meta')
     expect(etchBestSoundUrl('bear', 'growl')).toContain('/api/etch/v1/sounds/best.wav?name=bear&action=growl')
+    expect(etchSoundsUrl('stage', 'applause')).toContain('/api/etch/v1/sounds?name=stage&action=applause')
+    expect(etchSoundUrl(152)).toContain('/api/etch/v1/sounds/152.wav')
     expect(taxonomyColouringUrl([91, 633])).toContain('/api/taxonomy/v1/colouring?concept=91&concept=633')
   })
 })
@@ -67,16 +72,23 @@ describe('vocab, parser, and words', () => {
     expect(wordPicture(wordById('the')!)).toBeUndefined()
     expect(wordPicture(wordById('is')!)).toBeUndefined()
     for (const w of WORDS) {
-      if (w.kind !== 'punctuation' && w.id !== 'the' && w.id !== 'is') {
+      if (w.kind !== 'punctuation' && (w.kind !== 'structure' || w.id === 'it-rains')) {
         expect(wordPicture(w), w.id).toBeTruthy()
       }
     }
+    expect(wordPicture(wordById('hold')!)).toBe('hand')
+    expect(wordPicture(wordById('a')!)).toBeUndefined()
+    expect(wordPicture(wordById('an')!)).toBeUndefined()
+    expect(wordPicture(wordById('on')!)).toBeUndefined()
     expect(formatSentence(['the', 'bear', 'jump', 'nope', '.'], 'past')).toBe('The bear jumped.')
+    expect(formatSentence(['the', 'duck', 'hold', 'an', 'umbrella', 'when', 'it-rains'], 'present')).toBe(
+      'The duck holds an umbrella when it rains',
+    )
     expect(formatSentence(['.'], 'present')).toBe('.')
     expect(formatSentence([], 'present')).toBe('')
   })
 
-  it('keeps prompts and phrase chunks within server cap and splits prompts, vocab, and prose cleanly', () => {
+  it('keeps prompts and phrase chunks within server cap and covers every prompt, run sentence, and outcome verdict', () => {
     expect(PROMPT_LINES).toContain(FREE_STAGE_PROMPT)
     expect(PROMPT_LINES.length).toBeLessThanOrEqual(500)
     expect(PHRASE_LINES.length).toBeGreaterThan(100)
@@ -85,19 +97,74 @@ describe('vocab, parser, and words', () => {
     expect(sayWord(wordById('!')!, 'present')).toBe('exclamation mark')
     expect(sayWord(wordById('?')!, 'present')).toBe('question mark')
     expect(sayWord(wordById('jump')!, 'past')).toBe('jumped')
+    expect(sayWord(wordById('hold')!, 'past')).toBe('held')
     expect(splitTheatreSpeech('')).toEqual([])
     expect(splitTheatreSpeech('...')).toEqual(['...'])
     expect(splitTheatreSpeech(REQUESTS[0]!.ask)).toEqual([REQUESTS[0]!.ask])
     expect(splitTheatreSpeech('The bear jumps slowly.')).toEqual(['the bear', 'jumps slowly'])
-    expect(splitTheatreSpeech('The duck wears blue hat.')).toEqual(['the duck', 'wears', 'blue hat'])
-    expect(splitTheatreSpeech('The duck wears umbrella when it is raining.')).toEqual([
+    expect(splitTheatreSpeech('The duck wears a blue hat.')).toEqual(['the duck', 'wears', 'a blue hat'])
+    expect(splitTheatreSpeech('The duck holds an umbrella when it is raining.')).toEqual([
       'the duck',
-      'wears',
-      'umbrella',
+      'holds',
+      'an umbrella',
       'when',
       'it is raining',
     ])
+    expect(splitTheatreSpeech('The duck stays dry under the umbrella! You did it!')).toEqual([
+      'The duck stays dry under the umbrella!',
+      'You did it!',
+    ])
+    expect(splitTheatreSpeech('Crash! The elephant squashed the chair! You did it!')).toEqual([
+      'Crash!',
+      'the elephant',
+      'squashed',
+      'the chair',
+      'You did it!',
+    ])
     expect(splitTheatreSpeech('CRASH! 5000 kg squashed the chair!')).toEqual(['CRASH!', '5000 kg squashed the chair!'])
+
+    const known = new Set([...PROMPT_LINES, ...PHRASE_LINES])
+    const checkSpoken = (text: string, context: string) => {
+      const chunks = splitTheatreSpeech(text)
+      expect(chunks.length, context).toBeGreaterThan(0)
+      for (const chunk of chunks) expect(known.has(chunk), `${context}: "${chunk}" from "${text}"`).toBe(true)
+    }
+
+    for (const line of PROMPT_LINES) checkSpoken(line, 'prompt')
+    for (const row of sillyRuns.answers) {
+      for (const tense of ['present', 'past', 'progressive'] as const) {
+        checkSpoken(formatSentence(row.tiles, tense), `${row.level}:${row.position}:${tense}`)
+        const perf = direct(parseScript(row.tiles), baseAssets, 'sunny', tense)
+        const summary = perf.notes.join(' ')
+        checkSpoken(summary, `free:${tense}:${row.tiles.join(' ')}`)
+        checkSpoken(`${summary} You did it!`, `right:${tense}:${row.tiles.join(' ')}`)
+        checkSpoken('Boo! Not quite — try again!', 'wrong')
+        checkSpoken('Hmm… is that a question?', 'question')
+      }
+    }
+    for (const sample of [
+      ['the', 'duck', 'hold', 'an', 'umbrella', 'when', 'it-rains'],
+      ['the', 'duck', 'hold', 'blue', 'hat'],
+      ['the', 'duck', 'wear', 'umbrella'],
+      ['the', 'cat', 'wear', 'cake'],
+      ['the', 'bear', 'eat', 'glasses'],
+      ['the', 'bear', 'eat', 'apple'],
+      ['the', 'bear', 'eat', 'cake'],
+      ['the', 'elephant', 'sit', 'on', 'the', 'chair'],
+      ['the', 'frog', 'ride', 'the', 'bicycle'],
+      ['the', 'bear', 'drop', 'the', 'balloon'],
+      ['the', 'bear', 'drop', 'the', 'cake'],
+      ['the', 'penguin', 'sing'],
+      ['the', 'bear', 'sleep'],
+      ['the', 'bear', 'is', 'sad'],
+      ['the', 'bear', 'is', 'happy'],
+      ['the', 'bear', 'is', 'angry'],
+      ['the', 'bear', 'is', 'surprised'],
+      ['the', 'bear', 'is', 'sad', 'because', 'the', 'bear', 'drop', 'a', 'cake'],
+    ]) {
+      const perf = direct(parseScript(sample), baseAssets, sample.includes('it-rains') ? 'rainy' : 'sunny')
+      checkSpoken(perf.notes.join(' '), `sample:${sample.join(' ')}`)
+    }
   })
 
   it('parses clauses forgivingly including adjectives, adverbs, connectors, and rain conditions', () => {
@@ -154,6 +221,44 @@ describe('assets', () => {
     expect(urls.fox_bark).toContain('name=fox&action=bark')
     expect(urls.penguin_honk).toContain('name=penguin&action=honk')
     expect(urls.dragon_roar).toContain('name=dragon&action=roar')
+    expect(typeof urls.applause).toBe('function')
+  })
+
+  it('loads varied sound URLs from Etch and falls back to best.wav on empty, HTTP error, or network error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify([{ id: 152 }, { id: 'skip' }, { id: 153 }]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    )
+    const varied = await (theatreSoundUrls().applause as () => Promise<readonly string[]>)()
+    expect(varied).toEqual([etchSoundUrl(152), etchSoundUrl(153)])
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'nope' }]), { status: 200 })))
+    expect(await fetchVariedSoundUrls('stage', 'applause')).toEqual([etchBestSoundUrl('stage', 'applause')])
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(null, { status: 500 })))
+    expect(await fetchVariedSoundUrls('stage', 'applause')).toEqual([etchBestSoundUrl('stage', 'applause')])
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('offline')))
+    expect(await fetchVariedSoundUrls('stage', 'applause')).toEqual([etchBestSoundUrl('stage', 'applause')])
+  })
+
+  it('zooms the stage camera smoothly as the curtain opens and clamps outside [0, 1]', () => {
+    const closed = stageCamera(0)
+    const half = stageCamera(0.5)
+    const open = stageCamera(1)
+    expect(open.position[2]).toBeLessThan(closed.position[2])
+    expect(open.fov).toBeLessThan(closed.fov)
+    expect(half.position[2]).toBeCloseTo((closed.position[2] + open.position[2]) / 2)
+    expect(half.fov).toBeCloseTo((closed.fov + open.fov) / 2)
+    expect(stageCamera(-1)).toEqual(closed)
+    expect(stageCamera(2)).toEqual(open)
+    expect(STAGE_Z).toBeGreaterThan(0)
+    expect(FALLBACK_CURTAIN_Z).toBeGreaterThanOrEqual(0.9)
   })
 })
 
@@ -290,8 +395,28 @@ describe('director and requests', () => {
     expect(rainDry.outcomes).toContain('dry')
     expect(rainDry.story.sample(0.8).rain).toBe(true)
     expect(rainDry.story.sample(0.8).actors[0]?.attached?.bone).toBe('hand.R')
+    const rainHold = direct(parseScript(['the', 'duck', 'hold', 'an', 'umbrella', 'when', 'it-rains']), baseAssets, 'rainy')
+    expect(rainHold.outcomes).toContain('dry')
+    expect(rainHold.notes[0]).toBe('The duck stays dry under the umbrella!')
+    const holdHat = direct(parseScript(['the', 'duck', 'hold', 'a', 'blue', 'hat']), baseAssets, 'sunny')
+    expect(holdHat.outcomes).not.toContain('silly-hat')
+    expect(holdHat.story.sample(1).actors[0]?.attached?.bone).toBe('hand.R')
+    expect(holdHat.story.sample(1).actors[0]?.attached?.colour).toBe('blue')
+    expect(holdHat.notes[0]).toBe('The duck holds the blue hat.')
+    const holdPlainHat = direct(parseScript(['the', 'duck', 'hold', 'hat']), baseAssets, 'sunny')
+    expect(holdPlainHat.story.sample(1).actors[0]?.attached?.colour).toBeUndefined()
+    expect(holdPlainHat.notes[0]).toBe('The duck holds the hat.')
+    const holdUnpartedBlueHat = direct(
+      parseScript(['the', 'duck', 'hold', 'a', 'blue', 'hat']),
+      { ...baseAssets, metaByName: THEATRE_MODEL_META_FIXTURES },
+      'sunny',
+    )
+    expect(holdUnpartedBlueHat.story.sample(1).actors[0]?.attached?.colour).toBeUndefined()
     const sunnyUmbrella = direct(parseScript(['the', 'duck', 'wear', 'umbrella', '.']), baseAssets, 'sunny')
     expect(sunnyUmbrella.outcomes).not.toContain('dry')
+    expect(direct(parseScript(['the', 'elephant', 'sit', 'on', 'the', 'chair']), baseAssets, 'sunny').notes[0]).toBe(
+      'Crash! The elephant squashed the chair!',
+    )
 
     const eatChair = direct(parseScript(['the', 'bear', 'eat', 'chair', '.']), baseAssets, 'sunny')
     expect(eatChair.outcomes).toContain('cannot-eat')
@@ -553,17 +678,22 @@ describe('director and requests', () => {
       'pick-action': ['the', 'duck', 'dance'],
       'who-and-what': ['the', 'cat', 'sleep'],
       'how-fast': ['the', 'frog', 'jump', 'slowly'],
-      'describe-and-wear': ['the', 'duck', 'wear', 'blue', 'hat'],
+      'describe-and-wear': ['the', 'duck', 'wear', 'a', 'blue', 'hat'],
       'read-and-pick': ['the', 'bear', 'is', 'happy'],
-      'silly-wear': ['the', 'cat', 'wear', 'cake'],
+      'silly-wear': ['the', 'cat', 'wear', 'the', 'cake'],
       'join-and': ['the', 'bear', 'dance', 'and', 'the', 'duck', 'sing'],
-      'weather-check': ['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains'],
+      'weather-check': ['the', 'duck', 'hold', 'an', 'umbrella', 'when', 'it-rains'],
     }
     for (const req of REQUESTS) {
       const script = parseScript(samples[req.id]!)
       const perf = direct(script, baseAssets, req.weather)
       expect(matchRequest(req, script, perf.outcomes), req.id).toBe(true)
     }
+    // Flexible short phrasing still matches alongside proper grammar.
+    const shortRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains'])
+    expect(matchRequest(REQUESTS.at(-1)!, shortRain, direct(shortRain, baseAssets, 'rainy').outcomes)).toBe(true)
+    const shortHat = parseScript(['the', 'duck', 'wear', 'blue', 'hat'])
+    expect(matchRequest(REQUESTS[5]!, shortHat, direct(shortHat, baseAssets, 'sunny').outcomes)).toBe(true)
     const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains'])
     expect(matchRequest(REQUESTS.at(-1)!, rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
     const heavyReq = sillyRuns.runs[7]!.puzzles.find(p => p.puzzle.goal.kind === 'chair-weight')?.puzzle as TheatreRequestOut | undefined
