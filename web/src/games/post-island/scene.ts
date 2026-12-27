@@ -278,6 +278,13 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     scene.add('ball', { colour: ['#f0702a', '#ffb02e', '#ffe066'][i % 3]!, size: [0, 0, 0] }),
   )
   const puffs = Array.from({ length: 6 }, () => scene.add('ball', { colour: '#6b6660', size: [0, 0, 0] }))
+  // Which way is forward for her, on the ground in front, for as long as she is on it.
+  const compass = level.compass ? scene.group() : null
+  if (compass) {
+    scene.add('box', { colour: '#fff3c4', at: [0, 0, 0.62], size: [0.14, 0.03, 0.34], on: compass })
+    scene.add('box', { colour: '#fff3c4', at: [-0.09, 0, 0.8], size: [0.12, 0.03, 0.34], on: compass }).turn(45)
+    scene.add('box', { colour: '#fff3c4', at: [0.09, 0, 0.8], size: [0.12, 0.03, 0.34], on: compass }).turn(-45)
+  }
   const drops = Array.from({ length: 8 }, () => scene.add('ball', { colour: '#d8f1ff', size: [0, 0, 0] }))
 
   const show = (pose: Pose) => {
@@ -295,6 +302,10 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const out = side === 'left' ? 1 : -1
       for (const part of ['arm', 'hand']) robot.swing(`${side} ${part}`, [out * SHOULDER[0], SHOULDER[1]], out * raised)
     }
+    const grounded = Number(pose.lift > -0.1 && pose.lift < 0.3)
+    compass?.place(px, 0.03, pz)
+    compass?.turn(pose.turn)
+    compass?.scale(grounded, grounded, grounded)
     for (const { mark, flag, parcel } of doors) {
       const open = pose.given.includes(mark) ? 1 : mark === pose.at ? pose.door : 0
       flag.scale(1 + open * 0.5, 1 + open, 1 + open * 0.5)

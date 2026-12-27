@@ -21,7 +21,7 @@ from strata_python.search import anneal_state
 
 Heading = Literal["up", "right", "down", "left"]
 Card = Literal["up", "right", "down", "left", "forward", "turn_left", "turn_right", "jump"]
-Cards = Literal["point", "turn"]
+Cards = Literal["point", "both", "turn"]
 End = Literal["delivered", "stopped short", "bump", "splash", "too soon", "caught"]
 Grid = tuple[str, ...]
 
@@ -32,6 +32,7 @@ MANY_CARDS = 12  # and for several, or with something to fetch
 WALKS = 200  # searches before giving up on a map; a handful is usual
 DECKS: dict[Cards, tuple[Card, ...]] = {
     "point": ("up", "right", "down", "left"),
+    "both": ("up", "right", "down", "left"),  # the turning cards too, but no plan is shorter for them
     "turn": ("forward", "turn_left", "turn_right"),
 }
 OPEN, START, MAT, HOUSE, TREE, WATER, LOG, BUTTON, GATE = ".", "S", "G", "H", "T", "~", "L", "o", "X"
@@ -64,10 +65,11 @@ class Goal(NamedTuple):
 ONE_DOOR = Goal()
 
 
-def strip(grid: Grid, goal: Goal) -> int:
+def strip(grid: Grid, goal: Goal, deck: Collection[Card] = ()) -> int:
     """How many cards there is room for."""
     errand = goal.stops or any(thing in row for row in grid for thing in ITEMS.values())
-    return MANY_CARDS if errand else MAX_CARDS
+    one_way = ("turn_left" in deck) != ("turn_right" in deck)  # three cards for a turn the other way
+    return MANY_CARDS if errand or one_way else MAX_CARDS
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,8 @@ class Recipe:
         False  # there is a jump card, and no plan of eight cards does without it (or with `squares`, none that fits)
     )
     button: bool = False  # there is a gate, and no plan of eight cards goes round it
+    compass: bool = False  # shows which way is forward for her, on the ground and on the cards
+    lacks: Literal["", "turn_left", "turn_right"] = ""  # no such card, and the way there needs three of the other
     facing_up: bool = False  # she starts facing away, so her left is the player's left
     routes: int = 2  # the most shortest plans there may be: fewer right answers, harder
     clutter: float = 0.3  # the share of squares with something on them
@@ -115,19 +119,22 @@ LADDER: tuple[Recipe, ...] = (
     Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
     Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R"),
     Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
-    Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True),
-    Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2)),
+    Recipe("Two kinds of card", 5, 4, "both", (3, 5), turns=(1, 2), compass=True),
+    Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True, compass=True),
+    Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2), compass=True),
     Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4),
     Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
     Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
     Recipe("Two jobs", 6, 5, "point", (7, 12), turns=(2, 8), fetch="FR", routes=4, clutter=0.45),
     Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
     Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
+    Recipe("Only left turns", 5, 4, "turn", (6, 9), turns=(3, 4), lacks="turn_right"),
     Recipe("Mend the turns", 5, 5, "turn", (5, 7), turns=(1, 3), others=1, mend=True),
     Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
     Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
     Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1),
     Recipe("Mind the hole", 5, 5, "turn", (6, 9), turns=(2, 4), fetch="P"),
+    Recipe("Only right turns", 5, 5, "turn", (8, 12), turns=(4, 6), lacks="turn_left", clutter=0.4),
     Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
     Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35),
     Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
@@ -152,6 +159,8 @@ class MapOut(ApiModel):
     answer: str = ""  # the colour of the door for the parcel, when it is one of several
     stops: str = ""  # the doors to visit when there are several, in their order if they have one
     in_order: bool = False
+    compass: bool = False
+    lacks: Literal["", "turn_left", "turn_right"] = ""
     squares: int = 0  # the most cards the plan may have, or 0 for as many as the strip holds
 
 
@@ -221,7 +230,7 @@ def solve(
     ways: dict[Place, int] = {start: 1}
     came: dict[Place, tuple[Place, Card]] = {}
     seen = {start}
-    for length in range((limit or strip(grid, goal)) + 1):
+    for length in range((limit or strip(grid, goal, deck)) + 1):
         ends = [at for at in ways if _home(grid, at, goal)]
         if ends:
             plan: list[Card] = []
@@ -250,7 +259,8 @@ def turns_in(plan: Sequence[Card]) -> int:
 
 
 def deck_of(recipe: Recipe) -> tuple[Card, ...]:
-    return (*DECKS[recipe.cards], "jump") if recipe.jump else DECKS[recipe.cards]
+    deck: tuple[Card, ...] = tuple(card for card in DECKS[recipe.cards] if card != recipe.lacks)
+    return (*deck, "jump") if recipe.jump else deck
 
 
 @dataclass(frozen=True)
@@ -344,6 +354,9 @@ def fault(recipe: Recipe, draft: Draft) -> float:
             tame = tuple("".join(OPEN if c in recipe.hazards else c for c in row) for row in grid)
             straight = solve(tame, start, deck_of(recipe), goal)
             bad += 2 * (straight is not None and straight[0] == length)
+        if recipe.lacks:
+            turn: Card = "turn_left" if recipe.lacks == "turn_right" else "turn_right"
+            bad += 2 * (not any(plan[i : i + 3] == [turn] * 3 for i in range(length)))
         for kind in recipe.fetch:
             without = tuple(row.replace(ITEMS[kind], OPEN) for row in grid)
             bad += 2 * (solve(without, start, deck_of(recipe), goal, strip(grid, goal)) is not None)
@@ -351,7 +364,7 @@ def fault(recipe: Recipe, draft: Draft) -> float:
             anyhow = solve(grid, start, deck_of(recipe), Goal(goal.stops))
             bad += 2 * (anyhow is not None and anyhow[0] == length)
     else:
-        bad += 2 * (len(recipe.fetch) + (recipe.hazards != ""))
+        bad += 2 * (len(recipe.fetch) + (recipe.hazards != "") + (recipe.lacks != ""))
         bad += 2 * (
             (recipe.squares or recipe.jump) + recipe.button + recipe.in_order + (recipe.mend and recipe.others > 0)
         )
@@ -501,5 +514,7 @@ def make(level: int, seed: int) -> MapOut:
         answer=draft.goal.to if recipe.others else "",
         stops=draft.goal.stops,
         in_order=draft.goal.in_order,
+        compass=recipe.compass,
+        lacks=recipe.lacks,
         squares=length if recipe.squares else 0,
     )

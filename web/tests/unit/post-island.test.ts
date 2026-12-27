@@ -28,6 +28,7 @@ describe('the rules', () => {
     ['green-2', 'right right right right'],
     ['green-3', 'right right up up'],
     ['green-4', 'up right right right down'],
+    ['village-7', 'forward turn_left turn_left turn_left forward forward'],
     ['village-1', 'forward forward turn_left forward'],
     ['village-2', 'forward turn_left forward turn_right forward'],
     ['village-3', 'forward forward turn_left forward forward'],
@@ -344,7 +345,7 @@ describe('the island', () => {
       )
       const wild = one.map.join('').match(/[RFPMrfpm]/g) ?? []
       app.step(1 / 60)
-      expect(app.world.findAllByName('group')).toHaveLength(doors + frames.length + wild.length + 1) // she is on one too
+      expect(app.world.findAllByName('group')).toHaveLength(doors + Number(Boolean(one.compass)) + frames.length + wild.length + 1) // she is on one too
       // A plain tree has a cone, and a plain fire two.
       await vi.waitFor(() =>
         expect(app.world.findAllByName('cone')).toHaveLength(

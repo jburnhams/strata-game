@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, SayAgain, Slider, ToggleGroup, usePickPlace, useSayOnShow } from 'strata-react'
+import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOnShow } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
@@ -26,7 +26,7 @@ import { Round, RunRound, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
-import { type Card, deckOf, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
+import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
 import { ask, CARD_NAMES, ending, guessed, LINES } from './words'
@@ -44,7 +44,24 @@ const ICONS: Record<Card, LucideIcon> = {
 
 const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
   point: { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left' },
-  turn: { ArrowUp: 'forward', ArrowRight: 'turn_right', ArrowLeft: 'turn_left', j: 'jump' },
+  both: {
+    ArrowUp: 'up',
+    ArrowRight: 'right',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    f: 'forward',
+    l: 'turn_left',
+    r: 'turn_right',
+  },
+  turn: {
+    ArrowUp: 'forward',
+    ArrowRight: 'turn_right',
+    ArrowLeft: 'turn_left',
+    f: 'forward',
+    l: 'turn_left',
+    r: 'turn_right',
+    j: 'jump',
+  },
 }
 
 type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: Playhead }
@@ -113,7 +130,27 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
 }
 
 const CARD =
-  'relative grid size-14 place-items-center rounded-control border-2 border-border bg-background outline-offset-2 aria-[current=step]:bg-info-subtle aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
+  'relative grid size-14 place-items-center rounded-control border-2 outline-offset-2 aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
+
+const PLAIN = 'border-border bg-background aria-[current=step]:bg-info-subtle'
+
+/** Her own cards are in her colour, so they are not taken for the ones that go by the map. */
+const HERS = 'bg-[#cdeeea] text-[#134e4a] border-[#2f9d92]'
+
+const lookOf = (card: Card) => `${CARD} ${isHers(card) ? HERS : PLAIN}`
+
+/** Which way she faces after a card, in its corner. */
+function Faces({ way }: { way: Heading }) {
+  const Icon = ICONS[way]
+  return (
+    <span
+      data-faces={way}
+      className="absolute -end-1 -bottom-1 grid size-6 place-items-center rounded-full border border-[#2f9d92] bg-[#fff3c4] text-[#134e4a] [&>svg]:size-4"
+    >
+      <Icon aria-hidden />
+    </span>
+  )
+}
 
 /** A place in the strip, lit while a card is held over it. */
 const SQUARE = 'rounded-control data-over:ring-4 data-over:ring-primary'
@@ -162,6 +199,9 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
   const rest = useMemo(() => waiting(level), [level])
+  // Which way each card leaves her facing. None is shown past a miss, as those cards are never done.
+  const faced = useMemo(() => (level.compass ? run(level, plan).moves.map(({ to }) => to.heading) : []), [level, plan])
+  const clips = useClips()
   const clip = show ? show.story.clipAt(time) : -1
 
   const change = (next: readonly Card[], pick: number | null) => {
@@ -191,7 +231,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
       else if (from !== Math.min(to, plan.length - 1)) change(moved(plan, from, to), null)
     },
   })
-  const Held = drag.drag && ICONS[plan[Number(drag.drag.id)] ?? (drag.drag.id as Card)]
+  const held = drag.drag && (plan[Number(drag.drag.id)] ?? (drag.drag.id as Card))
+  const Held = held && ICONS[held]
   const spaces = locked ? 0 : level.squares ? level.squares - plan.length : full ? 0 : 1
   const go = () => {
     if (plan.length === 0) return
@@ -227,6 +268,10 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
       const ended = show.head.tick(dt)
       if (show.head.playing || ended) {
         setTime(show.head.time)
+        const [was, is] = [before === 0 ? -1 : show.story.clipAt(before), show.story.clipAt(show.head.time)]
+        // On the first levels with her own cards, each is said as she does it. How it ends is a clip too, with no move.
+        const move = is !== was && show.run.moves[is]
+        if (level.compass && !muted && move) clips.say(CARD_NAMES[move.card])
         for (const name of show.story.cuesIn(before, show.head.time)) play(name as SoundName)
       }
       if (ended) {
@@ -301,10 +346,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
               const now = clip === index ? 'step' : undefined
               const square = drag.target(String(index))
+              const look = lookOf(card)
               return (
                 <li key={`${index}-${card}`} ref={square.ref} data-over={square['data-over']} className={SQUARE}>
                   {locked ? (
-                    <span role="img" aria-label={name} aria-current={now} className={CARD}>
+                    <span role="img" aria-label={name} aria-current={now} className={look}>
                       <Icon aria-hidden />
                     </span>
                   ) : (
@@ -318,9 +364,10 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
                       data-dragging={drag.drag?.id === String(index) || undefined}
                       onPointerDown={drag.source(String(index)).onPointerDown}
                       onClick={() => !drag.dragged() && pick(index)}
-                      className={`${CARD} group cursor-grab touch-none aria-pressed:border-primary data-dragging:opacity-30`}
+                      className={`${look} group cursor-grab touch-none aria-pressed:border-primary data-dragging:opacity-30`}
                     >
                       <Icon aria-hidden />
+                      {isHers(card) && faced[index] && <Faces way={faced[index]} />}
                       {picked === index && (
                         // Always shown where there is no pointer to hover with.
                         <span className="absolute -end-2.5 -top-2.5 grid size-6 place-items-center rounded-full bg-danger text-background group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [&>svg]:size-4">
@@ -416,7 +463,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
                   <Button
                     size="lg"
                     variant="outline"
-                    className="min-w-fit flex-1 px-4"
+                    className={`min-w-fit flex-1 px-4 ${isHers(card) ? HERS : ''}`}
                     disabled={full && picked === null}
                     onClick={() => !drag.dragged() && add(card)}
                   >
@@ -429,11 +476,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry }: Delive
           </div>
         )}
       </section>
-      {Held && (
+      {held && Held && (
         <span
           data-testid="held-card"
           aria-hidden
-          className={`${CARD} pointer-events-none z-50 -translate-1/2 rotate-6 border-primary shadow-lg`}
+          className={`${lookOf(held)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
           style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
         >
           <Held />
