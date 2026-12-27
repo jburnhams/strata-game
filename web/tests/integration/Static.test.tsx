@@ -1,0 +1,59 @@
+// The static edition (`src/publish.ts`): it plays from its own files and asks no server anything.
+import { fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { renderRoutes } from 'strata-react/testing'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { server } from '../utils/server'
+import { screen, waitFor } from '../utils/render'
+
+let edition: typeof import('../../src/static/routes')
+let api: typeof import('../../src/api')
+
+beforeAll(async () => {
+  vi.stubEnv('MODE', 'pages')
+  vi.resetModules()
+  edition = await import('../../src/static/routes')
+  api = await import('../../src/api')
+})
+afterAll(() => {
+  vi.unstubAllEnvs()
+  vi.resetModules()
+})
+
+describe('the static edition', () => {
+  it('takes models and sounds from beside the page', () => {
+    expect(api.etchInstanceUrl(5)).toMatch(/etch\/models\/5\.glb$/)
+    expect(api.etchSoundUrl(6)).toMatch(/etch\/sounds\/6\.mp3$/)
+  })
+
+  it('goes from the shelf to the hand-made levels, with no postbag', async () => {
+    const asked: string[] = []
+    server.use(
+      http.get('*/speech.json', ({ request }) => {
+        asked.push(request.url)
+        return HttpResponse.json({ Delivered: 'speech/a.mp3' })
+      }),
+    )
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Play Post Island' }))
+    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(screen.queryByText('Postbag')).not.toBeInTheDocument()
+    await waitFor(() => expect(asked).toHaveLength(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
+    expect(await screen.findByRole('link', { name: 'Play Post Island' })).toBeInTheDocument()
+  })
+
+  it('ignores a run in the address, which only a server could answer', async () => {
+    server.use(http.get('*/speech.json', () => HttpResponse.json({})))
+    renderRoutes(edition.routes, { route: '/post-island?run=1' })
+    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+  })
+
+  it('still plays when the clips are missing', async () => {
+    server.use(http.get('*/speech.json', () => new HttpResponse(null, { status: 404 })))
+    renderRoutes(edition.routes, { route: '/post-island' })
+    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
+  })
+})
