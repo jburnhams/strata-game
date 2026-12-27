@@ -422,7 +422,15 @@
       "type": "integer"
      },
      "puzzle": {
-      "$ref": "#/components/schemas/MapOut"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MapOut"
+       },
+       {
+        "$ref": "#/components/schemas/TheatreRequestOut"
+       }
+      ],
+      "title": "Puzzle"
      },
      "score": {
       "anyOf": [
@@ -880,6 +888,220 @@
      "services"
     ],
     "title": "StrataGameSystemInfo",
+    "type": "object"
+   },
+   "TheatreGoal": {
+    "description": "Declarative check for whether a performed sentence satisfies a request.",
+    "properties": {
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "adverb": {
+      "anyOf": [
+       {
+        "enum": [
+         "slowly",
+         "quickly",
+         "loudly",
+         "quietly"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adverb"
+     },
+     "colour": {
+      "anyOf": [
+       {
+        "enum": [
+         "red",
+         "blue"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Colour"
+     },
+     "connector": {
+      "anyOf": [
+       {
+        "enum": [
+         "and",
+         "but",
+         "because",
+         "when",
+         "if"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Connector"
+     },
+     "ending": {
+      "anyOf": [
+       {
+        "enum": [
+         ".",
+         "!",
+         "?"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ending"
+     },
+     "kind": {
+      "enum": [
+       "ending",
+       "mood",
+       "adverb",
+       "colour-wear",
+       "silly-hat",
+       "chair-weight",
+       "connector",
+       "because-mood",
+       "rain-umbrella"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mood": {
+      "anyOf": [
+       {
+        "enum": [
+         "happy",
+         "sad",
+         "angry",
+         "surprised"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mood"
+     },
+     "prop": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prop"
+     },
+     "verb": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verb"
+     }
+    },
+    "required": [
+     "kind",
+     "actor",
+     "verb",
+     "mood",
+     "adverb",
+     "colour",
+     "prop",
+     "connector",
+     "ending"
+    ],
+    "title": "TheatreGoal",
+    "type": "object"
+   },
+   "TheatreRequestOut": {
+    "description": "One audience request, shared in shape by the starter set and the server ladder.",
+    "properties": {
+     "ask": {
+      "title": "Ask",
+      "type": "string"
+     },
+     "deck": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Deck",
+      "type": "array"
+     },
+     "given": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Given",
+      "type": "array"
+     },
+     "goal": {
+      "$ref": "#/components/schemas/TheatreGoal"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "is_check": {
+      "default": false,
+      "title": "Is Check",
+      "type": "boolean"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "weather": {
+      "default": "sunny",
+      "enum": [
+       "sunny",
+       "rainy"
+      ],
+      "title": "Weather",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "ask",
+     "skill",
+     "given",
+     "deck",
+     "goal",
+     "weather",
+     "is_check"
+    ],
+    "title": "TheatreRequestOut",
     "type": "object"
    },
    "ValidationError": {

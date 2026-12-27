@@ -4,21 +4,23 @@ import { Button, DataView, EmptyState, Skeleton, useLoad } from 'strata-react'
 import { api, keys, type RunOut } from '../api'
 import { type Go, Round } from './Round'
 
-type RunRoundProps = {
+type RunPuzzle = RunOut['puzzles'][number]['puzzle']
+
+type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   id: number
   doneWord: string
-  draw: (puzzle: RunOut['puzzles'][number]['puzzle'], number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
+  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
   /** Start another run: `useRun`'s `start`. */
   onStart: (level: number) => void
   busy: boolean
 }
 
 /** A run from the server: its level, going easier or harder, and each go reported as it ends. */
-export function RunRound(props: RunRoundProps) {
+export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P>) {
   return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
 }
 
-function OneRun({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
+function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy }: RunRoundProps<P>) {
   const client = useQueryClient()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
   const report = useMutation({
@@ -47,7 +49,7 @@ function OneRun({ id, doneWord, draw, onStart, busy }: RunRoundProps) {
             // The next level is only known once the last go is saved.
             if (!busy && !report.isPending && !report.isError) onStart(run.next_level)
           }}
-          draw={(puzzle, number, onTry) => draw(puzzle, number, onTry)}
+          draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry)}
         >
           <Button size="sm" variant="outline" disabled={busy || run.level === 1} onClick={() => onStart(run.level - 1)}>
             Easier
