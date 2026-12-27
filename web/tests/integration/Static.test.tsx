@@ -48,7 +48,7 @@ describe('the static edition', () => {
     expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
   })
 
-  it('goes from the shelf to the hand-made levels, with no postbag', async () => {
+  it('goes from the shelf to the hand-made levels, with no surprises', async () => {
     const asked: string[] = []
     server.use(
       http.get('*/speech.json', ({ request }) => {
@@ -60,7 +60,8 @@ describe('the static edition', () => {
     renderRoutes(edition.routes, { route: '/' })
     await user.click(screen.getByRole('link', { name: 'Play Post Island' }))
     expect(await screen.findByRole('heading', { name: 'First deliveries' }, { timeout: 20_000 })).toBeInTheDocument()
-    expect(screen.queryByText('Postbag')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()
     await waitFor(() => expect(asked).toHaveLength(1))
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play Post Island' })).toBeInTheDocument()

@@ -273,6 +273,23 @@
       "title": "Given",
       "type": "array"
      },
+     "hand": {
+      "items": {
+       "enum": [
+        "up",
+        "right",
+        "down",
+        "left",
+        "forward",
+        "turn_left",
+        "turn_right",
+        "jump"
+       ],
+       "type": "string"
+      },
+      "title": "Hand",
+      "type": "array"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -325,6 +342,11 @@
       "default": "",
       "title": "Stops",
       "type": "string"
+     },
+     "use_all": {
+      "default": false,
+      "title": "Use All",
+      "type": "boolean"
      }
     },
     "required": [
@@ -341,7 +363,9 @@
      "in_order",
      "compass",
      "lacks",
-     "squares"
+     "squares",
+     "hand",
+     "use_all"
     ],
     "title": "MapOut",
     "type": "object"
@@ -902,6 +926,18 @@
    },
    "RunStartIn": {
     "properties": {
+     "chapter": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chapter"
+     },
      "level": {
       "anyOf": [
        {

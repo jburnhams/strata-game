@@ -795,6 +795,8 @@ export interface components {
             facing: "up" | "right" | "down" | "left";
             /** Given */
             given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
+            /** Hand */
+            hand: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump")[];
             /** Id */
             id: string;
             /**
@@ -829,6 +831,11 @@ export interface components {
              * @default
              */
             stops: string;
+            /**
+             * Use All
+             * @default false
+             */
+            use_all: boolean;
         };
         /**
          * MazeOut
@@ -1027,6 +1034,8 @@ export interface components {
         };
         /** RunStartIn */
         RunStartIn: {
+            /** Chapter */
+            chapter?: string | null;
             /** Level */
             level?: number | null;
             /** Player */

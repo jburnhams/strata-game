@@ -48,6 +48,7 @@ class RunStartIn(BaseModel):
     level: int | None = None
     seed: Annotated[int, Field(ge=0, lt=2**31)] | None = None
     player: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")] | None = None
+    chapter: Annotated[str, Field(max_length=60)] | None = None
 
 
 class PuzzleReportIn(BaseModel):
@@ -164,7 +165,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/games/{game_slug}/runs")
     def post_run(game_slug: str, b: RunStartIn, s: DbSession) -> runs.RunOut:
-        return runs.start(s, game_slug, b.profile_id, b.level, b.seed, b.player)
+        return runs.start(s, game_slug, b.profile_id, b.level, b.seed, b.player, b.chapter)
 
     @app.get("/api/games/{game_slug}/ladder")
     def get_ladder(game_slug: str) -> runs.LadderOut:
