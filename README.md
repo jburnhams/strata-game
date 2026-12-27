@@ -7,10 +7,12 @@ Host app and arcade for internal Strata games built on [ignifx](https://github.c
 - **Post Island** (`post-island`) — an early 3D trial in plain blocks: lay out cards to send a robot postie (Tuppence) to the right door, press Go, and rewind along the strip to see what happened.
 - **Potion Shop** (`potion-shop`) — a 3D shop at night: pour what an animal customer asks for up to the right mark on the jug, warm it if it says so, pull the lever, and see what it does to them.
 - **The Silly Theatre** (`silly-theatre`) — a quick 2D SVG puppet theatre: build a sentence from word tiles, raise the curtain, and watch actors obey words, punctuation, and real `strata-taxonomy` / `strata-etch` facts literally.
+- **Turn the Day** (`turn-the-day`) — set the town's clock for every bell (12 levels, AM/PM, chained clues, digital tickets), pull the lever, and watch the whole day unfold across Clock Tower Square.
 
 ## Shared modules
 
 - `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `RoomStage`/`openRoom` for a lit room with physics, `openPuffs`, `sequence`/`createPlayhead`, `useSounds`).
+- `web/src/town/` — shared 3D town kit (`dayAt(minutes)` pure sun/sky/lamp lighting, 6-layer `TownDocument` + A* `findPath()` + `TURN_THE_DAY_TOWN`, and `openTown()` loading Etch models with plain-shape fallbacks and animated clock hands).
 - `web/src/games/world.ts` — live `strata-taxonomy` world-facts client via `strata-react/taxonomy` (`createTaxonomyApi`), propagating errors to callers with no built-in fallback catalogue (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
 - `web/src/games/shapes-atlas.ts` — padded procedural 2D shapes atlas (`512×256`, `96×96` frames with `32px` gaps and extruded `solid`), `wrapShapesFetch`, theme helpers, and `setSpriteColor`.
 
