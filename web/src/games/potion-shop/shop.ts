@@ -11,7 +11,20 @@ import {
   type RoomOptions,
   type View,
 } from '../../engine'
-import { COLOURS, SHOP, customerUrl, type Piece, pieceUrl } from './assets'
+import {
+  BINDINGS,
+  BOOKS,
+  BOTTLES,
+  COVERS,
+  LIQUIDS,
+  SHOP,
+  VESSELS,
+  customerUrl,
+  type Book,
+  type Bottle,
+  type Piece,
+  pieceUrl,
+} from './assets'
 import type { Hint } from './help'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
 
@@ -173,18 +186,76 @@ export type Shop = {
   readonly tidy: () => void
 }
 
+type Ware = {
+  readonly shape: Bottle | Book
+  readonly colour: string
+  readonly material: string
+  readonly at: Place
+  /** How much bigger or smaller than it was made, so that no two neighbours match. */
+  readonly scale: number
+  readonly turn?: number
+}
+
+const SCALES = [1, 0.8, 1.15, 0.9]
+const SHAPES = { b: Object.keys(BOTTLES) as Bottle[], k: Object.keys(BOOKS) as Book[] }
+const sizeOf = (shape: Bottle | Book) => ({ ...BOTTLES, ...BOOKS })[shape]
+
+/** Everything loose: the bottles and books, and where each cactus stands. */
+function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } {
+  const wares: Ware[] = []
+  const cactuses: Place[] = []
+  // Each shelf, left to right: b a bottle, k a book, c a cactus, and a space.
+  const rows = ['bb kkkk b c', 'c b kkk bb ', 'bkkkb c b']
+  const count = { b: 0, k: 0 }
+  rows.forEach((row, shelf) => {
+    let x = -0.38
+    const y = [1.34, 2.06, 2.78][shelf]!
+    for (const what of row) {
+      if (what === 'b' || what === 'k') {
+        const n = count[what]++
+        const shape = SHAPES[what][(n * 2 + shelf) % SHAPES[what].length]!
+        const colour = (what === 'b' ? LIQUIDS : COVERS)[(n * 3 + shelf) % LIQUIDS.length]!
+        const scale = SCALES[(n + shelf) % SCALES.length]!
+        const material = what === 'b' ? VESSELS[(n + shelf * 3) % VESSELS.length]! : BINDINGS[(n + shelf) % BINDINGS.length]!
+        const wide = sizeOf(shape)[0] * scale
+        wares.push({ shape, colour, material, scale, at: [x + wide / 2, y, 2.17] })
+        x += wide + (what === 'b' ? 0.09 : 0.012)
+      } else if (what === 'c') {
+        cactuses.push([x + 0.14, y, 2.17])
+        x += 0.36
+      } else x += 0.16
+    }
+  })
+  // A few things nearer the front, so that there is always something to come down where it can be seen.
+  wares.push(
+    { shape: 'book-fat', colour: COVERS[1], material: BINDINGS[0], scale: 1.1, at: [2.35, COUNTER, 0.32], turn: 90 },
+    { shape: 'bottle-gourd', colour: LIQUIDS[2], material: '', scale: 0.85, at: [0.28, COUNTER, 0.3] },
+    { shape: 'bottle-flask', colour: LIQUIDS[0], material: 'porcelain', scale: 1, at: [-2.05, 0, 1.7] },
+  )
+  cactuses.push([3.2, COUNTER, 0.3], [-2.55, 0, 1.5])
+  return { wares, cactuses }
+}
+
 /** What has to be there before the door opens. The goat is for its bones: see `RoomStage`'s `first`. */
 export const FIRST = [
   customerUrl('goat'),
   customerUrl('toad'),
-  ...SHOP.map(pieceUrl),
-  ...COLOURS.flatMap(colour => [pieceUrl(`bottle-${colour}`), pieceUrl(`book-${colour}`)]),
+  ...SHOP.map(shape => pieceUrl(shape)),
+  ...new Set(stock().wares.map(({ shape, colour, material }) => pieceUrl(shape, colour, material))),
 ]
 
 export function openShop(room: Room, sound: Sounds): Shop {
   const puffs = openPuffs(room)
-  const piece = (name: Piece, on: Block, instead: (on: Block) => void, at: readonly [number, number, number] = [0, 0, 0], scale = 1) =>
-    room.model(pieceUrl(name), {
+  const piece = (
+    name: Piece,
+    on: Block,
+    instead: (on: Block) => void,
+    at: readonly [number, number, number] = [0, 0, 0],
+    scale = 1,
+    colour = '',
+    material = '',
+  ) =>
+    room.model(pieceUrl(name, colour, material), {
       on,
       at,
       scale,
@@ -239,40 +310,33 @@ export function openShop(room: Room, sound: Sounds): Shop {
   let bright = 1
 
   const loose: Loose[] = []
-  const stand = (name: Piece, x: number, y: number, z: number, box: readonly [number, number, number], mass: number, turn = 0) => {
+  const stand = (
+    name: Piece,
+    [x, y, z]: Place,
+    box: readonly [number, number, number],
+    mass: number,
+    { colour = '', material = '', scale = 1, turn = 0 } = {},
+  ) => {
     const kind = name.startsWith('bottle') ? 'clink' : 'thud'
+    const size = [box[0] * scale, box[1] * scale, box[2] * scale] as const
     const thing = room.loose({
       at: [x, y, z],
       turn,
       shape: name.startsWith('book') ? 'box' : 'post',
-      size: box,
-      mass,
+      size,
+      mass: mass * scale,
       bounce: kind === 'clink' ? 0.25 : 0.1,
       onLand: speed => speed > 0.7 && sound(kind, Math.min(1, speed / 5)),
     })
-    piece(name, thing.block, on => room.add('box', { on, colour: '#7a4c9c', at: [0, box[1] / 2, 0], size: box }))
+    const plain = (on: Block) => room.add('box', { on, colour: colour || '#7a4c9c', at: [0, size[1] / 2, 0], size })
+    piece(name, thing.block, plain, [0, 0, 0], scale, colour, material)
     loose.push(thing)
   }
-  // Each shelf, left to right: b a bottle, k a book, c a cactus, and a space.
-  const rows = ['bb kkkk b c', 'c b kkk bb ', 'bkkkb c b']
-  rows.forEach((row, shelf) => {
-    let x = -0.38
-    Array.from(row).forEach((what, n) => {
-      const colour = COLOURS[(n * 3 + shelf * 2) % COLOURS.length]!
-      const y = [1.34, 2.06, 2.78][shelf]!
-      if (what === 'b') stand(`bottle-${colour}`, (x += 0.19), y, 2.17, [0.27, 0.45, 0.27], 0.6)
-      if (what === 'k') stand(`book-${colour}`, x + 0.06, y, 2.17, [0.088, 0.38, 0.27], 0.5)
-      if (what === 'c') stand('cactus', (x += 0.2), y, 2.17, [0.27, 0.5, 0.27], 0.9)
-      x += what === 'k' ? 0.1 : 0.2
-    })
-  })
-
-  // A few things nearer the front, so that there is always something to come down where it can be seen.
-  stand('book-green', 2.35, COUNTER, 0.32, [0.088, 0.38, 0.27], 0.5, 90)
-  stand('bottle-violet', 0.28, COUNTER, 0.3, [0.27, 0.45, 0.27], 0.6)
-  stand('cactus', 3.2, COUNTER, 0.3, [0.27, 0.5, 0.27], 0.9)
-  stand('cactus', -2.55, 0, 1.5, [0.27, 0.5, 0.27], 0.9)
-  stand('bottle-amber', -2.05, 0, 1.7, [0.27, 0.45, 0.27], 0.6)
+  const { wares, cactuses } = stock()
+  for (const { shape, colour, material, at, scale, turn } of wares) {
+    stand(shape, at, sizeOf(shape), shape.startsWith('bottle') ? 0.6 : 0.5, { colour, material, scale, turn })
+  }
+  for (const at of cactuses) stand('cactus', at, [0.27, 0.5, 0.27], 0.9)
 
   let jugView: JugView | null = null
   let shown: { order: Order; jug: Jug } | null = null
