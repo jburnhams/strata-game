@@ -14,6 +14,8 @@ type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   /** Start another run: `useRun`'s `start`. */
   onStart: (level: number) => void
   busy: boolean
+  /** The game's own controls, first in the row. */
+  children?: ReactNode
 }
 
 /** Says once that every puzzle is done and saved, after a moment to enjoy the last. */
@@ -30,7 +32,7 @@ export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P
   return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
 }
 
-function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy }: RunRoundProps<P>) {
+function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, children }: RunRoundProps<P>) {
   const client = useQueryClient()
   const flashtap = useFromFlashtap()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
@@ -62,6 +64,7 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy }: RunR
           }}
           draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry)}
         >
+          {children}
           {flashtap ? (
             run.puzzles.every(({ done }) => done) && <Finished id={run.id} />
           ) : (
