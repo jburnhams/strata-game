@@ -1,5 +1,4 @@
 // The static edition (`src/publish.ts`): it plays from its own files and asks no server anything.
-import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
@@ -63,7 +62,7 @@ describe('the static edition', () => {
     expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
     expect(screen.queryByText('Postbag')).not.toBeInTheDocument()
     await waitFor(() => expect(asked).toHaveLength(1))
-    fireEvent.click(screen.getByRole('button', { name: 'Games' }), { detail: 0 })
+    await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play Post Island' })).toBeInTheDocument()
   })
 
