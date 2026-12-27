@@ -2,6 +2,7 @@ import { physics } from '@ignifx/physics'
 import { useMemo, useRef } from 'react'
 import { IgnifxStage } from 'strata-react/game'
 import { havokWasmUrl } from './physics-3d'
+import { rendering } from './quality'
 import { openRoom, type Room, ROOM_FEATURES, type RoomOptions } from './room'
 
 export type RoomStageProps = {
@@ -19,18 +20,17 @@ export type RoomStageProps = {
   className?: string
 }
 
-const SETTINGS = { rendering: { features: ROOM_FEATURES }, physics: { havokWasm: havokWasmUrl } }
-
 /** A canvas with a `Room` in it. It shows a notice where the browser has no WebGPU. */
 export function RoomStage({ label, room, first = [], onOpen, onFrame, webgpuAvailable, className }: RoomStageProps) {
   const frame = useRef(onFrame)
   frame.current = onFrame
   const extensions = useMemo(() => [physics()], [])
+  const settings = useMemo(() => ({ rendering: rendering(ROOM_FEATURES), physics: { havokWasm: havokWasmUrl } }), [])
   return (
     <IgnifxStage
       label={label}
       extensions={extensions}
-      settings={SETTINGS}
+      settings={settings}
       webgpuAvailable={webgpuAvailable}
       className={className}
       setup={async app => {

@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (lighter on slow connections and weak devices)
+
+- The canvas draws at most two pixels for each CSS pixel; phones had been drawing three or more. A weak device (up to
+  4 cores or 2 GB) or a slow or data-saving connection draws 1.5, without shadows or edge smoothing. `?quality=low` or
+  `?quality=high` says which (`web/src/engine/quality.ts`).
+- The static edition sends models compressed, at about half the size.
+
 ## 2026-12-27 (Post Island: more ways to go wrong)
 
 **Logs and blocked jumps have falls of their own, and every wrong move has more of them.** Asked: "add more animations for wrong moves - ie falling over log, a jump into an obstacle (ie one is on landing spot so attempts jump and then falls over). have more comical fall options".
