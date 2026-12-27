@@ -44,7 +44,6 @@ describe('loose things', () => {
     expect(ball.where()[1]).toBeGreaterThan(0.5)
     expect(ball.speed()).toBeGreaterThan(1)
     app.step(1.2)
-    console.log(JSON.stringify(onLand.mock.calls))
     expect(onLand.mock.calls[0]![0]).toBeGreaterThan(5) // two metres down
     expect(onLand.mock.calls.length).toBeLessThan(6)
     expect(box.where()[1]).toBeCloseTo(0, 1)

@@ -8,6 +8,7 @@ from the sixth level it is half a space between marks, so counting taps does not
 """
 
 import random
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
@@ -143,7 +144,7 @@ def _draft(recipe: Recipe, rng: random.Random) -> tuple[Scale, list[Part]] | Non
         return scale, [_part(first, rng.randint(2, 8), "up to the line")]
     if recipe.kind == "share":
         share = rng.choice(recipe.shares)
-        asked = "a full jug" if share == 1 else f"{WORDS[share]} a jug"
+        asked = {Fraction(1, 2): "half a jug", Fraction(1): "a full jug"}.get(share, f"{WORDS[share]} of a jug")
         return scale, [_part(first, int(share * 8), asked)]
     if recipe.kind == "pour":
         amount = rng.choice(_marks(scale, 2))
@@ -228,7 +229,8 @@ def slip(order: Order, poured: Mapping[Thing, int]) -> str | None:
         return "poured up to it"  # stopped at the second number, forgetting what was in already
     part, jug = order.parts[0], order.jug
     if len(have) == 1:
-        if " of " in part.asked and have[0] == int(part.asked.split(" of ")[1].split()[0]):
+        whole = re.search(r" of (\d+)", part.asked)  # and not "a quarter of a jug"
+        if whole and have[0] == int(whole[1]):
             return "poured the whole"
         if jug.number > jug.mark and not _numbered(jug, part.amount):
             below = part.amount // jug.number * jug.number

@@ -1,7 +1,7 @@
 // How much shall I pour? One order after another in one shop, with nothing round it: what can be pressed is a thing in the
 // picture, and an unseen button lies over each so that keys and screen readers can press it too.
 import { Volume2, VolumeX } from 'lucide-react'
-import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { type PointerEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, IconButton, useClips } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
 import { type Room, RoomStage, useSounds } from '../../engine'
@@ -53,7 +53,14 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   const { id, start, starting, failed } = useRun('potion-shop', playerId)
   const play = usePlay<Order>(id, start)
   const [muted, setMuted] = useState(false)
-  const sound = useSounds(soundUrls, muted)
+  const heard = useSounds(soundUrls, muted)
+  const hush = useRef(false)
+  const sound = useCallback<typeof heard>(
+    (...one) => {
+      if (!hush.current) heard(...one)
+    },
+    [heard],
+  )
   const open = useEffectEvent(() => {
     if (id === null && !starting) start()
   })
@@ -66,7 +73,11 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [jug, setJug] = useState<Jug>({ layers: [], warmth: 10 })
   const [chosen, setChosen] = useState(0)
   const [said, setSaid] = useState<Said>({ text: '', by: 'customer', n: 0 })
-  const [closed, setClosed] = useState<number | null>(null)
+  /** The shop is shut once everyone in this run is served, and this many have come in since. */
+  const [shut, setShut] = useState<{ of: number; count: number } | null>(null)
+  const closed = run && shut?.of === run.id ? shut.count : null
+  /** The run that another was asked for from. */
+  const [left, setLeft] = useState<number>()
   const [choosing, setChoosing] = useState(false)
   /** How far help has gone with this order by being asked, besides what the misses bring. */
   const [asking, setAsking] = useState(0)
@@ -89,14 +100,22 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     acts.current[0]!.start?.()
   }
   /** Ends each act as if it had been watched. */
-  const skip = () => {
-    const left = acts.current
+  const skip = (left = acts.current) => {
     acts.current = []
     left.forEach((one, n) => {
       if (n > 0) one.start?.()
       one.step?.(1, 0)
       one.end?.()
     })
+  }
+
+  /** Drops what was going on for an order that is gone. Each act still ends, as they put the room back, but nothing comes of it. */
+  const cut = () => {
+    if (acts.current.length === 0) return
+    hush.current = true
+    skip(acts.current.slice(0, -1))
+    hush.current = false
+    say('')
   }
 
   const ready = (into: Shop, next: Order) => {
@@ -106,6 +125,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     if (closed === null) say(asks(next))
   }
   const welcome = useEffectEvent((into: Shop, next: Order) => {
+    cut()
     const first = newJug(next)
     setJug(first)
     setChosen(0)
@@ -183,12 +203,12 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
       ],
       () => {
         say('')
-        if (closed !== null) return setClosed(closed + 1)
+        if (closed !== null) return setShut({ of: run!.id, count: closed + 1 })
         play.onTry(right, helped)
         if (right) {
           if (play.next()) return
           shop.tidy()
-          return setClosed(0)
+          return setShut({ of: run!.id, count: 0 })
         }
         // They stay, and the jug still has what was in it, so it can be put right.
         shop.show(what)
@@ -228,14 +248,17 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
       },
     )
   })
+  const coming = useRef<ReturnType<typeof setTimeout>>(undefined)
   // Help comes by itself after the second miss, a little after the customer has asked again.
   useEffect(() => {
     if (phase !== 'pouring' || closed !== null || play.tries < 2) return
     const timer = setTimeout(() => help(stage, shop!, order!), 2600)
+    coming.current = timer
     return () => clearTimeout(timer)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `stage` moves by itself only when a miss does
   }, [phase, play.tries])
   const askBramble = () => {
+    clearTimeout(coming.current) // she has just been asked, so she does not also speak up by herself
     const next = Math.min(SHOWS, stage + 1)
     setAsking(next)
     help(next, shop!, order!)
@@ -349,8 +372,8 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
   const orders = useMemo(() => (run?.puzzles ?? []).map(({ puzzle }) => puzzle as unknown as Order), [run])
   const go = (level?: number) => {
     setChoosing(false)
-    setClosed(null)
-    play.again(level)
+    setLeft(run?.id)
+    void play.again(level)
   }
   return (
     <Narration
@@ -417,7 +440,9 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
           {said.text}
         </p>
         <p aria-live="polite" className="sr-only">
-          {pouring && order && `${reads(order.jug, total(jug))} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
+          {pouring &&
+            order &&
+            `${reads(order.jug, total(jug), 'The potion', order.guide ? order.parts[0]!.amount : null)} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
         </p>
         <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
           {!play.flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={800} onConfirm={onExit} size="sm" />}
@@ -461,9 +486,11 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
             </Button>
           </Notice>
         )}
-        {closed !== null && pouring && !play.unsaved && !play.flashtap && (
+        {closed !== null && pouring && !play.unsaved && !play.flashtap && !failed && (
           <Notice>
-            <Button onClick={() => go()}>Open the shop</Button>
+            <Button disabled={left === run?.id} onClick={() => go()}>
+              Open the shop
+            </Button>
           </Notice>
         )}
       </main>

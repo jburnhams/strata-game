@@ -4,7 +4,8 @@ import { api, keys, type RunOut } from '../api'
 import { tellFlashtap, useFromFlashtap } from './flashtap'
 import type { Go } from './Round'
 
-type Record = { readonly tries: number; readonly done: boolean }
+type Record = { readonly tries: number; readonly done: boolean; readonly helped: boolean }
+type Sent = Go & { readonly run: number }
 
 /**
  * A run for a game that fills the screen and draws everything itself, where `RunRound` draws a bar of buttons over a page.
@@ -22,7 +23,7 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
   const [state, setState] = useState<{ of: number; position: number; record: readonly Record[]; over: boolean }>()
   let now = state
   if (run && now?.of !== run.id) {
-    const record = run.puzzles.map(({ tries, done }) => ({ tries, done }))
+    const record = run.puzzles.map(({ tries, done, helped }) => ({ tries, done, helped }))
     // Someone coming back goes on from the first puzzle they have not done.
     now = {
       of: run.id,
@@ -35,16 +36,27 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
     }
     setState(now)
   }
+  // Each go says how its puzzle has gone so far, so the last one about a puzzle stands for those before it. One that is not
+  // saved is kept here until it is, whatever is saved after it.
+  const [owed, setOwed] = useState<readonly Sent[]>([])
+  const settle = (go: Sent, ...still: Sent[]) =>
+    setOwed(before => [...before.filter(({ run, position }) => run !== go.run || position !== go.position), ...still])
   const report = useMutation({
-    mutationFn: ({ run, position, ...go }: Go & { run: number }) =>
+    mutationFn: ({ run, position, ...go }: Sent) =>
       api.put('/api/runs/{run_id}/puzzles/{position}', { path: { run_id: run, position }, json: go }),
     retry: 2,
     scope: { id: `run-${id}` }, // one at a time, so an earlier go never lands on a later one
-    onSuccess: (after: RunOut) => {
+    onError: (_, go) => settle(go, go),
+    onSuccess: (after: RunOut, go) => {
+      settle(go)
       client.setQueryData(keys.run(after.id), after)
       void client.invalidateQueries({ queryKey: keys.progress(after.profile_id) })
     },
   })
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  const save = (go: Sent) => {
+    saving.current = report.mutateAsync(go).catch(() => undefined) // `unsaved` says so
+  }
   const place = now?.of === run?.id ? now : undefined
   // Flashtap hears that it is over once the last go is saved and the game has finished showing off about it.
   const flashtap = useFromFlashtap()
@@ -65,8 +77,8 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
     failed: load.isError,
     /** Flashtap opened this run and decides what comes next, so there is no way out, choice of level or other run. */
     flashtap,
-    /** A go that could not be saved, with a way to try again. */
-    unsaved: report.isError ? () => report.mutate(report.variables) : null,
+    /** Goes that could not be saved, with a way to try them all again. */
+    unsaved: owed.length > 0 && !report.isPending ? () => owed.forEach(save) : null,
     /** The puzzle to play. */
     puzzle: run && place ? (run.puzzles[place.position]!.puzzle as unknown as P) : null,
     position: place?.position ?? 0,
@@ -76,9 +88,9 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       const place = latest.current!
       const before = place.record[place.position]!
       if (before.done) return // playing it again is for fun
-      const after = { tries: before.tries + 1, done }
+      const after = { tries: before.tries + 1, done, helped: before.helped || helped }
       set({ ...place, record: place.record.with(place.position, after) })
-      report.mutate({ run: place.of, position: place.position, helped, ...after })
+      save({ run: place.of, position: place.position, ...after })
     },
     /** On to the next puzzle that is not done. Answers false when there is none, and the run is over. */
     next: () => {
@@ -93,6 +105,11 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       return true
     },
     /** Another run: at this level, or at the one that comes next. For Flashtap only the same one, asked for again. */
-    again: (level?: number) => (flashtap ? void load.refetch() : start(level ?? run?.next_level)),
+    again: async (level?: number) => {
+      if (flashtap) return void load.refetch()
+      if (level !== undefined) return start(level)
+      await saving.current // the next level is worked out from the last go too
+      start(client.getQueryData<RunOut>(keys.run(id ?? 0))?.next_level)
+    },
   }
 }

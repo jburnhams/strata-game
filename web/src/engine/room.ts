@@ -213,7 +213,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     () => undefined,
   )
 
-  const loose = new Map<unknown, Loose>()
+  const loose = new Map<object | undefined, Loose>()
   const ray = createRay()
   const point = new Vec3()
   const plane = MeshAsset.plane(app, { width: 1, height: 1 })
@@ -303,6 +303,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
           body.angularVelocity = { x: 0, y: 0, z: 0 }
         },
       }
+      for (const [old, { block: it }] of loose) if (it.entity.isDestroyed) loose.delete(old) // an echo tumbles out and is mopped up, many times over
       loose.set(entity, made)
       return made
     },

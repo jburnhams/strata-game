@@ -20,7 +20,9 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
 import { standBack, swing, syncJointNodes } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
@@ -29,9 +31,11 @@ const GAMES = join(import.meta.dirname, '../../src/games')
 
 afterEach(() => vi.unstubAllGlobals())
 
-const modelBytes = () => Promise.resolve(new Response(new Uint8Array([0x67, 0x6c, 0x54, 0x46])))
+const models = setupServer(http.get('http://game/*.glb', () => HttpResponse.arrayBuffer(new Uint8Array([0x67, 0x6c, 0x54, 0x46]).buffer)))
+beforeAll(() => models.listen()) // before any app is made, as it keeps the page's `fetch` from then
+afterAll(() => models.close())
 
-/** For an app made while `modelBytes` is the page's `fetch`: a loaded model as the engine hands it over, with these parts in it. */
+/** A loaded model as the engine hands it over, with these parts in it. */
 async function loaded(app: Awaited<ReturnType<typeof createApp>>, entities?: readonly object[]) {
   const handle = await app.assets.loadAsync<ModelAsset>(`http://game/${entities?.length ?? 'none'}.glb`, { type: MODEL_ASSET_TYPE })
   Object.defineProperty(handle, 'value', { value: { lite: entities ? { container: { entities } } : {} } })
@@ -224,7 +228,6 @@ describe('openBlockScene', () => {
   })
 
   it('supports fixed camera, sky, turn roll, visibility, unique URLs, pose playback, and bone attachments', async () => {
-    vi.stubGlobal('fetch', modelBytes)
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openBlockScene(app, () => undefined, {
       sky: '#241a2e',
@@ -355,7 +358,6 @@ describe('openBlockScene', () => {
 
 describe('a model of its own', () => {
   it('is painted, shines and dims without losing the colours it came with', async () => {
-    vi.stubGlobal('fetch', modelBytes)
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openBlockScene(app, () => undefined, { sunColour: '#ff0000', skyColour: '#0000ff', sunIntensity: 1 })
     vi.stubGlobal('document', { baseURI: 'http://game/app/' })

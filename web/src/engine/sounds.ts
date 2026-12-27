@@ -47,10 +47,10 @@ export function useSounds<Name extends string>(urls: () => Readonly<Record<Name,
       opened.close()
     }
   }, [urls])
-  return useCallback(
-    (name, loud, pitch) => {
-      if (!muted) sounds.current?.play(name, loud, pitch)
-    },
-    [muted],
-  )
+  // One function for as long as the screen is open, since a game may have given it to something that plays later on.
+  const quiet = useRef(muted)
+  quiet.current = muted
+  return useCallback((name, loud, pitch) => {
+    if (!quiet.current) sounds.current?.play(name, loud, pitch)
+  }, [])
 }

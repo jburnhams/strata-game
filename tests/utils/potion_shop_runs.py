@@ -4,6 +4,7 @@
 """
 
 import json
+import re
 from pathlib import Path
 
 from strata_game import potion_shop, runs
@@ -55,7 +56,7 @@ def mix_ups(order: Order) -> list[dict[Thing, int]]:
     first, jug = order.parts[0], order.jug
     if len(order.parts) == 2:
         return [{first.thing: first.amount, order.parts[1].thing: order.parts[1].amount - first.amount}]
-    found = [{first.thing: int(first.asked.split(" of ")[1].split()[0])}] if " of " in first.asked else []
+    found = [{first.thing: int(first.asked.split(" of ")[1].split()[0])}] if re.search(r" of \d", first.asked) else []
     if jug.number > jug.mark:
         below = first.amount // jug.number * jug.number
         found += [{first.thing: below + (first.amount - below) // worth * jug.mark} for worth in (1, 10, 100)]

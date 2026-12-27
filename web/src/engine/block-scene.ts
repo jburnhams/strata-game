@@ -487,7 +487,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   })
   const make = (name: string, parent?: Block, state?: ModelState) => {
     const entity = app.world.createEntity(name, parent ? { parent: parent.entity } : {})
-    if (!parent) roots.push(entity)
+    if (!parent) roots = [...roots.filter(root => !root.isDestroyed), entity]
     return wrap(entity, state)
   }
 

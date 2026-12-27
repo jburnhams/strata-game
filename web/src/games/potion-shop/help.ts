@@ -1,6 +1,6 @@
 // What Bramble the toad does for somebody who is stuck: a word, then a mark to look at, then a line to stop at. The last of
 // all, pouring it, is in PotionShopView.tsx. It says what to do with the potion, and never that somebody was wrong.
-import { type Jug, judge, newJug, type Order, type Scale, slip, stops, type Thing } from './rules'
+import { type Jug, judge, newJug, type Order, poured, type Scale, slip, type Thing, total } from './rules'
 import { spoken } from './words'
 
 /** Drawn on a scale: a number that glows, spaces lit between two values, and a line to stop at. */
@@ -28,24 +28,41 @@ function unmarked(eighths: number): string {
   return eighths === 2 ? 'Find half way up. Then half of that.' : 'Find half way up. Then half of what is left above it.'
 }
 
+/** Where the top has to come to for this much of it, with everything else that is in: poured on top, or taken down to. */
+function stopFor(jug: Jug, thing: Thing, amount: number): number {
+  const over = (poured(jug)[thing] ?? 0) - amount
+  if (over <= 0) return total(jug) - over
+  let [height, still] = [0, amount]
+  for (const layer of jug.layers) {
+    const stays = layer.thing === thing ? Math.min(still, layer.amount) : layer.amount
+    height += stays
+    if (stays < layer.amount) break
+    if (layer.thing === thing) still -= stays
+  }
+  return height
+}
+
+const scoopsOf = (amount: number, unit: string) => (amount === 1 && unit === 'scoops' ? '1 scoop' : `${amount} ${spoken(unit)}`)
+
 /** The help for what is in the jug now. Stage 1 is a word, 2 says where to look, and 3 leaves a line. */
 export function helpFor(order: Order, jug: Jug, stage: number): Help {
   const wrong = judge(order, jug)
   const extra = jug.layers.find(({ thing }) => wrong[thing] === 'not asked for')
   if (extra) return { say: `Nobody asked for ${extra.thing}. Take it out with the ladle.`, on: 'jug', hint: {} }
-  const at = order.parts.findIndex(({ thing }) => wrong[thing])
-  if (at < 0) return order.stove && wrong.warmth ? warmHelp(order.stove, order.warmth!, wrong.warmth === 'too cold', stage) : ready
-  const { thing, amount, asked } = order.parts[at]!
+  // What is too much comes out first, so that the line for what is still to go in is never past the top.
+  const next = order.parts.find(({ thing }) => wrong[thing] === 'too much') ?? order.parts.find(({ thing }) => wrong[thing])
+  if (!next) return order.stove && wrong.warmth ? warmHelp(order.stove, order.warmth!, wrong.warmth === 'too cold', stage) : ready
+  const { thing, amount, asked } = next
   if (stage <= 1) return { say: more(thing, wrong[thing] === 'too little'), on: 'jug', hint: {} }
-  const stop = stops(order)[at]!
+  const stop = stopFor(jug, thing, amount)
   const { jug: scale } = order
   if (stage === 2) {
     const why = slip(order, jug)
     if (why === 'poured up to it') {
       const [first, second] = order.parts
-      const unit = spoken(scale.unit)
+      const left = second!.amount - poured(jug)[thing]!
       return {
-        say: `There were ${first!.amount} ${unit} in already. Pour ${second!.amount} ${unit} more on top.`,
+        say: `There ${first!.amount === 1 ? 'was' : 'were'} ${scoopsOf(first!.amount, scale.unit)} in already. Pour ${scoopsOf(left, scale.unit)} more on top.`,
         on: 'jug',
         hint: { line: first!.amount },
       }
@@ -85,8 +102,9 @@ function warmHelp(scale: Scale, warmth: number, cold: boolean, stage: number): H
   return { say: count(scale, warmth), on: 'stove', hint: { line: warmth } }
 }
 
-/** Where the top of the potion stands, for somebody who cannot see it: against the marks, never the amount itself. */
-export function reads(scale: Scale, value: number, what = 'The potion'): string {
+/** Where the top of the potion stands, for somebody who cannot see it: against the marks or the red line, never the amount itself. */
+export function reads(scale: Scale, value: number, what = 'The potion', line: number | null = null): string {
+  if (line !== null) return `${what} is ${value === line ? 'at' : value < line ? 'below' : 'above'} the red line.`
   if (value === 0) return `${what} is at the bottom.`
   if (value === scale.top) return `${what} is at the top.`
   if (!scale.number) return `${what} is ${value === scale.top / 2 ? '' : value < scale.top / 2 ? 'below ' : 'above '}half way up.`

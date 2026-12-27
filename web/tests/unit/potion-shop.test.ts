@@ -121,10 +121,15 @@ describe('help', () => {
       { thing: 'cloud', amount: 5, asked: '5 scoops' },
     ])
     expect(helpFor(two, jugOf({ echo: 2, cloud: 3 }), 2)).toEqual({
-      say: 'There were 2 scoops in already. Pour 5 scoops more on top.',
+      say: 'There were 2 scoops in already. Pour 2 scoops more on top.',
       on: 'jug',
       hint: { line: 2 },
     })
+    const one = order(SCOOPS, [
+      { thing: 'echo', amount: 1, asked: '1 scoop' },
+      { thing: 'cloud', amount: 5, asked: '5 scoops' },
+    ])
+    expect(helpFor(one, jugOf({ echo: 1, cloud: 4 }), 2).say).toBe('There was 1 scoop in already. Pour 1 scoop more on top.')
     expect(helpFor(two, jugOf({ echo: 2, wobble: 3 }), 1).say).toBe('Nobody asked for wobble. Take it out with the ladle.')
     expect(helpFor(two, jugOf({ echo: 4 }), 1).say).toBe('That is too much echo. Take some out with the ladle.')
     const half = order(FINE, [{ thing: 'echo', amount: 40, asked: 'half of 80 ml' }])
@@ -138,6 +143,24 @@ describe('help', () => {
       on: 'jug',
       hint: { spaces: [50, 100] },
     })
+  })
+
+  it('leaves its line where the potion has to come to, with whatever else is in and wherever it lies', () => {
+    const two = order(SCOOPS, [
+      { thing: 'giggles', amount: 2, asked: '2 scoops' },
+      { thing: 'echo', amount: 5, asked: '5 scoops' },
+    ])
+    const line = (...layers: Jug['layers']) => helpFor(two, { layers, warmth: 10 }, 3).hint.line
+    const giggles = (amount: number) => ({ thing: 'giggles', amount }) as const
+    const echo = (amount: number) => ({ thing: 'echo', amount }) as const
+    expect(line()).toBe(2)
+    expect(line(giggles(1), echo(5))).toBe(7) // one more on top
+    expect(line(echo(5), giggles(3))).toBe(7) // one off the top
+    expect(line(giggles(3), echo(5))).toBe(2) // under the echo, so that comes out too
+    expect(line(giggles(1), echo(1), giggles(3))).toBe(3) // in two layers
+    expect(line(giggles(2), echo(5), giggles(1))).toBe(7) // only the last of it is too much
+    expect(line(giggles(1), echo(8))).toBe(6) // what is too much first, as there is no room for more
+    expect(helpFor(two, jugOf({ giggles: 1, echo: 8 }), 1).say).toBe('That is too much echo. Take some out with the ladle.')
   })
 
   it('says where to look before it shows', () => {
@@ -196,6 +219,11 @@ describe('what a screen reader hears of a scale', () => {
       'It is below half way up.',
       'It is half way up.',
       'It is above half way up.',
+    ])
+    expect([2, 3, 4].map(value => reads(PLAIN, value, 'It', 3))).toEqual([
+      'It is below the red line.',
+      'It is at the red line.',
+      'It is above the red line.',
     ])
   })
 })

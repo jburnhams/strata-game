@@ -5,8 +5,9 @@ import '../../src/games/potion-shop/PotionShopView' // loaded ahead, so no test 
 import type { RunOut } from '../../src/api'
 import type { Order } from '../../src/games/potion-shop/rules'
 import { HAPPY } from '../../src/games/potion-shop/words'
-import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoAfter, reportGoFails, reportGoFailsAt, startRunFails } from '../../src/mocks/handlers'
 import made from '../../src/mocks/potion-shop-runs.json'
+import { fakeAudio } from '../utils/audio'
 import { act, openApp, screen, waitFor } from '../utils/render'
 import { havokBytes, picture } from '../utils/room'
 import { server } from '../utils/server'
@@ -37,6 +38,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockReturnValue() // there is no real finger to follow
 })
 afterEach(() => {
+  vi.useRealTimers()
   speech.uninstall()
   vi.restoreAllMocks()
 })
@@ -146,9 +148,13 @@ describe('Potion Shop', () => {
     key('ArrowLeft')
     expect(button('Pour Echo')).not.toHaveAttribute('data-chosen')
     key('ArrowRight')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     for (const name of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'W', 'w', 'w', 'c']) key(name)
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+    act(() => void vi.advanceTimersByTime(250)) // the jar goes back by itself
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
     expect(screen.getByText(/^The potion is at 2\. The thermometer is at 20\.$/)).toBeInTheDocument()
-    await act(() => new Promise(done => setTimeout(done, 300))) // the jar goes back by itself
     key(' ')
     expect(status()).toBe('2 scoops of echo, at 20 degrees, please!')
     fireEvent.keyDown(button('Pull the lever'), { key: 'Enter' }) // the button does that itself
@@ -202,6 +208,46 @@ describe('Potion Shop', () => {
     }
     expect(status()).toBe('2 scoops of echo, please!')
     await waitFor(() => expect(status()).toBe('That is too much echo. Take some out with the ladle.'), { timeout: 5000 })
+  })
+
+  it('does not have Bramble speak up by herself just after she was asked', async () => {
+    await open([TWO])
+    press('Pour Echo')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    for (const _ of [1, 2]) {
+      press('Pull the lever')
+      press('Skip')
+    }
+    press('Ask Bramble for help')
+    expect(status()).toBe('Look for 2 on the jug.')
+    key(' ')
+    act(() => void vi.advanceTimersByTime(3000))
+    expect(status()).toBe('2 scoops of echo, please!')
+  })
+
+  it('tells somebody who cannot see it which side of the red line the potion is', async () => {
+    await open([{ parts: [{ thing: 'echo', amount: 2, asked: 'up to the line' }], guide: true }])
+    for (const where of ['below', 'at', 'above']) {
+      press('Pour Echo')
+      expect(screen.getByText(`The potion is ${where} the red line.`)).toBeInTheDocument()
+    }
+  })
+
+  it('puts the shop back when another level is chosen in the middle of a joke, and counts nothing', async () => {
+    const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
+    const { user } = await open([{ parts: [...TWO.parts!, ...THREE.parts!], stove, warmth: 30 }])
+    press('Pour Echo', 2)
+    press('Pour Cloud', 3)
+    press('Pull the lever')
+    play(3)
+    expect(app!.time.timeScale).toBe(0.45) // too cold, so all of it is slow
+    fireEvent.click(button(/^Level/), { detail: 0 })
+    await user.click(button('Harder'))
+    await waitFor(() => expect(app!.time.timeScale).toBe(1))
+    expect(status()).toBe('')
+    play(PAST)
+    expect(status()).toMatch(/please!$/)
+    expect(goes()[0]).toEqual({ tries: 0, done: false, helped: false })
   })
 
   it('lets anything be made once everyone is served, and opens again at the next level', async () => {
@@ -299,6 +345,56 @@ describe('Potion Shop', () => {
     await waitFor(() => expect(goes()[0]!.done).toBe(true))
   })
 
+  it('goes quiet at once when the sound is turned off in the middle of a joke', async () => {
+    const audio = fakeAudio()
+    const { user } = await open([TWO])
+    press('Pour Echo', 2)
+    await waitFor(() => {
+      press('Take some out')
+      expect(audio.started()).toBeGreaterThan(0) // once its sounds have come
+    })
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    await user.click(button('Turn sound off'))
+    const before = audio.started()
+    play(PAST)
+    expect(audio.started()).toBe(before)
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps an order that was not saved until it is, though a later one was', async () => {
+    server.use(reportGoFailsAt(0))
+    await open([TWO, THREE])
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    press('Pour Cloud', 3)
+    press('Pull the lever')
+    play(PAST)
+    await waitFor(() => expect(goes()[1]!.done).toBe(true), SLOW)
+    expect(await screen.findByRole('alert')).toHaveTextContent('That order was not saved.')
+    expect(goes()[0]!.done).toBe(false)
+    server.resetHandlers()
+    press('Save it again')
+    await waitFor(() => expect(goes()[0]!.done).toBe(true))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('opens again only once the last order is saved, as the next level comes from it', async () => {
+    let save = () => {}
+    server.use(reportGoAfter(new Promise<void>(done => (save = done))))
+    await open([TWO], { done: 4 })
+    mock.runs.set(9, { ...mock.runs.get(9)!, next_level: 4 })
+    press('Pour Echo', 2)
+    press('Pull the lever')
+    play(PAST)
+    press('Open the shop')
+    expect(button('Open the shop')).toBeDisabled()
+    expect(mock.runs.size).toBe(1)
+    act(() => save())
+    await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
+  })
+
   it('lets the things in the shop be poked, and the sound be turned off', async () => {
     const { user } = await open([TWO])
     const main = screen.getByRole('main')
@@ -308,7 +404,7 @@ describe('Potion Shop', () => {
     vi.spyOn(main, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100))
     press('Ask Bramble for help')
     play(0.2)
-    expect(screen.getByText('It needs more echo.', { selector: '.pointer-events-none p' }).parentElement!.style.left).toBe('12px')
+    expect(screen.getByText('It needs more echo.', { selector: ':not([role=status])' }).parentElement!.style.left).toBe('12px')
     expect(button('Pour Echo').style.left).toMatch(/%$/)
     const book = app!.world.findAllByName('group')
     const before = book.map(({ transform }) => transform.position.y)
