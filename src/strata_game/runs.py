@@ -11,12 +11,15 @@ import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from pydantic import TypeAdapter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
 
 from strata_game.ladders import LADDERS, Ladder, Puzzle, ladder_of
 from strata_game.models import GameRun, Profile, RunPuzzle
+
+_PUZZLE: TypeAdapter[Puzzle] = TypeAdapter(Puzzle)
 
 LENGTH = 5  # puzzles in a run
 RETURNS = 2  # the most of them that bring something back
@@ -180,7 +183,7 @@ def _out(s: Session, run: GameRun) -> RunOut:
                 helped=row.helped,
                 done=row.done,
                 score=_score(row),
-                puzzle=Puzzle.model_validate_json(row.puzzle),
+                puzzle=_PUZZLE.validate_json(row.puzzle),
             )
             for row in run.puzzles
         ],

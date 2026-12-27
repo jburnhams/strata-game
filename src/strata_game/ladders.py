@@ -7,9 +7,9 @@ are then the same for it as for every other game.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from strata_game import post_island
+from strata_game import post_island, silly_theatre
 
-Puzzle = post_island.MapOut  # a union, once a second game has levels
+Puzzle = post_island.MapOut | silly_theatre.TheatreRequestOut
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,10 @@ class Ladder:
 
 LADDERS = {
     ladder.slug: ladder
-    for ladder in (Ladder("post-island", 4, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),)
+    for ladder in (
+        Ladder("post-island", 5, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),
+        Ladder("silly-theatre", 1, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
+    )
 }
 
 

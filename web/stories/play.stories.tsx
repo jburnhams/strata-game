@@ -7,11 +7,18 @@ import { SillyTheatreView } from '../src/games/silly-theatre/SillyTheatreView'
 import { clearWorldCatalogCache } from '../src/games/world'
 import { mock, taxonomyConceptsError } from '../src/mocks/handlers'
 import made from '../src/mocks/post-island-runs.json'
+import sillyTheatreMade from '../src/mocks/silly-theatre-runs.json'
 import { AppAt } from './app-at'
 
 const postIsland = (route: string) => (
   <MemoryRouter initialEntries={[route]}>
     <PostIslandView webgpuAvailable={false} onExit={() => undefined} />
+  </MemoryRouter>
+)
+
+const sillyTheatre = (route: string) => (
+  <MemoryRouter initialEntries={[route]}>
+    <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />
   </MemoryRouter>
 )
 
@@ -30,11 +37,15 @@ export const PostIslandBag: Story = {
   render: () => postIsland('/?run=1'),
 }
 export const SillyTheatreRequests: Story = {
-  render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
+  render: () => sillyTheatre('/'),
 }
 export const SillyTheatrePhone: Story = {
   tags: ['visual-phone'],
-  render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
+  render: () => sillyTheatre('/'),
+}
+export const SillyTheatreRun: Story = {
+  beforeEach: () => void mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 }),
+  render: () => sillyTheatre('/?run=1'),
 }
 export const Playground3DFallback: Story = {
   render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
@@ -44,7 +55,7 @@ export const SillyTheatreTaxonomyError: Story = {
     clearWorldCatalogCache()
     msw.use(taxonomyConceptsError)
   },
-  render: () => <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />,
+  render: () => sillyTheatre('/'),
 }
 export const Playground3DTaxonomyError: Story = {
   beforeEach: ({ msw }) => {

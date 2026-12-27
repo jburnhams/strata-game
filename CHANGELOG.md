@@ -9,7 +9,7 @@ Asked: a clearer step from absolute to relative directions, "perhaps have both i
 
 - Cards can be `both`: the map arrows and her own forward and turns, hers in her colour. With `compass` on a map, an arrow on the ground shows her forward, each of her cards has a small arrow for the way she will face after it, and each card is said as she does it.
 - `lacks` on a map leaves out one turn, so three lefts make a right, with room for twelve cards.
-- `src/strata_game/post_island.py`: three new levels make thirty-eight ("Two kinds of card", "Only left turns", "Only right turns"). Maps that lack a turn always need it, done the long way. Two more maps in `levels.json`. The keys F, L and R are her cards wherever they are.
+- `src/strata_game/post_island.py`: three new levels make thirty-eight ("Two kinds of card", "Only left turns", "Only right turns"). Maps that lack a turn always need it, done the long way. Two more maps in `levels.json`. The keys F, L and R are her cards wherever they are. `ladders.py`: the ladder is version 5, so levels start again for every player.
 
 ## 2026-12-27 (Post Island: a dragon, fire, holes and slime, and things to fetch)
 

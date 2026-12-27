@@ -20,6 +20,7 @@ import {
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOnShow } from 'strata-react'
 import { HoldToConfirmButton } from 'strata-react/game'
+import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { Round, RunRound, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
@@ -120,7 +121,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
           {bag.id === null ? (
             <Round turns={STARTERS} doneWord="delivered" draw={draw} />
           ) : (
-            <RunRound id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
+            <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />
           )}
         </div>
       </SayButtons>
