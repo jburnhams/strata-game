@@ -39,7 +39,7 @@ export const CALLED = {
   dragon: 'The dragon. He makes it warmer.',
   penguin: 'The penguin. She makes it colder.',
   lever: 'The lever. Pull it when the potion is ready.',
-  bramble: 'Bramble. Ask her for help.',
+  bramble: 'Help from Bramble.',
   bottle: 'A bottle.',
   book: 'A book.',
   cactus: 'A cactus.',

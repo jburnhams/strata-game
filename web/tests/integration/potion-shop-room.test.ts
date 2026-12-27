@@ -309,6 +309,24 @@ describe('the shop', () => {
     expect(shop.spots().map(([name]) => name)).toEqual(['echo', 'lever', 'ladle', 'dragon', 'penguin', 'help', 'bramble', 'sign', 'face'])
   })
 
+  it('has a question mark beside Bramble while there is something to help with', async () => {
+    await open(level(4))
+    const mark = () =>
+      app.app.world
+        .findAllByName('group')
+        .filter(({ transform }) => transform.localPosition.z === 0.78 && transform.localPosition.x > 2.5)[0]!
+    const spot = (name: string) => shop.spots().find(([one]) => one === name)!
+    app.step(0.1)
+    expect(mark().active).toBe(false)
+    shop.sign(true)
+    app.step(0.1)
+    expect(mark().active).toBe(true)
+    expect(spot('help')[1][0]).toBeCloseTo(mark().transform.localPosition.x)
+    shop.welcome({ ...level(4), parts: [] }, ['echo'], newJug(level(4))) // a shop that is shut
+    app.step(0.1)
+    expect(mark().active).toBe(false)
+  })
+
   it('draws plain feathers where there is no model of one', async () => {
     server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
     await open(level(4), ['feathers'])

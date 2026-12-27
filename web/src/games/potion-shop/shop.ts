@@ -47,6 +47,8 @@ type Layout = {
   readonly penguin: Place
   readonly beastSize: number
   readonly bramble: Place
+  /** The question mark to press for her help: beside her, and clear of the jars in front of her. */
+  readonly ask: Place
 }
 
 const COUNTER = 0.97 // the height of its top
@@ -70,6 +72,7 @@ const WIDE: Layout = {
   penguin: [2.94, COUNTER, -0.1],
   beastSize: 0.36,
   bramble: [2.2, 1.02, 0.78],
+  ask: [2.86, 1.76, 0.78],
 }
 const LEDGE = 0.5
 const TALL: Layout = {
@@ -87,6 +90,7 @@ const TALL: Layout = {
   penguin: [0.9, 0.05, -1.05],
   beastSize: 0.3,
   bramble: [1.28, 0.95, 0.78],
+  ask: [1.26, 1.22, 0.4],
 }
 
 /** A view from far enough back to keep all of it in a picture of this shape. */
@@ -122,6 +126,8 @@ const CEILING = 3.32
 export const CUSTOMER_AT = [-1.15, 0, 0.1] as const
 const SIZES = { tall: [0.44, 0.84], wide: [0.78, 0.66], small: [0.46, 0.58] } as const
 const DEEP = 0.26
+/** How wide the question mark is. */
+const ASK = 0.32
 
 type Sounds = (name: 'thud' | 'clink' | 'tap', loud: number) => void
 
@@ -438,6 +444,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
   const paper = room.board([1.64, 0.42], [984, 252], pen => ask && drawAsk(pen, ask), sign)
   paper.block.place(0, 0, -0.04)
   let signY = 3.6
+  const mark = room.board([ASK, ASK], [160, 160], drawMark)
   let signDown = false
 
   arrange()
@@ -532,6 +539,9 @@ export function openShop(room: Room, sound: Sounds): Shop {
       }
       signY += ((signDown ? layout.sign.y : 3.9) - signY) * Math.min(1, dt * 6)
       sign.place(layout.sign.x, signY, 0)
+      mark.block.visible(signDown && ask!.parts.length > 0) // there is nothing to be stuck on in a shop that is shut
+      const [mx, my, mz] = layout.ask
+      mark.block.place(mx, my + Math.sin(clock * 2) * 0.012, mz)
       customer?.step(dt)
       key.shine(95 * bright)
       for (const lamp of lamps) {
@@ -571,7 +581,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
       const jar = layout.jarSize * 0.55
       const beast = layout.beastSize
       const [lx, ly, lz] = layout.lever
-      const [bx, by, bz] = layout.bramble
+      const [bx] = layout.bramble
       return [
         ...jars.map(({ thing }, n) => {
           const [x, y, z] = layout.jars(n, stove !== null)
@@ -581,7 +591,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
         ['ladle', [layout.ladle[0], layout.ladle[1] + 0.18, layout.ladle[2]], [0.2, 0.5]],
         ['dragon', [layout.dragon[0], layout.dragon[1] + beast * 0.8, layout.dragon[2]], [beast, beast * 1.6]],
         ['penguin', [layout.penguin[0], layout.penguin[1] + beast * 0.7, layout.penguin[2]], [beast, beast * 1.4]],
-        ['help', [bx, by + 0.42, bz], [0.9, 0.84]],
+        ['help', layout.ask, [ASK + 0.08, ASK + 0.08]],
         ['bramble', [bx, layout === TALL ? 0.4 : 0.84, 0], [0.7, 0.5]], // what she says is under her, so that it hides nothing
         ['sign', [layout.sign.x, layout.sign.y, 0], [1, 0.4]],
         ['face', [CUSTOMER_AT[0], 1.75, CUSTOMER_AT[2]], [0.8, 0.6]],
@@ -950,6 +960,21 @@ function buildStove(room: Room, scale: Scale): StoveView {
       for (const { stand } of beasts) stand.entity.destroy()
     },
   }
+}
+
+function drawMark(pen: CanvasRenderingContext2D) {
+  pen.fillStyle = '#ffc21f'
+  pen.strokeStyle = '#3a2012'
+  pen.lineWidth = 9
+  pen.beginPath()
+  pen.arc(80, 80, 72, 0, Math.PI * 2)
+  pen.fill()
+  pen.stroke()
+  pen.fillStyle = '#3a2012'
+  pen.font = '700 116px "Instrument Sans Variable", sans-serif'
+  pen.textAlign = 'center'
+  pen.textBaseline = 'middle'
+  pen.fillText('?', 80, 88)
 }
 
 function drawAsk(pen: CanvasRenderingContext2D, order: Order) {

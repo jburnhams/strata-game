@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Potion Shop: no more black picture, and a question mark for help)
+
+**The picture no longer goes black when a jar of feathers comes back, and help has a button of its own.** Asked: "screen when black after a level done?", "to click bramble for help, need a questionmark next to her to click as currently to easy to do instead of potion infront".
+
+- `web/src/engine/block-scene.ts`: a loaded model keeps its textures. The renderer threw them away with the last thing on show that used them, though the model stayed loaded, so the next feather, dragon or echo asked for a texture that was gone and every frame with it in was refused. This was so for any game that shows a model, takes it away and shows it again.
+- `web/src/engine/room.ts`: the camera and film for what is out of focus are made once and kept, where they were made again for every order. A film that comes out empty is replaced, up to five times.
+- `web/src/games/potion-shop/`: a question mark beside Bramble is what asks her for help, and pressing Bramble herself does nothing. It is there only while there is an order to help with. Pip says to tap it.
+
 ## 2026-12-27 (Potion Shop: Pip, names, and a shop that is out of focus)
 
 **A first potion made with Pip, every line recorded before it is wanted, and a round of fixes from playing it.** Asked: "charcters walk backwards, needs voiceover on items", "feathers dont look like feathers. ladle doesnt look like a ladle", "some voice clips said by browser not generated", "i dont understand closed. make anything. shopkeeper isnt visible. the bottle of ingredients should have some of the coloured liquid at bottom", "a bit more bokeh", "needs an intro / tutorial", "look for opportunities to make common strata-game code".
