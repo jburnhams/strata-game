@@ -11,45 +11,45 @@ export type Piece = (typeof SHOP)[number] | `bottle-${(typeof COLOURS)[number]}`
 
 export const pieceUrl = (piece: Piece) => etchModelUrl('potion shop', piece)
 
-// Each is what makes the sound and what it does. What it does is a word from the shared list of sound actions, as Etch
-// takes no other.
+// Each is held in Etch under `potion shop` and a word from the shared list of sound actions, as it takes no other. No two
+// here have the same word, or Etch would give the better of them for both.
 const SOUNDS = {
-  tap: ['potion shop', 'tap'],
-  glug: ['potion shop', 'pour'],
-  slop: ['potion shop', 'slosh'],
-  lever: ['potion shop lever', 'ratchet'],
-  foomp: ['potion shop', 'explode'],
-  door: ['potion shop door', 'creak'],
-  bell: ['potion shop', 'bell'],
-  float: ['potion shop rising', 'hum'],
-  gravityOff: ['potion shop gravity', 'hum'],
-  oh: ['potion shop customer', 'gasp'],
-  crash: ['potion shop', 'crash'],
-  thud: ['potion shop', 'thud'],
-  clink: ['potion shop', 'clink'],
-  hm: ['potion shop customer', 'grunt'],
-  laugh: ['potion shop', 'laugh'],
-  shimmer: ['potion shop', 'chime'],
-  lampsOut: ['potion shop lamps', 'whoosh'],
-  boing: ['potion shop', 'bounce'],
-  burp: ['potion shop customer', 'burp'],
-  rumble: ['potion shop', 'rumble'],
-  clap: ['potion shop', 'thunder'],
-  gust: ['potion shop', 'wind'],
-  sparkle: ['potion shop', 'jingle'],
-  flutter: ['potion shop', 'flap'],
-  pomf: ['potion shop cloud', 'land'],
-  roll: ['potion shop', 'roll'],
-  hello: ['potion shop customer', 'call'],
-  steam: ['potion shop steam', 'hiss'],
-  freeze: ['potion shop ice', 'crackle'],
-  puff: ['potion shop smoke', 'whoosh'],
-  fan: ['potion shop fan', 'whir'],
+  tap: 'tap',
+  glug: 'pour',
+  slop: 'slosh',
+  lever: 'ratchet',
+  foomp: 'explode',
+  door: 'creak',
+  bell: 'bell',
+  float: 'slide',
+  gravityOff: 'hum',
+  oh: 'gasp',
+  crash: 'crash',
+  thud: 'thud',
+  clink: 'clink',
+  hm: 'grunt',
+  laugh: 'laugh',
+  shimmer: 'chime',
+  lampsOut: 'drop',
+  boing: 'bounce',
+  burp: 'burp',
+  rumble: 'rumble',
+  clap: 'thunder',
+  gust: 'wind',
+  sparkle: 'jingle',
+  flutter: 'flap',
+  pomf: 'land',
+  roll: 'roll',
+  hello: 'call',
+  steam: 'hiss',
+  freeze: 'crackle',
+  puff: 'whoosh',
+  fan: 'whir',
 } as const
 export type SoundName = keyof typeof SOUNDS
 
 export const soundUrls = () =>
-  Object.fromEntries(Object.entries(SOUNDS).map(([name, [of, action]]) => [name, etchBestSoundUrl(of, action)])) as Record<
+  Object.fromEntries(Object.entries(SOUNDS).map(([name, action]) => [name, etchBestSoundUrl('potion shop', action)])) as Record<
     SoundName,
     string
   >
