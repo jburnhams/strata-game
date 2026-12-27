@@ -75,6 +75,33 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "LadderOut": {
+    "description": "The levels a game has now, for an app that chooses the level itself.",
+    "properties": {
+     "game_slug": {
+      "title": "Game Slug",
+      "type": "string"
+     },
+     "levels": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Levels",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "game_slug",
+     "version",
+     "levels"
+    ],
+    "title": "LadderOut",
+    "type": "object"
+   },
    "MapOut": {
     "description": "One map, in the shape of the game's own `levels.json`.",
     "properties": {
@@ -352,6 +379,10 @@
       "title": "Id",
       "type": "integer"
      },
+     "ladder_version": {
+      "title": "Ladder Version",
+      "type": "integer"
+     },
      "level": {
       "title": "Level",
       "type": "integer"
@@ -402,6 +433,7 @@
      "id",
      "game_slug",
      "profile_id",
+     "ladder_version",
      "level",
      "levels",
      "name",
@@ -492,6 +524,18 @@
        }
       ],
       "title": "Level"
+     },
+     "player": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9_-]{8,64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Player"
      },
      "profile_id": {
       "anyOf": [
@@ -2045,6 +2089,45 @@
      }
     },
     "summary": "Proxy Etch Sound"
+   }
+  },
+  "/api/games/{game_slug}/ladder": {
+   "get": {
+    "operationId": "get_ladder_api_games__game_slug__ladder_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "game_slug",
+      "required": true,
+      "schema": {
+       "title": "Game Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LadderOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ladder"
    }
   },
   "/api/games/{game_slug}/runs": {

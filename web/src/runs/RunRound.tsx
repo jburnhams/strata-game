@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { Button, DataView, EmptyState, Skeleton, useLoad } from 'strata-react'
 import { api, keys, type RunOut } from '../api'
-import { type Go, Round } from './Round'
+import { tellFlashtap, useFromFlashtap } from './flashtap'
+import { type Go, REST, Round } from './Round'
 
 type RunPuzzle = RunOut['puzzles'][number]['puzzle']
 
@@ -15,6 +16,15 @@ type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   busy: boolean
 }
 
+/** Says once that every puzzle is done and saved, after a moment to enjoy the last. */
+function Finished({ id }: { id: number }) {
+  useEffect(() => {
+    const timer = setTimeout(() => tellFlashtap(id), REST)
+    return () => clearTimeout(timer)
+  }, [id])
+  return null
+}
+
 /** A run from the server: its level, going easier or harder, and each go reported as it ends. */
 export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P>) {
   return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
@@ -22,6 +32,7 @@ export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P
 
 function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy }: RunRoundProps<P>) {
   const client = useQueryClient()
+  const flashtap = useFromFlashtap()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
   const report = useMutation({
     mutationFn: ({ position, ...go }: Go) => api.put('/api/runs/{run_id}/puzzles/{position}', { path: { run_id: id, position }, json: go }),
@@ -47,23 +58,29 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy }: RunR
           onGo={go => report.mutate(go)}
           onEnd={() => {
             // The next level is only known once the last go is saved.
-            if (!busy && !report.isPending && !report.isError) onStart(run.next_level)
+            if (!flashtap && !busy && !report.isPending && !report.isError) onStart(run.next_level)
           }}
           draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry)}
         >
-          <Button size="sm" variant="outline" disabled={busy || run.level === 1} onClick={() => onStart(run.level - 1)}>
-            Easier
-          </Button>
-          <span className="type-body-sm">
-            Level {run.level} of {run.levels}: {run.name}
-          </span>
-          <Button size="sm" variant="outline" disabled={busy || run.level === run.levels} onClick={() => onStart(run.level + 1)}>
-            Harder
-          </Button>
-          {/* The next set may be an easier one, and then nothing is said about it. */}
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => onStart(run.next_level)}>
-            {run.next_level > run.level ? 'Next level' : 'New set'}
-          </Button>
+          {flashtap ? (
+            run.puzzles.every(({ done }) => done) && <Finished id={run.id} />
+          ) : (
+            <>
+              <Button size="sm" variant="outline" disabled={busy || run.level === 1} onClick={() => onStart(run.level - 1)}>
+                Easier
+              </Button>
+              <span className="type-body-sm">
+                Level {run.level} of {run.levels}: {run.name}
+              </span>
+              <Button size="sm" variant="outline" disabled={busy || run.level === run.levels} onClick={() => onStart(run.level + 1)}>
+                Harder
+              </Button>
+              {/* The next set may be an easier one, and then nothing is said about it. */}
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => onStart(run.next_level)}>
+                {run.next_level > run.level ? 'Next level' : 'New set'}
+              </Button>
+            </>
+          )}
           {report.isError && (
             <span role="alert" className="type-body-sm text-danger">
               That go was not saved.{' '}

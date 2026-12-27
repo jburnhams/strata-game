@@ -22,8 +22,8 @@ import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOn
 import { HoldToConfirmButton } from 'strata-react/game'
 import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
-import { Round, RunRound, useRun } from '../../runs'
 import { STATIC } from '../../publish'
+import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
@@ -76,6 +76,7 @@ const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
 /** The ones made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
 export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
   const bag = useRun('post-island', playerId)
+  const flashtap = useFromFlashtap()
   const [muted, setMuted] = useState(false)
   const play = useSounds(soundUrls, muted)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
@@ -86,31 +87,29 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
       <SayButtons muted={muted}>
         <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
           <header className="flex flex-wrap items-center gap-3">
-            <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
+            {!flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />}
             <h1 className="type-heading">Post Island</h1>
             {/* A postbag is made by the server, so the static edition has the ones made by hand only. */}
-            {!STATIC && (
-              <>
-                <ToggleGroup
-                  label="Deliveries"
-                  value={bag.id === null ? 'first' : 'bag'}
-                  onChange={to => (to === 'bag' ? bag.start() : bag.close())}
-                  options={[
-                    { value: 'first', label: 'Starters' },
-                    { value: 'bag', label: 'Postbag' },
-                  ]}
-                />
-                {bag.starting && (
-                  <p role="status" className="type-body-sm">
-                    Packing the postbag…
-                  </p>
-                )}
-                {bag.failed && (
-                  <p role="alert" className="type-body-sm text-danger">
-                    The postbag did not arrive. Try again.
-                  </p>
-                )}
-              </>
+            {!STATIC && !flashtap && (
+              <ToggleGroup
+                label="Deliveries"
+                value={bag.id === null ? 'first' : 'bag'}
+                onChange={to => (to === 'bag' ? bag.start() : bag.close())}
+                options={[
+                  { value: 'first', label: 'Starters' },
+                  { value: 'bag', label: 'Postbag' },
+                ]}
+              />
+            )}
+            {bag.starting && (
+              <p role="status" className="type-body-sm">
+                Packing the postbag…
+              </p>
+            )}
+            {bag.failed && (
+              <p role="alert" className="type-body-sm text-danger">
+                The postbag did not arrive. Try again.
+              </p>
             )}
             <Button
               size="sm"

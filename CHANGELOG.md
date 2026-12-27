@@ -13,6 +13,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `tests/unit/test_publish.py`, `web/tests/unit/publish.test.ts`, `web/tests/integration/Static.test.tsx`.
 - `.github/workflows/ci.yml` builds the static edition; it and `extended.yml` install ffmpeg. `.gitignore`, `README.md`.
 
+## 2026-12-27 (Flashtap can open a game)
+
+**Flashtap can start a run at a level it chooses, show the game in a frame, and read the score** (branch `claude/from-flashtap`).
+Asked: Flashtap sets the level and a player id, and gets one score from 0 to 1 back.
+
+- A run can be for a `player`: an id another app made up for this game, in place of a profile. What they missed comes back to them, as it does for a profile. **New** `/api/games/{game}/ladder` says how many levels a game has and which version of them; a run now says its `ladder_version` too. A new column, so a new migration.
+- **New** `web/src/runs/flashtap.ts`: opened as `?run=12&from=flashtap`, a game has no way out and no choice of level, and tells the page it is framed in when every puzzle is done and saved. Post Island follows this; The Silly Theatre still shows its own way out.
+- **Corrected:** a run opened from Flashtap now goes on from one puzzle to the next, as anywhere else. Before, it stopped after each one; what Flashtap decides is the next run.
+
 ## 2026-12-27 (Post Island: from map arrows to her own turns)
 
 **The turning cards come in beside the map arrows, and show and say which way she goes** (branch `claude/turning`).
