@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import treasure_maze_levels
+from strata_python.games import maze
 
 from strata_game import treasure_maze
 from strata_game.ladders import ladder_of
@@ -52,8 +53,24 @@ def test_a_maze_that_cannot_hold_its_mud_is_tried_again_then_refused(monkeypatch
     assert tries
 
 
-def test_the_hand_kept_levels_are_those_the_maker_writes() -> None:
-    assert json.loads((WEB / "levels.json").read_text()) == treasure_maze_levels.made_by_hand()
+def test_the_hand_kept_levels_are_sound_mazes_however_they_were_edited() -> None:
+    levels = json.loads((WEB / "levels.json").read_text())
+    assert len({level["id"] for level in levels}) == len(levels)
+    for level in levels:
+        made = treasure_maze.MazeOut.model_validate(level)
+        assert made.chapter in treasure_maze.CHAPTERS
+        traps = {(spot.x, spot.y) for spot in made.traps}
+        start = (made.start.x, made.start.y)
+        beside = maze.neighbours(made.grid, start)  # and the rooms one press walks to
+        assert not traps & {*beside, *((2 * x - start[0], 2 * y - start[1]) for x, y in beside)}
+        assert maze.shortest_path(made.grid, start, (made.treasure.x, made.treasure.y), traps)
+
+
+def test_the_maker_writes_one_maze_for_each_recipe() -> None:
+    made = treasure_maze_levels.made_by_hand()
+    assert [level["chapter"] for level in made] == [
+        treasure_maze.chapter_of(level) for level in range(1, len(treasure_maze.LADDER) + 1)
+    ]
 
 
 def test_each_chapter_has_its_words_and_its_little_show() -> None:

@@ -5,6 +5,8 @@ import { PACE } from '../../src/games/treasure-maze/TreasureMazeView'
 import { MiniMap } from '../../src/games/treasure-maze/MiniMap'
 import { follow, headingOf, hop, type Heading, LEVELS, type Level, same, type Spot, type Turn } from '../../src/games/treasure-maze/rules'
 import { SAY, LESSON } from '../../src/games/treasure-maze/words'
+import type { RunOut } from '../../src/api'
+import { mock } from '../../src/mocks/handlers'
 import { timeFor } from '../../src/tutorial'
 import { picture } from '../utils/room'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
@@ -166,6 +168,27 @@ describe('The Treasure Maze', () => {
     const level = LEVELS.find(one => one.traps.length > 0)!
     const { container } = render(<MiniMap level={level} hero={level.start} />)
     expect(container.querySelectorAll('circle')).toHaveLength(level.traps.length + 1)
+  })
+
+  it('plays a run it is given, such as one from Flashtap, and reports what is found', async () => {
+    localStorage.setItem('taught:treasure-maze:guest', 'yes')
+    const level = LEVELS[0]!
+    mock.runs.set(7, {
+      id: 7,
+      game: 'treasure-maze',
+      profile_id: null,
+      level: 1,
+      levels: 18,
+      name: level.name,
+      next_level: 2,
+      puzzles: [{ puzzle: { ...level, id: 'made-1-1', traps: [...level.traps] }, tries: 0, done: false, helped: false }],
+    } as unknown as RunOut)
+    openApp('/games/treasure-maze?run=7&from=flashtap')
+    await screen.findByRole('heading', { name: /In you go/ }, SLOW)
+    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    pass(0.2)
+    solve(level)
+    await waitFor(() => expect(mock.runs.get(7)!.puzzles[0]!.done).toBe(true), SLOW)
   })
 
   it('sends you back from the mud', async () => {

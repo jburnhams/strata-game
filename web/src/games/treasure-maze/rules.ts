@@ -49,6 +49,9 @@ export type Walk = {
 const ended = (level: Level, at: Spot): Walk['end'] | null =>
   level.traps.some(trap => same(trap, at)) ? 'trapped' : same(level.treasure, at) ? 'found' : null
 
+/** Which way it is from a cell to the one beside it. */
+export const towards = (from: Spot, to: Spot) => HEADINGS.find(way => same(step(from, way), to))!
+
 /** One room that way: what an arrow does while the maze is seen from above. */
 export function hop(level: Level, from: Spot, way: Heading): Walk {
   const cells: Spot[] = []
@@ -93,8 +96,7 @@ export function reach(level: Level, from: Spot, to: Spot): Walk | null {
     if (index < 0) continue
     const cells = walk.cells.slice(0, index + 1)
     const before = cells.length > 1 ? cells[cells.length - 2]! : from
-    const facing = HEADINGS.find(next => same(step(before, next), to))!
-    return { cells, facing, end: index === walk.cells.length - 1 ? walk.end : 'stopped' }
+    return { cells, facing: towards(before, to), end: index === walk.cells.length - 1 ? walk.end : 'stopped' }
   }
   return null
 }

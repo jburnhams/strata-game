@@ -9,6 +9,9 @@ export type Pose = { readonly from: Place; readonly at: Place }
 /** A cell's place in the scene, in metres, with the maze centred and north away from the viewer. */
 export const toWorld = ({ x, y }: Spot, side: number): Place => [x - (side - 1) / 2, 0, (side - 1) / 2 - y]
 
+/** How steeply the maze is looked down on: almost straight, with a little lean to show the hedges have height. */
+const STEEP = Math.atan2(0.97, 0.26)
+
 const AHEAD: Record<Heading, readonly [x: number, z: number]> = { north: [0, 1], east: [1, 0], south: [0, -1], west: [-1, 0] }
 
 export function poseFor(mode: Camera, hero: Place, facing: Heading, side: number, aspect: number): Pose {
@@ -17,10 +20,9 @@ export function poseFor(mode: Camera, hero: Place, facing: Heading, side: number
     const [dx, dz] = AHEAD[facing]
     return { from: [x - dx * 2.6, 4.6, z - dz * 2.6], at: [x + dx * 1.1, 0, z + dz * 1.1] }
   }
-  // Almost straight down: a little lean shows the hedges have height.
-  const away = standBack(side, side, aspect, 0.8) * (mode === 'near' ? 0.6 : 1)
+  const away = standBack(side, side, aspect, 0.8, STEEP) * (mode === 'near' ? 0.6 : 1)
   const [cx, cz] = mode === 'near' ? [x, z] : [0, 0]
-  return { from: [cx, away * 0.97, cz - away * 0.26], at: [cx, 0, cz] }
+  return { from: [cx, away * Math.sin(STEEP), cz - away * Math.cos(STEEP)], at: [cx, 0, cz] }
 }
 
 const mix = (a: Place, b: Place, share: number): Place => [

@@ -288,9 +288,9 @@ export function syncJointNodes(group: AnimationGroup, jointNodes: ReadonlyMap<nu
 }
 
 /** How far back the camera stands for a floor, with things up to `height` on it, to fill a picture of this shape. */
-export function standBack(width: number, depth: number, aspect: number, height = 1.6): number {
+export function standBack(width: number, depth: number, aspect: number, height = 1.6, slope = SLOPE): number {
   const reach = Math.tan((VIEW * Math.PI) / 360)
-  const [up, along] = [Math.sin(SLOPE), Math.cos(SLOPE)]
+  const [up, along] = [Math.sin(slope), Math.cos(slope)]
   const near = (depth / 2) * along
   const front = ((depth / 2) * up) / reach + near
   const back = ((depth / 2) * up + height * along) / reach - near + height * up

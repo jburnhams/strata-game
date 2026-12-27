@@ -100,9 +100,12 @@ def _spot(cell: maze.Cell) -> Spot:
 def lay_traps(grid: list[str], start: maze.Cell, goal: maze.Cell, count: int, rng: random.Random) -> list[maze.Cell]:
     """Up to `count` traps that leave a way through, the first on the tempting short way where there is another.
 
-    Never beside the start: a child should get going before anything happens to them."""
+    Never beside the start, nor in a room next to it (one press of an arrow walks a whole room): a child should get going
+    before anything happens to them."""
     short = maze.shortest_path(grid, start, goal) or []
-    kept = {start, goal, *maze.neighbours(grid, start)}
+    beside = maze.neighbours(grid, start)
+    next_rooms = [(2 * x - start[0], 2 * y - start[1]) for x, y in beside]
+    kept = {start, goal, *beside, *next_rooms}
     open_rooms = [c for c in maze.rooms(len(grid) // 2) if c not in kept]
     tempting = [c for c in short if c in open_rooms]
     rng.shuffle(tempting)

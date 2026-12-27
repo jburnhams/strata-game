@@ -3,6 +3,7 @@
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
 ## 2026-12-27 (The Treasure Maze: a new game)
+- After review: no trap in the rooms next to the start; a run in the address (Flashtap's) is played and reported; the hero and camera turn at each bend; the trail freshens on the way back; the whole view fits its own angle (`standBack` takes a slope); the chest lid opens upwards; the level test checks soundness, not sameness with the maker.
 
 **Find the treasure in a hedge maze, from above and then from inside it.** Asked: "ok, ready to start building it for real?", with a generator by difficulty, curated levels in chapters as Post Island has them, and the same tutorial. The spec is learning-research `games/treasure-maze/README.md`.
 

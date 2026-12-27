@@ -61,6 +61,6 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
       for (const dot of trail.values()) dot.visible(false)
       for (const cell of lasting === null ? cells : cells.slice(-lasting)) trail.get(`${cell.x},${cell.y}`)!.visible(true)
     },
-    open: () => lid.turn(0, -70),
+    open: () => lid.turn(0, 70),
   }
 }

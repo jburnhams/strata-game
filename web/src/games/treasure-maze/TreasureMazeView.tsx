@@ -4,7 +4,8 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, Volume2, VolumeX } from
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { type BlockScene, EngineStage, useSounds } from '../../engine'
-import { Round, useFromFlashtap } from '../../runs'
+import type { MazeOut } from '../../api'
+import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { HoldButton } from '../../screens/HoldButton'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
@@ -12,7 +13,7 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { glide, type Pose, poseFor, toWorld } from './camera'
 import { MiniMap } from './MiniMap'
-import { follow, type Heading, headingOf, hop, LEVELS, type Level, reach, same, type Spot, type Turn, type Walk } from './rules'
+import { follow, type Heading, headingOf, hop, LEVELS, type Level, reach, type Spot, towards, type Turn, type Walk } from './rules'
 import { buildMaze, type Maze } from './scene'
 import { CHAPTERS, LESSON, LINES, opening, SAY } from './words'
 
@@ -30,7 +31,8 @@ const ARROWS: readonly { readonly way: Heading; readonly turn: Turn; readonly ke
 const TURN_NAMES: Record<Turn, string> = { ahead: 'Ahead', back: 'Turn back', left: 'Left', right: 'Right' }
 const WAY_NAMES: Record<Heading, string> = { north: 'Up', south: 'Down', west: 'Left', east: 'Right' }
 
-type Going = { readonly cells: readonly Spot[]; readonly end: Walk['end']; readonly from: Spot; time: number }
+/** A walk under way. `seen` counts the cells already put on the trail. */
+type Going = Walk & { readonly from: Spot; time: number; seen: number }
 
 type GameProps = {
   level: Level
@@ -91,11 +93,10 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     if (!set) setOff()
     else setSaid(SAY.walk)
     setAbove(false)
-    setFacing(next.facing)
     setGoing(true)
     setMoved(true)
     play('tap')
-    walk.current = { cells: next.cells, end: next.end, from: at, time: 0 }
+    walk.current = { ...next, from: at, time: 0, seen: 0 }
   }
   const busy = going || found || (behind && !set)
   const press = (arrow: (typeof ARROWS)[number]) => {
@@ -135,6 +136,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       setAt(now.from)
       return
     }
+    setFacing(now.facing)
     setAt(last)
     if (now.end !== 'found') return
     play('cheer')
@@ -150,6 +152,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const open3d = scene.current!
     const side = level.grid.length
     let place = toWorld(at, side)
+    let heading = facing
     const now = walk.current
     if (now) {
       now.time += dt
@@ -160,12 +163,16 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       const share = whole < now.cells.length ? done - whole : 0
       const [a, b] = [toWorld(from, side), toWorld(to, side)]
       place = [a[0] + (b[0] - a[0]) * share, 0, a[2] + (b[2] - a[2]) * share]
-      for (const cell of now.cells.slice(0, whole)) if (!trail.current.some(seen => same(seen, cell))) trail.current.push(cell)
+      // Each leg is faced as it is walked, so the hero and the view turn at the bends.
+      heading = whole < now.cells.length ? towards(from, to) : now.facing
+      // Walking over a place again freshens its trail.
+      trail.current.push(...now.cells.slice(now.seen, whole))
+      now.seen = whole
       if (whole === now.cells.length) arrive(now)
     }
-    built.stand(place, facing)
+    built.stand(place, heading)
     built.trail(trail.current, level.trail)
-    const goal = poseFor(mode, place, facing, side, open3d.aspect())
+    const goal = poseFor(mode, place, heading, side, open3d.aspect())
     pose.current = pose.current ? glide(pose.current, goal, dt) : goal
     open3d.aim(pose.current.from, pose.current.at)
   }
@@ -286,10 +293,23 @@ function PressGrid({
 
 /** The mazes made by hand, chapter after chapter. */
 export function TreasureMazeView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
+  // A run in the address (Flashtap's, say) is played and reported; otherwise the mazes made by hand.
+  const run = useRun('treasure-maze', playerId)
   const flashtap = useFromFlashtap()
   const [muted, setMuted] = useState(false)
   const [taught, setTaught] = useTaught('treasure-maze', playerId)
   const play = useSounds(soundUrls, muted)
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
+    <MazeGame
+      level={level}
+      number={number}
+      onFound={() => onTry(true)}
+      muted={muted}
+      play={play}
+      lesson={number === 1 && level.camera === 'whole' ? { taught, onTaught: setTaught } : undefined}
+      webgpuAvailable={webgpuAvailable}
+    />
+  )
   return (
     <Narration game="treasure-maze" lines={LINES}>
       <SayButtons muted={muted}>
@@ -304,21 +324,11 @@ export function TreasureMazeView({ onExit, playerId, webgpuAvailable }: GameComp
               {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
           </header>
-          <Round
-            turns={STARTERS}
-            doneWord="found"
-            draw={(level, number, onTry) => (
-              <MazeGame
-                level={level}
-                number={number}
-                onFound={() => onTry(true)}
-                muted={muted}
-                play={play}
-                lesson={number === 1 ? { taught, onTaught: setTaught } : undefined}
-                webgpuAvailable={webgpuAvailable}
-              />
-            )}
-          />
+          {run.id === null ? (
+            <Round turns={STARTERS} doneWord="found" draw={draw} />
+          ) : (
+            <RunRound<MazeOut> id={run.id} doneWord="found" draw={draw} onStart={run.start} busy={run.starting} />
+          )}
         </div>
       </SayButtons>
     </Narration>
