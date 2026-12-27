@@ -10,6 +10,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/screens/immersive.ts` is the switch, for any game to use. `Round` and `RunRound` take `floating`.
 - Not inside Flashtap, whose page decides.
 
+## 2026-12-27 (Potion Shop: shapes, colours and materials on the shelves)
+
+- The shelves hold five shapes of bottle and four of book, one Etch model each, in place of one copy per colour.
+  The colour and material of each are asked for when it is loaded: leather or cardboard covers, and now and then a
+  porcelain, silver or copper bottle. Sizes differ, and a thing's weight and what it collides with follow its size.
+- The Etch model proxy passes `material` and `material.<part>` on, as it did `colour`.
+
 ## 2026-12-27 (lighter on slow connections and weak devices)
 
 - The canvas draws at most two pixels for each CSS pixel; phones had been drawing three or more. A weak device (up to

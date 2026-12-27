@@ -168,7 +168,14 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         assert (
             client.get(
                 "/api/etch/v1/models/chair/model.glb",
-                params={"variant": "oak", "detail": "low", "colour": "blue", "colour.cushion": "red"},
+                params={
+                    "variant": "oak",
+                    "detail": "low",
+                    "colour": "blue",
+                    "colour.cushion": "red",
+                    "material": "copper",
+                    "material.legs": "oak",
+                },
             ).content
             == b"GLB"
         )
@@ -178,6 +185,8 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
             and "detail=low" in p
             and "colour=blue" in p
             and "colour.cushion=red" in p
+            and "material=copper" in p
+            and "material.legs=oak" in p
             for p in seen
         )
         assert (
