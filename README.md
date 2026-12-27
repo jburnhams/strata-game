@@ -35,6 +35,8 @@ Post Island is also published as plain files, with no server: see [docs/publishi
 
 ## Checks
 
+The tests of `game export` run `ffmpeg`, so install it first.
+
 ```bash
 ./scripts/check
 uv run strata-db check

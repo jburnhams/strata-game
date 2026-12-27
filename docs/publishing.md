@@ -20,10 +20,24 @@ Assets are not committed. `scripts/deploy-static` downloads the pinned bundle, c
 The host is Cloudflare: a Worker named `strata-games` that only serves files, on a custom domain that is given when
 deploying and kept out of this repository. Nothing deploys by itself. After a change merges:
 
-1. If what the games use or say changed: `UPDATE_PUBLISH=1 npm run test:unit` in `web/` (a test says when), then
-   `./game export --release` on a machine with Etch, strata-models, `ffmpeg` and `gh`, and commit `deploy/pages.json`.
-   It refuses any asset without an open licence. For a new card picture, first run `scripts/render_card.py`.
-2. From an up-to-date `main`: `STATIC_DOMAIN=<address> scripts/deploy-static`.
+1. In the pull request that changes what the games use or say: `UPDATE_PUBLISH=1 npm run test:unit` in `web/` (a test
+   fails until you do), and commit `web/publish.json`.
+2. From the repository root, on a machine with Etch, strata-models, `ffmpeg` and `gh`: `./game export --release`, and
+   commit `deploy/pages.json`. It refuses any asset without an open licence. The card picture it takes is
+   `~/.game/cards/<slug>.jpg`; for a new one, first run
+   `<python with bpy> scripts/render_card.py --font <heavy .ttf> --out ~/.game/cards/post-island.jpg`.
+3. From an up-to-date `main`: `STATIC_DOMAIN=<address> scripts/deploy-static`.
 
-To look at it before it goes out: `npm run build:pages`, then `tar -xzf ../out/pages-assets.tar.gz -C dist-pages` and
-serve `dist-pages/`.
+## Looking at it first
+
+From the repository root:
+
+```
+cd web && npm run build:pages && cd ..
+gh release download "$(jq -r .tag deploy/pages.json)" --dir /tmp/bundle
+tar -xzf /tmp/bundle/pages-assets.tar.gz -C web/dist-pages
+cd web && npx vp preview --outDir dist-pages
+```
+
+The preview server answers every route with the app. A plain file server would not for `/post-island` when it is
+reloaded; Cloudflare serves `404.html`, which is the same page.

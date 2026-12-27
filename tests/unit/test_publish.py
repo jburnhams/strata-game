@@ -1,4 +1,7 @@
+import hashlib
 import json
+import os
+import sys
 import tarfile
 from pathlib import Path
 
@@ -76,3 +79,38 @@ def test_a_licence_that_is_not_open_stops_it(http_server, tmp_path):
 
 def test_the_committed_manifest_reads():
     assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == ["post-island"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in gh is a script with a shebang")
+@pytest.mark.parametrize("before", ["no release", "release without its asset"])
+def test_release_pins_only_what_github_holds(tmp_path, monkeypatch, before):
+    # A stand-in for GitHub's `gh`, a true external: a release is a folder of files.
+    gh = tmp_path / "gh"
+    gh.write_text(
+        f"#!{sys.executable}\n"
+        "import hashlib, json, pathlib, shutil, sys\n"
+        f"root = pathlib.Path({str(tmp_path / 'hub')!r})\n"
+        "verb, tag = sys.argv[2], sys.argv[3]\n"
+        "folder = root / tag\n"
+        "if verb == 'view':\n"
+        "    if not folder.is_dir(): sys.exit(1)\n"
+        "    print(json.dumps({'assets': [{'name': f.name, 'digest': 'sha256:' + hashlib.sha256(f.read_bytes()).hexdigest()} for f in folder.iterdir()]}))\n"
+        "else:\n"
+        "    folder.mkdir(parents=True, exist_ok=True); shutil.copy(sys.argv[4], folder)\n"
+    )
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    bundle = tmp_path / "other-name.tar.gz"
+    bundle.write_bytes(b"bundle")
+    digest = hashlib.sha256(b"bundle").hexdigest()
+    built = publish.Built(path=str(bundle), sha256=digest, files=1, bytes=6)
+    if before == "release without its asset":
+        (tmp_path / "hub" / f"pages-assets-{digest[:12]}").mkdir(parents=True)
+
+    tag = publish.release(built, tmp_path / "pin.json")
+
+    assert json.loads((tmp_path / "pin.json").read_text()) == {"tag": tag, "file": publish.ASSET, "sha256": digest}
+    assert (tmp_path / "hub" / tag / publish.ASSET).read_bytes() == b"bundle"
+    bundle.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="changed after it was written"):
+        publish.release(built, tmp_path / "pin.json")

@@ -74,10 +74,15 @@ def ball(at, radius, colour, **look):
 class Etch:
     def __init__(self, url: str, folder: Path):
         self.url, self.folder = url, folder
+        games = json.loads((ROOT / "web/publish.json").read_text())["games"]
+        self.cleared = {ident for game in games for ident in game["models"]}
 
     def put(self, name: str, at, turn: float = 0.0) -> None:
         """A model standing at `at`; `turn` is the game's, 0 facing away from us and 90 to the right."""
         ident, scale = MODELS[name]
+        # `game export` checks the licence of what `publish.json` lists, so the picture may use nothing else.
+        if ident not in self.cleared:
+            raise ValueError(f"Model {ident} is not in web/publish.json, so its licence is not checked.")
         file = self.folder / f"{ident}.glb"
         if not file.exists():
             with urllib.request.urlopen(f"{self.url}/api/v1/instances/{ident}/model.glb", timeout=60) as answer:  # noqa: S310

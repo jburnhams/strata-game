@@ -124,7 +124,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
               {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
           </header>
-          {bag.id === null ? (
+          {STATIC || bag.id === null ? (
             <Round turns={STARTERS} doneWord="delivered" draw={draw} />
           ) : (
             <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} />

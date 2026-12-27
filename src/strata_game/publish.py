@@ -10,6 +10,7 @@ import io
 import json
 import subprocess
 import tarfile
+import tempfile
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -145,15 +146,44 @@ def build(
     return Built(path=str(out), sha256=hashlib.sha256(data).hexdigest(), files=len(files), bytes=len(data))
 
 
+ASSET = "pages-assets.tar.gz"  # the asset's name, whatever the bundle was written to
+
+
 def release(built: Built, pin: Path) -> str:
-    """Uploads the bundle as a release asset (with `gh`) and pins it in `pin`, which `scripts/deploy-static` reads."""
+    """Uploads the bundle as a release asset (with `gh`) and pins it in `pin`, which `scripts/deploy-static` reads.
+
+    What is uploaded is a private copy that is checked against the hash, and the pin is written only once the release
+    is seen to hold those bytes, so an upload that half failed is made good by running it again."""
     tag = f"pages-assets-{built.sha256[:12]}"
-    view = ["gh", "release", "view", tag]
-    there = subprocess.run(view, capture_output=True, check=False).returncode == 0  # noqa: S603
-    if not there:
-        note = "Models, sounds, voice clips and pictures for the static edition. Licences are in credits.json inside."
-        command = ["gh", "release", "create", tag, built.path, "--title", tag, "--notes", note, "--latest=false"]
-        subprocess.run(command, check=True)  # noqa: S603
-    pinned = {"tag": tag, "file": Path(built.path).name, "sha256": built.sha256}
+    data = Path(built.path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != built.sha256:
+        raise ValueError(f"{built.path} changed after it was written; export again.")
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / ASSET
+        copy.write_bytes(data)
+        held = _held(tag)
+        if held is None:
+            note = (
+                "Models, sounds, voice clips and pictures for the static edition. Licences are in credits.json inside."
+            )
+            _gh("release", "create", tag, str(copy), "--title", tag, "--notes", note, "--latest=false")
+        elif held.get(ASSET) != f"sha256:{built.sha256}":
+            _gh("release", "upload", tag, str(copy), "--clobber")
+    if (_held(tag) or {}).get(ASSET) != f"sha256:{built.sha256}":
+        raise ValueError(f"The release {tag} does not hold the bundle; the pin is unchanged.")
+    pinned = {"tag": tag, "file": ASSET, "sha256": built.sha256}
     pin.write_text(json.dumps(pinned, indent=1) + "\n", encoding="utf-8")
     return tag
+
+
+def _gh(*arguments: str) -> None:
+    subprocess.run(["gh", *arguments], check=True)  # noqa: S603, S607 - our own arguments
+
+
+def _held(tag: str) -> dict[str, str] | None:
+    """The assets of a release by name, with their digests; None when there is no such release."""
+    view = ["gh", "release", "view", tag, "--json", "assets"]
+    answer = subprocess.run(view, capture_output=True, check=False)  # noqa: S603
+    if answer.returncode != 0:
+        return None
+    return {asset["name"]: str(asset.get("digest")) for asset in json.loads(answer.stdout)["assets"]}

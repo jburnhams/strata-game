@@ -14,7 +14,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 (cd web && npm ci && PAGES_BASE=/ npm run build:pages)
-site=web/dist-pages
+# A copy of its own, so that another build in this checkout cannot change what was checked.
+site="$work/site"
+cp -R web/dist-pages "$site"
 rm "$site/pages.html"
 
 tag=$(jq -r .tag deploy/pages.json)
@@ -37,7 +39,7 @@ cat > "$work/wrangler.json" <<JSON
 {
   "name": "strata-games",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "$PWD/$site", "not_found_handling": "404-page" },
+  "assets": { "directory": "$site", "not_found_handling": "404-page" },
   "routes": [{ "pattern": "$STATIC_DOMAIN", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false
