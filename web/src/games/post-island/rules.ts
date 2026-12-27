@@ -10,7 +10,8 @@ export type End = 'delivered' | 'stopped short' | 'bump' | 'splash' | 'too soon'
 export type Level = {
   readonly id: string
   readonly name: string
-  readonly cards: 'point' | 'turn'
+  /** Cards that say where to go on the map, cards from her own point of view, or both. */
+  readonly cards: 'point' | 'both' | 'turn'
   readonly facing: Heading
   readonly map: readonly string[]
   readonly given: readonly Card[]
@@ -19,6 +20,10 @@ export type Level = {
   readonly answer?: string
   /** There is a jump card as well. */
   readonly jump?: boolean
+  /** Shows which way is forward for her, on the ground and on the cards. */
+  readonly compass?: boolean
+  /** The turning card that there is none of. */
+  readonly lacks?: string
   /** The doors to visit when there are several, in their order if they have one. */
   readonly stops?: string
   readonly in_order?: boolean
@@ -68,10 +73,16 @@ export const isHazard = (tile: string): tile is Hazard => tile in ITEMS
 export const has = (level: Level, tile: string) => level.map.some(row => row.includes(tile))
 
 /** What the strip holds: the squares there are, or else more for several doors or with something to fetch. */
-export const maxCards = (level: Level) => level.squares || (level.stops || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8)
+export const maxCards = (level: Level) =>
+  level.squares || (level.stops || level.lacks || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8)
 export const LEVELS = data.levels as readonly Level[]
 const DECKS = data.cards as Record<Level['cards'], readonly Card[]>
-export const deckOf = (level: Level): readonly Card[] => (level.jump ? [...DECKS[level.cards], 'jump'] : DECKS[level.cards])
+export function deckOf(level: Level): readonly Card[] {
+  const deck = DECKS[level.cards].filter(card => card !== level.lacks)
+  return level.jump ? [...deck, 'jump'] : deck
+}
+/** Whether a card is from her own point of view. */
+export const isHers = (card: Card) => !(HEADINGS as readonly Card[]).includes(card)
 
 const STEP: Record<Heading, readonly [number, number]> = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }
 

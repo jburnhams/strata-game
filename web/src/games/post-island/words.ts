@@ -35,6 +35,21 @@ const fetch = (kinds: readonly Hazard[]) =>
   `Fetch the ${kinds.map(kind => `${THINGS[kind][0]} to ${THINGS[kind][1]}`).join(' and the ')}. Then ${THEN}`
 const avoid = (kind?: Hazard) => `Keep away from ${kind ? `the ${NAMES[kind]}` : 'anything nasty'}, and ${THEN}`
 
+// Said before what to do, when the cards are not what they were.
+const BOTH = 'There are new cards. Forward goes the way Tuppence is looking. The turn cards turn her on the spot.'
+const HERS = 'These cards are from where Tuppence is looking. Follow the arrow on the ground.'
+const ONE_WAY = {
+  turn_right: 'She can only turn left! How can she end up facing right?',
+  turn_left: 'She can only turn right! How can she end up facing left?',
+} as Record<string, string>
+
+/** What is different about the cards, if anything is. */
+function cardsAre({ cards, compass, lacks }: Level): string {
+  if (lacks) return `${ONE_WAY[lacks]} `
+  if (!compass) return ''
+  return `${cards === 'both' ? BOTH : HERS} `
+}
+
 /** What to do about the hazards, if there are any. */
 function warn(level: Level): string | null {
   const kinds = HAZARDS.filter(kind => has(level, kind))
@@ -50,7 +65,7 @@ export function ask(level: Level): string {
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
   if (kind === 'predict') return PREDICT
   if (squares) return squaresFor(squares, Boolean(stops))
-  if (!stops) return answer ? deliverTo(answer) : (warn(level) ?? DELIVER)
+  if (!stops) return answer ? deliverTo(answer) : (warn(level) ?? cardsAre(level) + DELIVER)
   return in_order ? inOrder(stops.split('')) : DELIVER_ALL
 }
 
@@ -135,6 +150,7 @@ export const LINES: readonly string[] = [
   DELIVERED,
   DELIVERED_ALL,
   ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(squares => [squaresFor(squares, false), squaresFor(squares, true)]),
+  ...[BOTH, HERS, ...Object.values(ONE_WAY)].map(first => `${first} ${DELIVER}`),
   FULL,
   avoid(),
   ...HAZARDS.flatMap(kind => [avoid(kind), fetch([kind]), caught(kind, true), caught(kind, false)]),

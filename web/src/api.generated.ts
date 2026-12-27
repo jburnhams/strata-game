@@ -683,7 +683,12 @@ export interface components {
              * Cards
              * @enum {string}
              */
-            cards: "point" | "turn";
+            cards: "point" | "both" | "turn";
+            /**
+             * Compass
+             * @default false
+             */
+            compass: boolean;
             /**
              * Facing
              * @enum {string}
@@ -705,6 +710,12 @@ export interface components {
              * @enum {string}
              */
             kind: "deliver" | "fix";
+            /**
+             * Lacks
+             * @default
+             * @enum {string}
+             */
+            lacks: "" | "turn_left" | "turn_right";
             /** Map */
             map: string[];
             /** Name */

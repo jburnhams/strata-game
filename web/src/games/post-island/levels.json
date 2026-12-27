@@ -16,6 +16,7 @@
   },
   "cards": {
     "point": ["up", "right", "down", "left"],
+    "both": ["up", "right", "down", "left", "forward", "turn_left", "turn_right"],
     "turn": ["forward", "turn_left", "turn_right"]
   },
   "levels": [
@@ -110,13 +111,19 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
-      "id": "village-1", "name": "On the spot", "cards": "turn", "facing": "right",
+      "id": "village-0", "name": "Two kinds of card", "cards": "both", "facing": "right", "compass": true,
+      "map": ["..GH", "S..T", "T..."],
+      "given": [], "kind": "deliver",
+      "skills": ["maths.geometry.position.directed_movement", "maths.geometry.position.left_right_self"]
+    },
+    {
+      "id": "village-1", "name": "On the spot", "cards": "turn", "compass": true, "facing": "right",
       "map": ["T.HT", "TTGT", "S..T"],
       "given": [], "kind": "deliver",
       "skills": ["maths.geometry.position.quarter_half_turns", "computing.cs.predict_program_behaviour"]
     },
     {
-      "id": "village-2", "name": "Market Street", "cards": "turn", "facing": "right",
+      "id": "village-2", "name": "Market Street", "cards": "turn", "compass": true, "facing": "right",
       "map": ["T.GH", "S.TT", "..T."],
       "given": [], "kind": "deliver",
       "skills": ["maths.geometry.position.quarter_half_turns", "maths.geometry.position.left_right_self", "computing.cs.algorithms_instructions"]
@@ -126,6 +133,12 @@
       "map": ["TST..", "T.TT.", "T..GH", "T.T.."],
       "given": [], "kind": "deliver",
       "skills": ["maths.geometry.position.left_right_other", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
+      "id": "village-7", "name": "Only left turns", "cards": "turn", "facing": "right", "lacks": "turn_right",
+      "map": ["S.T", "~.~", "~GH"],
+      "given": [], "kind": "deliver",
+      "skills": ["maths.geometry.position.quarter_half_turns", "computing.cs.algorithms_instructions"]
     },
     {
       "id": "village-4", "name": "The post round", "cards": "turn", "facing": "right",

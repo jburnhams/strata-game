@@ -86,10 +86,16 @@
      "cards": {
       "enum": [
        "point",
+       "both",
        "turn"
       ],
       "title": "Cards",
       "type": "string"
+     },
+     "compass": {
+      "default": false,
+      "title": "Compass",
+      "type": "boolean"
      },
      "facing": {
       "enum": [
@@ -139,6 +145,16 @@
       "title": "Kind",
       "type": "string"
      },
+     "lacks": {
+      "default": "",
+      "enum": [
+       "",
+       "turn_left",
+       "turn_right"
+      ],
+      "title": "Lacks",
+      "type": "string"
+     },
      "map": {
       "items": {
        "type": "string"
@@ -173,6 +189,8 @@
      "answer",
      "stops",
      "in_order",
+     "compass",
+     "lacks",
      "squares"
     ],
     "title": "MapOut",

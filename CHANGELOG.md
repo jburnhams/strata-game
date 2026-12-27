@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: from map arrows to her own turns)
+
+**The turning cards come in beside the map arrows, and show and say which way she goes** (branch `claude/turning`).
+Asked: a clearer step from absolute to relative directions, "perhaps have both initially. or have voice over", and some where she can only turn left.
+
+- Cards can be `both`: the map arrows and her own forward and turns, hers in her colour. With `compass` on a map, an arrow on the ground shows her forward, each of her cards has a small arrow for the way she will face after it, and each card is said as she does it.
+- `lacks` on a map leaves out one turn, so three lefts make a right, with room for twelve cards.
+- `src/strata_game/post_island.py`: three new levels make thirty-eight ("Two kinds of card", "Only left turns", "Only right turns"). Maps that lack a turn always need it, done the long way. Two more maps in `levels.json`. The keys F, L and R are her cards wherever they are.
+
 ## 2026-12-27 (Post Island: a dragon, fire, holes and slime, and things to fetch)
 
 **Four hazards end a go in funny ways, and each has a thing that deals with it, fetched on the way** (branch `claude/hazards`).
