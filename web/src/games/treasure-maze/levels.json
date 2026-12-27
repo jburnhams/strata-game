@@ -1,0 +1,646 @@
+[
+  {
+    "id": "find-1",
+    "name": "In you go",
+    "chapter": "find",
+    "grid": [
+      "#######",
+      "#.....#",
+      "#.#####",
+      "#.....#",
+      "#####.#",
+      "#.....#",
+      "#######"
+    ],
+    "start": {
+      "x": 1,
+      "y": 3
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 1,
+      "y": 5
+    },
+    "traps": [],
+    "point": true,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "find-2",
+    "name": "Round the corner",
+    "chapter": "find",
+    "grid": [
+      "#######",
+      "#.....#",
+      "#.###.#",
+      "#...#.#",
+      "#.###.#",
+      "#.#...#",
+      "#######"
+    ],
+    "start": {
+      "x": 1,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 3,
+      "y": 3
+    },
+    "traps": [],
+    "point": true,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "find-3",
+    "name": "Two turnings",
+    "chapter": "find",
+    "grid": [
+      "#########",
+      "#.#.....#",
+      "#.#.#.#.#",
+      "#.#.#.#.#",
+      "#.#####.#",
+      "#...#...#",
+      "#.#.#.#.#",
+      "#.#...#.#",
+      "#########"
+    ],
+    "start": {
+      "x": 3,
+      "y": 7
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 7,
+      "y": 7
+    },
+    "traps": [],
+    "point": true,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "arrows-4",
+    "name": "Arrows only",
+    "chapter": "arrows",
+    "grid": [
+      "#########",
+      "#.......#",
+      "###.###.#",
+      "#...#.#.#",
+      "#.###.#.#",
+      "#.#.....#",
+      "#######.#",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 5,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 1,
+      "y": 1
+    },
+    "traps": [],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "arrows-5",
+    "name": "Deeper in",
+    "chapter": "arrows",
+    "grid": [
+      "#########",
+      "#...#...#",
+      "#.###.###",
+      "#.#...#.#",
+      "#.#.###.#",
+      "#...#...#",
+      "#.###.#.#",
+      "#.....#.#",
+      "#########"
+    ],
+    "start": {
+      "x": 5,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 7,
+      "y": 7
+    },
+    "traps": [],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "arrows-6",
+    "name": "The long hedge",
+    "chapter": "arrows",
+    "grid": [
+      "###########",
+      "#.........#",
+      "#####.###.#",
+      "#...#...#.#",
+      "###.#####.#",
+      "#.#.....#.#",
+      "#.#####.#.#",
+      "#.#...#...#",
+      "#.#.#.###.#",
+      "#...#.....#",
+      "###########"
+    ],
+    "start": {
+      "x": 1,
+      "y": 9
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 1,
+      "y": 1
+    },
+    "traps": [],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "mud-7",
+    "name": "Mind the mud",
+    "chapter": "mud",
+    "grid": [
+      "#########",
+      "#.......#",
+      "#######.#",
+      "#.......#",
+      "#.#####.#",
+      "#.#.....#",
+      "#.###.#.#",
+      "#.....#.#",
+      "#########"
+    ],
+    "start": {
+      "x": 1,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 7,
+      "y": 7
+    },
+    "traps": [
+      {
+        "x": 3,
+        "y": 7
+      }
+    ],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "mud-8",
+    "name": "Sticky corners",
+    "chapter": "mud",
+    "grid": [
+      "#########",
+      "#.#...#.#",
+      "#.#.#.#.#",
+      "#...#...#",
+      "#.#.###.#",
+      "#.#.....#",
+      "#.#.#####",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 7,
+      "y": 7
+    },
+    "facing": "west",
+    "treasure": {
+      "x": 7,
+      "y": 1
+    },
+    "traps": [
+      {
+        "x": 7,
+        "y": 5
+      },
+      {
+        "x": 5,
+        "y": 5
+      }
+    ],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "mud-9",
+    "name": "Bog",
+    "chapter": "mud",
+    "grid": [
+      "###########",
+      "#.....#.#.#",
+      "#.###.#.#.#",
+      "#.#.......#",
+      "###.###.#.#",
+      "#.....#.#.#",
+      "#.###.#.#.#",
+      "#.....#...#",
+      "#.#.#.###.#",
+      "#.#.#.....#",
+      "###########"
+    ],
+    "start": {
+      "x": 5,
+      "y": 9
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 9,
+      "y": 1
+    },
+    "traps": [
+      {
+        "x": 9,
+        "y": 7
+      },
+      {
+        "x": 9,
+        "y": 5
+      },
+      {
+        "x": 9,
+        "y": 9
+      }
+    ],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "close-10",
+    "name": "A closer look",
+    "chapter": "close",
+    "grid": [
+      "###########",
+      "#...#.....#",
+      "###.#.###.#",
+      "#.....#...#",
+      "###.###.###",
+      "#.#...#...#",
+      "#.###.###.#",
+      "#...#...#.#",
+      "###.#####.#",
+      "#.........#",
+      "###########"
+    ],
+    "start": {
+      "x": 1,
+      "y": 7
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 7,
+      "y": 7
+    },
+    "traps": [],
+    "point": false,
+    "camera": "near",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "close-11",
+    "name": "Off the edge",
+    "chapter": "close",
+    "grid": [
+      "###########",
+      "#...#...#.#",
+      "#.###.#.#.#",
+      "#...#...#.#",
+      "#.#.###.#.#",
+      "#.#...#...#",
+      "#.#.#.###.#",
+      "#.#.#...#.#",
+      "#.#.#####.#",
+      "#.#.......#",
+      "###########"
+    ],
+    "start": {
+      "x": 5,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 7,
+      "y": 7
+    },
+    "traps": [
+      {
+        "x": 3,
+        "y": 3
+      }
+    ],
+    "point": false,
+    "camera": "near",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "close-12",
+    "name": "Big garden",
+    "chapter": "close",
+    "grid": [
+      "#############",
+      "#.#.........#",
+      "#.#.###.###.#",
+      "#.#.#...#...#",
+      "#.#.#.#.#.#.#",
+      "#.#.#...#.#.#",
+      "#.#.###.#.#.#",
+      "#.#...#...#.#",
+      "#.###.#####.#",
+      "#...#...#...#",
+      "#.#.#####.###",
+      "#.#.........#",
+      "#############"
+    ],
+    "start": {
+      "x": 9,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 1,
+      "y": 1
+    },
+    "traps": [
+      {
+        "x": 3,
+        "y": 5
+      },
+      {
+        "x": 9,
+        "y": 5
+      }
+    ],
+    "point": false,
+    "camera": "near",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "inside-13",
+    "name": "Come down inside",
+    "chapter": "inside",
+    "grid": [
+      "#######",
+      "#.....#",
+      "#.###.#",
+      "#.#...#",
+      "#.#.###",
+      "#.#...#",
+      "#######"
+    ],
+    "start": {
+      "x": 1,
+      "y": 3
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 1,
+      "y": 5
+    },
+    "traps": [],
+    "point": false,
+    "camera": "behind",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "inside-14",
+    "name": "Left or right",
+    "chapter": "inside",
+    "grid": [
+      "#########",
+      "#.......#",
+      "#.#####.#",
+      "#.#.#...#",
+      "#.#.#.#.#",
+      "#.#...#.#",
+      "#######.#",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 3,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 3,
+      "y": 3
+    },
+    "traps": [],
+    "point": false,
+    "camera": "behind",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "inside-15",
+    "name": "Among the hedges",
+    "chapter": "inside",
+    "grid": [
+      "#########",
+      "#.......#",
+      "#.###.#.#",
+      "#...#.#.#",
+      "###.#.#.#",
+      "#.#.#...#",
+      "#.#.###.#",
+      "#.....#.#",
+      "#########"
+    ],
+    "start": {
+      "x": 1,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 7,
+      "y": 7
+    },
+    "traps": [
+      {
+        "x": 7,
+        "y": 1
+      }
+    ],
+    "point": false,
+    "camera": "behind",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null
+  },
+  {
+    "id": "quick-16",
+    "name": "Look quickly",
+    "chapter": "quick",
+    "grid": [
+      "#########",
+      "#.....#.#",
+      "#.#####.#",
+      "#.#.....#",
+      "#.###.#.#",
+      "#.....#.#",
+      "#######.#",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 7,
+      "y": 1
+    },
+    "facing": "south",
+    "treasure": {
+      "x": 5,
+      "y": 1
+    },
+    "traps": [],
+    "point": false,
+    "camera": "behind",
+    "study": 30,
+    "zooms": 3,
+    "overview": false,
+    "trail": 16
+  },
+  {
+    "id": "quick-17",
+    "name": "Only two looks",
+    "chapter": "quick",
+    "grid": [
+      "#########",
+      "#.......#",
+      "###.#.###",
+      "#...#...#",
+      "###.#.#.#",
+      "#.#...#.#",
+      "#.#####.#",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 7,
+      "y": 7
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 7,
+      "y": 1
+    },
+    "traps": [
+      {
+        "x": 3,
+        "y": 7
+      }
+    ],
+    "point": false,
+    "camera": "behind",
+    "study": 20,
+    "zooms": 2,
+    "overview": false,
+    "trail": 8
+  },
+  {
+    "id": "quick-18",
+    "name": "From memory",
+    "chapter": "quick",
+    "grid": [
+      "###########",
+      "#.......#.#",
+      "#.#.###.#.#",
+      "#.#.#.#...#",
+      "#.###.###.#",
+      "#.#.....#.#",
+      "#.#.###.#.#",
+      "#.#.#.....#",
+      "#.#.###.###",
+      "#.........#",
+      "###########"
+    ],
+    "start": {
+      "x": 3,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 5,
+      "y": 3
+    },
+    "traps": [
+      {
+        "x": 9,
+        "y": 7
+      },
+      {
+        "x": 7,
+        "y": 1
+      }
+    ],
+    "point": false,
+    "camera": "behind",
+    "study": 20,
+    "zooms": 1,
+    "overview": false,
+    "trail": 4
+  }
+]

@@ -10,6 +10,7 @@ export type ScoreOut = Schema<'ScoreOut'>
 export type RunOut = Schema<'RunOut'>
 export type MapOut = Schema<'MapOut'>
 export type Day = Schema<'Day'>
+export type MazeOut = Schema<'MazeOut'>
 export type Bell = Schema<'Bell'>
 export type TheatreGoal = Schema<'TheatreGoal'>
 export type TheatreRequestOut = Schema<'TheatreRequestOut'>
