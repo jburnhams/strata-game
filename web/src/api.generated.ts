@@ -3,6 +3,23 @@
 // regenerate with `strata-api-types <schema> -o <this file>`; CI runs it with --check.
 
 export interface paths {
+    "/api/cards/{slug}.jpg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Card */
+        get: operations["get_card_api_cards__slug__jpg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/etch/v1/instances/{model_id}/model.glb": {
         parameters: {
             query?: never;
@@ -1192,6 +1209,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_card_api_cards__slug__jpg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     proxy_etch_instance_glb_api_etch_v1_instances__model_id__model_glb_get: {
         parameters: {
             query?: {

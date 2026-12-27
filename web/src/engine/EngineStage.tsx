@@ -1,9 +1,7 @@
 import { type BlockScene, type BlockSceneOptions, openBlockScene } from './block-scene'
 import { IgnifxStage } from 'strata-react/game'
-import { useRef } from 'react'
-
-// Shadows are fixed when the canvas opens, so every stage asks for them.
-const SETTINGS = { rendering: { features: { shadows: true } } }
+import { useRef, useState } from 'react'
+import { rendering } from './quality'
 
 export type EngineStageProps = {
   /** Accessible name for the picture. */
@@ -22,10 +20,12 @@ export type EngineStageProps = {
 export function EngineStage({ label, onOpen, onFrame, sceneOptions, webgpuAvailable, className }: EngineStageProps) {
   const frame = useRef(onFrame)
   frame.current = onFrame
+  // Shadows are fixed when the canvas opens, so every stage asks for them unless the device is weak.
+  const [settings] = useState(() => ({ rendering: rendering({ shadows: true }) }))
   return (
     <IgnifxStage
       label={label}
-      settings={SETTINGS}
+      settings={settings}
       webgpuAvailable={webgpuAvailable}
       className={className}
       setup={app => onOpen(openBlockScene(app, dt => frame.current(dt), sceneOptions))}

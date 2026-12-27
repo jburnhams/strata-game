@@ -7,6 +7,7 @@ import { HoldToConfirmButton } from 'strata-react/game'
 import { type Room, RoomStage, useSounds } from '../../engine'
 import { usePlay, useRun } from '../../runs'
 import { Narration } from '../../speech'
+import { Loading } from '../../screens/Loading'
 import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
 import { type Act, arrive, boil, chilled, finish, foomp, leave, reaction } from './effects'
@@ -388,6 +389,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
           label="Potion Shop"
           room={ROOM}
           first={FIRST}
+          loading={share => <Loading slug="potion-shop" title="Potion Shop" share={share} />}
           webgpuAvailable={webgpuAvailable}
           className="absolute inset-0"
           onOpen={(room: Room) => setShop(openShop(room, (name, loud) => sound(name, loud)))}

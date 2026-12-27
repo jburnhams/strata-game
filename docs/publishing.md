@@ -24,7 +24,7 @@ deploying and kept out of this repository. Nothing deploys by itself. After a ch
    fails until you do), and commit `web/publish.json`.
 2. From the repository root, on a machine with Etch, strata-models, `ffmpeg` and `gh`: `./game export --release`, and
    commit `deploy/pages.json`. It refuses any asset without an open licence. The card picture it takes is
-   `~/.game/cards/<slug>.jpg`; for a new one, first run
+   `~/.game/cards/<slug>.jpg`, which the app also shows while a game loads (1200 by 630); for a new Post Island one, first run
    `<python with bpy> scripts/render_card.py --font <heavy .ttf> --out ~/.game/cards/post-island.jpg`.
 3. From an up-to-date `main`: `STATIC_DOMAIN=<address> scripts/deploy-static`.
 
@@ -41,3 +41,9 @@ cd web && npx vp preview --outDir dist-pages
 
 The preview server answers every route with the app. A plain file server would not for `/post-island` when it is
 reloaded; Cloudflare serves `404.html`, which is the same page.
+
+## Slow connections and weak devices
+
+`web/src/engine/quality.ts` picks how much to draw; add `?quality=low` or `?quality=high` to an address to try either.
+Cloudflare compresses by content type and `model/gltf-binary` is not on its list, so `scripts/deploy-static` sends models
+as `application/wasm`, which is. The engine does not read the type.

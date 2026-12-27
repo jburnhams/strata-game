@@ -20,6 +20,7 @@ import {
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
 import { type Block, type BlockScene, openBlockScene, srgb } from './block-scene'
 import paintUrl from './paint.post.wgsl?url&no-inline'
+import { lowSpec } from './quality'
 
 // A room to look into, for games that happen in one place: lamps, things that fall over, a camera that moves between
 // views, and the whole picture painted. It is a block scene with physics in it, so anything a block scene can draw can be
@@ -256,7 +257,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       if (cone) {
         entity.transform.lookAt({ x: cone.towards[0], y: cone.towards[1], z: cone.towards[2] })
         light.spotAngle = cone.degrees
-        light.shadows.enabled = true
+        light.shadows.enabled = !lowSpec()
       }
       return {
         place: (x, y, z) => entity.transform.localPosition.set(x, y, z),

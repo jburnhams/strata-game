@@ -33,6 +33,9 @@ jq -e --slurpfile want web/publish.json '. as $said | [$want[0].games[].lines[]]
 
 # Files named by their content or an Etch number never change, so a browser may keep them.
 printf '/%s/*\n  Cache-Control: public, max-age=31536000, immutable\n' assets etch speech > "$site/_headers"
+# Cloudflare compresses by content type and a model's own is not on its list. Nothing here reads the type, so models
+# go out under one that is, at about half the size.
+printf '/etch/models/*\n  ! Content-Type\n  Content-Type: application/wasm\n' >> "$site/_headers"
 
 # Link previews want the picture's whole address.
 sed -i.bak "s#content=\"/cards/#content=\"https://$STATIC_DOMAIN/cards/#" "$site"/*.html
