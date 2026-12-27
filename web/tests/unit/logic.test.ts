@@ -27,6 +27,9 @@ describe('api helpers', () => {
     expect(etchSoundUrl(7)).toBe('/api/etch/v1/sounds/7.wav')
     expect(etchModelUrl('chair')).toBe('/api/etch/v1/models/chair/model.glb')
     expect(etchModelUrl('chair', 'oak', 'low')).toBe('/api/etch/v1/models/chair/model.glb?variant=oak&detail=low')
+    expect(etchModelUrl('chair', '', '', 'red', 'oak material')).toBe(
+      '/api/etch/v1/models/chair/model.glb?colour=red&material=oak+material',
+    )
     expect(etchBaseUrl()).toBe('/api/etch')
     expect(taxonomyBaseUrl()).toBe('/api/taxonomy')
     expect(taxonomyConceptsUrl()).toBe('/api/taxonomy/v1/concepts')
