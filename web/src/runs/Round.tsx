@@ -14,12 +14,16 @@ type RoundProps<P> = {
   turns: readonly Turn<P>[]
   /** "delivered", "built": what a finished puzzle is called. */
   doneWord: string
-  /** Draw one puzzle. It is given a `key`, so each starts afresh. `goTo` moves to another, by its place from 0. */
-  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void, goTo: (position: number) => void) => ReactNode
+  /** Draw one puzzle. It is given a `key`, so each starts afresh. */
+  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
   /** Told after each go until the puzzle is done. Playing a done one again is for fun. */
   onGo?: (go: Go) => void
   /** Told when it would go on to the next puzzle and every one is done. */
   onEnd?: () => void
+  /** Where Next goes from the last one. Without it there is no Next there. */
+  onPast?: () => void
+  /** The puzzle to start at, by its id, in place of the first that is not done. */
+  from?: string
   /** Set where the puzzle has the whole window: moving between them then floats in its bottom corner. */
   floating?: boolean
   /** The controls that choose which puzzles these are. */
@@ -35,6 +39,8 @@ export function Round<P extends { readonly id: string }>({
   draw,
   onGo,
   onEnd,
+  onPast,
+  from,
   floating = false,
   children,
 }: RoundProps<P>) {
@@ -43,10 +49,11 @@ export function Round<P extends { readonly id: string }>({
   const [position, setPosition] = useState(() =>
     Math.max(
       0,
-      turns.findIndex(turn => !turn.done),
+      turns.findIndex(({ puzzle, done }) => (from ? puzzle.id === from : !done)),
     ),
   )
   const { puzzle } = turns[position]!
+  const last = position === turns.length - 1
   const [leaving, setLeaving] = useState(false)
   const goOn = useEffectEvent(() => {
     setLeaving(false)
@@ -96,13 +103,13 @@ export function Round<P extends { readonly id: string }>({
           <ChevronLeft aria-hidden />
           <span className={floating ? 'sr-only' : ''}>Back</span>
         </Button>
-        <Button size="sm" variant="outline" disabled={position === turns.length - 1} onClick={() => setPosition(position + 1)}>
+        <Button size="sm" variant="outline" disabled={last && !onPast} onClick={() => (last ? onPast?.() : setPosition(position + 1))}>
           <span className={floating ? 'sr-only' : ''}>Next</span>
           <ChevronRight aria-hidden />
         </Button>
       </nav>
       <div key={puzzle.id} className={floating ? 'grid min-h-0 grid-rows-[minmax(0,1fr)]' : 'grid'}>
-        {draw(puzzle, position + 1, onTry, setPosition)}
+        {draw(puzzle, position + 1, onTry)}
       </div>
     </div>
   )

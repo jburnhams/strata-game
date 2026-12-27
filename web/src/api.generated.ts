@@ -996,6 +996,8 @@ export interface components {
         };
         /** RunStartIn */
         RunStartIn: {
+            /** Chapter */
+            chapter?: string | null;
             /** Level */
             level?: number | null;
             /** Player */

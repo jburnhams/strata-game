@@ -10,19 +10,22 @@ export function useRun(slug: string, playerId?: number) {
   const [run, setRun] = useRunParam()
   const client = useQueryClient()
   const starting = useMutation({
-    mutationFn: (level?: number) =>
-      api.post('/api/games/{game_slug}/runs', { path: { game_slug: slug }, json: { profile_id: playerId, level } }),
+    mutationFn: ({ level, chapter }: { level?: number; chapter?: string }) =>
+      api.post('/api/games/{game_slug}/runs', { path: { game_slug: slug }, json: { profile_id: playerId, level, chapter } }),
   })
+  const open = (what: { level?: number; chapter?: string }) =>
+    starting.mutate(what, {
+      onSuccess: made => {
+        client.setQueryData(keys.run(made.id), made)
+        setRun(String(made.id))
+      },
+    })
   return {
     id: run ? Number(run) : null,
     /** At this level, or with none given at the player's own. */
-    start: (level?: number) =>
-      starting.mutate(level, {
-        onSuccess: made => {
-          client.setQueryData(keys.run(made.id), made)
-          setRun(String(made.id))
-        },
-      }),
+    start: (level?: number) => open({ level }),
+    /** Fresh levels of one chapter. */
+    startChapter: (chapter: string) => open({ chapter }),
     starting: starting.isPending,
     failed: starting.isError,
     close: () => {

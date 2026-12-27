@@ -4,7 +4,8 @@ import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
 import { type Card, leftOf, type Level, LEVELS, run, solve, unplayed } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
-import { CHAPTERS, FIRSTS, opening } from '../../src/games/post-island/chapters'
+import { opening } from '../../src/chapters/words'
+import { CHAPTERS } from '../../src/games/post-island/chapters'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
 import { ask, ending, guessed, LINES, NOT_YET } from '../../src/games/post-island/words'
@@ -146,13 +147,14 @@ describe('the rules', () => {
 
   it('comes in chapters, each with at least four deliveries of more than one kind, and in the map maker’s order', () => {
     expect(CHAPTERS.map(({ id }) => id)).toEqual(made.runs[0]!.chapters.map(({ id }) => id))
-    expect(FIRSTS).toEqual([...FIRSTS].sort((a, b) => a - b))
-    CHAPTERS.forEach(({ id, show, plan }, at) => {
-      const own = LEVELS.slice(FIRSTS[at], FIRSTS[at + 1])
-      expect(own.map(({ chapter }) => chapter)).toEqual(own.map(() => id))
-      expect(own.length).toBeGreaterThanOrEqual(4)
+    expect([...new Set(LEVELS.map(({ chapter }) => chapter))]).toEqual(CHAPTERS.map(({ id }) => id))
+    CHAPTERS.forEach((chapter, at) => {
+      const { id, show, plan } = chapter
+      const own = LEVELS.filter(one => one.chapter === id)
+      expect(own.filter(({ bonus }) => bonus)).toHaveLength(1)
+      expect(own.filter(({ bonus }) => !bonus).length).toBeGreaterThanOrEqual(4)
       expect(new Set(own.map(one => one.kind + Boolean(one.stops) + Boolean(one.squares))).size).toBeGreaterThan(1)
-      expect(LINES).toContain(opening(at))
+      expect(LINES).toContain(opening(chapter, at))
       // The little show ends as it should: only the nasty chapter goes wrong.
       expect(run(show, plan).end).toBe(id === 'danger' ? 'caught' : 'delivered')
     })

@@ -28,6 +28,14 @@ class Ladder:
         """Which chapter a level is in, from 0."""
         return sum(first <= level for _, first in self.chapters) - 1 if self.chapters else None
 
+    def levels_of(self, chapter: str) -> range:
+        """The levels of the chapter with this id."""
+        for at, (name, first) in enumerate(self.chapters):
+            if name == chapter:
+                after = self.chapters[at + 1][1] if at + 1 < len(self.chapters) else len(self.levels) + 1
+                return range(first, after)
+        raise ValueError(f"There is no chapter called {chapter} in {self.slug}.")
+
     def mates(self, level: int) -> range:
         """The levels before this one to mix in with it: those of its chapter, or of the last one when it opens a new
         one. The level just before is not among them, as every run ends on that already."""

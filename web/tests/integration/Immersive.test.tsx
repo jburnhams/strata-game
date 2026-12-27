@@ -2,7 +2,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useImmersive } from '../../src/screens/immersive'
 import { fireEvent, render } from '@testing-library/react'
-import { act, openApp, screen } from '../utils/render'
+import { act, openApp, screen, within } from '../utils/render'
 
 function Game({ allowed = true }: { allowed?: boolean }) {
   const { full, toggle } = useImmersive(allowed)
@@ -139,8 +139,8 @@ describe('full screen', () => {
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     // A hand of cards stands where the cards to add do.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
-    await user.click(screen.getByRole('button', { name: 'Chapter 3, A hand of cards' }))
-    await user.click(screen.getByRole('button', { name: 'Let’s go!' }))
+    fireEvent.click(within(screen.getByRole('listitem', { name: 'A hand of cards' })).getByRole('button', { name: 'Open' }), { detail: 0 })
+    await user.click(screen.getByRole('button', { name: 'Level 1, Shuffled cards' }))
     expect(screen.getByRole('group', { name: 'Your hand' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()

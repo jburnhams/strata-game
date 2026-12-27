@@ -7,6 +7,8 @@ The score is from 0 to 1 and means the same in every game: how much of this leve
 """
 
 import datetime
+import itertools
+import random
 import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -153,6 +155,15 @@ def compose(level: int, back: Sequence[int] = (), mate: int | None = None) -> li
     return slots
 
 
+def compose_chapter(levels: range, back: Sequence[int], seed: int) -> list[Slot]:
+    """A bag of one chapter: what was missed there, then any of its levels, as few twice as can be, easiest first."""
+    due = [at for at in back if at in levels][:RETURNS]
+    others = [at for at in levels if at not in due]
+    random.Random(seed).shuffle(others)  # noqa: S311  (a repeatable bag, not security)
+    picks = itertools.islice(itertools.cycle(others or due), LENGTH - len(due))
+    return sorted([*(Slot(at, back=True) for at in due), *map(Slot, picks)], key=lambda slot: slot.level)
+
+
 def _history(
     s: Session, game_slug: str, version: int, profile_id: int | None, player: str | None = None, upto: int | None = None
 ) -> list[GameRun]:
@@ -234,24 +245,34 @@ def start(
     level: int | None = None,
     seed: int | None = None,
     player: str | None = None,
+    chapter: str | None = None,
 ) -> RunOut:
-    """A new run, at the level asked for or else the player's own. A guest starts at the first. `player` is someone from
-    another app, in place of a profile."""
+    """A new run, at the level asked for or else the player's own. A guest starts at the first. With a chapter it is a bag of
+    that chapter's levels, and counts as a run at the middle one. `player` is someone from another app, in place of a
+    profile."""
     ladder = ladder_of(game_slug)
     if profile_id is not None and player is not None:
         raise ValueError("A run is for a profile or for a player from another app, not both.")
     if profile_id is not None and s.get(Profile, profile_id) is None:
         raise KeyError(f"There is no profile {profile_id}.")
+    if chapter is not None and level is not None:
+        raise ValueError("A run is at a level or of a chapter, not both.")
+    if seed is None:
+        seed = secrets.randbelow(2**31)
     before = _history(s, game_slug, ladder.version, profile_id, player)
+    tried = [_tried(run) for run in before]
+    slots: list[Slot] = []
+    if chapter is not None:
+        levels = ladder.levels_of(chapter)
+        slots = compose_chapter(levels, owed(tried, levels.stop), seed)
+        level = slots[LENGTH // 2].level
     if level is None:
         level = _next(before, ladder)
     if not 1 <= level <= len(ladder.levels):
         raise ValueError(f"This game has levels 1 to {len(ladder.levels)}, not {level}.")
-    if seed is None:
-        seed = secrets.randbelow(2**31)
-    mates = ladder.mates(level)
-    mate = mates[seed % len(mates)] if mates else None
-    slots = compose(level, owed([_tried(run) for run in before], level), mate)
+    if not slots:
+        mates = ladder.mates(level)
+        slots = compose(level, owed(tried, level), mates[seed % len(mates)] if mates else None)
     run = GameRun(
         profile_id=profile_id,
         game_slug=game_slug,

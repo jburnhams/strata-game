@@ -4,12 +4,13 @@ import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/post-island/PostIslandView' // loaded ahead, so no test waits for the lazy import
 import { fakeAudio } from '../utils/audio'
-import { mock, reportGoFails, startRunAfter, startRunFails, startRunWaits } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunFails, startRunWaits, storageFails } from '../../src/mocks/handlers'
 import made from '../../src/mocks/post-island-runs.json'
 import type { RunOut } from '../../src/api'
 import { REST } from '../../src/runs/Round'
 import { type Level, LEVELS, solve } from '../../src/games/post-island/rules'
-import { opening } from '../../src/games/post-island/chapters'
+import { opening } from '../../src/chapters'
+import { CHAPTERS } from '../../src/games/post-island/chapters'
 import { LESSON, LESSON_LINES, lesson, routeOf, suits } from '../../src/games/post-island/lesson'
 import { ask, LINES } from '../../src/games/post-island/words'
 import { LINGER } from '../../src/speech'
@@ -32,9 +33,16 @@ vi.mock('@ignifx/core', async importOriginal => {
   }
 })
 
+/** What the guest has done. Every chapter is open unless it says otherwise. */
+const has = (kept: { done?: readonly string[]; opened?: readonly string[]; last?: string }) =>
+  localStorage.setItem('chapters:post-island:guest', JSON.stringify({ opened: CHAPTERS.map(({ id }) => id), ...kept }))
+/** All the levels of a chapter but its bonus one. */
+const mainOf = (id: string) => LEVELS.filter(({ chapter, bonus }) => chapter === id && !bonus).map(level => level.id)
+
 beforeEach(() => {
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
   for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:post-island:${player}`, 'yes')
+  has({})
 })
 
 afterEach(() => {
@@ -61,13 +69,14 @@ const play = (seconds: number) =>
 type User = ReturnType<typeof openApp>['user']
 /** Past a chapter's splash screen. */
 const begin = async (user: User) => user.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
-/** From the first splash screen to the delivery with this id. */
+/** From the first splash screen to the delivery with this id, by the map. */
 const visit = async (user: User, id: string) => {
-  const at = LEVELS.findIndex(level => level.id === id)
+  const level = LEVELS.find(level => level.id === id)!
+  const own = LEVELS.filter(({ chapter }) => chapter === level.chapter)
   await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
-  for (let i = 0; i < at; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
-  await begin(user)
-  await stage(`Delivery ${at + 1}, ${LEVELS[at]!.name}`)
+  await user.click(screen.getByRole('button', { name: 'Chapters' }))
+  await user.click(screen.getByRole('button', { name: new RegExp(`level( \\d)?, ${level.name}`, 'i') }))
+  await stage(`Delivery ${[...own.filter(({ bonus }) => !bonus), ...own.filter(({ bonus }) => bonus)].indexOf(level) + 1}, ${level.name}`)
 }
 const button = (name: string) => screen.getByRole('button', { name })
 const plan = () =>
@@ -135,10 +144,10 @@ describe('Pip', () => {
     expect(step()).toBe(LESSON.watch) // for as long as she takes
     play(8)
     expect(says()).toBe(LESSON.yours)
-    expect(screen.getByText('0 of 46 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 6 delivered')).toBeInTheDocument()
     step()
     expect(screen.queryByTestId('pip')).toBeNull()
-    expect(screen.getByText('1 of 46 delivered')).toBeInTheDocument() // the plan was the player's own
+    expect(screen.getByText('1 of 6 delivered')).toBeInTheDocument() // the plan was the player's own
   })
 
   it('can be skipped, keeping the cards so far, and asked for again', async () => {
@@ -152,6 +161,7 @@ describe('Pip', () => {
     expect(plan()).toEqual(['Right', 'Right'])
 
     await user.click(button('Chapters'))
+    await user.click(button('Chapter 1, First deliveries'))
     await begin(user)
     await stage('Delivery 1, Next door')
     expect(says()).toBe(ask(LEVELS[0]!))
@@ -177,35 +187,117 @@ describe('Pip', () => {
 })
 
 describe('Post Island', () => {
-  it('opens each chapter with a splash screen that acts out the new thing, and any can be chosen', async () => {
+  it('opens each chapter with a splash screen that acts out the new thing, and has a map to pick any from', async () => {
     const { user } = openApp('/games/post-island')
     await stage('First deliveries')
     expect(screen.getByRole('heading', { level: 2, name: 'First deliveries' })).toBeInTheDocument()
-    expect(button('Chapters')).toBeDisabled()
     play(12) // more than once through, with a rest between
+    await user.click(button('Chapters'))
+    expect(button('Chapters')).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Pick a chapter.')
     await user.click(button('Chapter 4, Something nasty'))
     await stage('Something nasty')
     expect(screen.getByRole('status')).toHaveTextContent('Can you find a way round?')
     await begin(user)
-    await stage('Delivery 18, Sticky slime')
-    await user.click(button('Back')) // into the chapter before
-    expect(await screen.findByRole('heading', { name: 'A hand of cards' })).toBeInTheDocument()
-    await begin(user)
-    await stage('Delivery 17, Every last card')
-    await user.click(button('Chapters')) // and back to the same delivery
-    await begin(user)
-    await stage('Delivery 17, Every last card')
+    await stage('Delivery 1, Sticky slime')
+    // From the last of its levels, Next goes to the map.
+    for (let i = 0; i < 4; i += 1) await user.click(button('Next'))
+    expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next chapter' })).not.toBeInTheDocument()
   })
 
-  it('opens a new bag for a chapter that is chosen', async () => {
-    mock.runs.set(1, made.runs[0] as RunOut)
-    const { user } = openApp('/games/post-island?run=1')
-    await user.click(await screen.findByRole('button', { name: 'Chapter 8, Jump!' }, SLOW))
+  it('opens the next chapter after most of the levels, and then has a bonus level', async () => {
+    has({ opened: [], done: mainOf('start').slice(0, 3) })
+    const { user } = openApp('/games/post-island')
     await begin(user)
-    await stage('Delivery 1, Over the log')
-    expect(mock.runs.get(2)!.level).toBe((made.runs[0] as RunOut).chapters[7]!.first)
-    await user.click(button('Harder')) // in the same chapter, so straight on
-    expect(await screen.findByRole('heading', { name: '1. The short cut' })).toBeInTheDocument()
+    await stage('Delivery 4, The muddled note')
+    await user.click(button('Chapters'))
+    expect(button('Chapter 2, So many parcels')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Bonus level/ })).not.toBeInTheDocument()
+    await user.click(button('Level 4, The muddled note'))
+    await stage('Delivery 4, The muddled note')
+    await user.click(button('Card 3, Right'))
+    await user.click(button('Up'))
+    await user.click(button('Card 4, Up'))
+    await user.click(button('Right'))
+    await user.click(button('Go'))
+    play(9)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+    await user.click(button('Chapters'))
+    expect(button('Level 4, The muddled note, done')).toBeInTheDocument()
+    expect(button('Chapter 2, So many parcels')).toBeEnabled()
+    expect(button('Bonus level, Two ways round')).toBeInTheDocument()
+    // A grown-up can open one before its time. (A press of a key counts as a hold.)
+    const later = within(screen.getByRole('listitem', { name: 'Jump!' }))
+    fireEvent.click(later.getByRole('button', { name: 'Open' }), { detail: 0 })
+    expect(button('Chapter 8, Jump!')).toBeEnabled()
+    expect(button('Chapter 9, The shut gate')).toBeDisabled()
+  })
+
+  it.each([
+    ['start', 'Go on to the next one', true],
+    ['tour', 'the very last chapter', false],
+  ])('cheers at the end of a chapter: %s', async (id, said, goesOn) => {
+    const own = LEVELS.filter(({ chapter }) => chapter === id)
+    has({ done: own.map(level => level.id), last: id })
+    const { user } = openApp('/games/post-island')
+    await visit(user, own[0]!.id)
+    for (const card of solve(own[0]!)!)
+      key({ up: 'ArrowUp', right: 'ArrowRight', forward: 'f', turn_left: 'l', turn_right: 'r', jump: 'j' }[card as 'up']!)
+    await user.click(button('Go'))
+    play(16)
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+    expect(await screen.findByText(new RegExp(said), undefined, SLOW)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next chapter' }) !== null).toBe(goesOn)
+    if (!goesOn) return
+    await user.click(button('Next chapter'))
+    await stage('So many parcels')
+  })
+
+  it('keeps a player’s place with their profile, and adds to what is there', async () => {
+    const where = '2\0post-island\0chapters\0progress'
+    const there = { done: mainOf('start'), opened: [], last: 'start' }
+    mock.storage.set(where, { kind: 'json', json: JSON.stringify(there), bytes_base64: null })
+    const { user } = openApp('/games/post-island?player=2')
+    await stage('So many parcels') // the one to go on with
+    // Another device does more in the meantime.
+    mock.storage.set(where, { kind: 'json', json: JSON.stringify({ ...there, opened: ['jump'] }), bytes_base64: null })
+    await begin(user)
+    await waitFor(() => expect(JSON.parse(mock.storage.get(where)!.json!)).toEqual({ ...there, opened: ['jump'], last: 'parcels' }))
+  })
+
+  it('plays on when the player’s place cannot be read or saved, and says so', async () => {
+    server.use(storageFails)
+    const { user } = openApp('/games/post-island?player=2')
+    await stage('First deliveries')
+    await user.click(button('Chapters'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Your ticks could not be saved.')
+    server.resetHandlers()
+    await user.click(button('Level 1, Next door'))
+    await waitFor(() => expect(mock.storage.size).toBe(1))
+    await user.click(button('Chapters'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    server.use(storageFails)
+    await user.click(button('Level 1, Next door'))
+    await user.click(button('Chapters'))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('has surprise levels of any open chapter, and comes back to the map', async () => {
+    const { user } = openApp('/games/post-island')
+    await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    await user.click(button('Chapters'))
+    await user.click(button('Surprise levels of First deliveries'))
+    await stage('Delivery 1, Next door')
+    for (const name of ['Easier', 'Harder', 'New set']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    const run = mock.runs.get(1)!
+    for (let at = 0; at < 5; at += 1) {
+      await stage(`Delivery ${at + 1}, Next door`)
+      await solveIt(user, run, at)
+      if (at < 4) await user.click(button('Next'))
+    }
+    expect(await screen.findByRole('list', { name: 'All chapters' }, SLOW)).toBeInTheDocument()
+    expect(mock.runs.size).toBe(1)
   })
 
   it('delivers, counts it, and rewinds', async () => {
@@ -222,7 +314,7 @@ describe('Post Island', () => {
     expect(button('Card 1, Right')).toHaveAttribute('aria-current', 'step')
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
-    expect(screen.getByText('1 of 46 delivered')).toBeInTheDocument()
+    expect(screen.getByText('1 of 6 delivered')).toBeInTheDocument()
 
     await user.click(button('Card 2, Right'))
     expect(button('Card 2, Right')).toHaveAttribute('aria-current', 'step')
@@ -262,16 +354,15 @@ describe('Post Island', () => {
     const run = made.runs[0] as RunOut
     mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => ({ ...one, tries: 1, done: at !== 1 && at !== 4 })) })
     const { user } = openApp('/games/post-island?run=7')
-    await begin(user)
     await stage('Delivery 2, Next door')
     for (let at = 2; at < 5; at += 1) await user.click(button('Next'))
     await stage('Delivery 5, Next door')
     await solveIt(user, run, 4)
     expect(await screen.findByRole('heading', { name: '2. Next door' }, SLOW)).toBeInTheDocument()
-    // With them all done, on to the next set.
+    // With them all done, back to the map.
     await stage('Delivery 2, Next door')
     await solveIt(user, run, 1)
-    await waitFor(() => expect(mock.runs.size).toBe(2), SLOW)
+    expect(await screen.findByRole('list', { name: 'All chapters' }, SLOW)).toBeInTheDocument()
   })
 
   it('plays a run for Flashtap: no way out or choice of level, and says when it is over', async () => {
@@ -374,7 +465,7 @@ describe('Post Island', () => {
     await user.click(button('Go'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Splash! She went in the water. The parcel goes to the red doormat.')
-    expect(screen.getByText('0 of 46 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 6 delivered')).toBeInTheDocument()
   })
 
   it('asks which door, with nothing to press but the doors', async () => {
@@ -394,7 +485,7 @@ describe('Post Island', () => {
     await user.click(button('Purple'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Yes, the purple door!')
-    expect(screen.getByText('1 of 46 delivered')).toBeInTheDocument()
+    expect(screen.getByText('1 of 6 delivered')).toBeInTheDocument()
   })
 
   it('ticks each door as it gets its parcel, and holds more cards for several', async () => {
@@ -412,9 +503,9 @@ describe('Post Island', () => {
     for (let i = 0; i < 9; i += 1) key('ArrowUp')
     expect(plan()).toHaveLength(12)
     for (let i = 0; i < 12; i += 1) key('Backspace')
-    await user.click(button('Next'))
     await user.click(button('Back'))
-    await stage(`Delivery ${LEVELS.findIndex(({ id }) => id === 'green-9') + 1}, Blue first`)
+    await user.click(button('Next'))
+    await stage('Delivery 4, Blue first')
     for (const card of ['Right', 'Right']) await user.click(button(card))
     await user.click(button('Go'))
     play(7)
@@ -497,8 +588,8 @@ describe('Post Island', () => {
     const run = made.runs[36] as RunOut
     mock.runs.set(7, { ...run, id: 7 })
     const { user } = openApp('/games/post-island?run=7')
-    await begin(user)
     const at = run.puzzles.findIndex(({ level }) => level === 37)
+    await stage(`Delivery 1, ${run.puzzles[0]!.name}`)
     for (let i = 0; i < at; i += 1) await user.click(button('Next'))
     const level = run.puzzles[at]!.puzzle as Level
     expect(new Set(solve(level)!)).toEqual(new Set(level.hand))
@@ -557,6 +648,7 @@ describe('Post Island', () => {
   })
 
   it('mends a plan so that it goes to the colour asked for', async () => {
+    has({ done: mainOf('parcels') }) // it is that chapter's bonus level
     const { user } = openApp('/games/post-island')
     await visit(user, 'green-12')
     expect(screen.getByRole('status')).toHaveTextContent('This plan should go to the blue door')
@@ -629,9 +721,10 @@ describe('Post Island', () => {
     const speech = installFakeSpeech()
     try {
       const { user } = openApp('/games/post-island')
-      await visit(user, 'green-1')
+      await begin(user)
+      await stage('Delivery 1, Next door')
       const clip = (line: string) => `/api/speech/${LINES.indexOf(line)}.wav`
-      await waitFor(() => expect(speech.clips()).toEqual([clip(opening(0)), clip('Let’s go!'), clip(ask(LEVELS[0]!))]))
+      await waitFor(() => expect(speech.clips()).toEqual([clip(opening(CHAPTERS[0]!, 0)), clip('Let’s go!'), clip(ask(LEVELS[0]!))]))
       const linger = () => act(() => new Promise(done => setTimeout(done, LINGER + 100)))
       const over = (name: string, pointerType: string) => fireEvent.pointerOver(button(name), { pointerType })
       over('Up', 'mouse')
@@ -680,17 +773,18 @@ describe('Post Island', () => {
     const speech = installFakeSpeech()
     try {
       const { user } = openApp('/games/post-island')
-      await visit(user, 'green-1')
+      await begin(user)
+      await stage('Delivery 1, Next door')
       const clip = (line: string) => `/api/speech/${LINES.indexOf(line)}.wav`
       // Without the names of the buttons pressed on the way.
-      const names = LINES.slice(LINES.indexOf('Up')).map(clip)
+      const names = ['Let’s go!', ...LINES.slice(LINES.indexOf('Up'))].map(clip)
       const said = () => speech.clips().filter(line => !names.includes(line))
       const bump = clip('Bump! A tree was in the way. The parcel goes to the red doormat.')
-      await waitFor(() => expect(said()).toEqual([clip(opening(0)), clip(ask(LEVELS[0]!))]))
+      await waitFor(() => expect(said()).toEqual([clip(opening(CHAPTERS[0]!, 0)), clip(ask(LEVELS[0]!))]))
       await user.click(button('Up'))
       await user.click(button('Go'))
       play(7)
-      expect(said()).toEqual([clip(opening(0)), clip(ask(LEVELS[0]!)), bump])
+      expect(said()).toEqual([clip(opening(CHAPTERS[0]!, 0)), clip(ask(LEVELS[0]!)), bump])
       await user.click(button('Up')) // the words go back to what to do, which is not said again
       expect(said()).toHaveLength(3)
       await user.click(button('Go'))
@@ -709,31 +803,14 @@ describe('Post Island', () => {
 
   const openBag = async (route = '/games/post-island') => {
     const { user } = openApp(route)
-    await user.click(await screen.findByRole('radio', { name: 'Postbag' }, SLOW))
-    expect(await screen.findByText('Level 1 of 52: Next door')).toBeInTheDocument()
-    return user
+    await user.click(await screen.findByRole('button', { name: 'Chapters' }, SLOW))
+    await user.click(button('Surprise levels of First deliveries'))
+    return { user }
   }
 
-  it('opens a bag of fresh maps, harder or easier', async () => {
-    const user = await openBag()
-    await begin(user)
-    expect(screen.getByText('0 of 5 delivered')).toBeInTheDocument()
-    expect(button('Easier')).toBeDisabled()
-    await user.click(button('Harder'))
-    expect(await screen.findByText('Level 2 of 52: Round the corner')).toBeInTheDocument()
-    await user.click(button('Next'))
-    await user.click(button('New set'))
-    expect(await screen.findByRole('heading', { name: '1. Round the corner' })).toBeInTheDocument()
-    expect([...mock.runs.values()].map(run => run.level)).toEqual([1, 2, 2])
-    await user.click(button('Easier'))
-    expect(await screen.findByText('Level 1 of 52: Next door')).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Starters' }))
-    expect(await screen.findByText('0 of 46 delivered')).toBeInTheDocument()
-  })
-
-  it('keeps how each delivery went for the player, and offers the next level', async () => {
-    const user = await openBag('/games/post-island?player=2')
-    await begin(user)
+  it('keeps how each delivery of a bag went for the player', async () => {
+    const { user } = await openBag('/games/post-island?player=2')
+    await stage('Delivery 1, Next door')
     const words = { up: 'Up', right: 'Right', down: 'Down', left: 'Left' } as Record<string, string>
     for (const [index, { puzzle }] of mock.runs.get(1)!.puzzles.entries()) {
       await stage(`Delivery ${index + 1}, Next door`)
@@ -756,8 +833,6 @@ describe('Post Island', () => {
     // Again for fun: it is already done, so nothing more is said about it.
     await user.click(button('Go again'))
     play(5)
-    await user.click(await screen.findByRole('button', { name: 'Next level' }))
-    expect(await screen.findByText('Level 2 of 52: Round the corner')).toBeInTheDocument()
     const run = mock.runs.get(1)!
     expect([run.profile_id, ...run.puzzles.map(puzzle => puzzle.tries)]).toEqual([2, 2, 1, 1, 0, 0])
   })
@@ -766,10 +841,8 @@ describe('Post Island', () => {
     const run = made.runs[51] as RunOut
     mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => (at < 2 ? { ...one, tries: 1, done: true } : one)) })
     const { user } = openApp('/games/post-island?run=7')
-    await begin(user)
     await stage('Delivery 3, The grand round')
     expect(screen.getByText('2 of 5 delivered')).toBeInTheDocument()
-    expect(button('Harder')).toBeDisabled()
     const names = { forward: 'Forward', turn_left: 'Turn left', turn_right: 'Turn right' } as Record<string, string>
     const cards = solve(run.puzzles[2]!.puzzle as Level)!
     expect(cards).toContain('jump')
@@ -785,44 +858,27 @@ describe('Post Island', () => {
 
   it('says that a bag is on its way', async () => {
     server.use(startRunWaits)
-    const { user } = openApp('/games/post-island')
-    await user.click(await screen.findByRole('radio', { name: 'Postbag' }, SLOW))
-    expect(await screen.findByText('Packing the postbag…')).toBeInTheDocument()
-  })
-
-  it('does not open a bag that comes after going back to the starters', async () => {
-    let send = () => {}
-    const sent = new Promise<void>(resolve => (send = resolve))
-    server.use(startRunAfter(sent))
-    mock.runs.set(1, made.runs[0] as RunOut)
-    const { user, router } = openApp('/games/post-island?run=1')
-    await user.click(await screen.findByRole('button', { name: 'Harder' }, SLOW))
-    await user.click(screen.getByRole('radio', { name: 'Starters' }))
-    send()
-    await waitFor(() => expect(mock.runs.size).toBe(2))
-    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
-    expect(router.state.location.search).toBe('')
-    expect(screen.getByText('0 of 46 delivered')).toBeInTheDocument()
+    await openBag()
+    expect(await screen.findByText('Packing some surprises…')).toBeInTheDocument()
+    expect(button('Level 1, Next door')).toBeDisabled() // it would only be taken away again
   })
 
   it('takes no run for a number that cannot be one', async () => {
     openApp('/games/post-island?run=0')
-    expect(await screen.findByText('0 of 46 delivered', undefined, SLOW)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'First deliveries' }, SLOW)).toBeInTheDocument()
   })
 
   it('says so when a bag does not come', async () => {
     server.use(startRunFails)
-    const { user } = openApp('/games/post-island')
-    await user.click(await screen.findByRole('radio', { name: 'Postbag' }, SLOW))
-    expect(await screen.findByRole('alert')).toHaveTextContent('The postbag did not arrive.')
-    expect(screen.getByText('0 of 46 delivered')).toBeInTheDocument()
+    await openBag()
+    expect(await screen.findByRole('alert')).toHaveTextContent('The surprises did not arrive.')
+    expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
   })
 
   it('says so when a go is not saved, and the game goes on', async () => {
     server.use(reportGoFails)
     mock.runs.set(1, made.runs[0] as RunOut)
     const { user } = openApp('/games/post-island?run=1')
-    await begin(user)
     await stage('Delivery 1, Next door')
     await user.click(button('Up'))
     await user.click(button('Go'))
@@ -840,7 +896,6 @@ describe('Post Island', () => {
     const run = made.runs[0] as RunOut
     mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => ({ ...one, tries: at && 1, done: at > 0 })) })
     const { user } = openApp('/games/post-island?run=7')
-    await begin(user)
     await stage('Delivery 1, Next door')
     await solveIt(user, run, 0)
     await rest()

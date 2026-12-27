@@ -1,6 +1,7 @@
 // Everything the game says, on the screen and aloud.
 import { has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid } from './rules'
-import { CHAPTERS, opening } from './chapters'
+import { chapterLines } from '../../chapters/words'
+import { CHAPTERS } from './chapters'
 import { CARD_NAMES } from './cards'
 import { LESSON_LINES } from './lesson'
 import { type DoorMark, DOORS } from './scene'
@@ -135,7 +136,7 @@ export const guessed = (guess: string | null, answer: string) =>
 
 /** The other buttons on the screen. */
 const BUTTONS =
-  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again,Chapters,Let’s go!,Show me,Skip'.split(
+  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Easier,Harder,New set,Next level,Save it again,Show me,Skip'.split(
     ',',
   )
 
@@ -172,7 +173,7 @@ export const LINES: readonly string[] = [
   ]),
   ...MARKS.flatMap(mark => [guessed(mark, mark), guessed(null, mark)]),
   ...LESSON_LINES,
-  ...CHAPTERS.map((_, at) => opening(at)),
+  ...chapterLines(CHAPTERS),
   ...Object.values(CARD_NAMES),
   ...Object.values(DOORS),
   ...BUTTONS,

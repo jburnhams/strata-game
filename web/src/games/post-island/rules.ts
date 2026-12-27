@@ -12,6 +12,8 @@ export type Level = {
   readonly name: string
   /** For one made by hand: the id of its chapter (`chapters.ts`). */
   readonly chapter?: string
+  /** One more for whoever has opened the next chapter. */
+  readonly bonus?: boolean
   /** Cards that say where to go on the map, cards from her own point of view, or both. */
   readonly cards: 'point' | 'both' | 'turn'
   readonly facing: Heading

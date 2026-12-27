@@ -23,20 +23,21 @@ import {
   X,
 } from 'lucide-react'
 import { type PointerEventHandler, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOnShow } from 'strata-react'
+import { Button, SayAgain, Slider, useClips, usePickPlace, useSayOnShow } from 'strata-react'
 import type { MapOut } from '../../api'
+import { Book, ChapterSplash, useBook } from '../../chapters'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { lowSpec } from '../../engine/quality'
 import { STATIC } from '../../publish'
-import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
+import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { FLOATING, useImmersive, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
-import { CHAPTERS, FIRSTS } from './chapters'
-import { ChapterSplash } from './ChapterSplash'
+import { CHAPTERS } from './chapters'
+import { ChapterShow } from './ChapterShow'
 import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
 import { type Card, deckOf, type Heading, isHers, leftOf, type Level, LEVELS, maxCards, moved, type Run, run, unplayed } from './rules'
@@ -86,46 +87,35 @@ const keepsKey = (target: EventTarget | null, key: string) =>
 /** A screen as small as a phone's, either way up. */
 const PHONE = '(max-width: 639px), (max-height: 500px)'
 
-const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
-const chapterOf = (level: Level) => CHAPTERS.findIndex(({ id }) => id === level.chapter)
-
-/** The ones made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
-export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
+/** The ones made by hand, in chapters, or a bag of fresh ones from the server (`post_island.py`). */
+export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const bag = useRun('post-island', playerId)
   const flashtap = useFromFlashtap()
   const [muted, setMuted] = useState(false)
-  // The chapter whose splash screen has been seen. Any other opens with its own.
-  const [opened, setOpened] = useState<number | null>(null)
+  const book = useBook({ slug: 'post-island', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Flashtap's run opens with its chapter's splash screen. A bag from the map does not: that has been seen.
+  const [opened, setOpened] = useState(!flashtap)
   const [taught, setTaught] = useTaught('post-island', playerId)
   const play = useSounds(soundUrls, muted)
   // Flashtap's page decides how much of the screen a game has.
   const { full, toggle } = useImmersive(!flashtap)
-  const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number, toChapter: (chapter: number) => void) =>
-    opened === chapter ? (
-      <Delivery
-        level={level}
-        number={number}
-        onTry={onTry}
-        play={play}
-        muted={muted}
-        lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
-        webgpuAvailable={webgpuAvailable}
-        wide={full}
-      />
-    ) : (
-      <ChapterSplash
-        chapter={chapter}
-        muted={muted}
-        busy={bag.starting}
-        choose={!flashtap}
-        webgpuAvailable={webgpuAvailable}
-        wide={full}
-        onGo={to => {
-          setOpened(to)
-          if (to !== chapter) toChapter(to)
-        }}
-      />
-    )
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number) => (
+    <Delivery
+      level={level}
+      number={number}
+      onTry={onTry}
+      play={play}
+      muted={muted}
+      lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
+      webgpuAvailable={webgpuAvailable}
+      wide={full}
+    />
+  )
+  const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} wide={full} webgpuAvailable={webgpuAvailable} />
+  const toMap = () => {
+    bag.close()
+    book?.goTo({ on: 'map' })
+  }
   const sound = (
     <Button
       size="sm"
@@ -173,35 +163,20 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
                 <HoldButton onHold={onExit}>Games</HoldButton>
               ))}
             <h1 className={full ? 'sr-only' : 'type-heading'}>Post Island</h1>
-            {/* A postbag is made by the server, so the static edition has the ones made by hand only. Full screen, there is
-                room for this on the splash screens only. */}
-            {!STATIC && !flashtap && !(full && opened !== null) && (
-              <div className={full ? 'max-sm:portrait:hidden' : ''}>
-                <ToggleGroup
-                  label="Deliveries"
-                  value={bag.id === null ? 'first' : 'bag'}
-                  onChange={to => (to === 'bag' ? bag.start() : bag.close())}
-                  options={[
-                    { value: 'first', label: 'Starters' },
-                    { value: 'bag', label: 'Postbag' },
-                  ]}
-                />
-              </div>
-            )}
             {!flashtap && (
-              <Button size="sm" variant={full ? 'ghost' : 'outline'} disabled={opened === null} onClick={() => setOpened(null)}>
+              <Button size="sm" variant={full ? 'ghost' : 'outline'} disabled={bag.id === null && book?.page.on === 'map'} onClick={toMap}>
                 {full && <LayoutGrid aria-hidden />}
                 <span className={full ? 'sr-only' : ''}>Chapters</span>
               </Button>
             )}
             {bag.starting && (
               <p role="status" className="type-body-sm">
-                Packing the postbag…
+                Packing some surprises…
               </p>
             )}
             {bag.failed && (
               <p role="alert" className="type-body-sm text-danger">
-                The postbag did not arrive. Try again.
+                The surprises did not arrive. Try again.
               </p>
             )}
             {!flashtap && sound}
@@ -212,20 +187,35 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
             )}
           </header>
           {STATIC || bag.id === null ? (
-            <Round
-              turns={STARTERS}
-              doneWord="delivered"
-              floating={full}
-              draw={(level, number, onTry, goTo) => draw(level, number, onTry, chapterOf(level), to => goTo(FIRSTS[to]!))}
-            />
+            book && (
+              <Book
+                book={book}
+                doneWord="delivered"
+                draw={draw}
+                picture={picture}
+                // Fresh maps are made by the server, which the static edition does without.
+                onFresh={STATIC ? undefined : bag.startChapter}
+                busy={bag.starting}
+                muted={muted}
+                wide={full}
+              />
+            )
           ) : (
             <RunRound<MapOut>
               id={bag.id}
               doneWord="delivered"
               floating={full}
-              // The chapter is the run's own. Some of its maps come from others.
-              draw={(level, number, onTry, run) => draw(level, number, onTry, run.chapter!, to => bag.start(run.chapters[to]!.first))}
+              draw={(level, number, onTry, run) =>
+                opened ? (
+                  draw(level, number, onTry, run.chapter!)
+                ) : (
+                  <ChapterSplash chapter={CHAPTERS[run.chapter!]!} at={run.chapter!} muted={muted} wide={full} onGo={() => setOpened(true)}>
+                    {picture(run.chapter!)}
+                  </ChapterSplash>
+                )
+              }
               onStart={bag.start}
+              onEnd={toMap}
               busy={bag.starting}
             >
               {flashtap && sound}

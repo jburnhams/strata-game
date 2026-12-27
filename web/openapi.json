@@ -808,6 +808,18 @@
    },
    "RunStartIn": {
     "properties": {
+     "chapter": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chapter"
+     },
      "level": {
       "anyOf": [
        {

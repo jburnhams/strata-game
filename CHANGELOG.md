@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (chapters, for every game)
+
+**A game can be told in chapters, with a map to go to any level, and Post Island is the first on it.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all. Need a better way to navigate them - ie skip chapters or levels within a chapter. Perhaps players have to complete certain number of levels to open next chapter. Ie most of them but can then have additional bonus levels per chapter - could be offered choice. Also look at random level generation per chapter".
+
+- **new** `web/src/chapters/`: `useBook` keeps a player's place (with their profile on the server, a guest's on the device), and `Book` draws the map, a chapter's splash screen, or its levels. `progress.ts` has the rules: three in five of a chapter's levels open the next, and then its bonus levels show. Holding Open on the map opens a chapter before its time.
+- Surprise levels: the dice on the map ask for a run of one chapter (`POST /api/games/{game}/runs` with `chapter`), a bag of five of its kinds of level, freshly made, with what was missed there first (`runs.compose_chapter`).
+- `Round` can start at a given level (`from`), and its Next can lead out of the last one (`onPast`). `RunRound` can end instead of going on (`onEnd`).
+- Post Island: the Starters and Postbag switch is gone, as the map has both. Every chapter has a bonus level: six are new, from the map maker, and four were its last.
+
 ## 2026-12-27 (Post Island: a hand of cards)
 
 **A new third chapter deals real cards instead of buttons: each can be laid once, and on most levels all of them have to be played before Go will work.** Asked: "perhaps one earlier chapter, instead of buttons, has literal cards to lay? then another quirk could be, must them all - ie cant press go button until all played".

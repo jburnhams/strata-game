@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from strata_game import profiles, runs
 from strata_game.ladders import LADDERS
 from strata_game.models import RunPuzzle
-from strata_game.runs import Slot, compose, next_level, owed, puzzle_score, run_score
+from strata_game.runs import Slot, compose, compose_chapter, next_level, owed, puzzle_score, run_score
 
 GAME = "post-island"
 
@@ -176,3 +176,24 @@ def test_the_api(client: TestClient):
     player = client.post("/api/profiles", json={"name": "Fox"}).json()["id"]
     client.post(f"/api/games/{GAME}/runs", json={"profile_id": player})
     assert client.get(f"/api/profiles/{player}/progress").json()[0]["runs"] == 1
+
+
+def test_a_bag_of_one_chapter_has_all_kinds_of_its_levels_and_what_was_missed_there():
+    bag = compose_chapter(range(12, 18), [3, 14], seed=1)
+    levels = [slot.level for slot in bag]
+    assert levels == sorted(set(levels))
+    assert set(levels) <= set(range(12, 18))
+    assert [slot.level for slot in bag if slot.back] == [14]
+    assert bag != compose_chapter(range(12, 18), [3, 14], seed=2)
+    assert [slot.level for slot in compose_chapter(range(4, 6), [], seed=1)].count(4) in (2, 3)
+    assert {slot.level for slot in compose_chapter(range(4, 5), [4], seed=1)} == {4}
+
+
+def test_a_run_of_a_chapter(client: TestClient):
+    url = f"/api/games/{GAME}/runs"
+    run = client.post(url, json={"chapter": "hand", "seed": 3}).json()
+    assert run["chapters"][run["chapter"]]["id"] == "hand"
+    assert {p["level"] for p in run["puzzles"]} <= set(range(12, 18))
+    assert client.post(url, json={"chapter": "tour"}).status_code == 200
+    assert client.post(url, json={"chapter": "nowhere"}).status_code == 400
+    assert client.post(url, json={"chapter": "hand", "level": 2}).status_code == 400
