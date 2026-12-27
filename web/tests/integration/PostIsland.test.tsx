@@ -404,9 +404,9 @@ describe('Post Island', () => {
   it('edits the plan with buttons', async () => {
     const { user } = openApp('/games/post-island')
     await visit(user, 'green-1')
-    expect(button('Take off')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Take off' })).not.toBeInTheDocument() // nothing to bin yet
     for (const card of ['Right', 'Up', 'Down']) await user.click(button(card))
-    expect(button('Next card')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Take off')).not.toHaveAttribute('aria-pressed') // the next card's place is the bin
     // A direction takes the place of the picked card, until the space at the end is picked again.
     await user.click(button('Card 2, Up'))
     expect(button('Next card')).toHaveAttribute('aria-pressed', 'false')
@@ -430,7 +430,7 @@ describe('Post Island', () => {
     await user.click(button('Take off')) // none is picked, so the last goes
     expect(plan()).toEqual(['Right', 'Left'])
     await user.click(button('Card 1, Right'))
-    await user.click(button('Take off'))
+    await user.click(button('Card 1, Right')) // tapped again, it comes off
     expect(plan()).toEqual(['Left'])
   })
 
@@ -536,12 +536,12 @@ describe('Post Island', () => {
     const { user } = openApp('/games/post-island')
     await visit(user, 'green-10')
     expect(screen.getByRole('status')).toHaveTextContent('You only have 5 squares for cards.')
-    const spaces = () => screen.queryAllByRole('button', { name: /^(Next card|Empty square)$/ })
+    const spaces = () => screen.queryAllByRole('button', { name: /^(Next card|Empty square|Take off)$/ })
     expect(spaces()).toHaveLength(5)
     for (const card of ['Right', 'Up', 'Up', 'Right']) await user.click(button(card))
     expect(spaces()).toHaveLength(1)
     await user.click(button('Right'))
-    expect(spaces()).toHaveLength(0)
+    expect(spaces()).toEqual([button('Take off')]) // a full plan still has a bin
     expect(button('Right')).toBeDisabled()
     await user.click(button('Go'))
     play(9)
@@ -715,10 +715,13 @@ describe('Post Island', () => {
     drag(button('Card 1, Right'), 140) // on the third
     expect(plan()).toEqual(['Up', 'Down', 'Right'])
     await settle()
-    drag(button('Card 1, Up'), 200) // on the empty square, so to the end
+    drag(button('Card 1, Up'), 200) // on the next card's place, which is the bin
+    expect(plan()).toEqual(['Down', 'Right'])
+    await settle()
+    drag(button('Up'), 140) // back, from below, on the same place
     expect(plan()).toEqual(['Down', 'Right', 'Up'])
     await settle()
-    drag(button('Card 3, Up'), 200) // it is at the end already
+    drag(button('Card 3, Up'), 140) // on its own square
     drag(button('Card 1, Down'), 20, 900) // far from any
     expect(plan()).toEqual(['Down', 'Right', 'Up'])
     await settle()
