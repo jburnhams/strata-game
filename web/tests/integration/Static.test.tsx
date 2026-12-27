@@ -3,7 +3,7 @@ import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { server } from '../utils/server'
 import { screen, waitFor } from '../utils/render'
 
@@ -22,9 +22,27 @@ afterAll(() => {
 })
 
 describe('the static edition', () => {
+  beforeEach(() => server.use(http.get('*/etch/*', () => new HttpResponse(new ArrayBuffer(0)))))
+
   it('takes models and sounds from beside the page', () => {
     expect(api.etchInstanceUrl(5)).toMatch(/etch\/models\/5\.glb$/)
     expect(api.etchSoundUrl(6)).toMatch(/etch\/sounds\/6\.mp3$/)
+  })
+
+  it('shows the picture and how far it has got while the files come', async () => {
+    let release!: () => void
+    const held = new Promise<void>(resolve => (release = resolve))
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/etch/*', async () => {
+        await held
+        return new HttpResponse(null, { status: 404 })
+      }),
+    )
+    renderRoutes(edition.routes, { route: '/post-island' })
+    expect(screen.getByRole('meter', { name: 'Loading' })).toBeInTheDocument()
+    release()
+    expect(await screen.findByRole('heading', { name: '1. Next door' }, { timeout: 20_000 })).toBeInTheDocument()
   })
 
   it('goes from the shelf to the hand-made levels, with no postbag', async () => {

@@ -21,7 +21,19 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown at once, while the code loads; the app replaces it. -->
+    <div id="root">
+      <div style="display: grid; place-content: center; justify-items: center; gap: 1rem; min-height: 100vh; padding: 1rem">
+        <img
+          src="%BASE_URL%cards/post-island.jpg"
+          alt=""
+          width="1200"
+          height="630"
+          style="width: min(40rem, 100%); height: auto; border-radius: 0.75rem"
+        />
+        <progress aria-label="Loading" style="width: min(20rem, 80%)"></progress>
+      </div>
+    </div>
     <script type="module" src="/src/static/main.tsx"></script>
   </body>
 </html>
