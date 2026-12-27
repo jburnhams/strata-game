@@ -325,7 +325,7 @@ describe('the story', () => {
     }
   })
 
-  it('deals with each hazard once, which uses up what it was done with', () => {
+  it('deals with each hazard once, and what did it goes when there is no other to do', () => {
     const twice = tell(run(small(['SrRG'], {}), cards('right right left right right')))
     const once = tell(run(small(['Sr.G'], {}), cards('right right left right right')))
     expect(twice.duration - once.duration).toBeCloseTo(3.4)
@@ -354,12 +354,17 @@ describe('the story', () => {
     expect(story.sample(story.duration)).toMatchObject({ kit: '', used: 'm', done: '(2,0)' })
   })
 
-  it('has one thing for one hazard, and a cleared square stays clear', () => {
-    const end = (map: string, plan: string, more: Partial<Level> = {}) => run(small([map], more), cards(plan)).end
-    expect(end('SmMMG', 'right right right right')).toBe('caught')
-    expect(end('SmMMG', 'right right left right right')).toBe('caught') // no other mop where that one was
-    expect(end('SmM.G', 'right right right left left right right right')).toBe('delivered')
-    expect(end('SrRRG', 'forward jump', { cards: 'turn', jump: true })).toBe('caught')
+  it('keeps a mop for as long as there is slime on the island', () => {
+    const told = (map: string[], plan: string) => tell(run(small(map), cards(plan)))
+    const both = told(['SmMMG'], 'right right right right')
+    const pops = (story: ReturnType<typeof tell>) => story.cuesIn(0, story.duration).filter(name => name === 'pop').length
+    expect(both.sample(both.starts[2]! + 0.01)).toMatchObject({ kit: 'm', used: '', done: '(2,0)' })
+    expect(both.sample(both.starts[3]! + 0.01)).toMatchObject({ kit: '', used: 'm', done: '(2,0)(3,0)' })
+    expect(both.sample(both.duration)).toMatchObject({ kit: '', used: 'm' })
+    expect(pops(both)).toBe(2) // as she takes it, and as it goes
+    const other = told(['SmMG', '...M'], 'right right right')
+    expect(other.sample(other.duration)).toMatchObject({ kit: 'm', used: '' })
+    expect(pops(other)).toBe(1)
   })
 
   it('deals with a dragon and what is behind it in one jump, one after the other', () => {

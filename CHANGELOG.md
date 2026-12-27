@@ -4,13 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-27 (Post Island: mopping, and things used up)
 
-**Tuppence scrubs the slime away with the mop, and whatever she uses goes pop when it has done its job.** Asked: "Needs a better animation for using mop to clean up slime. Items should disappear once used", and then "Same for using feather on dragon".
+**Tuppence scrubs the slime away with the mop, and whatever she uses goes pop after its last job on the island.** Asked: "Needs a better animation for using mop to clean up slime. Items should disappear once used", "Same for using feather on dragon", "Actually some levels can have multiple uses of items so consider that".
 
 - `web/src/games/post-island/story.ts`, `scene.ts`: she bends over the slime and sways as the mop goes over it four times, squelching, with suds; the slime is pushed about and wiped away. The mop is bigger and has a handle that can be seen.
 - The feather comes down to the dragon and tickles its tummy, its side and its chin. It squirms, laughs harder at each, cries with laughter, and floats up out of the way, turning head over heels.
 - `web/src/engine/block-scene.ts`: a block that is tilted and rolled at once now rolls and tilts about its own sides whichever way it faces.
-- `rules.ts`, `src/strata_game/post_island.py`: a thing deals with one hazard and is then gone, so a second hazard of the kind needs another. The square it cleared stays clear. A plank stays where it was laid. Before, a thing was kept and worked on every hazard of its kind.
-- `levels.json`: "Feather, mop, and off" has one slime, as it has one mop. New maps from the postbag follow the rule by themselves; the levels are as hard as they were, so the ladder's version stays.
+- `story.ts`: a thing goes when there is no other hazard of its kind left, and she keeps it until then. The rules are as they were: one mop does for every slime. A plank stays where it was laid.
 
 ## 2026-12-27 (a high-spec look, and iPhones get it)
 

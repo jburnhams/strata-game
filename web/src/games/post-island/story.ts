@@ -31,7 +31,7 @@ export type Pose = {
   readonly right: number
   /** 1 is her usual size. */
   readonly size: number
-  /** The things she carries, those she has used up, and one on its way from its square to her: 0 to 1. */
+  /** The things she carries, those with nothing left to do, which are gone, and one on its way from its square to her: 0 to 1. */
   readonly kit: string
   readonly used: string
   readonly taking: string
@@ -44,6 +44,8 @@ export type Pose = {
   /** 0 to 1: how far that one has turned to her, been dealt with, and done its worst. */
   readonly notice: number
   readonly calm: number
+  /** 0 to 1: how far what she is using has gone, on its last job. */
+  readonly spent: number
   readonly act: number
   /** 0 to 1: the dragon's breath, and how long there has been smoke, which is gone again at 1. */
   readonly flame: number
@@ -76,6 +78,7 @@ export const CALM = {
   foe: '',
   notice: 0,
   calm: 0,
+  spent: 0,
   act: 0,
   flame: 0,
   smoke: 0,
@@ -795,7 +798,8 @@ function giving(clip: SequenceClip<Pose>, at: string): SequenceClip<Pose> {
   }
 }
 
-/** How far through being dealt with a hazard is when the thing that did it goes pop. A plank stays, over its hole. */
+/** How far through being dealt with a hazard is when the thing that did it is back over her head, or goes pop after its last
+ * job. A plank stays, over its hole. */
 export const VANISH = 0.86
 
 /** From when to when she mops, and how many times across and back. */
@@ -828,22 +832,18 @@ const DEALT: Record<Hazard, readonly (readonly [at: number, name: SoundName])[]>
     [0.35, 'giggle'],
     [0.54, 'giggle'],
     [0.74, 'whistle'],
-    [VANISH, 'pop'],
   ],
   F: [
     [0.35, 'splash'],
     [0.45, 'sizzle'],
-    [VANISH, 'pop'],
   ],
   P: [[0.7, 'thud']],
-  M: [
-    ...Array.from({ length: STROKES }, (_, i) => [MOPPING[0] + ((MOPPING[1] - MOPPING[0]) * i) / STROKES, 'squish'] as const),
-    [VANISH, 'pop'],
-  ],
+  M: Array.from({ length: STROKES }, (_, i) => [MOPPING[0] + ((MOPPING[1] - MOPPING[0]) * i) / STROKES, 'squish'] as const),
 }
 
-/** She faces the hazard, stops at `facing` through the clip to deal with it, and then goes on. */
-function dealing(clip: SequenceClip<Pose>, facing: number, { x, y, kind }: Spot): SequenceClip<Pose> {
+/** She faces the hazard, stops at `facing` through the clip to deal with it, and then goes on, without the thing if that was
+ * its last job. */
+function dealing(clip: SequenceClip<Pose>, facing: number, { x, y, kind }: Spot, last: boolean): SequenceClip<Pose> {
   const takes = TAKES[kind]
   const seconds = clip.seconds + takes
   const [stop, on] = [(facing * clip.seconds) / seconds, (facing * clip.seconds + takes) / seconds]
@@ -852,13 +852,18 @@ function dealing(clip: SequenceClip<Pose>, facing: number, { x, y, kind }: Spot)
     seconds,
     cues: [
       ...clip.cues!.map(({ at, name }) => ({ at: at * clip.seconds > facing * clip.seconds ? at * (1 - on) + on : at, name })),
-      ...DEALT[kind].map(([at, name]) => cue(stop + at * (on - stop), name)),
+      ...[...DEALT[kind], ...(last && kind !== 'P' ? [[VANISH, 'pop'] as const] : [])].map(([at, name]) =>
+        cue(stop + at * (on - stop), name),
+      ),
     ],
     pose: t => {
       const calm = part(t, stop, on)
-      const before = clip.pose(t < on ? facing * part(t, 0, stop) : facing + (1 - facing) * part(t, on, 1))
-      if (calm === 1)
-        return { ...before, done: before.done + foe, kit: before.kit.replace(ITEMS[kind], ''), used: before.used + ITEMS[kind] }
+      const rest = clip.pose(t < on ? facing * part(t, 0, stop) : facing + (1 - facing) * part(t, on, 1))
+      if (calm === 1) {
+        const left = last ? { kit: rest.kit.replace(ITEMS[kind], ''), used: rest.used + ITEMS[kind] } : {}
+        return { ...rest, ...left, done: rest.done + foe }
+      }
+      const before = { ...rest, spent: last ? part(calm, VANISH, 1) : 0 }
       const busy = fade(calm)
       if (kind === 'M') {
         // Bent over it, her whole self going from side to side with the mop.
@@ -911,6 +916,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   let turn = degrees(run.start.heading)
   let done = ''
   let used = ''
+  const without = (kit: string) => kit.replace(new RegExp(`[${used} ]`, 'g'), '')
   const laid: Record<string, number> = {}
   for (const [at, move] of run.moves.entries()) {
     const { card, from, to, what, hit, reach = 1, deals = [] } = move
@@ -919,8 +925,8 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
     const quarter = (degrees(to.heading) - degrees(from.heading) + 360) % 360
     turn += quarter > 180 ? quarter - 360 : quarter
     const after = turn
-    const still = { ...CALM, open: Number(from.open), given: from.got, kit: from.kit, used, done, laid: { ...laid } }
-    const taking = to.kit.split('').find(thing => !from.kit.includes(thing)) ?? '' // nothing is used on a square with something to take
+    const still = { ...CALM, open: Number(from.open), given: from.got, kit: without(from.kit), used, done, laid: { ...laid } }
+    const taking = to.kit.split('').find(thing => !from.kit.includes(thing)) ?? ''
     const foe = what === 'caught' ? run.mat : ''
     const goes = from.x !== to.x || from.y !== to.y
     // Facing comes first, so a turn is seen to be finished before any step begins.
@@ -981,11 +987,23 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
         return { ...pose, x, y, lift: goes ? hop * arc(moved) : 0 }
       },
     }
+    const fresh = deals.filter(({ x, y }) => !done.includes(spot(x, y)))
+    // Whether there is no other of its kind left on the island, so that what deals with it is not needed again.
+    const isLast = (deal: Spot) => {
+      const now = fresh
+        .slice(0, fresh.indexOf(deal) + 1)
+        .map(({ x, y }) => spot(x, y))
+        .join('')
+      return run.wild.every(({ x, y, kind }) => kind !== deal.kind || (done + now).includes(spot(x, y)))
+    }
     // Each on its own, the nearest first; what was dealt with stays so.
-    const whole = deals.reduceRight((rest, deal) => dealing(rest, (facing * clip.seconds) / rest.seconds, deal), clip)
-    for (const { x, y, kind } of deals) if (kind === 'P') laid[spot(x, y)] = after
-    done += deals.map(({ x, y }) => spot(x, y)).join('')
-    used += deals.map(({ kind }) => ITEMS[kind]).join('')
+    const whole = fresh.reduceRight((rest, deal) => dealing(rest, (facing * clip.seconds) / rest.seconds, deal, isLast(deal)), clip)
+    for (const { x, y, kind } of fresh) if (kind === 'P') laid[spot(x, y)] = after
+    used += fresh
+      .filter(isLast)
+      .map(({ kind }) => ITEMS[kind])
+      .join('')
+    done += fresh.map(({ x, y }) => spot(x, y)).join('')
     clips.push(
       gives
         ? giving(
@@ -1005,7 +1023,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   const given = run.end === 'delivered' && gave ? got.replace(run.mat, '') : got
   const caught = run.end === 'caught' ? (run.mat as Hazard) : null
   const { x, y, kit } = run.place
-  const end = { ...CALM, given, at: run.mat, open: Number(run.place.open), x, y, turn, kit, used, done, laid }
+  const end = { ...CALM, given, at: run.mat, open: Number(run.place.open), x, y, turn, kit: without(kit), used, done, laid }
   const ways: readonly Ending[] = ENDINGS[off ? 'edge' : (crash ?? caught ?? (run.end as Exclude<End, 'caught'>))]
   const met = caught && { ...end, ...(caught === 'R' ? along(end, ahead, -HALT) : {}), foe: spot(x, y), notice: 1 }
   const crashed = crash && { ...end, ...along(end, ahead, last!.reach! - CRASHED[crash][0]), lift: CRASHED[crash][1] }

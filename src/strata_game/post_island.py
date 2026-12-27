@@ -38,8 +38,8 @@ DECKS: dict[Cards, tuple[Card, ...]] = {
 OPEN, START, MAT, HOUSE, TREE, WATER, LOG, BUTTON, GATE = ".", "S", "G", "H", "T", "~", "L", "o", "X"
 COLOURS = "ABCD"  # the doormats when there are several doors: red, blue, yellow and purple
 MATS = frozenset((MAT, *COLOURS))
-# What ends a go for whoever arrives without the thing that deals with it, which waits on a square of its own. A thing is used
-# up by the first hazard it deals with, and that hazard stays gone.
+# What ends a go for whoever arrives without the thing that deals with it, which waits on a square of its own. Whoever has
+# the thing keeps it, and deals with every hazard of that kind.
 DRAGON, FIRE, HOLE, SLIME = "R", "F", "P", "M"
 ITEMS = {DRAGON: "r", FIRE: "f", HOLE: "p", SLIME: "m"}  # a feather, a bucket of water, a plank and a mop
 WALLS = frozenset(("edge", HOUSE, TREE, LOG))  # stop a walk; a jump clears a log
@@ -51,8 +51,7 @@ class Place(NamedTuple):
     heading: int  # an index into HEADINGS
     open: bool = False  # whether the button has been stepped on, which opens every gate for good
     got: str = ""  # the doors of several that have their parcel, in the order of the alphabet
-    kit: str = ""  # the things carried, in the order of the alphabet
-    gone: tuple[str, ...] = ()  # the squares that had a thing or a hazard and are bare now, sorted
+    kit: str = ""  # the things fetched, in the order of the alphabet
 
 
 class Goal(NamedTuple):
@@ -208,19 +207,6 @@ def _blocks(what: str, is_open: bool) -> bool:
     return what in WALLS or (what == GATE and not is_open)
 
 
-def _spot(x: int, y: int) -> str:
-    return f"({x},{y})"
-
-
-def _meet(hazard: str, x: int, y: int, at: Place) -> tuple[Place, bool]:
-    """Uses up what deals with a hazard, unless it is gone already. False without the thing."""
-    if _spot(x, y) in at.gone:
-        return at, True
-    if ITEMS[hazard] not in at.kit:
-        return at, False
-    return at._replace(kit=at.kit.replace(ITEMS[hazard], ""), gone=tuple(sorted((*at.gone, _spot(x, y))))), True
-
-
 def step(
     grid: Grid, at: Place, card: Card, goal: Goal = ONE_DOOR
 ) -> tuple[Place, Literal["ok", "bump", "splash", "too soon", "caught"]]:
@@ -235,27 +221,21 @@ def step(
         over = tile(grid, x, y)
         if over != LOG and _blocks(over, at.open):
             return stay, "bump"
-        if over == DRAGON:
-            at, dealt = _meet(over, x, y, at)
-            if not dealt:
-                return Place(x, y, heading, *at[3:]), "caught"
+        if over == DRAGON and ITEMS[over] not in at.kit:
+            return Place(x, y, heading, *at[3:]), "caught"
         x, y = x + dx, y + dy
     there = tile(grid, x, y)
     if _blocks(there, at.open):
         return stay, "bump"
-    if there in ITEMS:
-        at, dealt = _meet(there, x, y, at)
-        if not dealt:
-            return Place(x, y, heading, *at[3:]), "caught"
+    if there in ITEMS and ITEMS[there] not in at.kit:
+        return Place(x, y, heading, *at[3:]), "caught"
     got = at.got
     if there in goal.stops and there not in got:
         if goal.in_order and there != goal.stops[len(got)]:
             return Place(x, y, heading, *at[3:]), "too soon"
         got = "".join(sorted(got + there))
-    kit, gone = at.kit, at.gone
-    if there in ITEMS.values() and there not in kit and _spot(x, y) not in gone:
-        kit, gone = "".join(sorted(kit + there)), tuple(sorted((*gone, _spot(x, y))))
-    return Place(x, y, heading, at.open or there == BUTTON, got, kit, gone), "splash" if there == WATER else "ok"
+    kit = "".join(sorted({*at.kit, there})) if there in ITEMS.values() else at.kit
+    return Place(x, y, heading, at.open or there == BUTTON, got, kit), "splash" if there == WATER else "ok"
 
 
 def _home(grid: Grid, at: Place, goal: Goal) -> bool:

@@ -341,8 +341,8 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       }
     }
   }
-  // Not with the rest, as it is not gone once it is used.
-  const plank = pile && { block: buildItem(scene, 'p'), x: pile[0], z: pile[1] }
+  // A plank for each hole, so the one that covers it is one that she has carried there.
+  const planks = pile ? foes.filter(({ kind }) => kind === 'P').map(hole => ({ hole, block: buildItem(scene, 'p') })) : []
   if (pond) {
     put('duck', pond[0] + 0.15, -0.16, pond[1] - 0.1, 120, on => {
       scene.add('ball', { colour: '#ffffff', at: [0, 0.1, 0], size: [0.24, 0.18, 0.34], on })
@@ -406,18 +406,17 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     }
     for (const foe of foes) showFoe(foe, pose)
     const foe = foes.find(({ key }) => key === pose.foe)
-    const spent = foe ? part(pose.calm, VANISH, 1) : 0 // how much of what she used on it has gone
     // Above her head, one over another; those over the one being used come down as it goes.
     const above = (thing: string) => {
       const place = pose.kit.indexOf(thing)
-      const under = foe && pose.kit.slice(0, place).includes(ITEMS[foe.kind]) ? spent : 0
+      const under = foe && pose.kit.slice(0, place).includes(ITEMS[foe.kind]) ? pose.spent : 0
       return pose.lift + 0.95 + 0.4 * (Math.max(0, place) - under)
     }
     for (const { thing, block, x, z } of items) {
       const at = pose.kit.includes(thing) ? 1 : thing === pose.taking ? pose.taken : 0
       const using = foe && thing === ITEMS[foe.kind]
       const hop = 0.5 * Math.sin(Math.PI * at)
-      const left = pose.used.includes(thing) ? 0 : using ? 1 - spent : 1
+      const left = pose.used.includes(thing) ? 0 : using ? 1 - pose.spent : 1
       const size = left * (1 + 0.6 * Math.sin(Math.PI * (1 - left))) * (at === 1 ? pose.size : 1)
       block.scale(size, size, size)
       if (using && thing === 'm') {
@@ -453,18 +452,17 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const swung = using ? Math.sin(Math.PI * pose.calm) : 0
       block.turn(0, swung * (55 + 35 * Math.sin(pose.calm * 30)))
     }
-    if (plank) {
-      const hole = foes.find(({ key }) => key in pose.laid) ?? (foe?.kind === 'P' && pose.kit.includes('p') ? foe : null)
-      const held = pose.kit.includes('p') || hole ? 1 : pose.taking === 'p' ? pose.taken : 0
-      const down = !hole ? 0 : hole.key in pose.laid ? 1 : ease(part(pose.calm, 0.15, 0.7))
-      const way = (hole && pose.laid[hole.key]) ?? pose.turn
-      const [x, z] = [mix(plank.x, px, held), mix(plank.z, pz, held)]
-      const high = mix(0.07, above('p') + 0.07, held)
+    for (const [index, { hole, block }] of planks.entries()) {
+      const held = pose.kit.includes('p') ? 1 : pose.taking === 'p' ? pose.taken : 0
+      const down = pose.done.includes(hole.key) ? 1 : pose.foe === hole.key ? ease(part(pose.calm, 0.15, 0.7)) : 0
+      const way = pose.laid[hole.key] ?? pose.turn
+      const [x, z] = [mix(pile![0], px, held), mix(pile![1], pz, held)]
+      const high = 0.07 + index * PLANK[1] + above('p') * held
       const hop = 0.5 * Math.sin(Math.PI * held) + 0.35 * Math.sin(Math.PI * down)
-      plank.block.place(mix(x, hole?.x ?? 0, down), mix(high, 0.05, down) + hop, mix(z, hole?.z ?? 0, down))
-      plank.block.turn(mix(25, way, held), 22 * Math.sin(Math.PI * down))
+      block.place(mix(x, hole.x, down), mix(high, 0.05, down) + hop, mix(z, hole.z, down))
+      block.turn(mix(25, way, held), 22 * Math.sin(Math.PI * down))
       const size = held === 1 ? mix(pose.size, 1, down) : 1
-      plank.block.scale(size, size, size)
+      block.scale(size, size, size)
     }
     // Suds fly off the mop, and float up when the floor is clean.
     const mop = foe?.kind === 'M' ? mopping(pose.calm) : null

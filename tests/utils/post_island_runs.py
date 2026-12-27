@@ -74,7 +74,6 @@ def played(run: RunOut) -> list[dict[str, object]]:
                 "open": at.open,
                 "got": at.got,
                 "kit": at.kit,
-                "gone": at.gone,
             }
             rows.append(
                 {
