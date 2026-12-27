@@ -1,13 +1,14 @@
-"""Command line for `strata-game`: `doctor`, `profiles`, `scores`, `set`, `serve` and `openapi`."""
+"""Command line for `strata-game`: `doctor`, `profiles`, `scores`, `set`, `serve`, `openapi` and `export`."""
 
 import argparse
 import json
 from collections.abc import Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from strata_python import cli as shared
 
-from strata_game import __version__, db, profiles, scores, settings
+from strata_game import __version__, db, profiles, publish, scores, settings, speech
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -55,6 +56,21 @@ def cmd_scores(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    home = Path(settings.SETTINGS.home())
+    built = publish.build(
+        publish.read_manifest(Path(args.manifest)),
+        etch=settings.etch_url(),
+        spoken=speech.Speech(lambda: home / "speech"),
+        cards=Path(args.cards) if args.cards else home / "cards",
+        out=Path(args.out),
+    )
+    print(f"{built.path}: {built.files} files, {built.bytes / 1e6:.1f} MB, sha256 {built.sha256}")
+    if args.release:
+        print(f"released as {publish.release(built, Path(args.pin))}; commit {args.pin}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="game")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -73,6 +89,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     sc.add_argument("--limit", type=int, default=20)
     sc.add_argument("--json", action="store_true")
     sc.set_defaults(fn=cmd_scores)
+    ex = sub.add_parser("export", help="bundle the assets of the static edition, from a checkout of this repository")
+    ex.add_argument("--manifest", default="web/publish.json")
+    ex.add_argument("--cards", default="", help="folder of <slug>.jpg pictures (default: cards in the settings home)")
+    ex.add_argument("--out", default="out/pages-assets.tar.gz")
+    ex.add_argument("--release", action="store_true", help="upload it as a GitHub release and pin it")
+    ex.add_argument("--pin", default="deploy/pages.json")
+    ex.set_defaults(fn=cmd_export)
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=8381)
     shared.add_openapi(sub, create_app)

@@ -22,6 +22,7 @@ import { Button, SayAgain, Slider, ToggleGroup, useClips, usePickPlace, useSayOn
 import { HoldToConfirmButton } from 'strata-react/game'
 import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
+import { STATIC } from '../../publish'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
 import type { GameComponentProps } from '../registry'
@@ -102,7 +103,8 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
           <header className={flashtap ? 'sr-only' : 'flex flex-wrap items-center gap-3'}>
             {!flashtap && <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />}
             <h1 className="type-heading">Post Island</h1>
-            {!flashtap && (
+            {/* A postbag is made by the server, so the static edition has the ones made by hand only. */}
+            {!STATIC && !flashtap && (
               <ToggleGroup
                 label="Deliveries"
                 value={bag.id === null ? 'first' : 'bag'}
@@ -125,7 +127,7 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
             )}
             {!flashtap && sound}
           </header>
-          {bag.id === null ? (
+          {STATIC || bag.id === null ? (
             <Round turns={STARTERS} doneWord="delivered" draw={draw} />
           ) : (
             <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting}>

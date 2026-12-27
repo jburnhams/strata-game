@@ -1,6 +1,7 @@
 // Typed API client generated from `web/openapi.json` (`./game openapi` + `npm run api-types`).
 import { createTypedApi } from 'strata-react'
 import type { paths, Schema } from './api.generated'
+import { bundled, STATIC } from './publish'
 
 export type Settings = Schema<'GameSettings'>
 export type ProfileOut = Schema<'ProfileOut'>
@@ -68,7 +69,8 @@ export const etchModelMetaUrl = (name: string, variant = '') => {
   return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
 }
 /** One model or sound by its number in Etch, which always means the same bytes. */
-export const etchInstanceUrl = (id: number) => api.url(`/api/etch/v1/instances/${id}/model.glb`)
-export const etchSoundUrl = (id: number) => api.url(`/api/etch/v1/sounds/${id}.wav`)
+export const etchInstanceUrl = (id: number) =>
+  STATIC ? bundled(`etch/models/${id}.glb`) : api.url(`/api/etch/v1/instances/${id}/model.glb`)
+export const etchSoundUrl = (id: number) => (STATIC ? bundled(`etch/sounds/${id}.mp3`) : api.url(`/api/etch/v1/sounds/${id}.wav`))
 export const storageBaseUrl = (profileId: number, gameSlug: string) =>
   api.url(`/api/profiles/${profileId}/games/${encodeURIComponent(gameSlug)}/storage`)
