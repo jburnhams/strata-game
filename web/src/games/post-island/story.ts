@@ -43,6 +43,9 @@ const part = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a
 /** 0 at both ends and 1 between, so a wobble starts and stops still. */
 const fade = (t: number, edge = 0.12) => Math.min(1, t / edge, (1 - t) / edge)
 
+/** How far short of a whole step the edge of the island is. */
+const BRINK = 0.5
+
 /** How far down the sea is, where falling off ends. */
 export const SEA = -2.2
 
@@ -271,7 +274,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
           open: mix(Number(from.open), Number(to.open), Math.max(0, moved - 0.7) / 0.3),
         }
         if (hit === 'edge') {
-          const to = (reach - 0.6) * ease(moved)
+          const to = (reach - BRINK) * ease(moved)
           return { ...pose, x: from.x + towardsX * to, y: from.y + towardsY * to, lift: hop * arc(moved) }
         }
         if (what === 'bump') {
@@ -293,7 +296,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   const ahead = [Math.sin((turn * Math.PI) / 180), -Math.cos((turn * Math.PI) / 180)] as const
   const end = { ...CALM, open: Number(run.place.open), x: run.place.x, y: run.place.y, turn }
   const ways: readonly Ending[] = ENDINGS[off ? 'edge' : run.end]
-  const at = off ? { ...end, ...along(end, ahead, last.reach! - 0.6) } : run.end === 'splash' ? { ...end, lift: -0.45 } : end
+  const at = off ? { ...end, ...along(end, ahead, last.reach! - BRINK) } : run.end === 'splash' ? { ...end, lift: -0.45 } : end
   clips.push(ways[go % ways.length]!(at, ahead))
   return sequence(clips)
 }

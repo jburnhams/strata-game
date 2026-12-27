@@ -9,6 +9,7 @@ Asked: when a level is complete go to the next one automatically, unless it is p
 
 - `web/src/runs/Round.tsx`: 2.5 seconds after a puzzle is done, the next one not yet done opens. Pressing anything first, such as Rewind, stays. In a postbag with everything done, the next set starts.
 - A game opened with `?from=flashtap` never moves on by itself. Flashtap does not open games yet; this is the address to use when it does.
+- `web/src/games/post-island/`: the island's brown rim is a sliver, so one step past the last square takes her to the brink and off.
 
 ## 2026-12-26 (Post Island is funnier when it goes wrong)
 
