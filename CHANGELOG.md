@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-26 (on to the next puzzle by itself)
+
+**A finished puzzle goes on to the next after a moment** (branch `claude/go-on-to-the-next`).
+Asked: when a level is complete go to the next one automatically, unless it is played through Flashtap.
+
+- `web/src/runs/Round.tsx`: 2.5 seconds after a puzzle is done, the next one not yet done opens. Pressing anything first, such as Rewind, stays. In a postbag with everything done, the next set starts.
+- A game opened with `?from=flashtap` never moves on by itself. Flashtap does not open games yet; this is the address to use when it does.
+
 ## 2026-12-26 (Post Island is funnier when it goes wrong)
 
 **Tuppence falls on her back and waggles, has a tantrum or topples into the sea, and dances when she delivers** (branch `claude/funny-mistakes`).
