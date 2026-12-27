@@ -1,5 +1,5 @@
 // Everything the game says, on the screen and aloud.
-import { has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid } from './rules'
+import { has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid, timesOf } from './rules'
 import { chapterLines } from '../../chapters/words'
 import { CHAPTERS } from './chapters'
 import { CARD_NAMES } from './cards'
@@ -34,6 +34,10 @@ const dealt = (useAll: boolean, all: boolean) => {
     ? `Play every card in your hand to ${where}. Then press Go.`
     : `You have more cards than you need. Pick the ones that ${where}, then press Go.`
 }
+/** What a loop does, when there is one. */
+const LOOPY = ['The purple card does the next card again and again.', 'The purple card does the next two cards, over and over.'] as const
+const loopy = ({ body = 1 }: Level) => LOOPY[body - 1]!
+const loops = ({ hand, given }: Level) => [...(hand ?? []), ...given].some(card => timesOf(card))
 /** Said for pressing Go with cards still in a hand that has to be played. */
 export const NOT_YET = 'Not yet! Play every card in your hand first.'
 
@@ -77,8 +81,9 @@ function warn(level: Level): string | null {
 export function ask(level: Level): string {
   const { kind, stops, in_order, squares, answer } = level
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
-  if (kind === 'predict') return PREDICT
-  if (level.hand?.length) return dealt(level.use_all === true, Boolean(stops))
+  const first = loops(level) ? `${loopy(level)} ` : ''
+  if (kind === 'predict') return first + PREDICT
+  if (level.hand?.length) return first + dealt(level.use_all === true, Boolean(stops))
   if (squares) return squaresFor(squares, Boolean(stops))
   if (!stops) return answer ? deliverTo(answer) : (warn(level) ?? cardsAre(level) + DELIVER)
   return in_order ? inOrder(stops.split('')) : DELIVER_ALL
@@ -156,6 +161,9 @@ export const LINES: readonly string[] = [
   ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(squares => [squaresFor(squares, false), squaresFor(squares, true)]),
   ...[BOTH, HERS, ...Object.values(ONE_WAY)].map(first => `${first} ${DELIVER}`),
   ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),
+  ...LOOPY.flatMap(first =>
+    [PREDICT, ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)])].map(then => `${first} ${then}`),
+  ),
   NOT_YET,
   FULL,
   avoid(),

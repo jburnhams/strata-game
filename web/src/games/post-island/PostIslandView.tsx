@@ -7,12 +7,17 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronsDown,
+  ChevronsLeft,
+  ChevronsRight,
+  ChevronsUp,
   Hand,
   House,
   LayoutGrid,
   Maximize,
   Minimize,
   Redo2,
+  Repeat,
   type LucideIcon,
   Play,
   RotateCcw,
@@ -40,7 +45,22 @@ import { CHAPTERS } from './chapters'
 import { ChapterShow } from './ChapterShow'
 import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
-import { type Card, deckOf, type Heading, isHers, leftOf, type Level, LEVELS, maxCards, moved, type Run, run, unplayed } from './rules'
+import {
+  type Card,
+  deckOf,
+  type Heading,
+  isHers,
+  leftOf,
+  type Level,
+  LEVELS,
+  loopAt,
+  maxCards,
+  moved,
+  type Run,
+  run,
+  timesOf,
+  unplayed,
+} from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
 import { ask, ending, guessed, LINES, NOT_YET } from './words'
@@ -54,6 +74,29 @@ const ICONS: Record<Card, LucideIcon> = {
   turn_left: RotateCcw,
   turn_right: RotateCw,
   jump: Redo2,
+  up_two: ChevronsUp,
+  right_two: ChevronsRight,
+  down_two: ChevronsDown,
+  left_two: ChevronsLeft,
+  loop_2: Repeat,
+  loop_3: Repeat,
+  loop_4: Repeat,
+}
+
+/** What is drawn on a card: its picture, and for a loop how many times. */
+function Face({ card, className }: { card: Card; className?: string }) {
+  const Icon = ICONS[card]
+  const times = timesOf(card)
+  return (
+    <>
+      <Icon aria-hidden className={className} />
+      {times && (
+        <span aria-hidden className="absolute end-1 bottom-0 text-lg leading-tight font-bold">
+          {times}
+        </span>
+      )}
+    </>
+  )
 }
 
 const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
@@ -235,7 +278,12 @@ const PLAIN = 'border-border bg-background aria-[current=step]:bg-info-subtle'
 /** Her own cards are in her colour, so they are not taken for the ones that go by the map. */
 const HERS = 'bg-[#cdeeea] text-[#134e4a] border-[#2f9d92]'
 
-const lookOf = (card: Card, paper = false) => `${CARD} ${isHers(card) ? HERS : paper ? PAPER : PLAIN}`
+/** A loop, which the words call the purple card. */
+const LOOP = 'border-[#7c3aed] bg-[#ede9fe] text-[#4c1d95]'
+/** The squares of a loop, whose edges meet, so they are seen to go together. */
+const LOOPED = 'bg-[#c4b5fd] shadow-[0_0_0_4px_#c4b5fd]'
+
+const lookOf = (card: Card, paper = false) => `${CARD} ${timesOf(card) ? LOOP : isHers(card) ? HERS : paper ? PAPER : PLAIN}`
 
 /** A card in the hand, and the gap it leaves when it is laid. Those of a kind lie over each other. */
 const DEALT =
@@ -259,9 +307,9 @@ function HandOfCards({
   onHold: (card: Card) => PointerEventHandler
 }) {
   return [...new Set(hand)].map(card => {
-    const Icon = ICONS[card]
     const more = left.filter(one => one === card).length
     const all = hand.filter(one => one === card)
+    const Corner = ICONS[card]
     // They go from underneath, so the one on top is there until the last.
     const gone = all.length - more
     return (
@@ -280,13 +328,13 @@ function HandOfCards({
               className={`${DEALT} ${wide ? 'landscape:h-[clamp(2.5rem,10.5dvh,5rem)]' : ''} ${
                 index < gone
                   ? 'border-dashed border-border opacity-50'
-                  : `${isHers(card) ? HERS : PAPER} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-hover:-translate-y-1`
+                  : `${timesOf(card) ? LOOP : isHers(card) ? HERS : PAPER} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-hover:-translate-y-1`
               }`}
             >
               {index >= gone && (
                 <>
-                  <Icon aria-hidden className="absolute start-1 top-1 size-3" />
-                  <Icon aria-hidden className="size-8" />
+                  {!timesOf(card) && <Corner aria-hidden className="absolute start-1 top-1 size-3" />}
+                  <Face card={card} className="size-8" />
                 </>
               )}
             </span>
@@ -309,6 +357,17 @@ function Faces({ way }: { way: Heading }) {
     </span>
   )
 }
+
+/** Which time round a loop is on, in the corner of its card. */
+const Round = ({ pass }: { pass: number }) => (
+  <span
+    data-testid="pass"
+    aria-hidden
+    className="absolute -start-1 -top-1 grid size-6 place-items-center rounded-full bg-[#4c1d95] text-sm font-bold text-[#ffffff]"
+  >
+    {pass}
+  </span>
+)
 
 /** What Pip asks for. */
 const WANTED = 'ring-4 ring-[#ffb703] ring-offset-2'
@@ -381,7 +440,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   // Which way each card leaves her facing. None is shown past a miss, as those cards are never done.
   const faced = useMemo(() => (level.compass ? run(level, plan).moves.map(({ to }) => to.heading) : []), [level, plan])
   const clips = useClips()
-  const clip = show ? show.story.clipAt(time) : -1
+  const doing = show?.run.moves[show.story.clipAt(time)] // nothing before she sets off, or once it is over
 
   const change = (next: readonly Card[], pick: number | null) => {
     play('tap')
@@ -416,7 +475,6 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     },
   })
   const held = drag.drag && (plan[Number(drag.drag.id)] ?? (drag.drag.id as Card))
-  const Held = held && ICONS[held]
   const counted = level.use_all ? maxCards(level) : level.squares
   const spaces = locked ? 0 : counted ? counted - plan.length : full ? 0 : 1
   // The place for the next card is also the bin, unless a card is picked; a full plan has a bin of its own.
@@ -468,7 +526,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     if (picked === index) return remove()
     setPicked(index)
     // A card shows its own moment, just before it is over. Cards after a splash or a bump were never done.
-    if (show && index < show.run.moves.length) look(show.story.starts[index + 1]! - 0.01)
+    const did = show ? show.run.moves.findLastIndex(({ at }) => at === index) : -1
+    if (did >= 0) look(show!.story.starts[did + 1]! - 0.01)
   }
 
   const onFrame = (dt: number) => {
@@ -493,9 +552,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    const card = KEYS[level.cards][event.key]
+    const plain = KEYS[level.cards][event.key]
+    // Shift makes a step a big one, and a number is the loop that goes round so many times.
+    const card = (event.shiftKey && plain ? `${plain}_two` : (plain ?? `loop_${event.key}`)) as Card
     if (locked || keepsKey(event.target, event.key) || (watching && asked !== (event.key === 'Enter' ? 'go' : card))) return
-    if (card && deckOf(level).includes(card)) add(card)
+    if ((level.hand?.length ? level.hand : deckOf(level)).includes(card)) add(card)
     else if (event.key === 'Backspace' && plan.length > 0) remove()
     else if (event.key === 'Enter') go()
     else return
@@ -509,6 +570,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
 
   // The parcels given by the moment on show.
   const pose = show?.story.sample(time)
+  const squareLook = (index: number) => `${SQUARE} ${wide ? SIZED : ''} ${loopAt(level, plan, index) === undefined ? '' : LOOPED}`
   const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
 
   const visits = level.stops || (!locked && level.answer) // the doors to go to, where they have colours
@@ -603,9 +665,9 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             }
           >
             {plan.map((card, index) => {
-              const Icon = ICONS[card]
               const name = `Card ${index + 1}, ${CARD_NAMES[card]}`
-              const now = clip === index ? 'step' : undefined
+              const now = doing?.at === index ? 'step' : undefined
+              const round = doing?.loop === index && doing.pass
               const square = drag.target(String(index))
               const look = `${lookOf(card, dealt)} ${wide ? FITS : ''}`
               return (
@@ -614,11 +676,12 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   ref={square.ref}
                   data-teach={`square ${index}`}
                   data-over={square['data-over']}
-                  className={wide ? `${SQUARE} ${SIZED}` : SQUARE}
+                  className={squareLook(index)}
                 >
                   {locked ? (
                     <span role="img" aria-label={name} aria-current={now} className={look}>
-                      <Icon aria-hidden />
+                      <Face card={card} />
+                      {round && <Round pass={round} />}
                     </span>
                   ) : (
                     <button
@@ -633,7 +696,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                       onClick={() => !drag.dragged() && pick(index)}
                       className={`${look} group cursor-grab touch-none aria-pressed:border-primary data-dragging:opacity-30`}
                     >
-                      <Icon aria-hidden />
+                      <Face card={card} />
+                      {round && <Round pass={round} />}
                       {isHers(card) && faced[index] && <Faces way={faced[index]} />}
                       {picked === index && (
                         // Always shown where there is no pointer to hover with.
@@ -655,7 +719,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   ref={square.ref}
                   data-teach={`square ${plan.length + space}`}
                   data-over={square['data-over']}
-                  className={wide ? `${SQUARE} ${SIZED}` : SQUARE}
+                  className={squareLook(plan.length + space)}
                 >
                   <button
                     type="button"
@@ -791,14 +855,14 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           </div>
         )}
       </section>
-      {held && Held && (
+      {held && (
         <span
           data-testid="held-card"
           aria-hidden
           className={`${lookOf(held, dealt)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
           style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
         >
-          <Held />
+          <Face card={held} />
         </span>
       )}
     </main>

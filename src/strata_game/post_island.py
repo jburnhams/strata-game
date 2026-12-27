@@ -14,13 +14,16 @@ import random
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, cast
 
 from strata_python.contracts import ApiModel
 from strata_python.search import anneal_state
 
 Heading = Literal["up", "right", "down", "left"]
-Card = Literal["up", "right", "down", "left", "forward", "turn_left", "turn_right", "jump"]
+Basic = Literal["up", "right", "down", "left", "forward", "turn_left", "turn_right", "jump"]
+Card = Literal[
+    Basic, "up_two", "right_two", "down_two", "left_two", "loop_2", "loop_3", "loop_4"
+]  # a big step is two squares, and a loop does the card or cards after it so many times
 Cards = Literal["point", "both", "turn"]
 Hand = Literal["", "order", "spare", "all"]
 End = Literal["delivered", "stopped short", "bump", "splash", "too soon", "caught"]
@@ -36,6 +39,8 @@ DECKS: dict[Cards, tuple[Card, ...]] = {
     "both": ("up", "right", "down", "left"),  # the turning cards too, but no plan is shorter for them
     "turn": ("forward", "turn_left", "turn_right"),
 }
+BIG: dict[Card, Basic] = {"up_two": "up", "right_two": "right", "down_two": "down", "left_two": "left"}
+LOOPS: dict[Card, int] = {"loop_2": 2, "loop_3": 3, "loop_4": 4}
 THERE_AND_BACK: tuple[tuple[Card, ...], ...] = (("up", "down"), ("right", "left"))
 OPEN, START, MAT, HOUSE, TREE, WATER, LOG, BUTTON, GATE = ".", "S", "G", "H", "T", "~", "L", "o", "X"
 COLOURS = "ABCD"  # the doormats when there are several doors: red, blue, yellow and purple
@@ -106,6 +111,9 @@ class Recipe:
     # two more that have to be played as well.
     hand: Hand = ""
     plays: int = 0  # with a hand to play to the last card, the most ways there may be to do that
+    big: int = 0  # there are big steps, and the shortest plan has at least this many
+    loops: tuple[Card, ...] = ()  # there are these loops, and the shortest plan has one of them
+    body: int = 1  # how many cards go in a loop
 
 
 # Chapters, easiest first. Each brings in one new thing with its first level, and the rest are about as hard as each other
@@ -145,12 +153,41 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
         Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
     ),
+    "big": (
+        Recipe("One big step", 5, 3, "point", (2, 3), turns=(0, 1), big=1, hand="order", plays=2),
+        Recipe("Big and small", 6, 4, "point", (3, 4), turns=(1, 2), big=1, hand="order", plays=3),
+        Recipe("Not too far", 6, 4, "point", (3, 4), turns=(1, 3), big=1, hand="spare"),
+        Recipe("Where do big steps go?", 6, 5, "point", (3, 5), turns=(1, 3), big=1, others=3, predict=True),
+        Recipe("Big steps to two doors", 6, 5, "point", (4, 6), turns=(1, 4), big=2, doors=2, hand="order", plays=4),
+        Recipe("Every big step", 6, 5, "point", (4, 5), turns=(2, 4), big=2, hand="all", plays=3),
+    ),
     "tools": (
         Recipe("Put out the fire", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F"),
         Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R"),
         Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
         Recipe("Two jobs", 6, 5, "point", (7, 12), turns=(2, 8), fetch="FR", routes=4, clutter=0.45),
         Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
+    ),
+    "loop": (
+        Recipe("Four times over", 6, 3, "point", (2, 2), loops=("loop_4",), hand="order", plays=1),
+        Recipe("And then some", 6, 4, "point", (3, 4), turns=(1, 2), loops=("loop_3",), hand="order", plays=1),
+        Recipe("Which one again?", 6, 5, "point", (4, 5), turns=(1, 3), loops=("loop_3",), hand="spare"),
+        Recipe("Up the steps", 6, 5, "point", (3, 4), turns=(3, 6), loops=("loop_3",), body=2, hand="order", plays=1),
+        Recipe(
+            "Where will it end?", 6, 5, "point", (3, 5), turns=(1, 7), loops=("loop_2",), body=2, others=3, predict=True
+        ),
+        Recipe(
+            "Two doors, one loop",
+            6,
+            5,
+            "point",
+            (4, 6),
+            turns=(1, 7),
+            loops=("loop_3",),
+            doors=2,
+            hand="order",
+            plays=2,
+        ),
     ),
     "eyes": (
         Recipe("Two kinds of card", 5, 4, "both", (3, 5), turns=(1, 2), compass=True),
@@ -165,6 +202,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Only left turns", 5, 4, "turn", (6, 9), turns=(3, 4), lacks="turn_right"),
         Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
         Recipe("A hand of turns", 5, 5, "turn", (6, 8), turns=(2, 3), hand="order", plays=2),
+        Recipe("The same again", 5, 5, "turn", (3, 5), turns=(2, 4), loops=("loop_3",), body=2, hand="order", plays=1),
         Recipe("Only right turns", 5, 5, "turn", (8, 12), turns=(4, 6), lacks="turn_left", clutter=0.4),
         Recipe("The turning round", 5, 5, "turn", (8, 11), turns=(2, 5), doors=2, in_order=True),
     ),
@@ -210,6 +248,7 @@ class MapOut(ApiModel):
     squares: int = 0  # the most cards the plan may have, or 0 for as many as the strip holds
     hand: list[Card]  # the cards dealt, each to be laid once, or none for as many of any as are wanted
     use_all: bool = False  # she does not set off until every card of the hand is laid
+    body: int = 1  # how many of the cards after a loop are in it
 
 
 def tile(grid: Grid, x: int, y: int) -> str:
@@ -224,8 +263,30 @@ def _blocks(what: str, is_open: bool) -> bool:
     return what in WALLS or (what == GATE and not is_open)
 
 
+def expand(plan: Sequence[Card], body: int = 1) -> list[Basic]:
+    """What a plan comes to, one square or turn at a time. A loop at the end, with too few cards after it, repeats what it has."""
+    found, _ = _read(plan, 0, len(plan), body)
+    return found
+
+
+def _read(plan: Sequence[Card], at: int, count: int, body: int) -> tuple[list[Basic], int]:
+    """What the next so many cards come to, a loop counting as one with all that is in it, and where the rest begin."""
+    found: list[Basic] = []
+    while count > 0 and at < len(plan):
+        card, at, count = plan[at], at + 1, count - 1
+        if card in LOOPS:
+            inside, at = _read(plan, at, body, body)
+            for _ in range(LOOPS[card]):
+                found.extend(inside)
+        elif card in BIG:
+            found.extend((BIG[card], BIG[card]))
+        else:
+            found.append(cast("Basic", card))
+    return found, at
+
+
 def step(
-    grid: Grid, at: Place, card: Card, goal: Goal = ONE_DOOR
+    grid: Grid, at: Place, card: Basic, goal: Goal = ONE_DOOR
 ) -> tuple[Place, Literal["ok", "bump", "splash", "too soon", "caught"]]:
     """What one card does. A jump goes two squares, over anything low: not over a wall, or a dragon that is not tickled."""
     if card in ("turn_left", "turn_right"):
@@ -261,58 +322,83 @@ def _home(grid: Grid, at: Place, goal: Goal) -> bool:
     return there in goal.stops and len(at.got) == len(goal.stops) if goal.stops else there == goal.to
 
 
-def run(grid: Grid, start: Place, plan: Sequence[Card], goal: Goal = ONE_DOOR) -> tuple[Place, End]:
+def run(grid: Grid, start: Place, plan: Sequence[Card], goal: Goal = ONE_DOOR, body: int = 1) -> tuple[Place, End]:
     """A bump, a splash, a hazard or a door too soon ends the run. Delivered means stopped on the (last) mat after the last card."""
     at = start
-    for card in plan:
+    for card in expand(plan, body):
         at, what = step(grid, at, card, goal)
         if what != "ok":
             return at, what
     return at, "delivered" if _home(grid, at, goal) else "stopped short"
 
 
+def _after(grid: Grid, at: Place, part: Sequence[Card], goal: Goal, body: int) -> Place | None:
+    """Where part of a plan takes her, or None if it ends the run."""
+    to, end = run(grid, at, part, goal, body)
+    return to if end in ("delivered", "stopped short") else None
+
+
 def solve(
-    grid: Grid, start: Place, deck: Sequence[Card], goal: Goal = ONE_DOOR, limit: int | None = None
+    grid: Grid,
+    start: Place,
+    deck: Sequence[Card],
+    goal: Goal = ONE_DOOR,
+    limit: int | None = None,
+    body: int = 1,
 ) -> tuple[int, int, list[Card]] | None:
     """The fewest cards that deliver, how many plans of that length there are, and one of them."""
-    ways: dict[Place, int] = {start: 1}
-    came: dict[Place, tuple[Place, Card]] = {}
-    seen = {start}
-    for length in range((limit or strip(grid, goal, deck)) + 1):
+    plain: list[Card] = [card for card in deck if card not in LOOPS]
+    parts: list[Sequence[Card]] = [[card] for card in plain]
+    parts.extend((loop, *inside) for loop in deck if loop in LOOPS for inside in itertools.permutations(plain, body))
+    most = limit or strip(grid, goal, deck)
+    reached: list[dict[Place, int]] = [{start: 1}, *({} for _ in range(most))]  # by how many cards that takes
+    came: dict[Place, tuple[Place, Sequence[Card]]] = {}
+    seen = set[Place]()
+    for length in range(most + 1):
+        ways = {at: count for at, count in reached[length].items() if at not in seen}
         ends = [at for at in ways if _home(grid, at, goal)]
         if ends:
             plan: list[Card] = []
             at = ends[0]
             while at != start:
-                at, card = came[at]
-                plan.append(card)
-            return length, sum(ways[e] for e in ends), plan[::-1]
-        after: dict[Place, int] = {}
+                at, part = came[at]
+                plan[:0] = part
+            return length, sum(ways[e] for e in ends), plan
+        seen |= ways.keys()
         for at, count in ways.items():
-            for card in deck:
-                to, what = step(grid, at, card, goal)
-                if what == "ok" and to not in seen:
-                    after[to] = after.get(to, 0) + count
-                    came.setdefault(to, (at, card))
-        seen |= after.keys()
-        ways = after
+            for part in parts:
+                then = length + len(part)
+                if then > most or (to := _after(grid, at, part, goal, body)) is None or to in seen:
+                    continue
+                if any(to in sooner for sooner in reached[length + 1 : then]):
+                    continue
+                if to not in reached[then]:  # the first way there, or quicker than what was found first
+                    came[to] = (at, part)
+                reached[then][to] = reached[then].get(to, 0) + count
     return None
 
 
-def plays(grid: Grid, at: Place, hand: Sequence[Card], goal: Goal, use_all: bool) -> Iterator[list[Card]]:
+def plays(
+    grid: Grid, at: Place, hand: Sequence[Card], goal: Goal, use_all: bool, body: int = 1
+) -> Iterator[list[Card]]:
     """Every plan that delivers with these cards, each laid once, or with all of them."""
     if _home(grid, at, goal) and not (use_all and hand):
         yield []
     for card in dict.fromkeys(hand):
-        to, what = step(grid, at, card, goal)
-        if what == "ok":
-            left = list(hand)
-            left.remove(card)
-            for rest in plays(grid, to, left, goal, use_all):
-                yield [card, *rest]
+        rest = list(hand)
+        rest.remove(card)
+        for inside in sorted(set(itertools.permutations(rest, body))) if card in LOOPS else [()]:
+            to = _after(grid, at, (card, *inside), goal, body)
+            if to is None:
+                continue
+            left = list(rest)
+            for one in inside:
+                left.remove(one)
+            for more in plays(grid, to, left, goal, use_all, body):
+                yield [card, *inside, *more]
 
 
-def turns_in(plan: Sequence[Card]) -> int:
+def turns_in(plan: Sequence[Basic]) -> int:
     """Changes of direction: turning cards, or a pointing card that is not the one before it."""
     if any(c in ("forward", "turn_left", "turn_right", "jump") for c in plan):
         return sum(c in ("turn_left", "turn_right") for c in plan)
@@ -321,7 +407,9 @@ def turns_in(plan: Sequence[Card]) -> int:
 
 def deck_of(recipe: Recipe) -> tuple[Card, ...]:
     deck: tuple[Card, ...] = tuple(card for card in DECKS[recipe.cards] if card != recipe.lacks)
-    return (*deck, "jump") if recipe.jump else deck
+    if recipe.jump:
+        deck = (*deck, "jump")
+    return (*deck, *(BIG if recipe.big else ()), *recipe.loops)
 
 
 @dataclass(frozen=True)
@@ -339,14 +427,16 @@ def _outside(value: int, span: tuple[int, int]) -> int:
     return max(span[0] - value, value - span[1], 0)
 
 
-def mistakes(draft: Draft, deck: Sequence[Card], plan: Sequence[Card]) -> tuple[list[list[Card]], list[list[Card]]]:
+def mistakes(
+    draft: Draft, deck: Sequence[Card], plan: Sequence[Card], body: int = 1
+) -> tuple[list[list[Card]], list[list[Card]]]:
     """The plan with one thing wrong, a card changed or two neighbours swapped: those that go to a wrong door, and the rest."""
     swaps: list[list[Card]] = [[*plan[:i], plan[i + 1], plan[i], *plan[i + 2 :]] for i in range(len(plan) - 1)]
     slips: list[list[Card]] = [[*plan[:i], card, *plan[i + 1 :]] for i in range(len(plan)) for card in deck]
     astray: list[list[Card]] = []
     others: list[list[Card]] = []
     for tried in swaps + slips:
-        at, end = run(draft.grid, draft.start, tried, draft.goal)
+        at, end = run(draft.grid, draft.start, tried, draft.goal, body)
         if end == "stopped short" and tile(draft.grid, at.x, at.y) in MATS:
             astray.append(tried)
         elif end != "delivered":
@@ -367,7 +457,7 @@ def longer_way(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> bool:
         orders = (Goal("".join(order), in_order=True) for order in itertools.permutations(goal.stops))
         return sum(solve(grid, start, deck_of(recipe), order, len(plan)) is not None for order in orders) == 1
     at, passed = start, set[tuple[int, int]]()
-    for card in plan[:-1]:
+    for card in expand(plan, recipe.body)[:-1]:
         at, _ = step(grid, at, card, goal)
         passed.add((at.x, at.y))
     around = (solve(_write(grid, {square: TREE}), start, deck_of(recipe), goal) for square in passed - {start[:2]})
@@ -377,10 +467,11 @@ def longer_way(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> bool:
 def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]]:
     """The hands that could be dealt for this shortest plan, in the order of the deck."""
     deck = deck_of(recipe)
+    plain: list[Card] = [card for card in deck if card not in LOOPS]
     if recipe.hand == "order":
-        more: list[tuple[Card, ...]] = [()]
+        more: Sequence[tuple[Card, ...]] = [()]
     elif recipe.hand == "spare":
-        more = list(itertools.combinations(deck, 2))
+        more = list(itertools.combinations(plain, 2))
     else:  # there and back, which has to be fitted in somewhere
         more = list(THERE_AND_BACK)
     dealt: list[list[Card]] = [
@@ -388,14 +479,14 @@ def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]
     ]
     if recipe.hand == "spare":
         return dealt
-    ways = [sum(1 for _ in plays(draft.grid, draft.start, hand, draft.goal, True)) for hand in dealt]
+    ways = [sum(1 for _ in plays(draft.grid, draft.start, hand, draft.goal, True, recipe.body)) for hand in dealt]
     return [hand for hand, count in zip(dealt, ways, strict=True) if 1 <= count <= recipe.plays]
 
 
 def fault(recipe: Recipe, draft: Draft) -> float:
     """How far a map is from its recipe: 0 when it fits exactly. The parts add up, so the search can feel its way."""
     grid, start, goal = draft.grid, draft.start, draft.goal
-    found = solve(grid, start, deck_of(recipe), goal)
+    found = solve(grid, start, deck_of(recipe), goal, body=recipe.body)
     cells = "".join(grid)
     clutter = 1 - cells.count(OPEN) / len(cells)
     untidy = 4 * max(0.0, abs(clutter - recipe.clutter) - 0.12) + max(0, cells.count(GATE) - 2)
@@ -412,11 +503,15 @@ def fault(recipe: Recipe, draft: Draft) -> float:
     if found is None:
         return 12 + missing + untidy
     length, routes, plan = found
-    bad = untidy + missing + _outside(length, recipe.length) + 0.8 * _outside(turns_in(plan), recipe.turns)
+    acts = expand(plan, recipe.body)
+    bad = untidy + missing + _outside(length, recipe.length) + 0.8 * _outside(turns_in(acts), recipe.turns)
     bad += 0.5 * min(4, max(0, routes - recipe.routes))
+    bad += max(0, recipe.big - sum(card in BIG for card in plan))
+    if recipe.loops:
+        bad += 2 * abs(1 - sum(card in LOOPS for card in plan))
     if recipe.detour:
         mat = find(grid, goal.to)
-        moves = sum(c not in ("turn_left", "turn_right") for c in plan)
+        moves = sum(c not in ("turn_left", "turn_right") for c in acts)
         bad += 0.8 * max(0, recipe.detour - (moves - abs(mat[0] - start.x) - abs(mat[1] - start.y)))
     # A new thing that can be done without teaches nothing. These cost a second search, so they wait for a near miss.
     if bad < 2:
@@ -428,7 +523,7 @@ def fault(recipe: Recipe, draft: Draft) -> float:
             shut = tuple(row.replace(GATE, TREE) for row in grid)
             bad += 2 * (solve(shut, start, deck_of(recipe), goal) is not None)
         if recipe.mend and recipe.others:
-            bad += 2 * (not mistakes(draft, deck_of(recipe), plan)[0])
+            bad += 2 * (not mistakes(draft, deck_of(recipe), plan, recipe.body)[0])
         if recipe.hazards:  # they stand in the way, or they might as well not be there
             tame = tuple("".join(OPEN if c in recipe.hazards else c for c in row) for row in grid)
             straight = solve(tame, start, deck_of(recipe), goal)
@@ -575,7 +670,7 @@ def make(level: int, seed: int) -> MapOut:
     draft = next(drafts(recipe, rng), None)
     if draft is None:
         raise RuntimeError(f"No map for {recipe.name}, seed {seed}, in {WALKS} searches.")
-    length, _, plan = solve(draft.grid, draft.start, deck_of(recipe), draft.goal) or (
+    length, _, plan = solve(draft.grid, draft.start, deck_of(recipe), draft.goal, body=recipe.body) or (
         0,
         0,
         [],
@@ -584,7 +679,7 @@ def make(level: int, seed: int) -> MapOut:
     if recipe.predict:
         given = plan
     if recipe.mend:
-        astray, others = mistakes(draft, deck_of(recipe), plan)
+        astray, others = mistakes(draft, deck_of(recipe), plan, recipe.body)
         given = rng.choice(astray or others)
     hand = rng.choice(hands(recipe, draft, plan)) if recipe.hand else []
     return MapOut(
@@ -604,4 +699,5 @@ def make(level: int, seed: int) -> MapOut:
         squares=length if recipe.squares else 0,
         hand=hand,
         use_all=recipe.hand in ("order", "all"),
+        body=recipe.body,
     )

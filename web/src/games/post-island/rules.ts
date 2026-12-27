@@ -3,7 +3,13 @@
 import data from './levels.json'
 
 export type Heading = 'up' | 'right' | 'down' | 'left'
-export type Card = Heading | 'forward' | 'turn_left' | 'turn_right' | 'jump'
+/** One square, or one turn. */
+export type Basic = Heading | 'forward' | 'turn_left' | 'turn_right' | 'jump'
+/** Two squares at once. */
+export type Big = `${Heading}_two`
+/** Does the card or cards after it so many times. */
+export type Loop = 'loop_2' | 'loop_3' | 'loop_4'
+export type Card = Basic | Big | Loop
 export type What = 'ok' | 'bump' | 'splash' | 'too soon' | 'caught'
 export type End = 'delivered' | 'stopped short' | 'bump' | 'splash' | 'too soon' | 'caught'
 
@@ -37,6 +43,8 @@ export type Level = {
   readonly hand?: readonly Card[]
   /** She does not set off until every card of the hand is laid. */
   readonly use_all?: boolean
+  /** How many of the cards after a loop are in it: 1 unless it says. */
+  readonly body?: number
 }
 
 /** Where the robot is: column, row from the far side, the way it faces, whether it has stepped on the button, and which of
@@ -51,8 +59,8 @@ export type Place = {
   readonly kit: string
 }
 /** A bump has the tile that it was against (`hit`), and how many squares away that was (`reach`, 2 for the far side of a jump). */
-export type Move = {
-  readonly card: Card
+export type Step = {
+  readonly card: Basic
   readonly from: Place
   readonly to: Place
   readonly what: What
@@ -61,6 +69,10 @@ export type Move = {
   /** The hazards on the way that what she carries deals with, though she may have done so before. */
   readonly deals?: readonly Spot[]
 }
+/** What a plan comes to is one of these at a time. `at` is the card in the plan that it is of, and `loop` the loop that is in, if
+ * any, on this `pass` of it, from 1. */
+export type Act = { readonly card: Basic; readonly at: number; readonly loop?: number; readonly pass?: number }
+export type Move = Step & Act
 /** A square, as the story and the scene write it. */
 export const spot = (x: number, y: number) => `(${x},${y})`
 export type Spot = { readonly x: number; readonly y: number; readonly kind: Hazard }
@@ -102,8 +114,43 @@ export function leftOf(level: Level, plan: readonly Card[]): readonly Card[] {
 }
 /** Whether there are cards in the hand that have to be laid before she sets off. */
 export const unplayed = (level: Level, plan: readonly Card[]) => level.use_all === true && leftOf(level, plan).length > 0
+const TIMES: Partial<Record<Card, number>> = { loop_2: 2, loop_3: 3, loop_4: 4 }
+/** How many times a loop goes round, or undefined for any other card. */
+export const timesOf = (card: Card) => TIMES[card]
+/** The first square after the cards that a loop at this square has in it. */
+export const loopEnd = (level: Level, index: number) => index + 1 + (level.body ?? 1)
+/** Which loop each square of a plan is in, by the square of its card, which counts as in it too. */
+export function loopAt(level: Level, plan: readonly Card[], index: number): number | undefined {
+  const at = plan.findLastIndex((card, square) => square <= index && timesOf(card) !== undefined)
+  return at >= 0 && index < loopEnd(level, at) ? at : undefined
+}
+const isBig = (card: Card): card is Big => card.endsWith('_two')
+
+/** The plan as she does it, one square or turn at a time. A loop with too few cards after it repeats what it has. */
+export function acts({ body = 1 }: Level, plan: readonly Card[]): Act[] {
+  let next = 0
+  // What the next so many cards come to, a loop counting as one with all that is in it.
+  const read = (count: number): Act[] => {
+    const found: Act[] = []
+    for (let left = count; left > 0 && next < plan.length; left -= 1) {
+      const [card, at] = [plan[next]!, next]
+      const times = timesOf(card)
+      next += 1
+      if (times !== undefined) {
+        const inside = read(body)
+        for (let pass = 1; pass <= times; pass += 1) found.push(...inside.map(act => ({ ...act, loop: at, pass })))
+      } else if (isBig(card)) {
+        const small = card.slice(0, -4) as Heading
+        found.push({ card: small, at }, { card: small, at })
+      } else found.push({ card: card as Basic, at })
+    }
+    return found
+  }
+  return read(plan.length)
+}
 /** Whether a card is from her own point of view. */
-export const isHers = (card: Card) => !(HEADINGS as readonly Card[]).includes(card)
+const HERS: readonly Card[] = ['forward', 'turn_left', 'turn_right', 'jump']
+export const isHers = (card: Card) => HERS.includes(card)
 
 const STEP: Record<Heading, readonly [number, number]> = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }
 
@@ -125,7 +172,7 @@ const blocks = (tile: string, open: boolean): tile is Solid => (SOLID as readonl
 /** The plan with one card moved to another place; the ones between close up. */
 export const moved = (plan: readonly Card[], from: number, to: number) => plan.toSpliced(from, 1).toSpliced(to, 0, plan[from]!)
 
-export function step(level: Level, from: Place, card: Card): Move {
+export function step(level: Level, from: Place, card: Basic): Step {
   if (card === 'turn_left' || card === 'turn_right') {
     const heading = HEADINGS[(HEADINGS.indexOf(from.heading) + (card === 'turn_left' ? 3 : 1)) % 4]!
     return { card, from, to: { ...from, heading }, what: 'ok' }
@@ -170,8 +217,8 @@ export function run(level: Level, plan: readonly Card[]): Run {
   const wild = level.map.flatMap((row, y) => row.split('').flatMap((kind, x) => (isHazard(kind) ? [{ x, y, kind }] : [])))
   const moves: Move[] = []
   let place = start
-  for (const card of plan) {
-    const move = step(level, place, card)
+  for (const act of acts(level, plan)) {
+    const move = { ...step(level, place, act.card), ...act }
     moves.push(move)
     place = move.to
     if (move.what !== 'ok') return { start, moves, place, end: move.what, mat: tileAt(level, place.x, place.y), wild }
@@ -181,22 +228,33 @@ export function run(level: Level, plan: readonly Card[]): Run {
   return { start, moves, place, end: home ? 'delivered' : 'stopped short', mat, wild }
 }
 
+/** What can be laid next, all at once: a card, or a loop with every way to fill it. */
+function parts(level: Level, left: readonly Card[]): Card[][] {
+  const fill = (from: readonly Card[], more: number): Card[][] =>
+    more === 0
+      ? [[]]
+      : [...new Set(from)].flatMap(card => fill(from.toSpliced(from.indexOf(card), 1), more - 1).map(rest => [card, ...rest]))
+  return [...new Set(left)].flatMap(card =>
+    timesOf(card) ? fill(left.toSpliced(left.indexOf(card), 1), level.body ?? 1).map(inside => [card, ...inside]) : [[card]],
+  )
+}
+
 /** One shortest plan that delivers, or null when the strip is too short for any. */
 export function solve(level: Level): Card[] | null {
-  let edge: Card[][] = [[]]
+  const most = maxCards(level)
+  const reached: Card[][][] = Array.from({ length: most + 1 }, () => []) // by how many cards that takes
+  reached[0]!.push([])
   const seen = new Set<string>()
-  for (let length = 0; length <= maxCards(level); length += 1) {
-    const next: Card[][] = []
-    for (const plan of edge) {
+  for (const plans of reached) {
+    for (const plan of plans) {
       const { place, end } = run(level, plan)
       if (end === 'delivered' && !unplayed(level, plan)) return plan
       const left = leftOf(level, plan)
       const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit},${left.join()}`
       if (!['stopped short', 'delivered'].includes(end) || seen.has(key)) continue
       seen.add(key)
-      for (const card of new Set(left)) next.push([...plan, card])
+      for (const part of parts(level, left)) reached[plan.length + part.length]?.push([...plan, ...part])
     }
-    edge = next
   }
   return null
 }

@@ -153,6 +153,42 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "big-1", "name": "One big step", "chapter": "big", "cards": "point", "facing": "right",
+      "map": ["T...T", "S..GH", "..~.."],
+      "given": [], "kind": "deliver", "hand": ["right", "right_two"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "big-2", "name": "Round the pond", "chapter": "big", "cards": "point", "facing": "right",
+      "map": ["....~.", "..~.G.", "~~.~H.", ".~.S.."],
+      "given": [], "kind": "deliver", "hand": ["left", "up_two", "right_two"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "big-3", "name": "Not too far", "chapter": "big", "cards": "point", "facing": "right",
+      "map": [".T~...", ".TS...", "HT~.~.", "G....."],
+      "given": [], "kind": "deliver", "hand": ["right", "left", "right_two", "down_two", "left_two", "left_two"],
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "big-4", "name": "Where do big steps go?", "chapter": "big", "cards": "point", "facing": "right",
+      "map": ["H..HDC", "A....H", "S.....", "T.....", "....HB"],
+      "given": ["right_two", "right_two", "up_two", "right"], "kind": "predict", "answer": "C",
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "big-5", "name": "Big steps to two doors", "chapter": "big", "cards": "point", "facing": "right",
+      "map": ["BH....", ".T....", "...TS.", ".....T", "THC..."],
+      "given": [], "kind": "deliver", "hand": ["up_two", "up_two", "down_two", "left_two", "left_two"], "use_all": true, "stops": "BC",
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "big-6", "name": "Every big step", "chapter": "big", "bonus": true, "cards": "point", "facing": "right",
+      "map": ["~..T.~", "S.~.~~", "......", "T~.H..", "...G.~"],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "down", "down", "right_two", "down_two"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "green-14", "name": "Put out the fire", "chapter": "tools", "cards": "point", "facing": "right",
       "map": ["f.TH.", "S.FG.", "..~.."],
       "given": [], "kind": "deliver",
@@ -180,6 +216,42 @@
       "id": "tools-5", "name": "Feather and bucket", "chapter": "tools", "bonus": true, "cards": "point", "facing": "down",
       "map": ["T...r.", "~.~S~.", "~HG~f.", "TTRF.R", "....~."],
       "given": [], "kind": "deliver",
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "loop-1", "name": "Four times over", "chapter": "loop", "cards": "point", "facing": "right",
+      "map": ["....H.", "S...G.", ".TT..."],
+      "given": [], "kind": "deliver", "hand": ["right", "loop_4"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "loop-2", "name": "And then some", "chapter": "loop", "cards": "point", "facing": "right",
+      "map": ["T...T.", "..GH.~", "T....S", "......"],
+      "given": [], "kind": "deliver", "hand": ["up", "left", "loop_3"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "loop-3", "name": "Which one again?", "chapter": "loop", "cards": "point", "facing": "right",
+      "map": [".S....", ".~.~HG", "....T.", "T~.T..", "~T~..."],
+      "given": [], "kind": "deliver", "hand": ["right", "right", "right", "down", "left", "loop_3"],
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "loop-4", "name": "Up the steps", "chapter": "loop", "cards": "point", "facing": "right",
+      "map": ["~T.GH", "T....", "...~.", "S.~.T"],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "loop_3"], "use_all": true, "body": 2,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "loop-5", "name": "Where will it end?", "chapter": "loop", "cards": "point", "facing": "right",
+      "map": [".S..H.", "AH..B.", "..~...", "..CH..", "T.DH~."],
+      "given": ["left", "down", "loop_2", "down", "right"], "kind": "predict", "answer": "C", "body": 2,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "loop-6", "name": "Two doors, one loop", "chapter": "loop", "bonus": true, "cards": "point", "facing": "right",
+      "map": ["...BH.", "T..~~.", "TCH...", "S..~..", ".T.~.."],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "right", "right", "loop_3"], "use_all": true, "stops": "BC",
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
