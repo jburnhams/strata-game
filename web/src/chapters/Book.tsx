@@ -24,7 +24,7 @@ type BookProps<L extends ChapterLevel> = {
 /** A game told in chapters, on whichever page `useBook` has open: the map of them all, a splash screen, or the levels. */
 export function Book<L extends ChapterLevel>({ book, doneWord, draw, picture, onFresh, busy, muted, wide }: BookProps<L>) {
   const { page, chapters, standing, done, turn } = book
-  if (page.on === 'map') return <ChapterMap book={book} muted={muted} wide={wide} onFresh={onFresh} busy={busy} />
+  if (page.on === 'map') return <ChapterMap book={book} praise={page.praise} muted={muted} wide={wide} onFresh={onFresh} busy={busy} />
   const { chapter } = page
   if (page.on === 'splash')
     return (

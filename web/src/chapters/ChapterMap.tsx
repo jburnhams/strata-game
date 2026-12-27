@@ -10,6 +10,8 @@ const SPOT = 'relative size-11 min-w-0 rounded-full px-0'
 
 type ChapterMapProps = {
   book: BookState
+  /** The chapter whose last levels have just been done, if any. */
+  praise?: number
   muted: boolean
   /** Whether the game has the whole window. */
   wide: boolean
@@ -20,9 +22,8 @@ type ChapterMapProps = {
 }
 
 /** Every chapter with its levels, to go to any of them. A chapter that is not open yet can be opened by holding its button. */
-export function ChapterMap({ book, muted, wide, onFresh, busy }: ChapterMapProps) {
-  const { chapters, standing, done, page, goTo } = book
-  const praise = page.on === 'map' ? page.praise : undefined
+export function ChapterMap({ book, praise, muted, wide, onFresh, busy }: ChapterMapProps) {
+  const { chapters, standing, done, goTo } = book
   const last = praise === chapters.length - 1
   const says = praise === undefined ? PICK : last ? ALL_DONE : NEXT_OPEN
   useSayOnShow(says, { muted })

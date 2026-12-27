@@ -57,7 +57,7 @@ export function useBook<L extends ChapterLevel>({ slug, chapters, levels, player
     unsaved,
     goTo,
     leave: (chapter, praised) => goTo({ on: 'map', praise: praised ? chapter : undefined }),
-    finish: level => change(before => (before.done.includes(level) ? before : { ...before, done: [...before.done, level] })),
+    finish: level => change(before => ({ ...before, done: [...new Set([...before.done, level])] })),
     unlock: chapter => change(before => ({ ...before, opened: [...before.opened, chapters[chapter]!.id] })),
   }
 }

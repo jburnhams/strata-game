@@ -283,6 +283,19 @@ describe('Post Island', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 
+  it('keeps a guest’s place while the page is open, where the browser keeps nothing', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('no room')
+    })
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'green-1')
+    for (const card of ['Right', 'Right', 'Go']) await user.click(button(card))
+    play(7)
+    vi.restoreAllMocks()
+    await user.click(button('Chapters'))
+    expect(button('Level 1, Next door, done')).toBeInTheDocument()
+  })
+
   it('has surprise levels of any open chapter, and comes back to the map', async () => {
     const { user } = openApp('/games/post-island')
     await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
