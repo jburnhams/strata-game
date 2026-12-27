@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: a richer island on capable devices)
+
+**Deeper shadows, grass and flowers, and layered cliffs.** Asked: "i not seeing shadows, much lighting, and low res poly on pc - a lot of scope to make graphics better please".
+
+- A stronger sun against less sky light, and darker shadows.
+- Tufts, flowers and pebbles round the edges of empty squares, and earth and stones in the cliff. Weak devices get neither.
+
 ## 2026-12-27 (Potion Shop: no more black picture, and a question mark for help)
 
 **The picture no longer goes black when a jar of feathers comes back, and help has a button of its own.** Asked: "screen when black after a level done?", "to click bramble for help, need a questionmark next to her to click as currently to easy to do instead of potion infront".

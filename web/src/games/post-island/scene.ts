@@ -1,3 +1,4 @@
+import { lowSpec } from '../../engine/quality'
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
 import { type Hazard, isHazard, ITEMS, type Level, spot, startOf, tileAt } from './rules'
@@ -215,6 +216,61 @@ function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
   }
 }
 
+/** Tufts of grass, and a flower or a pebble here and there, round the edges of an empty square, where they hide nothing. */
+function dress(scene: BlockScene, x: number, z: number, seed: number) {
+  // The same square is always dressed the same.
+  const roll = (n: number) => {
+    const value = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453
+    return value - Math.floor(value)
+  }
+  const edge = (n: number) => {
+    const [along, out] = [roll(n) * 0.76 - 0.38, 0.34 + roll(n + 1) * 0.08]
+    const [dx, dz] = SIDES[Math.floor(roll(n + 2) * 4)]!
+    return [x + (dx ? dx * out : along), z + (dz ? dz * out : along)] as const
+  }
+  for (let tuft = 0; tuft < 3; tuft += 1) {
+    const [px, pz] = edge(tuft * 3)
+    for (const [dx, lean] of [
+      [-0.03, 16],
+      [0, 0],
+      [0.03, -16],
+    ] as const) {
+      const tall = 0.07 + roll(tuft + 20) * 0.05 - Math.abs(dx) / 3
+      const colour = tuft % 2 ? '#6fb448' : '#5aa13c'
+      scene.add('box', { colour, at: [px + dx, tall / 2, pz], size: [0.015, tall, 0.015] }).turn(0, 0, lean)
+    }
+  }
+  const [px, pz] = edge(30)
+  if (roll(40) < 0.35) {
+    const petal = ['#ffffff', '#ffd23d', '#ff8fb1'][Math.floor(roll(41) * 3)]!
+    for (let i = 0; i < 5; i += 1) {
+      const angle = (i / 5) * 2 * Math.PI
+      const at = [px + 0.035 * Math.sin(angle), 0.05, pz + 0.035 * Math.cos(angle)] as const
+      scene.add('ball', { colour: petal, at, size: [0.04, 0.02, 0.04] })
+    }
+    scene.add('ball', { colour: '#f2a41c', at: [px, 0.055, pz], size: [0.03, 0.03, 0.03] })
+  } else if (roll(40) > 0.8) scene.add('ball', { colour: '#b9b2a3', at: [px, 0.01, pz], size: [0.1, 0.06, 0.08] })
+}
+
+/** Layers of earth and stones showing in the cliff that faces the player. */
+function strata(scene: BlockScene, width: number, front: number) {
+  for (const [y, thick, colour] of [
+    [-0.27, 0.09, '#a97c4a'],
+    [-0.75, 0.16, '#b88c55'],
+    [-1.35, 0.3, '#a27445'],
+  ] as const)
+    scene.add('box', { colour, at: [0, y, front], size: [width + 0.02, thick, 0.03] })
+  for (let i = 0; i < width * 5; i += 1) {
+    const size = 0.07 + ((i * 7) % 5) * 0.022
+    const at = [
+      -width / 2 + 0.12 + ((i * 0.618) % 1) * (width - 0.24),
+      -0.38 - ((((Math.sin(i * 91.7) * 43758.5453) % 1) + 1) % 1) * 1.1,
+      front,
+    ] as const
+    scene.add('ball', { colour: i % 3 ? '#8f6a45' : '#cbb89a', at, size: [size * 1.4, size, 0.09] })
+  }
+}
+
 /** Builds a level from Etch's models, on a floor of plain blocks that keeps the squares easy to count. */
 export function buildIsland(scene: BlockScene, level: Level): Island {
   scene.clear()
@@ -234,8 +290,10 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       size: [right - left, -SEA - 0.22, back - front],
     })
   const [west, north] = [-width / 2 - 0.03, depth / 2 + 0.03]
-  if (!level.map.some(row => row.includes('P'))) land(west, -west, north, -north)
-  else
+  if (!level.map.some(row => row.includes('P'))) {
+    land(west, -west, north, -north)
+    if (!lowSpec()) strata(scene, width, -north)
+  } else
     for (const [y, row] of level.map.entries()) {
       const [back, front] = [y === 0 ? north : depth / 2 - y, y === depth - 1 ? -north : depth / 2 - y - 1]
       for (const { index, 0: run } of row.matchAll(/[^P]+/g)) {
@@ -258,6 +316,7 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const water = tile === '~'
       const colour = water ? '#4bb4e6' : (x + y) % 2 ? '#8ccb5e' : '#9bd66d'
       if (tile !== 'P') scene.add('box', { colour, at: [px, water ? -0.24 : -0.1, pz], size: [0.96, 0.2, 0.96] })
+      if (tile === '.' && !lowSpec()) dress(scene, px, pz, x * 7 + y * 13 + width)
       if (isHazard(tile)) foes.push({ kind: tile, key: spot(x, y), block: buildHazard(scene, tile, px, pz, colour), x: px, z: pz })
       // On a pale plate, so it stands out as something to have.
       if (tile in THINGS) scene.add('post', { colour: '#fff3c4', at: [px, 0.01, pz], size: [0.8, 0.04, 0.8] })
