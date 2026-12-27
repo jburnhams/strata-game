@@ -1,14 +1,18 @@
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
 import { type Hazard, isHazard, ITEMS, type Level, startOf, tileAt } from './rules'
-import { CALM, degrees, type Pose, SEA, spot } from './story'
+import { CALM, degrees, ease, mix, type Pose, SEA, spot } from './story'
 
 export const DOORS = { A: 'Red', B: 'Blue', C: 'Yellow', D: 'Purple' } as const
 export type DoorMark = keyof typeof DOORS
 export const DOOR_COLOURS: Record<string, string> = { A: '#d64545', B: '#3b74d9', C: '#ffdf3d', D: '#8b4fc4', G: '#d64545' }
 const GATE_COLOUR = '#e8792b'
 
-export type Island = { readonly show: (pose: Pose) => void }
+export type Island = {
+  readonly show: (pose: Pose) => void
+  /** Where a square is in the picture, as shares of its width and height. */
+  readonly spot: (x: number, y: number) => readonly [left: number, top: number] | null
+}
 
 /** The robot as it waits at the start. */
 export function waiting(level: Level): Pose {
@@ -68,14 +72,69 @@ function buildItem(scene: BlockScene, thing: Thing): Block {
       on: block,
       instead: on => scene.add('post', { colour: plain, at: [0, 0.2, 0], size: [0.22, 0.4, 0.22], on }),
     })
-  else scene.add('box', { colour: plain, at: [0, 0.06, 0], size: [0.72, 0.08, 0.24], on: block }).turn(25)
+  else {
+    // One long board, enough to bridge a hole, with the ends of two nails.
+    scene.add('box', { colour: plain, size: PLANK, on: block })
+    for (const end of [-0.44, 0.44]) {
+      scene.add('box', { colour: '#e2b06f', at: [0, 0.002, end * 1.12], size: [PLANK[0], PLANK[1], 0.03], on: block })
+      scene.add('ball', { colour: '#6b5b4a', at: [0, PLANK[1] / 2, end], size: [0.07, 0.03, 0.07], on: block })
+    }
+  }
   return block
+}
+
+/** As long as a hole is wide and a little over, and wide enough for her wheels. */
+const PLANK = [0.46, 0.07, 1.02] as const
+
+/** The sides of a hole, from the top, from earth to a purple dark: how far down each ends, its colour, and how much it shines. */
+const EARTH = [
+  [0.16, '#a8683c', 0],
+  [0.34, '#8a4a5c', 0.15],
+  [0.54, '#6d3f9c', 0.3],
+  [0.76, '#46309a', 0.3],
+  [1.9, '#1c1458', 0.2],
+] as const
+
+/** A hole to nowhere: ragged earth going down into the dark, with something in there that looks out. */
+function buildHole(scene: BlockScene, on: Block, grass: string) {
+  let top = 0
+  for (const [index, [foot, colour, glow]] of EARTH.entries()) {
+    // Each ring sticks out a little further than the one above, so the edges of the earth show as steps.
+    const thick = 0.03 + index * 0.025
+    for (const [dx, dz] of SIDES) {
+      const out = 0.5 - thick / 2
+      const size = [dx ? thick : 1, foot - top, dz ? thick : 1] as const
+      scene.add('box', { colour, glow, at: [dx * out, -(top + foot) / 2, dz * out], size, on })
+    }
+    top = foot
+  }
+  scene.add('box', { colour: '#000000', at: [0, -top, 0], size: [1, 0.02, 1], on })
+  // Grass over the corners makes the mouth round, and clods and stones make it ragged.
+  for (const [dx, dz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ] as const) {
+    scene.add('box', { colour: grass, at: [dx * 0.4, -0.06, dz * 0.4], size: [0.17, 0.12, 0.17], on })
+    scene.add('box', { colour: grass, at: [dx * 0.37, -0.061, dz * 0.37], size: [0.17, 0.12, 0.17], on }).turn(45)
+  }
+  for (let i = 0; i < 14; i += 1) {
+    const angle = (i / 14) * 2 * Math.PI
+    const size = 0.1 + 0.05 * ((i * 5) % 3)
+    const colour = ['#a8734a', '#8a5a35', '#b9b2a3'][i % 3]!
+    scene.add('ball', { colour, at: [0.46 * Math.sin(angle), -0.01, 0.46 * Math.cos(angle)], size: [size, size * 0.7, size], on })
+  }
+  for (const side of [-0.09, 0.09]) {
+    scene.add('ball', { colour: '#ffe066', glow: 0.8, at: [side, -0.5, 0.36], size: [0.12, 0.15, 0.06], on })
+    scene.add('ball', { colour: '#1c1917', at: [side, -0.48, 0.325], size: [0.05, 0.08, 0.03], on })
+  }
 }
 
 type Foe = { readonly kind: Hazard; readonly key: string; readonly block: Block; readonly x: number; readonly z: number }
 
 /** A hazard, on a block of its own that `showFoe` moves. A hole's block is the plank that goes over it. */
-function buildHazard(scene: BlockScene, kind: Hazard, x: number, z: number): Block {
+function buildHazard(scene: BlockScene, kind: Hazard, x: number, z: number, grass: string): Block {
   const block = scene.group()
   block.place(x, 0, z)
   if (kind === 'R') {
@@ -113,8 +172,7 @@ function buildHazard(scene: BlockScene, kind: Hazard, x: number, z: number): Blo
       scene.add('ball', { colour: '#1c1917', at: [side, 0.19, -0.18], size: [0.07, 0.07, 0.05], on: block })
     }
   } else {
-    scene.add('box', { colour: '#1b1410', at: [x, -0.2, z], size: [0.9, 0.02, 0.9] })
-    for (const side of [-0.24, 0, 0.24]) scene.add('box', { colour: '#c08a4e', at: [0, 0.02, side], size: [0.98, 0.06, 0.22], on: block })
+    buildHole(scene, block, grass)
   }
   return block
 }
@@ -133,11 +191,7 @@ function showFoe({ kind, key, block, x, z }: Foe, pose: Pose) {
     block.place(x, GIGGLE * up * up * (3 - 2 * up), z)
     block.turn(180 + (now ? towards * pose.notice : 0), 16 * act - 14 * Math.sin(Math.PI * calm), 14 * laugh)
     block.scale(1 + 0.22 * act, 1 - 0.08 * act + 0.05 * laugh, 1 + 0.22 * act)
-  } else if (kind === 'P') {
-    const land = Math.min(1, calm / 0.7)
-    block.place(x, 1.4 * (1 - land * land), z)
-    block.scale(land, land, land)
-  } else {
+  } else if (kind !== 'P') {
     const left = 1 - calm
     const wide = left * (1 + 0.2 * act)
     block.scale(wide, left * (1 - 0.3 * act), wide)
@@ -155,13 +209,30 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
   scene.frame(width + 0.5, depth + 0.5)
   scene.add('box', { colour: '#2f8fc4', at: [0, SEA - 0.25, 0], size: [60, 0.5, 60] })
   // High cliffs, so that falling off is a long way down, and hardly any rim, so one step past the last square is off.
-  scene.add('box', { colour: '#c9a46a', at: [0, SEA / 2 - 0.11, 0], size: [width + 0.06, -SEA - 0.22, depth + 0.06] })
+  // Its squares are all one block, but for the holes.
+  const land = (left: number, right: number, back: number, front: number) =>
+    scene.add('box', {
+      colour: '#c9a46a',
+      at: [(left + right) / 2, SEA / 2 - 0.11, (back + front) / 2],
+      size: [right - left, -SEA - 0.22, back - front],
+    })
+  const [west, north] = [-width / 2 - 0.03, depth / 2 + 0.03]
+  if (!level.map.some(row => row.includes('P'))) land(west, -west, north, -north)
+  else
+    for (const [y, row] of level.map.entries()) {
+      const [back, front] = [y === 0 ? north : depth / 2 - y, y === depth - 1 ? -north : depth / 2 - y - 1]
+      for (const { index, 0: run } of row.matchAll(/[^P]+/g)) {
+        const [left, right] = [index, index + run.length].map(x => (x === 0 ? west : x === width ? -west : x - width / 2))
+        land(left!, right!, back, front)
+      }
+    }
 
   const doors: { mark: string; flag: Block; parcel: Block }[] = []
   const bars: Block[] = []
   const buttons: Block[] = []
   const foes: Foe[] = []
   const items: { thing: string; block: Block; x: number; z: number }[] = []
+  let pile: readonly [x: number, z: number] | null = null
   let pond: readonly [x: number, z: number] | null = null
   for (let y = 0; y < depth; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -170,10 +241,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const water = tile === '~'
       const colour = water ? '#4bb4e6' : (x + y) % 2 ? '#8ccb5e' : '#9bd66d'
       if (tile !== 'P') scene.add('box', { colour, at: [px, water ? -0.24 : -0.1, pz], size: [0.96, 0.2, 0.96] })
-      if (isHazard(tile)) foes.push({ kind: tile, key: spot(x, y), block: buildHazard(scene, tile, px, pz), x: px, z: pz })
+      if (isHazard(tile)) foes.push({ kind: tile, key: spot(x, y), block: buildHazard(scene, tile, px, pz, colour), x: px, z: pz })
       // On a pale plate, so it stands out as something to have.
       if (tile in THINGS) scene.add('post', { colour: '#fff3c4', at: [px, 0.01, pz], size: [0.8, 0.04, 0.8] })
-      if (tile in THINGS) items.push({ thing: tile, block: buildItem(scene, tile as Thing), x: px, z: pz })
+      if (tile in THINGS && tile !== 'p') items.push({ thing: tile, block: buildItem(scene, tile as Thing), x: px, z: pz })
+      if (tile === 'p') pile = [px, pz]
       if (water) pond = [px, pz]
       if (tile === 'T') {
         put((x * 3 + y) % 2 ? 'pine' : 'tree', px, 0, pz, (x * 5 + y * 3) * 40, on => {
@@ -254,6 +326,8 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       }
     }
   }
+  // A plank for each hole, so the one that covers it is one that she has carried there.
+  const planks = pile ? foes.filter(({ kind }) => kind === 'P').map(hole => ({ hole, block: buildItem(scene, 'p') })) : []
   if (pond) {
     put('duck', pond[0] + 0.15, -0.16, pond[1] - 0.1, 120, on => {
       scene.add('ball', { colour: '#ffffff', at: [0, 0.1, 0], size: [0.24, 0.18, 0.34], on })
@@ -325,6 +399,18 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       const size = at === 1 ? pose.size : 1
       block.scale(size, size, size)
     }
+    for (const [index, { hole, block }] of planks.entries()) {
+      const held = pose.kit.includes('p') ? 1 : pose.taking === 'p' ? pose.taken : 0
+      const down = pose.done.includes(hole.key) ? 1 : pose.foe === hole.key ? ease(Math.min(1, Math.max(0, (pose.calm - 0.15) / 0.55))) : 0
+      const way = pose.laid[hole.key] ?? pose.turn
+      const [x, z] = [mix(pile![0], px, held), mix(pile![1], pz, held)]
+      const high = 0.07 + index * PLANK[1] + (pose.lift + 0.95 + 0.4 * Math.max(0, pose.kit.indexOf('p'))) * held
+      const hop = 0.5 * Math.sin(Math.PI * held) + 0.35 * Math.sin(Math.PI * down)
+      block.place(mix(x, hole.x, down), mix(high, 0.05, down) + hop, mix(z, hole.z, down))
+      block.turn(mix(25, way, held), 22 * Math.sin(Math.PI * down))
+      const size = held === 1 ? mix(pose.size, 1, down) : 1
+      block.scale(size, size, size)
+    }
     breath.forEach((ball, i) => {
       const far = (i + 1) / breath.length // from the dragon's mouth to all over her
       const flicker = 1 + 0.25 * Math.sin(pose.flame * 9 + i * 2.4)
@@ -372,5 +458,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     })
   }
   show(waiting(level))
-  return { show }
+  return {
+    show,
+    spot: (x, y) => {
+      const [px, pz] = at(x, y)
+      return scene.onPicture(px, 0.1, pz)
+    },
+  }
 }

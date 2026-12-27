@@ -678,6 +678,16 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ChapterOut
+         * @description A chapter of a game's levels. The game has its title, by the id.
+         */
+        ChapterOut: {
+            /** First */
+            first: number;
+            /** Id */
+            id: string;
+        };
+        /**
          * Folder
          * @description A folder the app uses, and the disk it is on (None when the folder does not exist yet).
          */
@@ -755,7 +765,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "deliver" | "fix";
+            kind: "deliver" | "fix" | "predict";
             /**
              * Lacks
              * @default
@@ -885,6 +895,10 @@ export interface components {
          * @description A run, with the level to play after it as things stand.
          */
         RunOut: {
+            /** Chapter */
+            chapter: number | null;
+            /** Chapters */
+            chapters: components["schemas"]["ChapterOut"][];
             /** Game Slug */
             game_slug: string;
             /** Id */

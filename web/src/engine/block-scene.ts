@@ -30,6 +30,7 @@ import {
   pbrMaterialDefinition,
   Script,
   type ScriptCallbacks,
+  Vec3,
 } from '@ignifx/core'
 import { lowSpec } from './quality'
 
@@ -119,6 +120,8 @@ export type BlockScene = {
   readonly group: (on?: Block) => Block
   /** Points the camera at a floor of this size, and keeps all of it in view as the canvas changes shape. */
   readonly frame: (width: number, depth: number) => void
+  /** Where a place is in the picture, as shares of its width and height, or null when it is behind the viewer. */
+  readonly onPicture: (x: number, y: number, z: number) => readonly [left: number, top: number] | null
   /** Updates the camera clear colour (`#rrggbb`). */
   readonly setSky: (colour: string) => void
   /** Removes every block. */
@@ -312,6 +315,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   app.registerComponents([FrameDriver])
   const eye = app.world.createEntity('camera')
   const fixedCamera = options.camera
+  const point = new Vec3()
   const camera = eye.addComponent(Camera, {
     fov: fixedCamera?.fov ?? VIEW,
     far: 200,
@@ -567,6 +571,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       floor = [width, depth]
       shape = 0
       fit()
+    },
+    onPicture: (x, y, z) => {
+      const canvas = app.renderer.surface
+      if (!canvas || !camera.worldToScreen({ x, y, z }, point)) return null
+      return [point.x / canvas.width, point.y / canvas.height]
     },
     setSky: colour => {
       camera.clearColor = hexColor(colour)

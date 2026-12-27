@@ -37,6 +37,8 @@ export type Pose = {
   readonly taken: number
   /** The hazards dealt with, and the one that she is at, as `spot` writes them. */
   readonly done: string
+  /** Which way she faced as she laid each plank, in degrees, by the hole. */
+  readonly laid: Readonly<Record<string, number>>
   readonly foe: string
   /** 0 to 1: how far that one has turned to her, been dealt with, and done its worst. */
   readonly notice: number
@@ -70,6 +72,7 @@ export const CALM = {
   taking: '',
   taken: 0,
   done: '',
+  laid: {},
   foe: '',
   notice: 0,
   calm: 0,
@@ -83,9 +86,9 @@ export const degrees = (heading: Heading) => HEADINGS.indexOf(heading) * 90
 
 const cue = (at: number, name: SoundName) => ({ at, name })
 
-const ease = (t: number) => t * t * (3 - 2 * t)
+export const ease = (t: number) => t * t * (3 - 2 * t)
 const arc = (t: number) => Math.sin(Math.PI * t)
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 const wave = (t: number, times: number) => Math.sin(2 * Math.PI * times * t)
 /** How far `t` is through the stretch from `a` to `b`, 0 before it and 1 after. */
@@ -664,7 +667,7 @@ const rocket: Ending = end => ({
 })
 
 /** How far down a hole goes, which is out of sight. */
-const DEEP = -1.25
+const DEEP = -1.75
 
 /** Stops in the air over the hole, looks down, looks at the player, waves, and only then falls. */
 const longDrop: Ending = end => ({
@@ -840,6 +843,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   const clips: SequenceClip<Pose>[] = []
   let turn = degrees(run.start.heading)
   let done = ''
+  const laid: Record<string, number> = {}
   for (const [at, move] of run.moves.entries()) {
     const { card, from, to, what, hit, reach = 1, deals = [] } = move
     const crash = crashOf(move)
@@ -847,7 +851,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
     const quarter = (degrees(to.heading) - degrees(from.heading) + 360) % 360
     turn += quarter > 180 ? quarter - 360 : quarter
     const after = turn
-    const still = { ...CALM, open: Number(from.open), given: from.got, kit: from.kit, done }
+    const still = { ...CALM, open: Number(from.open), given: from.got, kit: from.kit, done, laid: { ...laid } }
     const taking = to.kit.split('').find(thing => !from.kit.includes(thing)) ?? ''
     const foe = what === 'caught' ? run.mat : ''
     const goes = from.x !== to.x || from.y !== to.y
@@ -861,13 +865,15 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
       seconds: what === 'splash' ? 0.9 : 0.7,
       cues: [
         cue(0, 'whir'),
-        ...(what === 'bump' && hit !== 'edge' && !crash
-          ? [cue(0.7, 'bump')]
-          : what === 'splash'
-            ? [cue(0.7, 'splash')]
-            : taking
-              ? [cue(0.7, 'pop')]
-              : []),
+        ...(crash === 'perch'
+          ? [cue(0.95, 'thud')] // down on the log; the other crashes are heard in the ending
+          : what === 'bump' && hit !== 'edge' && !crash
+            ? [cue(0.7, 'bump')]
+            : what === 'splash'
+              ? [cue(0.7, 'splash')]
+              : taking
+                ? [cue(0.7, 'pop')]
+                : []),
       ],
       pose: t => {
         const spun = facing === 0 ? 1 : ease(Math.min(1, t / facing))
@@ -910,6 +916,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
     const fresh = deals.filter(({ x, y }) => !done.includes(spot(x, y)))
     // Each on its own, the nearest first; what was dealt with stays so.
     const whole = fresh.reduceRight((rest, deal) => dealing(rest, (facing * clip.seconds) / rest.seconds, deal), clip)
+    for (const { x, y, kind } of fresh) if (kind === 'P') laid[spot(x, y)] = after
     done += fresh.map(({ x, y }) => spot(x, y)).join('')
     clips.push(
       gives
@@ -930,7 +937,7 @@ export function tell(run: Run, go = 0): Sequence<Pose> {
   const given = run.end === 'delivered' && gave ? got.replace(run.mat, '') : got
   const caught = run.end === 'caught' ? (run.mat as Hazard) : null
   const { x, y, kit } = run.place
-  const end = { ...CALM, given, at: run.mat, open: Number(run.place.open), x, y, turn, kit, done }
+  const end = { ...CALM, given, at: run.mat, open: Number(run.place.open), x, y, turn, kit, done, laid }
   const ways: readonly Ending[] = ENDINGS[off ? 'edge' : (crash ?? caught ?? (run.end as Exclude<End, 'caught'>))]
   const met = caught && { ...end, ...(caught === 'R' ? along(end, ahead, -HALT) : {}), foe: spot(x, y), notice: 1 }
   const crashed = crash && { ...end, ...along(end, ahead, last!.reach! - CRASHED[crash][0]), lift: CRASHED[crash][1] }

@@ -1,5 +1,7 @@
 // Everything the game says, on the screen and aloud.
 import { type Card, has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid } from './rules'
+import { CHAPTERS, opening } from './chapters'
+import { LESSON } from './lesson'
 import { type DoorMark, DOORS } from './scene'
 
 const colour = (mark: string) => DOORS[mark as DoorMark].toLowerCase()
@@ -132,7 +134,7 @@ export const CARD_NAMES: Record<Card, string> = {
 
 /** The other buttons on the screen. */
 const BUTTONS =
-  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again'.split(
+  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Starters,Postbag,Easier,Harder,New set,Next level,Save it again,Chapters,Let’s go!,Show me,Skip'.split(
     ',',
   )
 
@@ -166,6 +168,8 @@ export const LINES: readonly string[] = [
     ...Object.values(BUMPED).map(what => `Bump! ${what} ${target}`),
   ]),
   ...MARKS.flatMap(mark => [guessed(mark, mark), guessed(null, mark)]),
+  ...Object.values(LESSON),
+  ...CHAPTERS.map((_, at) => opening(at)),
   ...Object.values(CARD_NAMES),
   ...Object.values(DOORS),
   ...BUTTONS,

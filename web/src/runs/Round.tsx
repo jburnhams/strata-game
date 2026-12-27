@@ -14,8 +14,8 @@ type RoundProps<P> = {
   turns: readonly Turn<P>[]
   /** "delivered", "built": what a finished puzzle is called. */
   doneWord: string
-  /** Draw one puzzle. It is given a `key`, so each starts afresh. */
-  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
+  /** Draw one puzzle. It is given a `key`, so each starts afresh. `goTo` moves to another, by its place from 0. */
+  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void, goTo: (position: number) => void) => ReactNode
   /** Told after each go until the puzzle is done. Playing a done one again is for fun. */
   onGo?: (go: Go) => void
   /** Told when it would go on to the next puzzle and every one is done. */
@@ -100,7 +100,7 @@ export function Round<P extends { readonly id: string }>({
         </Button>
       </nav>
       <div key={puzzle.id} className={floating ? 'grid min-h-0 grid-rows-[minmax(0,1fr)]' : 'grid'}>
-        {draw(puzzle, position + 1, onTry)}
+        {draw(puzzle, position + 1, onTry, setPosition)}
       </div>
     </div>
   )

@@ -71,6 +71,8 @@ def made(level: int) -> RunOut:
         name=ladder.name(level),
         score=None,
         next_level=level,
+        chapter=None,
+        chapters=[],
         puzzles=puzzles,
     )
 

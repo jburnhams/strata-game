@@ -10,7 +10,7 @@ type RunPuzzle = RunOut['puzzles'][number]['puzzle']
 type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   id: number
   doneWord: string
-  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
+  draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void, run: RunOut) => ReactNode
   /** Start another run: `useRun`'s `start`. */
   onStart: (level: number) => void
   busy: boolean
@@ -65,7 +65,7 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onStart, busy, childr
             // The next level is only known once the last go is saved.
             if (!flashtap && !busy && !report.isPending && !report.isError) onStart(run.next_level)
           }}
-          draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry)}
+          draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry, run)}
         >
           {children}
           {flashtap ? (

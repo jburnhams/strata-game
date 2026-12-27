@@ -2,6 +2,33 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: holes and planks)
+
+**A hole goes down into a purple dark, and Tuppence covers it with the plank she fetched.** Asked: "the hole needs improving - currently just a black square - should be stylised hole to abyss instead, also when putting the wood over it then should use the actual wood she carrying so it goes not invent another from nowhere".
+
+- `web/src/games/post-island/scene.ts`: the island is cut out where there is a hole, which has sides of earth that darken in steps, a ragged round mouth, and two eyes that look out. The plank is one long board, carried over her head the way she faces, then laid across; three boards used to fall from the sky while the plank stayed over her head.
+- `story.ts`: a pose knows which way each plank was laid (`laid`), so it stays put as she turns away. She falls further, out of sight.
+
+## 2026-12-27 (Post Island: Pip shows how)
+
+**On the first delivery a cartoon glove called Pip plays the level while the player watches, then clears the plan and hands over.** Asked: "Have a little tutorial that shows on first level. Button to skip. It should move a bit animated cursor to show playing the first level with written and spoken explanation. Slightly cute and whimsical".
+
+- **new** `web/src/tutorial/`: `Tutorial` takes any game's steps (what to say, what to point at by its `data-teach`, what to do there), with Skip always beside the words. `useTaught` remembers on the device which players have seen it. Without voice it waits long enough to read; with less motion asked for, Pip stays still between places.
+- **new** `web/src/games/post-island/lesson.ts`: Pip's words, and the steps through a delivery, worked out from its map, so they fit a fresh one from the postbag too. It shows by itself once, and again from Show me. Nothing Pip does counts as a go.
+- `web/src/screens/immersive.ts` holds the look of a floating panel, which the splash screens use too when full screen.
+- `web/src/engine/block-scene.ts`: any scene can say where a place is in its picture (`onPicture`), which only a room could before.
+
+## 2026-12-27 (Post Island: chapters)
+
+**The levels come in nine chapters, each with a splash screen that hints at the one new thing it brings.** Asked: "Group the levels into chapters and have similar difficulty levels / features within each chapter - ie variety. Have a nice splash screen / title for each chapter giving a hint as to the new thing it introduces".
+
+- `src/strata_game/post_island.py`: `CHAPTERS` replaces the flat list: 45 levels, 7 of them new (a plan to follow to one of four doors, a mistake among holes, jumps or gates, a dragon between two doors, two doors behind a gate). Ladder version 6, so every player starts again from level 1.
+- `src/strata_game/ladders.py`, `runs.py`: any game's ladder may have chapters. Then a run swaps one of its puzzles for an earlier one of the chapter, for a change, and says which chapter it is in.
+- **new** `web/src/games/post-island/chapters.json`, `chapters.ts`, `ChapterSplash.tsx`: each chapter's title, hint and little show, where Tuppence meets the new thing over and over. The Chapters button brings it back, and any chapter can be picked there, but not when Flashtap has chosen the level.
+- `levels.json`: 41 made by hand, 18 of them new, sorted into the same chapters, with at least four in each.
+- `web/src/runs/Round.tsx`, `RunRound.tsx`: a game's `draw` is told how to go to another puzzle, or which run it is in.
+- Corrected: a jump onto a log landed without a sound (`story.ts`), since the falls below.
+
 ## 2026-12-27 (Post Island: full screen)
 
 **The island fills the window and the controls float over it.** Asked: "add full screen mode with floating controls. add toggle, on devices then start full screen by default (landscape)".

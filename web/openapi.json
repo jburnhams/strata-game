@@ -1,6 +1,25 @@
 {
  "components": {
   "schemas": {
+   "ChapterOut": {
+    "description": "A chapter of a game's levels. The game has its title, by the id.",
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "first"
+    ],
+    "title": "ChapterOut",
+    "type": "object"
+   },
    "Folder": {
     "description": "A folder the app uses, and the disk it is on (None when the folder does not exist yet).",
     "properties": {
@@ -167,7 +186,8 @@
      "kind": {
       "enum": [
        "deliver",
-       "fix"
+       "fix",
+       "predict"
       ],
       "title": "Kind",
       "type": "string"
@@ -492,6 +512,24 @@
    "RunOut": {
     "description": "A run, with the level to play after it as things stand.",
     "properties": {
+     "chapter": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chapter"
+     },
+     "chapters": {
+      "items": {
+       "$ref": "#/components/schemas/ChapterOut"
+      },
+      "title": "Chapters",
+      "type": "array"
+     },
      "game_slug": {
       "title": "Game Slug",
       "type": "string"
@@ -560,6 +598,8 @@
      "name",
      "score",
      "next_level",
+     "chapter",
+     "chapters",
      "puzzles"
     ],
     "title": "RunOut",

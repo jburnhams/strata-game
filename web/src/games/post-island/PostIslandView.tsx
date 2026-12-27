@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Hand,
   Maximize,
   Minimize,
   Redo2,
@@ -26,10 +27,14 @@ import type { MapOut } from '../../api'
 import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Sequence, useSounds } from '../../engine'
 import { STATIC } from '../../publish'
 import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
-import { useImmersive } from '../../screens/immersive'
+import { FLOATING, useImmersive } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
+import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
+import { CHAPTERS, FIRSTS } from './chapters'
+import { ChapterSplash } from './ChapterSplash'
+import { lesson, routeOf, suits } from './lesson'
 import { type Card, deckOf, type Heading, isHers, type Level, LEVELS, maxCards, moved, type Run, run } from './rules'
 import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, waiting } from './scene'
 import { type Pose, tell } from './story'
@@ -75,18 +80,45 @@ const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
 
 const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
+const chapterOf = (level: Level) => CHAPTERS.findIndex(({ id }) => id === level.chapter)
 
 /** The ones made by hand, or a postbag: runs of fresh maps from the server (`post_island.py`). */
 export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
   const bag = useRun('post-island', playerId)
   const flashtap = useFromFlashtap()
   const [muted, setMuted] = useState(false)
+  // The chapter whose splash screen has been seen. Any other opens with its own.
+  const [opened, setOpened] = useState<number | null>(null)
+  const [taught, setTaught] = useTaught('post-island', playerId)
   const play = useSounds(soundUrls, muted)
   // Flashtap's page decides how much of the screen a game has.
   const { full, toggle } = useImmersive(!flashtap)
-  const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
-    <Delivery level={level} number={number} onTry={onTry} play={play} muted={muted} webgpuAvailable={webgpuAvailable} wide={full} />
-  )
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number, toChapter: (chapter: number) => void) =>
+    opened === chapter ? (
+      <Delivery
+        level={level}
+        number={number}
+        onTry={onTry}
+        play={play}
+        muted={muted}
+        lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
+        webgpuAvailable={webgpuAvailable}
+        wide={full}
+      />
+    ) : (
+      <ChapterSplash
+        chapter={chapter}
+        muted={muted}
+        busy={bag.starting}
+        choose={!flashtap}
+        webgpuAvailable={webgpuAvailable}
+        wide={full}
+        onGo={to => {
+          setOpened(to)
+          if (to !== chapter) toChapter(to)
+        }}
+      />
+    )
   const sound = (
     <Button
       size="sm"
@@ -144,6 +176,11 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
                 ]}
               />
             )}
+            {!flashtap && (
+              <Button size="sm" variant="outline" disabled={opened === null} onClick={() => setOpened(null)}>
+                Chapters
+              </Button>
+            )}
             {bag.starting && (
               <p role="status" className="type-body-sm">
                 Packing the postbag…
@@ -162,9 +199,22 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
             )}
           </header>
           {STATIC || bag.id === null ? (
-            <Round turns={STARTERS} doneWord="delivered" draw={draw} floating={full} />
+            <Round
+              turns={STARTERS}
+              doneWord="delivered"
+              floating={full}
+              draw={(level, number, onTry, goTo) => draw(level, number, onTry, chapterOf(level), to => goTo(FIRSTS[to]!))}
+            />
           ) : (
-            <RunRound<MapOut> id={bag.id} doneWord="delivered" draw={draw} onStart={bag.start} busy={bag.starting} floating={full}>
+            <RunRound<MapOut>
+              id={bag.id}
+              doneWord="delivered"
+              floating={full}
+              // The chapter is the run's own. Some of its maps come from others.
+              draw={(level, number, onTry, run) => draw(level, number, onTry, run.chapter!, to => bag.start(run.chapters[to]!.first))}
+              onStart={bag.start}
+              busy={bag.starting}
+            >
               {flashtap && sound}
             </RunRound>
           )}
@@ -173,9 +223,6 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
     </Narration>
   )
 }
-
-/** A panel that floats over the picture, which shows through it a little. */
-const FLOATING = 'rounded-surface border border-border bg-card/90 shadow-lg'
 
 const CARD =
   'relative grid size-14 place-items-center rounded-control border-2 outline-offset-2 aria-[current=step]:ring-4 aria-[current=step]:ring-info [&>svg]:size-7'
@@ -232,12 +279,17 @@ type DeliveryProps = {
   onTry: (done: boolean) => void
   play: (name: SoundName) => void
   muted: boolean
+  /** Pip can show how this one is done, and does so unasked until it has been seen or skipped. */
+  lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
   /** Whether the game has the whole window. */
   wide: boolean
 }
 
-function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry, wide }: DeliveryProps) {
+  const [watching, setWatching] = useState(taught?.taught === false && webgpuAvailable !== false)
+  const [open, setOpen] = useState(false)
+  const page = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
   const [guess, setGuess] = useState<DoorMark | null>(null)
@@ -248,6 +300,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
   const goes = useRef(number) // so each go, and each delivery, ends in a different way
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
+  const route = useMemo(() => (watching ? routeOf(level) : null), [level, watching])
   const rest = useMemo(() => waiting(level), [level])
   // Which way each card leaves her facing. None is shown past a miss, as those cards are never done.
   const faced = useMemo(() => (level.compass ? run(level, plan).moves.map(({ to }) => to.heading) : []), [level, plan])
@@ -297,6 +350,17 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
     setFinished(false)
     setPicked(null)
   }
+  /** An empty plan, before and after Pip has a go. */
+  const teach = (on: boolean) => {
+    setPlan(level.given)
+    setPicked(null)
+    setShow(null)
+    setTime(0)
+    setFinished(false)
+    setUntouched(true)
+    setWatching(on)
+    if (!on) taught!.onTaught()
+  }
   const answer = (mark: DoorMark) => {
     setGuess(mark)
     go()
@@ -327,14 +391,14 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
       if (ended) {
         setFinished(true)
         // The plan to predict always arrives, so there it is the answer that counts.
-        onTry(locked ? guess === level.answer : show.run.end === 'delivered')
+        if (!watching) onTry(locked ? guess === level.answer : show.run.end === 'delivered')
       }
     }
     island.current?.show(show ? show.story.sample(show.head.time) : rest)
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (locked || keepsKey(event.target, event.key)) return
+    if (watching || locked || keepsKey(event.target, event.key)) return
     const card = KEYS[level.cards][event.key]
     if (card && deckOf(level).includes(card)) add(card)
     else if (event.key === 'Backspace' && plan.length > 0) remove()
@@ -360,10 +424,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
     return guessed(guess, level.answer!)
   }
   // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
-  useSayOnShow(finished || untouched ? said() : null, { muted })
+  useSayOnShow(!watching && (finished || untouched) ? said() : null, { muted })
 
   return (
     <main
+      ref={page}
       // Full screen, the plan stands beside the picture: a phone held sideways has width to spare and no height.
       className={
         wide
@@ -375,22 +440,38 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
         <h2 className={wide ? 'type-heading' : 'type-title'}>
           {number}. {level.name}
         </h2>
-        <div className="flex items-center gap-1">
-          <p role="status" className="type-body">
-            {said()}
-          </p>
-          <SayAgain text={said()} />
-        </div>
+        {watching && open ? (
+          <Tutorial
+            steps={lesson(route!, { add, go, arrived: finished, spot: island.current!.spot })}
+            within={page}
+            muted={muted}
+            onEnd={() => teach(false)}
+          />
+        ) : (
+          <div className="flex items-center gap-1">
+            <p role="status" className="type-body">
+              {said()}
+            </p>
+            <SayAgain text={said()} />
+            {taught && (
+              <Button size="sm" variant="outline" disabled={!open} onClick={() => teach(true)}>
+                <Hand aria-hidden />
+                Show me
+              </Button>
+            )}
+          </div>
+        )}
         {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
-      <div className={wide ? 'relative mb-28 min-h-0' : 'relative min-h-52'}>
+      <div data-teach="island" className={wide ? 'relative mb-28 min-h-0' : 'relative min-h-52'}>
         <EngineStage
           label={`Delivery ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
           className={wide ? 'absolute inset-0 min-h-0 rounded-none border-0' : 'absolute inset-0 min-h-0'}
           onOpen={(scene: BlockScene) => {
             island.current = buildIsland(scene, level)
+            setOpen(true)
           }}
           onFrame={onFrame}
         />
@@ -398,6 +479,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
       {/* Full screen, its rows run together, so it takes as little of the picture as it can. */}
       <section
         aria-label="Your plan"
+        inert={watching}
         className={
           wide
             ? `${FLOATING} col-start-2 row-span-2 row-start-1 flex max-h-full min-h-0 flex-col self-end gap-2 overflow-y-auto p-2`
@@ -463,7 +545,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
             })}
           </ol>
           {!locked && (
-            <Button size="lg" className={wide ? 'flex-1' : ''} disabled={plan.length === 0} onClick={go}>
+            <Button size="lg" data-teach="go" className={wide ? 'flex-1' : ''} disabled={plan.length === 0} onClick={go}>
               <Play aria-hidden />
               {show ? 'Go again' : 'Go'}
             </Button>
@@ -525,6 +607,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, onTry, wide }: 
                 <div
                   key={card}
                   role="presentation"
+                  data-teach={card}
                   className="flex flex-1 touch-none"
                   onPointerDownCapture={drag.source(card).onPointerDown}
                 >

@@ -4,6 +4,7 @@ A new game adds one `Ladder` here, and its puzzle's type to `Puzzle`. Runs, scor
 are then the same for it as for every other game.
 """
 
+import itertools
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -18,15 +19,40 @@ class Ladder:
     version: int  # goes up when a level comes to mean something else, so older scores can still be read
     levels: tuple[str, ...]  # their names, easiest first
     make: Callable[[int, int], Puzzle]  # a level from 1 and a seed: always the same puzzle for the same two
+    chapters: tuple[tuple[str, int], ...] = ()  # each one's id and first level, for a game that is told in chapters
 
     def name(self, level: int) -> str:
         return self.levels[level - 1]
+
+    def chapter(self, level: int) -> int | None:
+        """Which chapter a level is in, from 0."""
+        return sum(first <= level for _, first in self.chapters) - 1 if self.chapters else None
+
+    def mates(self, level: int) -> range:
+        """The levels before this one to mix in with it: those of its chapter, or of the last one when it opens a new
+        one. The level just before is not among them, as every run ends on that already."""
+        chapter = self.chapter(level)
+        if chapter is None:
+            return range(0)
+        here = range(self.chapters[chapter][1], level - 1)
+        return here or range(self.chapters[max(0, chapter - 1)][1], level - 1)
+
+
+def _firsts(sizes: dict[str, int]) -> tuple[tuple[str, int], ...]:
+    ends = itertools.accumulate(sizes.values(), initial=1)
+    return tuple(zip(sizes, ends, strict=False))
 
 
 LADDERS = {
     ladder.slug: ladder
     for ladder in (
-        Ladder("post-island", 5, tuple(recipe.name for recipe in post_island.LADDER), post_island.make),
+        Ladder(
+            "post-island",
+            6,
+            tuple(recipe.name for recipe in post_island.LADDER),
+            post_island.make,
+            _firsts({chapter: len(recipes) for chapter, recipes in post_island.CHAPTERS.items()}),
+        ),
         Ladder("silly-theatre", 2, tuple(spec.name for spec in silly_theatre.LADDER), silly_theatre.make),
         Ladder("potion-shop", 1, tuple(recipe.name for recipe in potion_shop.LADDER), potion_shop.make),
     )

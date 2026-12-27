@@ -3,6 +3,9 @@
 // layout starts by itself the first tap asks for it. An iPhone has no such thing and keeps the layout alone.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
+/** A panel that floats over the picture, which shows through it a little. */
+export const FLOATING = 'rounded-surface border border-border bg-card/90 shadow-lg'
+
 const KEY = 'strata-game.fullscreen'
 
 const media = (query: string) => (typeof matchMedia === 'function' ? matchMedia(query) : null)
