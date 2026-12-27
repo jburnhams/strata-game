@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: the bin on every screen)
+
+**The next card's place is the bin on all screens.** Asked: "Have the bin on that place on all screens".
+
+- The separate Take off button has gone. Rewind, Earlier and Later stay on larger screens.
+
 ## 2026-12-27 (Post Island: the island comes to life)
 
 **Surf, ripples, two boats, gulls, butterflies and swaying trees on capable devices.** Asked: "ok there's a tiny shadow, but i think we could be a lot more impressive!".
