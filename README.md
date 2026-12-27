@@ -5,11 +5,12 @@ Host app and arcade for internal Strata games built on [ignifx](https://github.c
 ## Current games
 
 - **Post Island** (`post-island`) — an early 3D trial in plain blocks: lay out cards to send a robot postie (Tuppence) to the right door, press Go, and rewind along the strip to see what happened.
+- **Potion Shop** (`potion-shop`) — a 3D shop at night: pour what an animal customer asks for up to the right mark on the jug, warm it if it says so, pull the lever, and see what it does to them.
 - **The Silly Theatre** (`silly-theatre`) — a quick 2D SVG puppet theatre: build a sentence from word tiles, raise the curtain, and watch actors obey words, punctuation, and real `strata-taxonomy` / `strata-etch` facts literally.
 
 ## Shared modules
 
-- `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `sequence`/`createPlayhead`, `useSounds`).
+- `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `RoomStage`/`openRoom` for a lit room with physics, `openPuffs`, `sequence`/`createPlayhead`, `useSounds`).
 - `web/src/games/world.ts` — live `strata-taxonomy` world-facts client via `strata-react/taxonomy` (`createTaxonomyApi`), propagating errors to callers with no built-in fallback catalogue (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
 - `web/src/games/shapes-atlas.ts` — padded procedural 2D shapes atlas (`512×256`, `96×96` frames with `32px` gaps and extruded `solid`), `wrapShapesFetch`, theme helpers, and `setSpriteColor`.
 

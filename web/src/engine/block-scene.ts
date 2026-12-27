@@ -4,9 +4,12 @@ import {
   type AnimationManager,
   createAnimationManager,
   enableAnimationBlending,
+  markMaterialUboDirty,
+  type PbrMaterialProps,
   playAnimation,
   removeAnimationGroup,
   setAnimationWeight,
+  setPbrEmissive,
   stopAnimation,
   updateAnimationManager,
 } from '@babylonjs/lite'
@@ -45,14 +48,22 @@ export type BlockSceneOptions = {
   }
   /** Main directional light position. */
   readonly sunAt?: readonly [x: number, y: number, z: number]
+  /** Main directional light, 2.6 and white unless said. */
+  readonly sunIntensity?: number
+  readonly sunColour?: string
   /** Hemispheric fill light intensity. */
   readonly skyIntensity?: number
+  readonly skyColour?: string
 }
 
 export type BlockOptions = {
   readonly colour: string
   readonly at?: readonly [x: number, y: number, z: number]
   readonly size?: readonly [x: number, y: number, z: number]
+  /** How strongly it shines by itself; 0 unless said. */
+  readonly glow?: number
+  /** How solid it is, from 0 to 1. Anything under 1 is seen through. */
+  readonly solid?: number
   /** Moves, turns and scales with this block. */
   readonly on?: Block
 }
@@ -88,14 +99,23 @@ export type Block = {
 export type ModelBlock = Block & {
   /** Swings the named part of the model about a point in the model's own metres, anticlockwise as seen from its front. */
   readonly swing: (part: string, about: readonly [x: number, y: number], degrees: number) => void
+  /** Paints its parts with these colours in turn, or with none leaves its own, and has it shine by itself by `glow`. Only a
+   * `unique` model can be painted, as others share their colours. Up to `parts` of them, when not all. */
+  readonly paint: (colours: readonly string[], glow: number, parts?: number) => void
+  /** How brightly the parts that shine by themselves do, 1 for as they were made. Only for a `unique` model. */
+  readonly dim: (share: number) => void
 }
 
 export type BlockScene = {
+  /** What the picture is seen from. */
+  readonly camera: Entity
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
   readonly model: (url: string, options: ModelOptions) => ModelBlock
+  /** Loads a model that will be wanted, and keeps it. Settles either way: `model` copes with one that is missing. */
+  readonly ready: (url: string) => Promise<void>
   /** An unseen point that other blocks can sit on. */
-  readonly group: () => Block
+  readonly group: (on?: Block) => Block
   /** Points the camera at a floor of this size, and keeps all of it in view as the canvas changes shape. */
   readonly frame: (width: number, depth: number) => void
   /** Updates the camera clear colour (`#rrggbb`). */
@@ -118,8 +138,14 @@ function channel(hex: string, from: number): number {
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4 // materials take linear light
 }
 
-function hexColor(hex: string) {
+export function hexColor(hex: string) {
   return { r: channel(hex, 1), g: channel(hex, 3), b: channel(hex, 5), a: 1 }
+}
+
+/** Lights take the colour as it is written; materials take it in linear light. */
+export function srgb(hex: string) {
+  const part = (from: number) => Number.parseInt(hex.slice(from, from + 2), 16) / 255
+  return { r: part(1), g: part(3), b: part(5), a: 1 }
 }
 
 const VIEW = 32 // degrees from the top of the picture to the bottom
@@ -246,6 +272,30 @@ export function standBack(width: number, depth: number, aspect: number, height =
   return Math.max(front, back, sides) * 1.05
 }
 
+type Coat = {
+  readonly material: PbrMaterialProps
+  readonly own: readonly [number, number, number, number]
+  readonly shine: [number, number, number]
+  readonly lit: readonly [number, number, number]
+}
+
+/** The materials of a model that is not on show yet, made ready to shine: that cannot be added to one that has been drawn. */
+function coatsOf(model: ModelAsset): Coat[] {
+  const found = new Map<unknown, Coat>()
+  const look = (node: LiteSceneNode & { material?: unknown }) => {
+    if (node.material && !found.has(node.material)) {
+      const material = node.material as PbrMaterialProps
+      const lit = (material as { _emissiveColor?: [number, number, number] })._emissiveColor ?? [0, 0, 0]
+      const shine: [number, number, number] = [...lit]
+      setPbrEmissive(material, shine)
+      found.set(material, { material, own: material.baseColorFactor ?? [1, 1, 1, 1], shine, lit: [...lit] })
+    }
+    for (const child of node.children) look(child)
+  }
+  for (const entity of model.lite.container?.entities ?? []) if ('children' in entity) look(entity)
+  return [...found.values()]
+}
+
 type Part = Pick<LiteSceneNode, 'position' | 'rotationQuaternion'>
 
 /** Turns a part whose own origin is the model's about another point. There is nothing to turn until the model has loaded. */
@@ -290,8 +340,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const sunAt = options.sunAt ?? [-6, 12, -5]
   sun.transform.localPosition.set(...sunAt)
   sun.transform.lookAt({ x: 0, y: 0, z: 0 })
-  sun.addComponent(Light, { type: 'directional', intensity: 2.6 }).shadows.enabled = true
-  app.world.createEntity('sky light').addComponent(Light, { type: 'hemispheric', intensity: options.skyIntensity ?? 0.9 })
+  const sunlight = sun.addComponent(Light, { type: 'directional', intensity: options.sunIntensity ?? 2.6 })
+  if (options.sunColour) sunlight.color = srgb(options.sunColour)
+  sunlight.shadows.enabled = true
+  const fill = app.world.createEntity('sky light').addComponent(Light, { type: 'hemispheric', intensity: options.skyIntensity ?? 0.9 })
+  if (options.skyColour) fill.color = srgb(options.skyColour)
 
   const meshes: Record<BlockShape, AssetHandle<MeshAsset>> = {
     box: MeshAsset.box(app, { size: 1 }),
@@ -300,15 +353,19 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     cone: MeshAsset.cylinder(app, { height: 1, diameterBottom: 1, diameterTop: 0 }),
   }
   const paints = new Map<string, AssetHandle<MaterialAsset>>()
-  const paint = (colour: string) => {
-    let found = paints.get(colour)
+  const paint = (colour: string, glow = 0, solid = 1) => {
+    const name = `${colour} ${glow} ${solid}`
+    let found = paints.get(name)
     if (!found) {
+      const base = hexColor(colour)
+      const shine = { r: base.r * glow, g: base.g * glow, b: base.b * glow, a: 1 }
+      const look = solid < 1 ? { alphaMode: 'blend' as const, roughness: 0.15 } : { roughness: 0.8 }
       found = createMaterialAsset(
         app,
-        pbrMaterialDefinition({ name: colour, baseColor: hexColor(colour), metallic: 0, roughness: 0.8 }),
+        pbrMaterialDefinition({ name, baseColor: base, alpha: solid, emissive: shine, metallic: 0, ...look }),
         [],
       )
-      paints.set(colour, found)
+      paints.set(name, found)
     }
     return found
   }
@@ -331,6 +388,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     pendingPose: { clip: string; t: number } | null
     pendingAttachments: Map<string, Block>
     attached: Map<string, Block>
+    coats: Coat[]
+    paint: (() => void) | null
   }
 
   const ensureMixer = (state: ModelState): MixerState | null => {
@@ -428,18 +487,24 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   })
   const make = (name: string, parent?: Block, state?: ModelState) => {
     const entity = app.world.createEntity(name, parent ? { parent: parent.entity } : {})
-    if (!parent) roots.push(entity)
+    if (!parent) roots = [...roots.filter(root => !root.isDestroyed), entity]
     return wrap(entity, state)
   }
 
   return {
-    add: (shape, { colour, at = [0, 0, 0], size = [1, 1, 1], on }) => {
+    camera: eye,
+    add: (shape, { colour, at = [0, 0, 0], size = [1, 1, 1], glow, solid, on }) => {
       const block = make(shape, on)
       block.place(...at)
       block.scale(...size)
-      block.entity.addComponent(MeshRenderer, { mesh: meshes[shape], materials: [paint(colour)] })
+      block.entity.addComponent(MeshRenderer, { mesh: meshes[shape], materials: [paint(colour, glow, solid)] })
       return block
     },
+    ready: url =>
+      app.assets.loadAsync<ModelAsset>(new URL(url, document.baseURI).href, { type: MODEL_ASSET_TYPE }).then(
+        () => undefined,
+        () => undefined,
+      ),
     model: (url, { scale = 1, at = [0, 0, 0], turn = 0, on, unique = false, onLoad, instead }) => {
       const state: ModelState = {
         model: null,
@@ -447,6 +512,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
         pendingPose: null,
         pendingAttachments: new Map(),
         attached: new Map(),
+        coats: [],
+        paint: null,
       }
       const block = make('model', on, state)
       block.place(...at)
@@ -459,9 +526,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
           if (block.entity.isDestroyed) return // the level changed while it loaded
           const body = make('body', block)
           body.scale(scale, scale, scale)
+          if (unique) state.coats = coatsOf(model.value)
           state.model = body.entity.addComponent(Model, { model, castShadows: true, receiveShadows: true })
           flushAttachments(state)
           if (state.pendingPose) applyPose(state, state.pendingPose.clip, state.pendingPose.t)
+          state.paint?.()
           onLoad?.()
         },
         () => {
@@ -471,9 +540,28 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       return {
         ...block,
         swing: (part, [x, y], degrees) => swing(state.model?.nodes.get(part), x, y, degrees),
+        paint: (colours, glow, parts = Infinity) => {
+          state.paint = () => {
+            for (const [n, { material, own, shine, lit }] of state.coats.entries()) {
+              const colour = n < parts && colours.length ? hexColor(colours[n % colours.length]!) : null
+              const [r, g, b] = colour ? [colour.r, colour.g, colour.b] : own
+              material.baseColorFactor = [r, g, b, own[3]]
+              const by = n < parts ? glow : 0
+              shine.splice(0, 3, lit[0] + r * by, lit[1] + g * by, lit[2] + b * by)
+              markMaterialUboDirty(material)
+            }
+          }
+          state.paint()
+        },
+        dim: share => {
+          for (const { material, shine, lit } of state.coats) {
+            shine.splice(0, 3, lit[0] * share, lit[1] * share, lit[2] * share)
+            markMaterialUboDirty(material)
+          }
+        },
       }
     },
-    group: () => make('group'),
+    group: on => make('group', on),
     frame: (width, depth) => {
       floor = [width, depth]
       shape = 0

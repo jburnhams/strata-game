@@ -9,7 +9,8 @@ export function fakeAudio() {
     resume = vi.fn(() => Promise.reject(new Error('not allowed yet')))
     close = vi.fn(() => Promise.reject(new Error('already closed')))
     decodeAudioData = vi.fn(() => Promise.resolve({}))
-    createBufferSource = () => ({ buffer: null, connect: () => undefined, start: () => (started += 1) })
+    createGain = () => ({ gain: { value: 1 }, connect: () => undefined })
+    createBufferSource = () => ({ buffer: null, playbackRate: { value: 1 }, connect: <T>(to: T) => to, start: () => (started += 1) })
     constructor() {
       contexts.push(this)
     }

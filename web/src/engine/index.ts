@@ -12,7 +12,7 @@ export {
   openBlockScene,
 } from './block-scene'
 export { EngineStage, type EngineStageProps } from './EngineStage'
-export { openSounds, type Sounds, useSounds } from './sounds'
+export { openSounds, type PlaySound, type Sounds, useSounds } from './sounds'
 export {
   type Body3DHandle,
   type BoxContainer3DHandle,
@@ -30,3 +30,16 @@ export {
   type Vec3Pos,
 } from './physics-3d'
 export { PhysicsStage3D, type PhysicsStage3DProps } from './PhysicsStage3D'
+export {
+  type Board,
+  type Lamp,
+  type LampOptions,
+  type Loose,
+  type LooseOptions,
+  openRoom,
+  type Room,
+  type RoomOptions,
+  type View,
+} from './room'
+export { RoomStage, type RoomStageProps } from './RoomStage'
+export { openPuffs, type PuffOptions, type Puffs } from './puffs'
