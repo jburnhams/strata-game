@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (card picture: its things as models)
+
+**The sign, pillar box, envelope and title scene are in Etch.** Asked: put the models and scene for the title graphic in Etch.
+
+- `scripts/render_card.py`: **new** `--models <folder>` writes them as GLB files.
+
 ## 2026-12-27 (Potion Shop, a new game in 3D)
 
 **A shop at night where the potion that was asked for, measured out, does something silly to the customer** (branch `claude/project-thread-jrxoyv`).
