@@ -10,6 +10,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `web/src/static/shelf.ts`, with `games.ts` and `routes.tsx`: the shelf no longer pulls in the engine.
 - `scripts/deploy-static`: hashed and numbered files are cached for good. `web/tests/integration/Static.test.tsx`: the bar.
 
+## 2026-12-27 (Post Island fits a tablet inside Flashtap)
+
+**Opened from Flashtap, the game keeps its name to screen readers and puts the sound button beside Back and Next** (branch `claude/frame-fit`).
+Found playing it there on a tablet's size of screen: the cards to add were just off the bottom.
+
+- `RunRound` takes a game's own controls as `children`. The picture may shrink to 13rem on a short screen, from 16, so a phone needs less scrolling too.
+
 ## 2026-12-27 (Post Island: the name is a sign on the island)
 
 **The card picture's title is part of the scene, with a post office look.** Asked: the text more part of the scene, and more postal service branding.

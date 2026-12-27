@@ -2,9 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParam } from 'strata-react'
 import { api, keys } from '../api'
 
+/** The run in the address, or '' for none. */
+export const useRunParam = () => useSearchParam<string>('run', { default: '', parse: value => /^[1-9]\d*$/.test(value) })
+
 /** A game's run, which the server makes and keeps. Its number is in the address (`?run=12`), so a reload goes on with it. */
 export function useRun(slug: string, playerId?: number) {
-  const [run, setRun] = useSearchParam<string>('run', { default: '', parse: value => /^[1-9]\d*$/.test(value) })
+  const [run, setRun] = useRunParam()
   const client = useQueryClient()
   const starting = useMutation({
     mutationFn: (level?: number) =>
