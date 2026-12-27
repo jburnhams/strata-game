@@ -1,0 +1,336 @@
+// The Treasure Maze: look at it, then walk to the treasure. Later chapters bring the camera down into the hedges, time
+// the look and ration what helps (learning-research `games/treasure-maze/README.md`).
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Button, SayAgain, useSayOnShow } from 'strata-react'
+import { type BlockScene, EngineStage, useSounds } from '../../engine'
+import type { MazeOut } from '../../api'
+import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
+import { HoldButton } from '../../screens/HoldButton'
+import { Narration, SayButtons } from '../../speech'
+import { Tutorial, useTaught } from '../../tutorial'
+import type { GameComponentProps } from '../registry'
+import { type SoundName, soundUrls } from './assets'
+import { glide, type Pose, poseFor, toWorld } from './camera'
+import { MiniMap } from './MiniMap'
+import { follow, type Heading, headingOf, hop, LEVELS, type Level, reach, type Spot, towards, type Turn, type Walk } from './rules'
+import { buildMaze, type Maze } from './scene'
+import { CHAPTERS, LESSON, LINES, opening, SAY } from './words'
+
+/** Seconds to walk from one cell to the next. */
+export const PACE = 0.22
+
+const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
+
+const ARROWS: readonly { readonly way: Heading; readonly turn: Turn; readonly key: string; readonly Icon: typeof ArrowUp }[] = [
+  { way: 'west', turn: 'left', key: 'ArrowLeft', Icon: ArrowLeft },
+  { way: 'north', turn: 'ahead', key: 'ArrowUp', Icon: ArrowUp },
+  { way: 'south', turn: 'back', key: 'ArrowDown', Icon: ArrowDown },
+  { way: 'east', turn: 'right', key: 'ArrowRight', Icon: ArrowRight },
+]
+const TURN_NAMES: Record<Turn, string> = { ahead: 'Ahead', back: 'Turn back', left: 'Left', right: 'Right' }
+const WAY_NAMES: Record<Heading, string> = { north: 'Up', south: 'Down', west: 'Left', east: 'Right' }
+
+/** A walk under way. `seen` counts the cells already put on the trail. */
+type Going = Walk & { readonly from: Spot; time: number; seen: number }
+
+type GameProps = {
+  level: Level
+  number: number
+  onFound: () => void
+  muted: boolean
+  play: (name: SoundName) => void
+  lesson?: { readonly taught: boolean; readonly onTaught: () => void }
+  webgpuAvailable?: boolean
+}
+
+function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable }: GameProps) {
+  const page = useRef<HTMLElement>(null)
+  const behind = level.camera === 'behind'
+  const [at, setAt] = useState(level.start)
+  const [facing, setFacing] = useState(level.facing)
+  const [going, setGoing] = useState(false)
+  const [set, setSet] = useState(false) // has set off, or pressed Go
+  const [above, setAbove] = useState(false)
+  const [looks, setLooks] = useState(level.zooms)
+  const [left, setLeft] = useState(level.study)
+  const [said, setSaid] = useState<string>(behind ? SAY.look : SAY.walk)
+  const [found, setFound] = useState(false)
+  const [open, setOpen] = useState(lesson !== undefined && !lesson.taught)
+  const [moved, setMoved] = useState(false)
+
+  const maze = useRef<Maze | null>(null)
+  const scene = useRef<BlockScene | null>(null)
+  const walk = useRef<Going | null>(null)
+  const trail = useRef<Spot[]>([level.start])
+  const pose = useRef<Pose | null>(null)
+
+  // From behind, the camera looks from above until the hero sets off, and again whenever asked.
+  const mode = above || found || !set ? 'whole' : level.camera
+
+  useSayOnShow(open ? null : said, { muted })
+
+  const setOff = () => {
+    setSet(true)
+    setSaid(SAY.walk)
+  }
+  const counting = behind && left !== null && !set && !open
+  useEffect(() => {
+    if (!counting) return
+    const timer = setInterval(() => setLeft(now => now! - 1), 1000)
+    return () => clearInterval(timer)
+  }, [counting])
+  useEffect(() => {
+    if (counting && left === 0) setOff()
+  }, [left])
+
+  const start = (next: Walk) => {
+    if (next.end === 'wall') {
+      play('bump')
+      setSaid(SAY.wall)
+      return
+    }
+    if (!set) setOff()
+    else setSaid(SAY.walk)
+    setAbove(false)
+    setGoing(true)
+    setMoved(true)
+    play('tap')
+    walk.current = { ...next, from: at, time: 0, seen: 0 }
+  }
+  const busy = going || found || (behind && !set)
+  const press = (arrow: (typeof ARROWS)[number]) => {
+    if (busy) return
+    start(behind ? follow(level, at, headingOf(facing, arrow.turn)) : hop(level, at, arrow.way))
+  }
+  const tap = (spot: Spot) => {
+    if (busy || !level.point) return
+    const next = reach(level, at, spot)
+    if (next) start(next)
+  }
+  const lookUp = () => {
+    if (above) return setAbove(false)
+    if (looks !== null) setLooks(looks - 1)
+    setAbove(true)
+  }
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const arrow = ARROWS.find(({ key }) => key === event.key)
+    if (!arrow) return
+    event.preventDefault()
+    press(arrow)
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
+  const arrive = (now: Going) => {
+    walk.current = null
+    setGoing(false)
+    const last = now.cells[now.cells.length - 1]!
+    if (now.end === 'trapped') {
+      play('splash')
+      setSaid(SAY.mud)
+      setAt(now.from)
+      return
+    }
+    setFacing(now.facing)
+    setAt(last)
+    if (now.end !== 'found') return
+    play('cheer')
+    setSaid(SAY.found)
+    setFound(true)
+    maze.current?.open()
+    onFound()
+  }
+
+  const frame = (dt: number) => {
+    // The stage draws no frame before it has opened.
+    const built = maze.current!
+    const open3d = scene.current!
+    const side = level.grid.length
+    let place = toWorld(at, side)
+    let heading = facing
+    const now = walk.current
+    if (now) {
+      now.time += dt
+      const done = now.time / PACE
+      const whole = Math.min(Math.floor(done), now.cells.length)
+      const from = whole === 0 ? now.from : now.cells[whole - 1]!
+      const to = now.cells[whole] ?? from
+      const share = whole < now.cells.length ? done - whole : 0
+      const [a, b] = [toWorld(from, side), toWorld(to, side)]
+      place = [a[0] + (b[0] - a[0]) * share, 0, a[2] + (b[2] - a[2]) * share]
+      // Each leg is faced as it is walked, so the hero and the view turn at the bends.
+      heading = whole < now.cells.length ? towards(from, to) : now.facing
+      // Walking over a place again freshens its trail.
+      trail.current.push(...now.cells.slice(now.seen, whole))
+      now.seen = whole
+      if (whole === now.cells.length) arrive(now)
+    }
+    built.stand(place, heading)
+    built.trail(trail.current, level.trail)
+    const goal = poseFor(mode, place, heading, side, open3d.aspect())
+    pose.current = pose.current ? glide(pose.current, goal, dt) : goal
+    open3d.aim(pose.current.from, pose.current.at)
+  }
+
+  const steps = [
+    { say: LESSON.maze, at: 'maze' },
+    { say: LESSON.arrow, at: 'arrows', todo: true, over: moved && !going },
+    { say: LESSON.go, at: 'maze', mood: 'cheer' as const },
+  ]
+
+  return (
+    <main ref={page} className="grid grid-rows-[auto_minmax(16rem,1fr)_auto] gap-3">
+      <div>
+        <h2 className="type-title">
+          {number}. {level.name}
+        </h2>
+        <p className="type-caption text-muted-foreground">{opening(level.chapter)}</p>
+        {open ? (
+          <Tutorial
+            steps={steps}
+            within={page}
+            muted={muted}
+            onEnd={() => {
+              setOpen(false)
+              lesson!.onTaught()
+            }}
+          />
+        ) : (
+          <div className="flex items-center gap-1">
+            <p role="status" className="type-body">
+              {said}
+            </p>
+            <SayAgain text={said} />
+          </div>
+        )}
+      </div>
+      <div data-teach="maze" className="relative min-h-64">
+        <EngineStage
+          label={`Maze ${number}, ${level.name}`}
+          webgpuAvailable={webgpuAvailable}
+          className="absolute inset-0 min-h-0"
+          sceneOptions={{ sky: '#aee1f9', camera: { position: [0, 12, -3], lookAt: [0, 0, 0] } }}
+          onOpen={opened => {
+            scene.current = opened
+            maze.current = buildMaze(opened, level)
+          }}
+          onFrame={frame}
+        />
+        {/* Over the picture, so a child can press the maze itself where the chapter allows it. */}
+        {level.point && <PressGrid level={level} onPress={tap} scene={scene} />}
+        {level.overview && mode !== 'whole' && (
+          <div className="absolute end-2 top-2">
+            <MiniMap level={level} hero={at} />
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {behind && !set ? (
+          <Button size="lg" variant="default" onClick={setOff}>
+            {left === null ? 'Go' : `Go (${left})`}
+          </Button>
+        ) : (
+          <div role="group" aria-label="Arrows" data-teach="arrows" className="flex gap-2">
+            {ARROWS.map(arrow => (
+              <Button
+                key={arrow.key}
+                size="lg"
+                variant="outline"
+                className="size-16"
+                aria-label={behind ? TURN_NAMES[arrow.turn] : WAY_NAMES[arrow.way]}
+                disabled={busy}
+                onClick={() => press(arrow)}
+              >
+                <arrow.Icon aria-hidden />
+              </Button>
+            ))}
+          </div>
+        )}
+        {level.camera !== 'whole' && set && !found && (
+          <Button size="lg" variant="outline" disabled={going || (!above && looks === 0)} onClick={lookUp}>
+            <Eye aria-hidden />
+            {above ? 'Come down' : looks === null ? 'Look from above' : `Look from above (${looks})`}
+          </Button>
+        )}
+      </div>
+    </main>
+  )
+}
+
+/** A button on every open cell, laid where the camera draws it, so pointing works however the picture is shaped. */
+function PressGrid({
+  level,
+  onPress,
+  scene,
+}: {
+  level: Level
+  onPress: (spot: Spot) => void
+  scene: { readonly current: BlockScene | null }
+}) {
+  const side = level.grid.length
+  const press = (event: { clientX: number; clientY: number; currentTarget: HTMLElement }) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const share = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height] as const
+    // The nearest cell to where the press landed, as the picture shows them.
+    const near = level.grid
+      .flatMap((row, y) => Array.from(row).map((mark, x) => ({ x, y, mark })))
+      .filter(({ mark }) => mark !== '#')
+      .map(({ x, y }) => {
+        const [wx, , wz] = toWorld({ x, y }, side)
+        const seen = scene.current?.onPicture(wx, 0, wz)
+        return { x, y, away: seen ? Math.hypot(seen[0] - share[0], seen[1] - share[1]) : Infinity }
+      })
+      .sort((a, b) => a.away - b.away)[0]!
+    if (near.away < Infinity) onPress({ x: near.x, y: near.y })
+  }
+  return <button type="button" aria-label="Walk to where you press" className="absolute inset-0 cursor-pointer" onClick={press} />
+}
+
+/** The mazes made by hand, chapter after chapter. */
+export function TreasureMazeView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
+  // A run in the address (Flashtap's, say) is played and reported; otherwise the mazes made by hand.
+  const run = useRun('treasure-maze', playerId)
+  const flashtap = useFromFlashtap()
+  const [muted, setMuted] = useState(false)
+  const [taught, setTaught] = useTaught('treasure-maze', playerId)
+  const play = useSounds(soundUrls, muted)
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
+    <MazeGame
+      level={level}
+      number={number}
+      onFound={() => onTry(true)}
+      muted={muted}
+      play={play}
+      lesson={number === 1 && level.camera === 'whole' ? { taught, onTaught: setTaught } : undefined}
+      webgpuAvailable={webgpuAvailable}
+    />
+  )
+  return (
+    <Narration game="treasure-maze" lines={LINES}>
+      <SayButtons muted={muted}>
+        <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
+          <header className="flex flex-wrap items-center gap-3">
+            {!flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
+            <h1 className="type-heading">The Treasure Maze</h1>
+            <p className="type-caption text-muted-foreground">
+              {CHAPTERS.length} chapters, {LEVELS.length} mazes
+            </p>
+            <Button size="sm" variant="ghost" className="ms-auto" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+              {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+            </Button>
+          </header>
+          {run.id === null ? (
+            <Round turns={STARTERS} doneWord="found" draw={draw} />
+          ) : (
+            <RunRound<MazeOut> id={run.id} doneWord="found" draw={draw} onStart={run.start} busy={run.starting} />
+          )}
+        </div>
+      </SayButtons>
+    </Narration>
+  )
+}

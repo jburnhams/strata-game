@@ -20,6 +20,18 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `src/strata_game/post_island.py`: `plays` finds every way to play a hand, and `hands` deals only those with few enough ways. `rules.ts`: `leftOf`, `unplayed`.
 - The ladder is version 7, with fifty-two levels: everyone starts again from the first.
 
+## 2026-12-27 (The Treasure Maze: a new game)
+
+**Find the treasure in a hedge maze, from above and then from inside it.** Asked: "ok, ready to start building it for real?", with a generator by difficulty, curated levels in chapters as Post Island has them, and the same tutorial. The spec is learning-research `games/treasure-maze/README.md`.
+
+- `pyproject.toml`, `uv.lock`: strata-python 1.8.4, for `games.maze`.
+- **new** `src/strata_game/treasure_maze.py`: the six chapters' recipes and the maze maker over `strata_python.games.maze`; registered as the `treasure-maze` ladder in `ladders.py`.
+- **new** `web/src/games/treasure-maze/`: 18 mazes (`levels.json`), chapter words (`chapters.json`), the rules, the camera (whole maze, closer, behind the hero), the blocks it is built from, the little map, the screen and Pip's lesson; added to `games/registry.ts`.
+- `web/src/engine/block-scene.ts`: a scene with its own camera can move it (`aim`) and ask the picture's shape (`aspect`).
+- **new** tests: `tests/unit/test_treasure_maze.py`, `tests/utils/treasure_maze_levels.py`, `web/tests/{unit,integration}/` for the maze. Shelf baselines moved, for the new card.
+- Not in yet: the shared chapter screens, first person, keys and clues, and models made for it in Etch (plain shapes stand in).
+- After review: no trap in the rooms next to the start; a run in the address (Flashtap's) is played and reported; the hero and camera turn at each bend; the trail freshens on the way back; the whole view fits its own angle (`standBack` takes a slope); the chest lid opens upwards; the level test checks soundness, not sameness with the maker.
+
 ## 2026-12-27 (Post Island: the bin on every screen)
 
 **The next card's place is the bin on all screens.** Asked: "Have the bin on that place on all screens".

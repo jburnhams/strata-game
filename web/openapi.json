@@ -370,6 +370,121 @@
     "title": "MapOut",
     "type": "object"
    },
+   "MazeOut": {
+    "description": "One maze, in the shape of the game's own `levels.json`.",
+    "properties": {
+     "camera": {
+      "enum": [
+       "whole",
+       "near",
+       "behind"
+      ],
+      "title": "Camera",
+      "type": "string"
+     },
+     "chapter": {
+      "title": "Chapter",
+      "type": "string"
+     },
+     "facing": {
+      "enum": [
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Facing",
+      "type": "string"
+     },
+     "grid": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Grid",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "overview": {
+      "title": "Overview",
+      "type": "boolean"
+     },
+     "point": {
+      "title": "Point",
+      "type": "boolean"
+     },
+     "start": {
+      "$ref": "#/components/schemas/Spot"
+     },
+     "study": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Study"
+     },
+     "trail": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trail"
+     },
+     "traps": {
+      "items": {
+       "$ref": "#/components/schemas/Spot"
+      },
+      "title": "Traps",
+      "type": "array"
+     },
+     "treasure": {
+      "$ref": "#/components/schemas/Spot"
+     },
+     "zooms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zooms"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "chapter",
+     "grid",
+     "start",
+     "facing",
+     "treasure",
+     "traps",
+     "point",
+     "camera",
+     "study",
+     "zooms",
+     "overview",
+     "trail"
+    ],
+    "title": "MazeOut",
+    "type": "object"
+   },
    "Order": {
     "properties": {
      "customer": {
@@ -772,6 +887,9 @@
        },
        {
         "$ref": "#/components/schemas/Day"
+       },
+       {
+        "$ref": "#/components/schemas/MazeOut"
        }
       ],
       "title": "Puzzle"
@@ -1107,6 +1225,24 @@
      "making"
     ],
     "title": "SpeechOut",
+    "type": "object"
+   },
+   "Spot": {
+    "properties": {
+     "x": {
+      "title": "X",
+      "type": "integer"
+     },
+     "y": {
+      "title": "Y",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "Spot",
     "type": "object"
    },
    "StorageKeysOut": {

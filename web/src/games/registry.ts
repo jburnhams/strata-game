@@ -62,6 +62,16 @@ export const GAMES: readonly GameDefinition[] = [
     load: () => import('./potion-shop'),
   },
   {
+    slug: 'treasure-maze',
+    title: 'The Treasure Maze',
+    summary: 'Look at the maze, then find your way to the treasure, from above and later from inside the hedges.',
+    coverName: 'maze',
+    modes: [{ id: 'chapters', title: 'Six chapters' }],
+    packs: [{ id: 'garden', title: 'Hedge garden' }],
+    launchActions: [{ label: 'Play The Treasure Maze', mode: 'chapters', pack: 'garden' }],
+    load: () => import('./treasure-maze'),
+  },
+  {
     slug: 'turn-the-day',
     title: 'Turn the Day',
     summary: 'Set the town clock for every bell, pull the lever, and watch the whole day unfold.',
