@@ -1,5 +1,5 @@
 import { SkipForward } from 'lucide-react'
-import { type RefObject, useEffect, useEffectEvent, useState } from 'react'
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, useClips, useSayOnShow, useSpeaking } from 'strata-react'
 import { type Mood, Pip } from './Pip'
 
@@ -59,7 +59,8 @@ type TutorialProps = {
 export function Tutorial({ steps, within, muted, onAsk, onEnd }: TutorialProps) {
   const [number, setNumber] = useState(0)
   const [read, setRead] = useState(false)
-  const [tip, setTip] = useState({ x: 0, y: 0 })
+  const [tip, setTip] = useState({ x: 0, y: 0, aside: false })
+  const words = useRef<HTMLDivElement>(null)
   const speaking = useSpeaking()
   const { say, at, spot, mood, todo = false, over = true } = steps[number]!
 
@@ -67,7 +68,9 @@ export function Tutorial({ steps, within, muted, onAsk, onEnd }: TutorialProps) 
   const point = useEffectEvent(() => {
     const { left, top, width, height } = thing().getBoundingClientRect()
     const [along, down] = spot?.() ?? [0.75, 0.6]
-    setTip({ x: left + width * along, y: top + height * down })
+    const y = top + height * down
+    // Over the words, the hand comes in from the side, so as not to cover them.
+    setTip({ x: left + width * along, y, aside: y < words.current!.getBoundingClientRect().top })
   })
   useEffect(() => {
     thing().scrollIntoView({ block: 'nearest' })
@@ -102,7 +105,10 @@ export function Tutorial({ steps, within, muted, onAsk, onEnd }: TutorialProps) 
 
   return (
     <>
-      <div className="flex min-h-18 items-center gap-3 rounded-surface border-2 border-[#1c1917] bg-[#fff3c4] px-3 py-2 text-[#1c1917]">
+      <div
+        ref={words}
+        className="flex min-h-18 items-center gap-3 rounded-surface border-2 border-[#1c1917] bg-[#fff3c4] px-3 py-2 text-[#1c1917]"
+      >
         <Says key={number} say={say} muted={muted} todo={todo} />
         <Button variant="outline" onClick={onEnd}>
           Skip

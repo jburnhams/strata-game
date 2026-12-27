@@ -82,20 +82,22 @@ export function Round<P extends { readonly id: string }>({
         aria-label="Puzzles"
         className={
           floating
-            ? 'absolute start-2 bottom-16 z-10 flex items-center gap-2 rounded-surface border border-border bg-card/90 p-1 shadow-lg'
+            ? 'absolute end-2 top-2 z-10 flex items-center gap-1 rounded-surface border border-border bg-card/90 p-1 shadow-lg'
             : 'flex flex-wrap items-center gap-2'
         }
       >
         {children}
         <p className="type-caption ms-auto text-muted-foreground">
-          {record.filter(({ done }) => done).length} of {turns.length} {doneWord}
+          {floating
+            ? `${record.filter(({ done }) => done).length}/${turns.length}`
+            : `${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}
         </p>
         <Button size="sm" variant="outline" disabled={position === 0} onClick={() => setPosition(position - 1)}>
           <ChevronLeft aria-hidden />
-          Back
+          <span className={floating ? 'sr-only' : ''}>Back</span>
         </Button>
         <Button size="sm" variant="outline" disabled={position === turns.length - 1} onClick={() => setPosition(position + 1)}>
-          Next
+          <span className={floating ? 'sr-only' : ''}>Next</span>
           <ChevronRight aria-hidden />
         </Button>
       </nav>

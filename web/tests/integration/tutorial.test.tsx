@@ -25,6 +25,7 @@ function Page({ steps, muted = true, onAsk = () => {}, onEnd }: PageProps) {
 }
 
 const pip = () => screen.getByTestId('pip')
+const turned = () => (pip().firstElementChild as HTMLElement).style.rotate
 const wait = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms)
@@ -81,11 +82,19 @@ describe('Tutorial', () => {
 
   it('follows what it points at, and comes from above near the foot of the screen', () => {
     render(<Page steps={[{ say: 'Hello.', at: 'board', mood: 'wave' }]} onEnd={vi.fn()} />)
-    expect(pip().querySelector('.rotate-180')).toBeNull()
+    expect(turned()).toBe('0deg')
     top = window.innerHeight - 100
     fireEvent(window, new Event('resize'))
     expect(pip().style.translate).toBe(`500px ${window.innerHeight - 40}px`)
-    expect(pip().querySelector('.rotate-180')).not.toBeNull()
+    expect(turned()).toBe('180deg')
+  })
+
+  it('comes from the side when what it points at is over the words', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return new DOMRect(200, this.hasAttribute('data-teach') ? 10 : 200, 400, 60)
+    })
+    render(<Page steps={[{ say: 'Hello.', at: 'board' }]} onEnd={vi.fn()} />)
+    expect(turned()).toBe('-90deg')
   })
 })
 

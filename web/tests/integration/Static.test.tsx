@@ -66,6 +66,17 @@ describe('the static edition', () => {
     expect(await screen.findByRole('link', { name: 'Play Post Island' })).toBeInTheDocument()
   })
 
+  it('has its way home as a small button full screen', async () => {
+    server.use(http.get('*/speech.json', () => HttpResponse.json({})))
+    localStorage.setItem('strata-game.fullscreen', 'on')
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/post-island' })
+    await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 })
+    await user.click(screen.getByRole('button', { name: 'Games' }))
+    expect(await screen.findByRole('link', { name: 'Play Post Island' })).toBeInTheDocument()
+    localStorage.clear()
+  })
+
   it('ignores a run in the address, which only a server could answer', async () => {
     server.use(http.get('*/speech.json', () => HttpResponse.json({})))
     renderRoutes(edition.routes, { route: '/post-island?run=1' })

@@ -60,14 +60,20 @@ export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvaila
   const { id, title, hint } = CHAPTERS[at]!
   useSayOnShow(opening(at), { muted })
   return (
-    // Full screen, what is new stands beside the picture, as the plan does in a delivery.
-    <main className={wide ? 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)] gap-2' : 'grid grid-rows-[1fr_auto] gap-3'}>
-      <div className={wide ? 'mb-28 grid min-h-0 grid-rows-[auto_minmax(0,1fr)]' : 'grid grid-rows-[auto_minmax(13rem,1fr)]'}>
+    // Full screen, what is new stands under the picture of a phone held upright and beside that of one held sideways.
+    <main
+      className={
+        wide
+          ? 'grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2 pt-13 landscape:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)] landscape:grid-rows-[minmax(0,1fr)]'
+          : 'grid grid-rows-[1fr_auto] gap-3'
+      }
+    >
+      <div className={wide ? 'grid min-h-0 grid-rows-[auto_minmax(0,1fr)]' : 'grid grid-rows-[auto_minmax(13rem,1fr)]'}>
         {/* An airmail edge round a pillar-box red sign. */}
         <div className="z-10 -mb-8 w-full max-w-xl justify-self-center rounded-surface bg-[repeating-linear-gradient(135deg,#d64545_0_14px,#ffffff_14px_28px,#3b74d9_28px_42px,#ffffff_42px_56px)] p-2 shadow-lg">
           <div className="grid justify-items-center gap-1 rounded-control bg-[#b3262d] px-4 py-3 text-center text-[#ffffff]">
             <p className="type-caption rounded-full bg-[#ffdf3d] px-3 py-0.5 text-[#1c1917]">Chapter {at + 1}</p>
-            <h2 className="type-display">{title}</h2>
+            <h2 className={wide ? 'type-title' : 'type-display'}>{title}</h2>
           </div>
         </div>
         <div className="relative overflow-hidden rounded-surface">
@@ -76,10 +82,10 @@ export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvaila
       </div>
       <section
         aria-label="What is new"
-        className={`grid justify-items-center gap-3 p-4 text-center ${wide ? `${FLOATING} max-h-full self-end overflow-y-auto` : 'rounded-surface border border-border bg-card'}`}
+        className={`grid justify-items-center text-center ${wide ? `${FLOATING} max-h-full gap-2 self-end overflow-y-auto p-2` : 'gap-3 rounded-surface border border-border bg-card p-4'}`}
       >
         <div className="flex items-center gap-1">
-          <p role="status" className="type-title">
+          <p role="status" className={wide ? 'type-heading' : 'type-title'}>
             {hint}
           </p>
           <SayAgain text={opening(at)} />
@@ -97,7 +103,7 @@ export function ChapterSplash({ chapter, muted, busy, choose, onGo, webgpuAvaila
                 aria-label={`Chapter ${index + 1}, ${other.title}`}
                 data-say=""
                 aria-pressed={index === at}
-                className="size-11 rounded-full aria-pressed:border-primary aria-pressed:bg-info-subtle"
+                className={`${wide ? 'size-9 min-w-0 px-0' : 'size-11'} rounded-full aria-pressed:border-primary aria-pressed:bg-info-subtle`}
                 onClick={() => setAt(index)}
               >
                 {index + 1}

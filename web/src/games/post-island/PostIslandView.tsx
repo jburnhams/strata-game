@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Hand,
+  House,
+  LayoutGrid,
   Maximize,
   Minimize,
   Redo2,
@@ -151,35 +153,40 @@ export function PostIslandView({ onExit, playerId, webgpuAvailable }: GameCompon
               flashtap
                 ? 'sr-only'
                 : full
-                  ? `${FLOATING} absolute start-2 bottom-2 z-10 flex items-center gap-2 p-1`
+                  ? `${FLOATING} absolute start-2 top-2 z-10 flex items-center gap-1 p-1`
                   : 'flex flex-wrap items-center gap-3'
             }
           >
             {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
             {!flashtap &&
               (STATIC ? (
-                <Button size="sm" variant="outline" onClick={onExit}>
-                  Games
+                <Button size="sm" variant={full ? 'ghost' : 'outline'} onClick={onExit}>
+                  {full && <House aria-hidden />}
+                  <span className={full ? 'sr-only' : ''}>Games</span>
                 </Button>
               ) : (
                 <HoldToConfirmButton label="Games" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
               ))}
             <h1 className={full ? 'sr-only' : 'type-heading'}>Post Island</h1>
-            {/* A postbag is made by the server, so the static edition has the ones made by hand only. */}
-            {!STATIC && !flashtap && (
-              <ToggleGroup
-                label="Deliveries"
-                value={bag.id === null ? 'first' : 'bag'}
-                onChange={to => (to === 'bag' ? bag.start() : bag.close())}
-                options={[
-                  { value: 'first', label: 'Starters' },
-                  { value: 'bag', label: 'Postbag' },
-                ]}
-              />
+            {/* A postbag is made by the server, so the static edition has the ones made by hand only. Full screen, there is
+                room for this on the splash screens only. */}
+            {!STATIC && !flashtap && !(full && opened !== null) && (
+              <div className={full ? 'max-sm:portrait:hidden' : ''}>
+                <ToggleGroup
+                  label="Deliveries"
+                  value={bag.id === null ? 'first' : 'bag'}
+                  onChange={to => (to === 'bag' ? bag.start() : bag.close())}
+                  options={[
+                    { value: 'first', label: 'Starters' },
+                    { value: 'bag', label: 'Postbag' },
+                  ]}
+                />
+              </div>
             )}
             {!flashtap && (
-              <Button size="sm" variant="outline" disabled={opened === null} onClick={() => setOpened(null)}>
-                Chapters
+              <Button size="sm" variant={full ? 'ghost' : 'outline'} disabled={opened === null} onClick={() => setOpened(null)}>
+                {full && <LayoutGrid aria-hidden />}
+                <span className={full ? 'sr-only' : ''}>Chapters</span>
               </Button>
             )}
             {bag.starting && (
@@ -440,15 +447,23 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   return (
     <main
       ref={page}
-      // Full screen, the plan stands beside the picture: a phone held sideways has width to spare and no height.
+      // Full screen, the island has everything the controls do not need: the plan runs along the top, and the cards to add
+      // stand along the bottom of a phone held upright and down the side of one held sideways.
       className={
         wide
-          ? 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)] grid-rows-[auto_minmax(0,1fr)] gap-2'
+          ? 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 landscape:grid-cols-[minmax(0,1fr)_8rem]'
           : 'grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3'
       }
     >
-      <div className={wide ? `${FLOATING} justify-self-start px-3 py-1` : ''}>
-        <h2 className={wide ? 'type-heading' : 'type-title'}>
+      {/* Full screen it lies over the sky, and only while there is something to say: saying it needs no room. */}
+      <div
+        className={
+          wide
+            ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 max-w-xl self-start justify-self-center px-3 py-1 landscape:col-end-2 ${watching || untouched || finished ? '' : 'sr-only'}`
+            : ''
+        }
+      >
+        <h2 className={wide ? 'sr-only' : 'type-title'}>
           {number}. {level.name}
         </h2>
         {watching && open ? (
@@ -461,7 +476,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           />
         ) : (
           <div className="flex items-center gap-1">
-            <p role="status" className="type-body">
+            <p role="status" className={wide ? 'type-body-sm' : 'type-body'}>
               {said()}
             </p>
             <SayAgain text={said()} />
@@ -476,7 +491,12 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
-      <div data-teach="island" className={wide ? 'relative mb-28 min-h-0' : 'relative min-h-52'}>
+      <div
+        data-teach="island"
+        className={
+          wide ? 'relative col-start-1 col-end-3 row-start-2 min-h-0 landscape:col-end-2 landscape:row-end-4' : 'relative min-h-52'
+        }
+      >
         <EngineStage
           label={`Delivery ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
@@ -491,17 +511,18 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
       {/* Full screen, its rows run together, so it takes as little of the picture as it can. */}
       <section
         aria-label="Your plan"
-        className={
-          wide
-            ? `${FLOATING} col-start-2 row-span-2 row-start-1 flex max-h-full min-h-0 flex-col self-end gap-2 overflow-y-auto p-2`
-            : 'grid gap-3 rounded-surface border border-border bg-card p-3'
-        }
+        // Full screen it has no box of its own: its parts take their places round the picture.
+        className={wide ? 'contents' : 'grid gap-3 rounded-surface border border-border bg-card p-3'}
       >
-        <div className={'flex flex-wrap items-center gap-3'}>
+        <div className={wide ? 'contents' : 'flex flex-wrap items-center gap-3'}>
           <ol
             aria-label="Cards in order"
             inert={watching}
-            className={`flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full ${wide ? 'basis-full' : ''}`}
+            className={
+              wide
+                ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 landscape:ms-52 landscape:me-40`
+                : 'flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full'
+            }
           >
             {plan.map((card, index) => {
               const Icon = ICONS[card]
@@ -572,7 +593,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             <Button
               size="lg"
               data-teach="go"
-              className={`${wide ? 'flex-1' : ''} ${watching && !off('go') ? WANTED : ''}`}
+              className={`${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''}`}
               disabled={plan.length === 0 || off('go')}
               onClick={go}
             >
@@ -582,8 +603,16 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           )}
         </div>
         {/* Always here, greyed out until they are any use, so the picture never changes size. */}
-        <div inert={watching} className={`flex flex-wrap items-end gap-x-6 gap-y-3 ${wide ? 'order-last' : ''}`}>
-          <div className="grid min-w-48 flex-1 gap-1">
+        <div
+          inert={watching}
+          // Full screen these lie over the foot of the picture once there is something for them to do.
+          className={
+            wide
+              ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 flex-wrap items-center gap-2 self-end justify-self-center p-1 landscape:col-end-2 landscape:row-start-3 landscape:justify-self-start ${plan.length > 0 && !watching ? 'flex' : 'hidden'}`
+              : 'flex flex-wrap items-end gap-x-6 gap-y-3'
+          }
+        >
+          <div className={wide ? 'grid w-32 gap-1' : 'grid min-w-48 flex-1 gap-1'}>
             <span className={wide ? 'sr-only' : 'type-caption text-muted-foreground'}>Rewind</span>
             <Slider
               aria-label="Rewind"
@@ -614,7 +643,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           )}
         </div>
         {locked ? (
-          <div role="group" aria-label="Which door?" className="flex flex-wrap gap-3">
+          <div
+            role="group"
+            aria-label="Which door?"
+            className={`flex flex-wrap gap-3 ${wide ? 'col-start-1 col-end-3 row-start-3 landscape:col-end-2 landscape:col-start-2 landscape:row-end-4 landscape:row-start-2 landscape:flex-col landscape:justify-center' : ''}`}
+          >
             {(Object.keys(DOORS) as DoorMark[]).map(mark => (
               <button
                 key={mark}
@@ -629,7 +662,15 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             ))}
           </div>
         ) : (
-          <div role="group" aria-label="Add a card" className="flex flex-wrap gap-2">
+          <div
+            role="group"
+            aria-label="Add a card"
+            className={
+              wide
+                ? 'col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:row-start-2 landscape:grid landscape:grid-cols-2 landscape:content-end landscape:overflow-y-auto'
+                : 'flex flex-wrap gap-2'
+            }
+          >
             {deckOf(level).map(card => {
               const Icon = ICONS[card]
               return (
@@ -644,7 +685,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   <Button
                     size="lg"
                     variant="outline"
-                    className={`min-w-fit flex-1 px-4 ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
+                    className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
                     disabled={(full && picked === null) || off(card)}
                     onClick={() => !drag.dragged() && add(card)}
                   >

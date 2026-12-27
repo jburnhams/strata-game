@@ -126,6 +126,14 @@ describe('full screen', () => {
     await user.click(screen.getByRole('button', { name: 'Let’s go!' }))
     expect(screen.getByRole('heading', { name: '1. Next door' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Your plan' })).toContainElement(screen.getByRole('button', { name: 'Go' }))
+    // Once a card is down the words get out of the way, and what changes it comes out.
+    // (The second delivery: on the first Pip has the cards.)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Right' }))
+    expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
+    // Where there is only a door to name, the doors take the cards' place.
+    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)
