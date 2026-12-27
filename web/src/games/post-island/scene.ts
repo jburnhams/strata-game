@@ -80,6 +80,11 @@ function buildItem(scene: BlockScene, thing: Thing): Block {
       scene.add('ball', { colour: '#6b5b4a', at: [0, PLANK[1] / 2, end], size: [0.07, 0.03, 0.07], on: block })
     }
   }
+  // The mop's own handle is as thin as a hair from up here.
+  if (thing === 'm') {
+    scene.add('post', { colour: '#e0a052', at: [0, 0.62, 0], size: [0.08, 0.96, 0.08], on: block })
+    scene.add('post', { colour: '#d64545', at: [0, 0.2, 0], size: [0.17, 0.12, 0.17], on: block })
+  }
   return block
 }
 
@@ -421,10 +426,10 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
         const far = 0.12 * Math.sin(clean * 9) * down
         block.place(
           mix(px, foe.x, down) + across * Math.cos(way) + far * Math.sin(way),
-          mix(above(thing), 0.04, down),
+          mix(above(thing), 0.03 + 0.2 * (1 - ease(clean)), down),
           mix(pz, foe.z, down) - across * Math.sin(way) + far * Math.cos(way),
         )
-        block.turn(pose.turn, -28 * down, -22 * side * down)
+        block.turn(pose.turn, -24 * down, 9 * side * down)
         continue
       }
       block.place(mix(x, px, at), mix(0.03, above(thing) + 0.03, at) + hop, mix(z, pz, at))

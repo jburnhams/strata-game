@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-27 (Post Island: mopping, and things used up)
+
+**Tuppence scrubs the slime away with the mop, and whatever she uses goes pop when it has done its job.** Asked: "Needs a better animation for using mop to clean up slime. Items should disappear once used".
+
+- `web/src/games/post-island/story.ts`, `scene.ts`: she bends over the slime and sways as the mop goes over it four times, squelching, with suds; the slime is pushed about and wiped away. The mop is bigger and has a handle that can be seen.
+- `rules.ts`, `src/strata_game/post_island.py`: a thing deals with one hazard and is then gone, so a second hazard of the kind needs another. The square it cleared stays clear. A plank stays where it was laid. Before, a thing was kept and worked on every hazard of its kind.
+- `levels.json`: "Feather, mop, and off" has one slime, as it has one mop. New maps from the postbag follow the rule by themselves; the levels are as hard as they were, so the ladder's version stays.
+
 ## 2026-12-27 (Post Island: Pip guides)
 
 **On the first delivery Pip points at each button and the child presses it, so the first plan is the child's own.** Asked: "tutorial should guide you through first level - ie showing which button to click on but then requiring user to do each one - and explain the whole thing about cards - ie action doesnt happen immediately but instead writes the plan for it. we call it cards which is fine but i think need to explain a bit more - they cards describing the planned journey".
