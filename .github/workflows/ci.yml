@@ -44,6 +44,7 @@ jobs:
             # The unit tests run again on a throwaway Postgres (--pg): a deployment may use the shared Postgres, and
             # SQLite alone would hide Postgres-only behaviour (types, time zones, locking).
             run: |
+              which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
               uv run --locked strata-check --fast
               uv run --locked strata-db check
               uv build
@@ -66,6 +67,9 @@ jobs:
       - name: Build
         working-directory: web
         run: npm run build
+      - name: Build the static edition
+        working-directory: web
+        run: npm run build:pages
       # strata-visual screenshots every story and route state and compares them with tests/visual/baselines/.
       - name: Visual regression (also builds Storybook)
         working-directory: web

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Puts the static edition on Cloudflare (a Worker that serves only files) from this checkout: build, add the pinned asset
+# bundle, check it is complete, upload. See docs/publishing.md.
+#
+#   STATIC_DOMAIN=games.example.com scripts/deploy-static [--dry-run]
+#
+# Needs node, gh, jq and wrangler, with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID set. The domain is the operator's,
+# so it is given here and written nowhere in this repository.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${STATIC_DOMAIN:?set STATIC_DOMAIN to the address to publish at}"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+(cd web && npm ci && PAGES_BASE=/ npm run build:pages)
+# A copy of its own, so that another build in this checkout cannot change what was checked.
+site="$work/site"
+cp -R web/dist-pages "$site"
+rm "$site/pages.html"
+
+tag=$(jq -r .tag deploy/pages.json)
+file=$(jq -r .file deploy/pages.json)
+gh release download "$tag" --pattern "$file" --dir "$work"
+echo "$(jq -r .sha256 deploy/pages.json)  $work/$file" | sha256sum --check --quiet
+tar -xzf "$work/$file" -C "$site"
+
+# A game that asks for something the bundle lacks must not go out: export and release again.
+jq -r '.games[] | (.models[] | "etch/models/\(.).glb"), (.sounds[] | "etch/sounds/\(.).mp3")' web/publish.json |
+  while read -r needed; do test -f "$site/$needed" || { echo "the bundle lacks $needed" >&2; exit 1; }; done
+jq -e --slurpfile want web/publish.json '. as $said | [$want[0].games[].lines[]] - ($said | keys) == []' \
+  "$site/speech.json" >/dev/null || { echo "the bundle lacks clips for some lines" >&2; exit 1; }
+
+# Link previews want the picture's whole address.
+sed -i.bak "s#content=\"/cards/#content=\"https://$STATIC_DOMAIN/cards/#" "$site"/*.html
+rm "$site"/*.bak
+
+cat > "$work/wrangler.json" <<JSON
+{
+  "name": "strata-games",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "$site", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "$STATIC_DOMAIN", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
+JSON
+wrangler deploy --config "$work/wrangler.json" "$@"

@@ -1,0 +1,189 @@
+"""The bundle for the static edition: every model, sound, voice clip and card picture that the published games use.
+
+`web/publish.json` says what (it is written from the web code, and a test keeps it current). The bundle is one archive
+that `scripts/deploy-static` unpacks beside the built site. Only what is listed goes in, only under an open licence, and
+nothing about any player."""
+
+import gzip
+import hashlib
+import io
+import json
+import subprocess
+import tarfile
+import tempfile
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from strata_python.contracts import ApiModel
+
+from strata_game import speech
+
+# The licences a file may have to be published. Anything else stops the export, so a person looks at it first.
+OPEN_LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0", "Apache-2.0", "Public domain", "Stability AI Community License"})
+VOICE_CREDIT = {"name": "voice", "licence": "Apache-2.0", "source": "https://huggingface.co/hexgrad/Kokoro-82M"}
+BITRATE = "48k"  # mono speech and short effects
+
+
+class Game(ApiModel):
+    slug: str
+    models: list[int]
+    sounds: list[int]
+    lines: list[str]
+
+
+class Manifest(ApiModel):
+    format: str
+    games: list[Game]
+
+
+class Built(ApiModel):
+    path: str
+    sha256: str
+    files: int
+    bytes: int
+
+
+def read_manifest(path: Path) -> Manifest:
+    manifest = Manifest.model_validate_json(path.read_text(encoding="utf-8"))
+    if manifest.format != "publish@1":
+        raise ValueError(f"{path} is {manifest.format}; this reads publish@1.")
+    return manifest
+
+
+def _get(url: str) -> bytes:
+    with urllib.request.urlopen(url, timeout=60) as answer:  # noqa: S310 - the operator's own Etch
+        return answer.read()
+
+
+def _mp3(wav: bytes) -> bytes:
+    """A wav as a small mp3, which every browser can play."""
+    command = ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-ac", "1", "-b:a", BITRATE]
+    # No tags or encoder stamp, so the same sound makes the same bytes.
+    command += [
+        "-map_metadata",
+        "-1",
+        "-fflags",
+        "+bitexact",
+        "-flags:a",
+        "+bitexact",
+        "-id3v2_version",
+        "0",
+        "-write_id3v1",
+        "0",
+        "-f",
+        "mp3",
+        "pipe:1",
+    ]
+    return subprocess.run(command, input=wav, capture_output=True, check=True).stdout  # noqa: S603 - our own arguments
+
+
+def _credit(etch: str, kind: str, ident: int) -> dict[str, Any]:
+    address = f"{etch}/api/v1/instances/{ident}/model/meta" if kind == "model" else f"{etch}/api/v1/sounds/{ident}/meta"
+    meta = json.loads(_get(address))
+    licence = str(meta.get("licence") or "")
+    if licence not in OPEN_LICENCES:
+        raise ValueError(f"Etch {kind} {ident} has licence {licence or 'none'}, which is not one to publish.")
+    credit = {"name": str(meta.get("name") or f"{kind} {ident}"), "licence": licence, "source": str(meta.get("source"))}
+    if meta.get("author"):
+        credit["author"] = str(meta["author"])
+    return credit
+
+
+def _clips(spoken: speech.Speech, lines: list[str]) -> dict[str, Path]:
+    """Every line's clip, made now if it has none."""
+    if spoken.clips(lines).making:
+        spoken.wait()
+    made = spoken.clips(lines)
+    if made.making:
+        raise ValueError(f"{made.making} lines have no clip. Is strata-models running?")
+    return {line: spoken.path_of(Path(address).stem) for line, address in made.clips.items()}
+
+
+def build(
+    manifest: Manifest,
+    *,
+    etch: str,
+    spoken: speech.Speech,
+    cards: Path,
+    out: Path,
+    encode: Callable[[bytes], bytes] = _mp3,
+) -> Built:
+    """Writes the bundle to `out`. The same content makes the same bytes, so its hash names it."""
+    files: dict[str, bytes] = {}
+    said: dict[str, str] = {}
+    credits: list[dict[str, Any]] = [VOICE_CREDIT]
+    for game in manifest.games:
+        for ident in game.models:
+            credits.append(_credit(etch, "model", ident))
+            files[f"etch/models/{ident}.glb"] = _get(f"{etch}/api/v1/instances/{ident}/model.glb")
+        for ident in game.sounds:
+            credits.append(_credit(etch, "sound", ident))
+            files[f"etch/sounds/{ident}.mp3"] = encode(_get(f"{etch}/api/v1/sounds/{ident}.wav"))
+        for line, clip in _clips(spoken, game.lines).items():
+            name = f"speech/{clip.stem}.mp3"
+            said[line] = name
+            if name not in files:
+                files[name] = encode(clip.read_bytes())
+        card = cards / f"{game.slug}.jpg"
+        if not card.is_file():
+            raise ValueError(f"There is no card picture at {card}. Make it with scripts/render_card.py.")
+        files[f"cards/{game.slug}.jpg"] = card.read_bytes()
+    files["speech.json"] = json.dumps(said, sort_keys=True).encode()
+    files["credits.json"] = json.dumps(credits, indent=1).encode()
+
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name in sorted(files):
+            info = tarfile.TarInfo(name)  # owner, group and time stay zero: nothing of this machine
+            info.size = len(files[name])
+            info.mode = 0o644
+            tar.addfile(info, io.BytesIO(files[name]))
+    data = gzip.compress(packed.getvalue(), mtime=0)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return Built(path=str(out), sha256=hashlib.sha256(data).hexdigest(), files=len(files), bytes=len(data))
+
+
+ASSET = "pages-assets.tar.gz"  # the asset's name, whatever the bundle was written to
+
+
+def release(built: Built, pin: Path) -> str:
+    """Uploads the bundle as a release asset (with `gh`) and pins it in `pin`, which `scripts/deploy-static` reads.
+
+    What is uploaded is a private copy that is checked against the hash, and the pin is written only once the release
+    is seen to hold those bytes, so an upload that half failed is made good by running it again."""
+    tag = f"pages-assets-{built.sha256[:12]}"
+    data = Path(built.path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != built.sha256:
+        raise ValueError(f"{built.path} changed after it was written; export again.")
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / ASSET
+        copy.write_bytes(data)
+        held = _held(tag)
+        if held is None:
+            note = (
+                "Models, sounds, voice clips and pictures for the static edition. Licences are in credits.json inside."
+            )
+            _gh("release", "create", tag, str(copy), "--title", tag, "--notes", note, "--latest=false")
+        elif held.get(ASSET) != f"sha256:{built.sha256}":
+            _gh("release", "upload", tag, str(copy), "--clobber")
+    if (_held(tag) or {}).get(ASSET) != f"sha256:{built.sha256}":
+        raise ValueError(f"The release {tag} does not hold the bundle; the pin is unchanged.")
+    pinned = {"tag": tag, "file": ASSET, "sha256": built.sha256}
+    pin.write_text(json.dumps(pinned, indent=1) + "\n", encoding="utf-8")
+    return tag
+
+
+def _gh(*arguments: str) -> None:
+    subprocess.run(["gh", *arguments], check=True)  # noqa: S603, S607 - our own arguments
+
+
+def _held(tag: str) -> dict[str, str] | None:
+    """The assets of a release by name, with their digests; None when there is no such release."""
+    view = ["gh", "release", "view", tag, "--json", "assets"]
+    answer = subprocess.run(view, capture_output=True, check=False)  # noqa: S603
+    if answer.returncode != 0:
+        return None
+    return {asset["name"]: str(asset.get("digest")) for asset in json.loads(answer.stdout)["assets"]}

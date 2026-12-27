@@ -30,7 +30,13 @@ npm run dev                       # Vite dev server proxying /api to :8381
 npm run build                     # writes into src/strata_game/server/static/
 ```
 
+## Static edition
+
+Post Island is also published as plain files, with no server: see [docs/publishing.md](docs/publishing.md).
+
 ## Checks
+
+The tests of `game export` run `ffmpeg`, so install it first.
 
 ```bash
 ./scripts/check

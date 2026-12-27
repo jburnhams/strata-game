@@ -15,6 +15,23 @@ Asked: Potion Shop built on the engine and more of a game than a web page, with 
 - Tests: **new** `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_runs.py` (writes **new** `web/src/mocks/potion-shop-runs.json`, which holds both sets of rules to the same answers), `web/tests/unit/potion-shop.test.ts`, `web/tests/integration/room.test.ts`, `potion-shop-room.test.ts`, `PotionShop.test.tsx`, `web/tests/utils/room.ts`. Changed: `web/tests/utils/audio.ts`, `web/tests/unit/engine.test.ts`, `web/tests/integration/SillyTheatre.test.tsx` (its stand-in for a loaded model is now a model with no parts, as every one is looked through for its colours), `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx`. Baselines: the shelf has one more card, and one new story.
 - `web/openapi.json`, `web/src/api.ts`, `web/src/api.generated.ts`: an order as a kind of puzzle. `README.md`, `AGENTS.md`, `docs/overview.md`: the game and the room.
 - Nobody has listened to its sounds yet, and it has been drawn only by a software renderer, so its speed on a real device is not known.
+## 2026-12-27 (Post Island: the name is a sign on the island)
+
+**The card picture's title is part of the scene, with a post office look.** Asked: the text more part of the scene, and more postal service branding.
+
+- `scripts/render_card.py`: the name is on a red sign with an airmail edge, standing on posts behind the board, with a postmark, envelopes and a plain pillar box.
+
+## 2026-12-27 (Post Island as a static site)
+
+**A static edition of Post Island, for Cloudflare.** A standalone version of the games, starting with Post Island's hand-made levels, with a rendered picture for each.
+
+- **new** `src/strata_game/publish.py`: bundles the listed models, sounds, voice clips (as mp3) and card pictures with their licences, and releases and pins the bundle. `cli.py`: the `export` command.
+- **new** `web/pages.html`, `web/src/static/`, `web/src/publish.ts`, `web/publish.json`: the static edition. `web/vite.config.ts`, `web/package.json`: `build:pages`. `web/vitest.config.ts`: takes the config as a function and leaves the static entry out of coverage.
+- `web/src/api.ts`, `web/src/speech/Narration.tsx`: the static edition reads its own files. `web/src/games/post-island/PostIslandView.tsx`: no postbag there. `assets.ts`: the sound numbers for `publish.json`.
+- **new** `scripts/render_card.py`: the ray-traced card picture. **new** `scripts/deploy-static`, `deploy/pages.json`, `docs/publishing.md`.
+- **new** `tests/unit/test_publish.py`, `web/tests/unit/publish.test.ts`, `web/tests/integration/Static.test.tsx`.
+- `.github/workflows/ci.yml` builds the static edition; it and `extended.yml` install ffmpeg. `.gitignore`, `README.md`.
+
 ## 2026-12-27 (Flashtap can open a game)
 
 **Flashtap can start a run at a level it chooses, show the game in a frame, and read the score** (branch `claude/from-flashtap`).

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "npm run typecheck && vp build",
+    "build:pages": "npm run typecheck && vp build --mode pages && cp dist-pages/pages.html dist-pages/index.html && cp dist-pages/pages.html dist-pages/404.html",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "test": "vp test",
     "test:unit": "vp test run --project unit",
