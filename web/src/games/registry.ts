@@ -86,7 +86,7 @@ export const GAMES: readonly GameDefinition[] = [
     title: 'The Silly Theatre',
     summary: 'Build a sentence from word tiles and watch the puppets act it out literally.',
     coverName: 'stage',
-    modes: [{ id: 'requests', title: 'Audience requests' }],
+    modes: [{ id: 'requests', title: 'Five chapters' }],
     packs: [{ id: 'cast', title: 'Starter cast' }],
     launchActions: [{ label: 'Play Silly Theatre', mode: 'requests', pack: 'cast' }],
     load: () => import('./silly-theatre'),

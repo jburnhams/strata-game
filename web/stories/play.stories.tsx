@@ -100,13 +100,13 @@ export const TurnTheDayTickets: Story = {
 export const SillyTheatreRequests: Story = {
   render: () => sillyTheatre('/'),
 }
-export const SillyTheatrePhone: Story = {
-  tags: ['visual-phone'],
-  render: () => sillyTheatre('/'),
-}
 export const SillyTheatreRun: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 }),
   render: () => sillyTheatre('/?run=1'),
+}
+export const SillyTheatrePhone: Story = {
+  ...SillyTheatreRun,
+  tags: ['visual-phone'],
 }
 export const SillyTheatreReading: Story = {
   beforeEach: () => void mock.runs.set(7, { ...(sillyTheatreMade.runs[6] as RunOut), id: 7 }),
