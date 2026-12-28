@@ -12,6 +12,11 @@ export function HoldButton({ children, onHold }: { children: string; onHold: () 
   const down = useRef(0)
   const fading = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(fading.current), [])
+  // One timer at a time, however many fingers there were.
+  const fade = () => {
+    clearTimeout(fading.current)
+    fading.current = setTimeout(() => setTapped(false), TOLD)
+  }
   return (
     <span
       className="contents"
@@ -22,10 +27,10 @@ export function HoldButton({ children, onHold }: { children: string; onHold: () 
       }}
       onPointerUpCapture={() => {
         setTapped(performance.now() - down.current < HOLD)
-        fading.current = setTimeout(() => setTapped(false), TOLD)
+        fade()
       }}
       // A press the browser takes away (a scroll, say) ends with no lifting of the finger.
-      onPointerCancelCapture={() => (fading.current = setTimeout(() => setTapped(false), TOLD))}
+      onPointerCancelCapture={fade}
     >
       <HoldToConfirmButton
         label={tapped ? `Hold for ${children.toLowerCase()}` : children}
