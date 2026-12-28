@@ -542,14 +542,14 @@ describe('syncJointNodes', () => {
 })
 
 describe('a cartoon view', () => {
-  it('looks at the floor from a corner through a long lens', async () => {
+  it('looks at the floor square on through a long lens', async () => {
     const app = await createApp({ clock: createManualClock() })
     const scene = openBlockScene(app, () => undefined, { cartoon: true })
     await app.start()
     scene.frame(6, 3)
     const { x, z } = scene.camera.transform.localPosition
-    expect([x < 0, z < 0]).toEqual([true, true])
-    expect(x / z).toBeCloseTo(Math.tan(Math.PI / 6)) // turned 30 degrees
+    expect(x).toBeCloseTo(0)
+    expect(z).toBeLessThan(0)
     expect(scene.camera.getComponent(Camera)?.fov).toBeCloseTo(12)
     app.dispose()
   })
