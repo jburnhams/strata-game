@@ -297,7 +297,7 @@ describe('Turn the Day', () => {
           expect(addSpy.mock.calls.length).toBeGreaterThan(afterSync + 15)
           expect(addSpy).toHaveBeenCalledWith('box', expect.objectContaining({ colour: '#dfd5c2' }))
         },
-        { timeout: 10_000 },
+        SLOW,
       )
       // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
       stage.setLocation(SKY_PRESETS.winter)
