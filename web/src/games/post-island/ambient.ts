@@ -2,6 +2,7 @@
 // devices draw it, and it stays still for someone who has asked for less motion.
 import type { Block, BlockScene } from '../../engine'
 import { type ModelName, MODELS, modelUrl } from './assets'
+import { flock } from './birds'
 import { SEA } from './story'
 
 export type Surroundings = {
@@ -84,18 +85,13 @@ export function surround(scene: BlockScene, { width, depth, trees }: Surrounding
     })
   }
 
-  // Gulls wheeling out over the water, behind the island.
-  for (let i = 0; i < 3; i += 1) {
-    const gull = scene.group()
-    put('gull', gull, [0, -0.035, 0])
-    const wings = [-1, 1].map(side => flap('gullWing', gull, side, 0.12))
-    moving.push(time => {
-      const angle = time * 0.35 + (i * TURN) / 3
-      gull.place(Math.sin(angle) * (halfWide + 0.4), 0.2 + 0.2 * Math.sin(time + i), halfDeep + 1.7 + Math.cos(angle) * 0.7)
-      gull.turn((angle * 180) / Math.PI + 90)
-      for (const [wing, side] of wings) wing.turn(side * 28, 0, side * 28 * Math.sin(time * 6 + i)) // swept back, and beating
-    })
-  }
+  // Birds that come and go.
+  const fly = flock(scene, width, depth)
+  let last: number | null = null
+  moving.push(time => {
+    fly(last === null ? 0 : Math.min(0.1, Math.max(0, time - last))) // a pause does not send them all away at once
+    last = time
+  })
 
   // Butterflies, low over the grass.
   for (const [i, name] of (['pinkWing', 'yellowWing', 'blueWing'] as const).entries()) {

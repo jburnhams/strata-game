@@ -80,8 +80,10 @@ export const etchModelMetaUrl = (name: string, variant = '') => {
 /** A game's wide picture, for while it loads. */
 export const cardUrl = (slug: string) => (STATIC ? bundled(`cards/${slug}.jpg`) : api.url(`/api/cards/${slug}.jpg`))
 /** One model or sound by its number in Etch, which always means the same bytes. */
-export const etchInstanceUrl = (id: number) =>
-  STATIC ? bundled(`etch/models/${id}.glb`) : api.url(`/api/etch/v1/instances/${id}/model.glb`)
+export const etchInstanceUrl = (id: number, colour?: string) =>
+  STATIC
+    ? bundled(`etch/models/${id}${colour ? `-${colour.slice(1)}` : ''}.glb`)
+    : api.url(`/api/etch/v1/instances/${id}/model.glb${colour ? `?colour=${encodeURIComponent(colour)}` : ''}`)
 export const etchSoundUrl = (id: number) => (STATIC ? bundled(`etch/sounds/${id}.mp3`) : api.url(`/api/etch/v1/sounds/${id}.wav`))
 export const storageBaseUrl = (profileId: number, gameSlug: string) =>
   api.url(`/api/profiles/${profileId}/games/${encodeURIComponent(gameSlug)}/storage`)
