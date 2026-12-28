@@ -1,0 +1,228 @@
+{
+  "name": "Corner Bakery",
+  "size": [
+    7.2,
+    3.0,
+    6.8
+  ],
+  "floor": "#c8a982",
+  "wall": "#f3e5cc",
+  "trim": "#8c5f3b",
+  "fixtures": [
+    {
+      "id": "bakery_counter",
+      "instance": "counter-bakery-1",
+      "concept": "counter",
+      "name": "Display Counter",
+      "kind": "counter",
+      "at": [
+        0.0,
+        0.0,
+        -0.8
+      ],
+      "size": [
+        3.0,
+        0.96,
+        0.85
+      ],
+      "colour": "#b38354",
+      "trim": "#f5ede0",
+      "etch": "shop counter",
+      "scale": 0.82,
+      "turn": 180
+    },
+    {
+      "id": "bakery_shelf",
+      "instance": "shelf-bakery-1",
+      "concept": "shelf",
+      "name": "Bread Shelf",
+      "kind": "shelf",
+      "at": [
+        -1.9,
+        0.0,
+        -2.8
+      ],
+      "size": [
+        2.0,
+        1.8,
+        0.5
+      ],
+      "colour": "#8c5f3b",
+      "trim": "#e5d5bc"
+    },
+    {
+      "id": "brick_oven",
+      "instance": "oven-bakery-1",
+      "concept": "oven",
+      "name": "Brick Oven",
+      "kind": "oven",
+      "at": [
+        1.8,
+        0.0,
+        -2.65
+      ],
+      "size": [
+        1.8,
+        1.9,
+        1.2
+      ],
+      "colour": "#9b5038",
+      "trim": "#423b37",
+      "etch": "oven",
+      "scale": 1.55
+    }
+  ],
+  "wares": [
+    {
+      "id": "loaf-8101",
+      "label": "Country Loaf",
+      "concept": "bread",
+      "etch": "bread",
+      "on": "bakery_counter",
+      "at": [
+        -0.7,
+        0.96,
+        -0.8
+      ],
+      "size": [
+        0.28,
+        0.14,
+        0.18
+      ],
+      "scale": 1.3,
+      "colour": "#c78b46"
+    },
+    {
+      "id": "loaf-8102",
+      "label": "Seeded Bloomer",
+      "concept": "bread",
+      "etch": "baguette bread",
+      "on": "bakery_counter",
+      "at": [
+        0.45,
+        0.96,
+        -0.8
+      ],
+      "size": [
+        0.3,
+        0.14,
+        0.18
+      ],
+      "scale": 0.95,
+      "colour": "#b97b38"
+    },
+    {
+      "etch": "croissant",
+      "on": "bakery_counter",
+      "at": [
+        -0.2,
+        0.96,
+        -0.85
+      ],
+      "size": [
+        0.24,
+        0.12,
+        0.16
+      ],
+      "scale": 1.6,
+      "colour": "#cf8f3c"
+    },
+    {
+      "etch": "bagel",
+      "on": "bakery_counter",
+      "at": [
+        0.9,
+        0.96,
+        -0.72
+      ],
+      "size": [
+        0.18,
+        0.08,
+        0.18
+      ],
+      "scale": 1.5,
+      "colour": "#c27e35"
+    },
+    {
+      "etch": "cupcake",
+      "on": "bakery_counter",
+      "at": [
+        1.2,
+        0.96,
+        -0.85
+      ],
+      "size": [
+        0.14,
+        0.16,
+        0.14
+      ],
+      "scale": 2.1,
+      "colour": "#e87ca0"
+    },
+    {
+      "etch": "bread",
+      "on": "bakery_shelf",
+      "at": [
+        -2.45,
+        1.14,
+        -2.8
+      ],
+      "size": [
+        0.28,
+        0.14,
+        0.18
+      ],
+      "scale": 1.3,
+      "colour": "#c9883c"
+    },
+    {
+      "etch": "croissant",
+      "on": "bakery_shelf",
+      "at": [
+        -1.85,
+        1.14,
+        -2.8
+      ],
+      "size": [
+        0.24,
+        0.12,
+        0.16
+      ],
+      "scale": 1.6,
+      "colour": "#cf8f3c"
+    },
+    {
+      "etch": "bagel",
+      "on": "bakery_shelf",
+      "at": [
+        -1.3,
+        1.14,
+        -2.8
+      ],
+      "size": [
+        0.18,
+        0.08,
+        0.18
+      ],
+      "scale": 1.5,
+      "colour": "#c27e35"
+    },
+    {
+      "etch": "bread roll",
+      "variant": "crate",
+      "on": "floor",
+      "at": [
+        2.3,
+        0.0,
+        -0.8
+      ],
+      "size": [
+        0.68,
+        0.28,
+        0.68
+      ],
+      "scale": 1.2,
+      "colour": "#8f6234"
+    }
+  ]
+}

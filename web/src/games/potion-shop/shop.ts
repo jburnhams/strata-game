@@ -1,6 +1,8 @@
 // The shop itself: a crooked room with lamps, shelves of things that can all fall off, a counter, a jug, jars and a lever.
 // What happens in it is in effects.ts. Metres; x to the right, z towards the back wall, the floor at 0.
 import {
+  fitted,
+  type Framed,
   type Block,
   type Board,
   type Loose,
@@ -9,7 +11,6 @@ import {
   type Puffs,
   type Room,
   type RoomOptions,
-  type View,
 } from '../../engine'
 import {
   BINDINGS,
@@ -32,8 +33,6 @@ import { type Jug, type Order, type Scale, type Thing, total } from './rules'
 import { slices } from './words'
 
 type Place = readonly [x: number, y: number, z: number]
-/** A view, how many metres across have to stay in it however narrow the picture is, and the z beyond which it is out of focus. */
-type Framed = View & { readonly across: number; readonly sharpAsFarAs?: number }
 
 /** Where things stand. A phone held upright has the jars and the lever on ledges below the jug, so that the jug can be big. */
 type Layout = {
@@ -93,15 +92,6 @@ const TALL: Layout = {
   beastSize: 0.3,
   bramble: [1.28, 0.95, 0.78],
   ask: [1.26, 1.22, 0.4],
-}
-
-/** A view from far enough back to keep all of it in a picture of this shape. */
-export function fitted({ from, at, fov, across, sharpAsFarAs }: Framed, shape: number): View {
-  const away = at[2] - from[2]
-  const seen = 2 * away * Math.tan((fov * Math.PI) / 360) * shape
-  const back = Math.max(1, across / seen)
-  const eye = [at[0] + (from[0] - at[0]) * back, at[1] + (from[1] - at[1]) * back, at[2] - away * back] as const
-  return { from: eye, at, fov, ...(sharpAsFarAs !== undefined && { sharpTo: sharpAsFarAs - eye[2] }) }
 }
 
 export const ROOM: RoomOptions = {
