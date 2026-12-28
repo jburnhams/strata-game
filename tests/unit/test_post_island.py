@@ -190,9 +190,16 @@ def test_a_map_far_from_its_recipe_scores_worse():
     assert unreachable > easy > 0
 
 
-@pytest.mark.timeout(900)  # it makes every bag of maps afresh
-def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
-    assert post_island_runs.FILE.read_text(encoding="utf-8") == post_island_runs.text(), (
+def test_the_file_the_browser_is_held_to_has_every_level_and_nothing_else():
+    levels = post_island_runs.written()
+    assert len(levels) == len(LADDER)
+    assert post_island_runs.FILE.read_text(encoding="utf-8") == post_island_runs.text(levels)
+
+
+# A level at a time, so that the slow work of finding the shortest plans is shared out and one level's is all a test does.
+@pytest.mark.parametrize("level", range(1, len(LADDER) + 1))
+def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers(level: int):
+    assert post_island_runs.written()[level - 1] == post_island_runs.lines(level), (
         "Run `uv run python tests/utils/post_island_runs.py`."
     )
 

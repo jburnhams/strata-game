@@ -1,4 +1,5 @@
 import { delay, HttpResponse, http, type PathParams } from 'msw'
+import mazeLevels from '../games/treasure-maze/levels.json'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
@@ -78,7 +79,28 @@ export const paths = {
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
 } as const
 
+/** A surprise run for each chapter, so that the one asked for is the one that comes. */
+const mazeChapters = [...new Set(mazeLevels.map(level => level.chapter))].map((id, at) => ({ id, first: at * 3 + 1 }))
+const mazeRuns = mazeChapters.map(
+  ({ id, first }, chapter) =>
+    ({
+      id: 0,
+      game_slug: 'treasure-maze',
+      profile_id: null,
+      ladder_version: 1,
+      level: first,
+      levels: 18,
+      chapter,
+      chapters: mazeChapters,
+      name: mazeLevels.find(level => level.chapter === id)!.name,
+      next_level: first + 1,
+      score: null,
+      puzzles: [{ puzzle: mazeLevels.find(level => level.chapter === id), tries: 0, done: false, helped: false, score: 0 }],
+    }) as unknown as RunOut,
+)
+
 const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
+  'treasure-maze': mazeRuns,
   'post-island': postIsland.runs as RunOut[],
   'potion-shop': potionShop.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],

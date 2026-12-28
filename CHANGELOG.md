@@ -13,6 +13,34 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The made-up levels with an if come much sooner: shorter searches begun more often, and a step on the same map is worked out once. A bag of the slowest took over a minute.
 - The length of the published lines is now checked against the speech service's own limit, in `test_speech.py`.
 
+## 2026-12-28 (Potion Shop is light to draw)
+
+**The shop asks much less of the graphics card and looks the same.** Asked: "It was noticeably demanding for my m4 MacBook Pro to display! [...] cheat by pre-rendering the background and then have limited live stuff on top [...] Make all this reusable code for other stuff". All of it is in `web/src/engine/`, so every game has it.
+
+- `room.ts`: what is out of focus is photographed until the blur is there, and then the camera looks no further than the photograph, so nothing behind it is drawn. It is taken again only when a loose thing moves, the lamps change a board is drawn again or something comes or goes. Before, it was taken eight times a second for ever, with everything behind it drawn as well.
+- While nothing stirs behind the photograph, all that is wholly behind it is left out of the picture and of the shadows too. With the next line, the pouring view takes 247 draws for a picture and not 665 to 885.
+- **new** `upkeep.ts`, for every 3D game: the lamps take turns to draw their shadows, half of them each picture. It also mends a fault: changing the size of the window, or turning a phone, stopped the picture for good in a game with a painted look, because the engine set up again a paint that it had thrown away.
+- **new** `pace.ts`, used by `block-scene.ts`: at most about 60 pictures a second on a screen that would show 120.
+- `paint.post.wgsl`: the brush reads 17 dots for each one it paints and not 65, by reading between dots.
+- `quality.ts`: a painted picture is drawn at no more than one and a half pixels for each CSS pixel, as the brush is wider than that.
+- Tests: **new** `pace.test.ts` and `upkeep.test.ts`; `room.test.ts` and `quality.test.ts`.
+- `tests/unit/test_post_island.py`, `tests/utils/post_island_runs.py`: the browser's maps are checked a level at a time and not all in one test, which ran past its five minutes on a busy CI machine. The two longest web tests are given longer for the same reason.
+
+## 2026-12-28 (Post Island: a meadow of many plants, all from Etch)
+
+**The ground has many kinds of grass, flowers, mushrooms and stones, and the boats, gulls, butterflies and cliff stones are models too.** Asked: "Need far more varied little flowers and grass etc on the ground; similar total amount. Ensure all assets in and fetched from etch".
+
+- `assets.ts`, `scene.ts`, `ambient.ts`: 28 new Etch models (scripts: strata-agent `made/models/ground_1.py`). A weak device draws none of them, as before.
+- Still drawn from code: the board itself (tiles, cliffs, water, holes), gates, buttons, mats, flags and planks.
+
+## 2026-12-28 (The Treasure Maze: chapter map and bonus mazes)
+
+**The maze uses the shared chapter map.** Asked: "Chapters and levels need to be common strata game code", then "Deploy and continue work".
+
+- `web/src/games/treasure-maze/TreasureMazeView.tsx`: `useBook` and `Book` for the map, splash screens, unlocking, progress and surprise mazes; **new** `chapters.ts`, `ChapterShow.tsx` (the hero walks a maze of the chapter).
+- `levels.json`, `tests/utils/treasure_maze_levels.py`: a bonus maze after each chapter's three.
+- `words.ts`, `rules.ts`, `web/src/mocks/handlers.ts` and tests to match. Corrects the earlier entry: the shared chapter screens are now in.
+
 ## 2026-12-28 (Post Island has its voice back)
 
 **What the orange card does is said more shortly.** With what to do after it, it came to more than the 200 characters that the speech service takes, which refused the whole list, so nothing in the game was spoken aloud. A test now holds every published line to that length.
