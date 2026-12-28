@@ -692,7 +692,16 @@ describe('scenery of a game’s own', () => {
     expect(plain!.lod).toBeNull()
     expect(layered!.lod).toMatchObject({ distance: 3, band: 1 })
     vi.restoreAllMocks()
+    const drawnOnce = vi.spyOn(app.assets, 'register')
+    const release = vi.fn()
     scene.clear()
+    scene.surface(triangle)
+    // Cleared, the mesh is made again from the same data, and let go with the next clearing.
+    expect(drawnOnce).toHaveBeenCalledTimes(1)
+    const again = drawnOnce.mock.results[0]!.value as { release: () => void }
+    vi.spyOn(again, 'release').mockImplementation(release)
+    scene.clear()
+    expect(release).toHaveBeenCalledTimes(1)
     app.dispose()
   })
 })
