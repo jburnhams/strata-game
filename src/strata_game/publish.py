@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from pydantic import Field
 from strata_python.contracts import ApiModel
 
 from strata_game import speech
@@ -29,6 +30,7 @@ BITRATE = "48k"  # mono speech and short effects
 class Game(ApiModel):
     slug: str
     models: list[int]
+    painted: list[str] = Field(default_factory=list)  # a model repainted by Etch, as `number#rrggbb`
     sounds: list[int]
     lines: list[str]
 
@@ -118,6 +120,10 @@ def build(
         for ident in game.models:
             credits.append(_credit(etch, "model", ident))
             files[f"etch/models/{ident}.glb"] = _get(f"{etch}/api/v1/instances/{ident}/model.glb")
+        for painted in game.painted:  # credited with the model it is painted from, which is in `models`
+            ident_text, _, colour = painted.partition("#")
+            address = f"{etch}/api/v1/instances/{int(ident_text)}/model.glb?colour=%23{colour}"
+            files[f"etch/models/{int(ident_text)}-{colour}.glb"] = _get(address)
         for ident in game.sounds:
             credits.append(_credit(etch, "sound", ident))
             files[f"etch/sounds/{ident}.mp3"] = encode(_get(f"{etch}/api/v1/sounds/{ident}.wav"))

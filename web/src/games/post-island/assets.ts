@@ -42,14 +42,43 @@ export const MODELS = {
   lightStone: { id: 5585, scale: 1 },
   whiteBoat: { id: 5603, scale: 1 },
   yellowBoat: { id: 5604, scale: 1 },
-  gull: { id: 5600, scale: 1 },
-  gullWing: { id: 5601, scale: 1 },
   butterfly: { id: 5579, scale: 1.2 },
   pinkWing: { id: 5580, scale: 1 },
   yellowWing: { id: 5582, scale: 1 },
   blueWing: { id: 5581, scale: 1 },
 } as const
 export type ModelName = keyof typeof MODELS
+
+/** A colour Etch repaints a bird's feathers, or as it was drawn. */
+type Shade = readonly [body?: string, wing?: string]
+const plain = (colour: string): Shade => [colour, colour]
+
+/** The birds: their models, how far out a wing sits, how fast they go and beat, how often one is seen, and their shades. */
+export const BIRDS: readonly {
+  readonly body: number
+  readonly wing: number
+  readonly out: number
+  readonly speed: number
+  readonly beat: number
+  readonly often: number
+  readonly shades: readonly Shade[]
+}[] = [
+  // Gull, tern, puffin, goose, parrot, pelican.
+  { body: 5600, wing: 5601, out: 0.12, speed: 1.6, beat: 6, often: 4, shades: [[], ['#dde2e8', '#c3ccd6'], ['#f3e9d8', '#e3d5bd']] },
+  { body: 5613, wing: 5614, out: 0.11, speed: 2.4, beat: 9, often: 3, shades: [[], plain('#b3c0cf'), plain('#e2e6ea')] },
+  { body: 5611, wing: 5612, out: 0.09, speed: 2, beat: 13, often: 2, shades: [[], plain('#3d3531')] },
+  { body: 5605, wing: 5606, out: 0.15, speed: 1.5, beat: 5, often: 1.5, shades: [[], plain('#8f939b'), plain('#a98a66')] },
+  { body: 5607, wing: 5608, out: 0.11, speed: 1.8, beat: 8, often: 1, shades: [[], plain('#2f8fd8'), plain('#37a34a')] },
+  { body: 5609, wing: 5610, out: 0.19, speed: 1.1, beat: 3.5, often: 0.6, shades: [[], plain('#d9cdbb')] },
+]
+
+export const birdUrl = (id: number, colour?: string) => etchInstanceUrl(id, colour)
+
+/** What the static edition has to bring of them: each model by number, and each repainted one as `number#rrggbb`. */
+export const BIRD_MODELS: readonly number[] = BIRDS.flatMap(bird => [bird.body, bird.wing])
+export const PAINTED: readonly string[] = BIRDS.flatMap(bird =>
+  bird.shades.flatMap(([body, wing]) => [...(body ? [`${bird.body}${body}`] : []), ...(wing ? [`${bird.wing}${wing}`] : [])]),
+)
 
 export const modelUrl = (name: ModelName) => etchInstanceUrl(MODELS[name].id)
 

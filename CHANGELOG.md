@@ -11,6 +11,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The dice bring fresh requests of one chapter from the server. The ladder has the same ten levels in the same order, so its version stays 3.
 - "Requests" and "Levels" are gone from the top, for a Chapters button. The free stage has a button beside it.
 
+## 2026-12-28 (Post Island: birds that come and go)
+
+**Six kinds of bird wander across the sky.** Asked: "Have a few different birds and give them random or sufficiently complex paths including that go offscreen then can replace them with different types / sizes with probabilities... Use etch colour / material functionality to vary their shades".
+
+- **new** `birds.ts`: gulls, terns, puffins, geese, parrots and pelicans; four in the air, weaving paths from out of sight to out of sight, then another by chance.
+- `assets.ts`, `api.ts`: shades are Etch repaints (`?colour=`). `publish.py`, `publish.json` (`painted`): the static edition carries them.
+
 ## 2026-12-28 (Post Island: cards stay in stacks)
 
 **Once a hand of cards has been met, the cards to add are always in stacks and never buttons again.** Asked: "perhaps we keep that once crossed - ie instead of buttons then stack cards, with a number of each available (could be large or no number for infinite). same way as we stick with relative directions once established".
