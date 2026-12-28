@@ -92,6 +92,13 @@ describe('the cake shop with no models', () => {
     // The shelves' own boards are there at once: only what stands in for a model comes later.
     const atOnce = standing()
     await opened.app.start()
-    await vi.waitFor(() => expect(standing()).toBeGreaterThan(atOnce), { timeout: 20_000 })
+    // As above, the models are only asked for as the app is stepped.
+    await vi.waitFor(
+      () => {
+        opened!.step(0.05)
+        expect(standing()).toBeGreaterThan(atOnce)
+      },
+      { timeout: 20_000, interval: 100 },
+    )
   })
 })
