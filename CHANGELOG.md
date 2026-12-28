@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Levels go on by themselves)
+
+**Levels, chapter screens and chapters now follow one another without a press.** Asked: "Levels should auto advance to next - should be common strata game code".
+
+- `web/src/runs/`: **new** `useUnlessPressed.ts`; `Round.tsx` uses it, so tapping the picture or pressing arrows after winning no longer holds the next level back.
+- `web/src/chapters/`: **new** `useCountdown.ts`; `ChapterSplash.tsx` counts three, two, one on "Let's go!" and starts. `useBook.ts` goes from a finished chapter to the next one's splash screen; `ChapterMap.tsx` and `words.ts` lose the "Next chapter" button and its line. `publish.json` to match.
+- Turn the Day still waits for "Next day", so a day can be watched again.
+- `web/tests/integration/`: **new** `auto-advance.test.tsx`; Post Island and Potion Shop tests to match.
+
 ## 2026-12-28 (Turn the Day: chapters)
 
 **Turn the Day is told in chapters, on the shared chapter map**, so every game with levels now is. Asked: "move the other two as well".

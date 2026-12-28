@@ -114,7 +114,7 @@ describe('Potion Shop', () => {
     play(3)
   }
 
-  it('acts out a chapter behind its title, and has its orders one after another, then the map', async () => {
+  it('acts out a chapter behind its title, has its orders one after another, then the next chapter', async () => {
     const { user } = await enter()
     expect(screen.getByRole('heading', { name: CHAPTERS[0]!.title })).toBeInTheDocument()
     for (const name of ['Enter', 'ArrowUp', 'ArrowDown', ' ', 'w']) key(name) // too soon, and nothing comes of it
@@ -124,19 +124,23 @@ describe('Potion Shop', () => {
     play(2)
     const first = LEVELS.filter(({ chapter }) => chapter === CHAPTERS[0]!.id)
     for (const order of first.slice(0, 4)) serve(order)
-    expect(status()).toMatch(/^Hooray!/)
+    // Straight on to the next chapter's splash screen; its levels and the last one's bonuses are still under Chapters.
+    expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
     expect(mock.runs.size).toBe(0)
-    expect(button('Next chapter')).toBeInTheDocument()
+    await user.click(button('Chapters'))
+    play(2)
     await user.click(button(`Bonus level, ${first[4]!.name}`))
     play(2)
     serve(first[4]!)
+    await user.click(button('Chapters'))
+    play(2)
     expect(button(`Bonus level, ${first[4]!.name}, done`)).toBeInTheDocument()
 
     await user.click(button(`Level 2, ${first[1]!.name}, done`)) // once more, for fun
     play(2)
     press('Pull the lever') // an empty jug
     serve(first[1]!)
-    expect(status()).toMatch(/^Hooray!/)
+    expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
   })
 
   it('goes on from a wrong order, and skips back to one that was left', async () => {

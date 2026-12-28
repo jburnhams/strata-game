@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { Button } from 'strata-react'
+import { useUnlessPressed } from './useUnlessPressed'
 
 /** A puzzle, and how it has gone so far. */
 export type Turn<P> = { readonly puzzle: P; readonly tries: number; readonly done: boolean }
@@ -65,16 +66,10 @@ export function Round<P extends { readonly id: string }>({
   useEffect(() => {
     if (!leaving) return
     const timer = setTimeout(() => goOn(), REST)
-    // Someone who does anything first, such as rewinding to watch it again, stays.
-    const stay = () => setLeaving(false)
-    window.addEventListener('pointerdown', stay, true)
-    window.addEventListener('keydown', stay, true)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('pointerdown', stay, true)
-      window.removeEventListener('keydown', stay, true)
-    }
+    return () => clearTimeout(timer)
   }, [leaving])
+  // Someone who does something first, such as rewinding to watch it again, stays.
+  useUnlessPressed(leaving, () => setLeaving(false))
   const onTry = (done: boolean, helped = false) => {
     if (done) setLeaving(true)
     const before = record[position]!
