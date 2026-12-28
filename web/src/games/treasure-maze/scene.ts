@@ -31,12 +31,10 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
         dot.visible(false)
         trail.set(`${x},${y}`, dot)
       } else {
+        scene.add('box', { colour: (x + y) % 2 ? '#2e7d32' : '#33691e', at: at(spot, 0.4), size: [1, 0.8, 1] })
       }
     }
   })
-  const rows = level.grid.length
-  // z runs from the north row downwards: the corner is the north-west one.
-  scene.hedge({ wall: (x, y) => !isOpen(level.grid, { x, y }), width: side, depth: rows }, [-side / 2, 0, side / 2], 7)
   for (const trap of level.traps) {
     scene.add('post', { colour: '#6d4c41', at: at(trap, 0.04), size: [0.9, 0.08, 0.9] })
     scene.add('ball', { colour: '#8d6e63', at: at(trap, 0.08), size: [0.25, 0.15, 0.25] })
