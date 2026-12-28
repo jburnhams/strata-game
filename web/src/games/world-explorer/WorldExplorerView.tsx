@@ -1,22 +1,13 @@
-import { Compass, DoorOpen, Eye, Layers, Navigation, Sun, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Compass, CornerUpLeft, CornerUpRight, DoorOpen, Layers, Navigation, Sun } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Button,
-  ButtonLink,
-  DataView,
-  EmptyState,
-  IconButton,
-  NativeSelect,
-  Skeleton,
-  Slider,
-  TagLozenge,
-  ToggleGroup,
-  useLoad,
-} from 'strata-react'
-import { HoldToConfirmButton } from 'strata-react/game'
+import { Button, ButtonLink, DataView, EmptyState, NativeSelect, Slider, TagLozenge, ToggleGroup, useLoad } from 'strata-react'
 import { api, keys, type WorldBuildingMeta, type WorldDistrictSlice, type WorldInteriorPayload, type WorldPlacedBuilding } from '../../api'
 import { type WorldPickHit, type WorldScene, WorldStage } from '../../engine'
 import { dayAt, type SeasonId, SKY_PRESETS } from '../../town'
+import { GamePage } from '../../screens/GamePage'
+import { FLOATING } from '../../screens/immersive'
+import { Loading } from '../../screens/Loading'
+import { Notice } from '../../screens/Notice'
 import type { GameComponentProps } from '../registry'
 import {
   type BirdsEyeState,
@@ -108,36 +99,16 @@ export function WorldExplorerView({
   }
 
   return (
-    <DataView
-      state={townLoad}
-      isEmpty={() => false}
-      skeleton={
-        <div className="flex h-full flex-col bg-background text-foreground">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <HoldToConfirmButton label="Exit" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
-            <span className="text-sm font-medium">Market World</span>
-          </div>
-          <div className="flex-1 p-6">
-            <Skeleton className="h-64 w-full" />
-          </div>
-        </div>
-      }
-      empty={<EmptyState title="No world data">Market Town has no districts yet.</EmptyState>}
-    >
-      {slice => (
-        <WorldExplorerLoaded
-          slice={slice}
-          complexity={complexity}
-          detailError={null}
-          onComplexityChange={setComplexity}
-          initialMode={initialMode === 'street' ? 'street' : initialMode === 'interior' ? 'interior' : 'birdseye'}
-          initialBuildingId={initialMode === 'interior' ? initialPack : null}
-          playerId={playerId}
-          onExit={onExit}
-          webgpuAvailable={webgpuAvailable}
-        />
-      )}
-    </DataView>
+    <GamePage title="Market World" onExit={onExit}>
+      <DataView
+        state={townLoad}
+        isEmpty={() => false}
+        skeleton={<Loading slug="world" title="Market World" share={0.25} inPage />}
+        empty={<EmptyState title="No world data">Market Town has no districts yet.</EmptyState>}
+      >
+        {() => null /* the town is drawn above as soon as it is kept */}
+      </DataView>
+    </GamePage>
   )
 }
 
@@ -457,27 +428,20 @@ function WorldExplorerLoaded({
 
   const activeRoom = interior && interiorPayload ? currentRoomOf(interior, interiorPayload) : null
 
-  return (
-    <div className="flex h-full flex-col bg-background text-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <HoldToConfirmButton label="Exit" holdingLabel="Hold…" holdMs={1000} onConfirm={onExit} size="sm" />
-          <div className="flex items-center gap-1.5 text-sm font-medium">
-            <Compass className="size-4 text-muted-foreground" aria-hidden />
-            <span>{slice.name}</span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">
-              {mode === 'interior' && interiorPayload && activeRoom
-                ? `${interiorPayload.name} · ${activeRoom.name}`
-                : mode === 'street'
-                  ? 'Street View'
-                  : "Bird's Eye"}
-            </span>
-          </div>
-          <TagLozenge name={slice.world_revision} slot={0} />
-        </div>
+  const where =
+    mode === 'interior' && interiorPayload && activeRoom
+      ? `${interiorPayload.name} · ${activeRoom.name}`
+      : mode === 'street'
+        ? 'Street View'
+        : "Bird's Eye"
+  const problem = [detailError, interiorError].filter(Boolean).join(' ')
 
-        <div className="flex flex-wrap items-center gap-2">
+  return (
+    <GamePage
+      title="Market World"
+      onExit={onExit}
+      controls={
+        <>
           {mode !== 'interior' ? (
             <ToggleGroup
               label="View mode"
@@ -490,274 +454,284 @@ function WorldExplorerLoaded({
               ]}
             />
           ) : (
-            <Button size="sm" variant="outline" onClick={() => leaveToExterior('street', selectedBuilding)}>
+            <Button size="sm" variant="ghost" onClick={() => leaveToExterior('street', selectedBuilding)}>
               <DoorOpen aria-hidden />
               Step Outside
             </Button>
           )}
-
-          <div className="w-28 shrink-0">
-            <NativeSelect aria-label="Season" value={season} onChange={ev => handleSeasonChange(ev.target.value as SeasonId)}>
-              <option value="spring">Spring</option>
-              <option value="summer">Summer</option>
-              <option value="autumn">Autumn</option>
-              <option value="winter">Winter</option>
-            </NativeSelect>
-          </div>
-
-          <div className="w-36 shrink-0">
-            <NativeSelect aria-label="Town detail" value={String(complexity)} onChange={ev => onComplexityChange(Number(ev.target.value))}>
-              <option value="1">Simple</option>
-              <option value="2">Standard</option>
-              <option value="3">Detailed</option>
-              <option value="4">Ornate</option>
-              <option value="5">Showcase</option>
-            </NativeSelect>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Sun className="size-4 text-muted-foreground" aria-hidden />
-            <Slider
-              aria-label="Time of day"
-              hideValue
-              min={0}
-              max={1439}
-              step={15}
-              value={minutes}
-              onChange={handleTimeChange}
-              className="w-20 sm:w-24"
-            />
-            <span className="w-12 text-xs tabular-nums text-muted-foreground">{formatMinutes(minutes)}</span>
-          </div>
-
-          <IconButton
-            label={showPlaces ? 'Hide places' : 'Show places'}
-            icon={showPlaces ? X : Layers}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={showPlaces ? 'Hide places' : 'Show places'}
+            aria-pressed={showPlaces}
             onClick={() => setShowPlaces(v => !v)}
-          />
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        {showPlaces && (
-          <aside
-            aria-label="Places"
-            className="order-2 flex shrink-0 flex-col gap-3 border-t border-border bg-card p-3 lg:order-1 lg:w-80 lg:overflow-y-auto lg:border-t-0 lg:border-r"
           >
-            <div className="space-y-1">
-              <h2 className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">Places</h2>
-              <div className="flex flex-col gap-1">
-                {slice.town.buildings.map(b => {
-                  const meta = slice.buildings_meta[b.id]!
-                  const tag = buildingBadge(meta)
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => {
-                        if (mode === 'interior') {
-                          if (meta.enterable) void enterBuilding(b.id)
-                          else {
-                            setSelectedId(b.id)
-                            leaveToExterior('birdseye', b)
-                          }
-                        } else if (mode === 'birdseye') {
-                          setSelectedId(b.id)
-                          const next = focusOnBuilding(birdsEye, b)
-                          setBirdsEye(next)
-                          setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65)
-                          exteriorCtrlRef.current?.stepFrame()
-                        } else {
-                          setSelectedId(b.id)
-                          const next = streetStartState(slice, meta.approach_node_id)
-                          setStreet(next)
-                          setPose(sceneRef.current, streetCameraPose(next), 0.55)
-                          exteriorCtrlRef.current?.stepFrame()
-                        }
-                      }}
-                      className={`flex items-center justify-between gap-2 rounded-surface border px-2.5 py-2 text-left text-sm transition ${
-                        b.id === selectedBuilding.id ? 'border-accent bg-muted text-foreground' : 'border-transparent hover:bg-background'
-                      }`}
-                    >
-                      <span className="truncate font-medium">{b.label}</span>
-                      <TagLozenge name={tag.name} slot={tag.slot} />
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {detailError && (
-              <div role="alert" className="rounded-surface border border-destructive bg-background p-2.5 text-xs text-destructive">
-                {detailError}
-              </div>
-            )}
-
-            {interiorError && (
-              <div role="alert" className="rounded-surface border border-destructive bg-background p-2.5 text-xs text-destructive">
-                {interiorError}
-              </div>
-            )}
-
-            <div className="space-y-2 border-t border-border pt-3">
-              <h3 className="text-sm font-semibold">{selectedBuilding.label}</h3>
-              <p className="text-xs text-muted-foreground">{selectedMeta.summary}</p>
-              <p className="font-mono text-xs text-muted-foreground">{selectedMeta.instance_id}</p>
-              <p className="text-xs text-muted-foreground">Etch: {assetLabel(selectedBuilding)}</p>
-              {mode !== 'interior' && (
-                <p className="text-xs text-muted-foreground">
-                  {activeLocation.label} · Sunrise {formatMinutes(activeLight.sky.sun.sunriseMinutes)} · Sunset{' '}
-                  {formatMinutes(activeLight.sky.sun.sunsetMinutes)} · {activeLight.sky.moon.phaseName}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {mode !== 'street' && (
-                  <Button size="sm" variant="outline" onClick={() => leaveToExterior('street', selectedBuilding)}>
-                    <Navigation aria-hidden />
-                    Drop to Street
-                  </Button>
-                )}
-                {selectedMeta.enterable && mode !== 'interior' && (
-                  <Button size="sm" disabled={interiorLoading} onClick={() => void enterBuilding(selectedBuilding.id)}>
-                    <DoorOpen aria-hidden />
-                    Open & Enter
-                  </Button>
-                )}
-                {selectedMeta.game_slug && (
-                  <ButtonLink size="sm" to={`/games/${selectedMeta.game_slug}${playerId ? `?player=${playerId}` : ''}`} variant="outline">
-                    {selectedMeta.game_slug === 'turn-the-day' ? 'Play Turn the Day' : 'Play Potion Shop'}
-                  </ButtonLink>
-                )}
-              </div>
-            </div>
-
-            {mode === 'street' && (
-              <div className="space-y-2 border-t border-border pt-3">
-                <h3 className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">Walk</h3>
-                <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => onMove(1, 0, 0)}>
-                    Forward
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => onMove(-1, 0, 0)}>
-                    Back
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => onMove(0, 0, -1)}>
-                    Turn Left
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => onMove(0, 0, 1)}>
-                    Turn Right
-                  </Button>
-                </div>
+            <Layers aria-hidden />
+          </Button>
+        </>
+      }
+    >
+      {/* The town takes the window, but for the panel while that is open: below on an upright screen, beside on any other. */}
+      <div className={`absolute inset-0 -z-10 ${showPlaces ? 'portrait:bottom-[45%] landscape:end-[min(21rem,45%)]' : ''}`}>
+        <WorldStage
+          label={`${slice.name} 3D world explorer`}
+          options={sceneOptions}
+          webgpuAvailable={webgpuAvailable}
+          onReady={handleReady}
+          onFrame={handleFrame}
+          onPick={handlePick}
+          onDrag={handleDrag}
+          onZoom={handleZoom}
+          className="size-full touch-none"
+        />
+        {problem && <Notice text={problem} />}
+        {mode !== 'birdseye' && (
+          <div
+            role="group"
+            aria-label="Walk"
+            className={`${FLOATING} absolute inset-x-2 bottom-2 mx-auto flex w-fit flex-wrap items-center justify-center gap-1 p-1`}
+          >
+            {mode === 'street' ? (
+              <>
+                <Button size="sm" variant="ghost" aria-label="Turn Left" onClick={() => onMove(0, 0, -1)}>
+                  <CornerUpLeft aria-hidden />
+                </Button>
+                <Button size="sm" variant="ghost" aria-label="Forward" onClick={() => onMove(1, 0, 0)}>
+                  <ArrowUp aria-hidden />
+                </Button>
+                <Button size="sm" variant="ghost" aria-label="Back" onClick={() => onMove(-1, 0, 0)}>
+                  <ArrowDown aria-hidden />
+                </Button>
+                <Button size="sm" variant="ghost" aria-label="Turn Right" onClick={() => onMove(0, 0, 1)}>
+                  <CornerUpRight aria-hidden />
+                </Button>
                 {nearbyDoor && (
                   <Button size="sm" onClick={() => void enterBuilding(nearbyDoor.id)}>
                     <DoorOpen aria-hidden />
                     Enter {nearbyDoor.label}
                   </Button>
                 )}
-              </div>
+              </>
+            ) : (
+              <>
+                <Button size="sm" variant="ghost" onClick={() => onMove(1, 0, 0)}>
+                  <ArrowUp aria-hidden />
+                  Step In
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => onMove(-1, 0, 0)}>
+                  <ArrowDown aria-hidden />
+                  Step Back
+                </Button>
+              </>
             )}
-
-            {mode === 'interior' && interiorPayload && interior && (
-              <div className="space-y-3 border-t border-border pt-3" aria-label="Interior inspector">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">Interior & BDDL</h3>
-                  <TagLozenge
-                    name={interiorPayload.contents_known ? 'Contents known' : 'Contents unknown'}
-                    slot={interiorPayload.contents_known ? 1 : 3}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">{interiorPayload.notes}</p>
-                {!interiorPayload.contents_known && (
-                  <p className="rounded-surface border border-border bg-background p-2 text-xs text-muted-foreground">
-                    This building shell has not been populated yet (distinct from a known empty room).
-                  </p>
-                )}
-
-                {interiorPayload.furniture.map(f => {
-                  const joint = f.joint
-                  if (!joint) return null
-                  const openVal = interior.openness[f.id]!
-                  const ev = evaluateContainerState(interiorPayload, f, openVal)
-                  return (
-                    <div key={f.id} className="space-y-2 rounded-surface border border-border bg-background p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold">{f.name}</span>
-                        <TagLozenge
-                          name={ev.status === 'populated' ? `${ev.itemsInside.length} items` : ev.status}
-                          slot={ev.status === 'populated' ? 1 : 0}
-                        />
-                      </div>
-                      <Slider
-                        aria-label={`${f.name} drawer openness`}
-                        hideValue
-                        min={0}
-                        max={100}
-                        step={5}
-                        value={Math.round(ev.openness * 100)}
-                        onChange={v => handleDrawerChange(f.id, v / 100)}
-                      />
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <span className="whitespace-nowrap">
-                          {Math.round(ev.openness * 100)}% · {ev.travelM.toFixed(2)} m / {joint.upper_limit.toFixed(2)} m
-                        </span>
-                        <Button size="sm" variant="outline" onClick={() => handleDrawerChange(f.id, ev.isOpen ? 0 : 1)}>
-                          {ev.isOpen ? 'Close drawer' : 'Open drawer'}
-                        </Button>
-                      </div>
-                      {ev.bddlPredicates.length > 0 && (
-                        <ul className="space-y-1 break-all font-mono text-xs text-muted-foreground">
-                          {ev.bddlPredicates.map(pred => (
-                            <li key={pred}>{pred}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )
-                })}
-
-                {interiorPayload.items.filter(i => i.relation === 'ontop').length > 0 && (
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-semibold text-muted-foreground">Surface items</h4>
-                    <ul className="space-y-1 break-all font-mono text-xs text-muted-foreground">
-                      {interiorPayload.items
-                        .filter(i => i.relation === 'ontop')
-                        .map(i => (
-                          <li key={i.instance_id}>
-                            (ontop {i.instance_id} {i.parent_instance_id})
-                          </li>
-                        ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => onMove(1, 0, 0)}>
-                    <Eye aria-hidden />
-                    Step In
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => onMove(-1, 0, 0)}>
-                    Step Back
-                  </Button>
-                </div>
-              </div>
-            )}
-          </aside>
+          </div>
         )}
-
-        <main className="order-1 relative min-h-72 min-w-0 flex-1 lg:order-2 lg:min-h-0">
-          <WorldStage
-            label={`${slice.name} 3D world explorer`}
-            options={sceneOptions}
-            webgpuAvailable={webgpuAvailable}
-            onReady={handleReady}
-            onFrame={handleFrame}
-            onPick={handlePick}
-            onDrag={handleDrag}
-            onZoom={handleZoom}
-            className="h-full w-full"
-          />
-        </main>
       </div>
-    </div>
+
+      {showPlaces && (
+        <aside
+          aria-label="Places"
+          className={`${FLOATING} absolute flex flex-col gap-3 overflow-y-auto p-3 portrait:inset-x-2 portrait:bottom-2 portrait:h-[calc(45%-1rem)] landscape:end-2 landscape:bottom-2 landscape:top-16 landscape:w-[calc(min(21rem,45%)-1rem)] landscape:lg:top-2`}
+        >
+          <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+            <Compass className="size-4 text-muted-foreground" aria-hidden />
+            <span>{slice.name}</span>
+            <span className="text-muted-foreground">·</span>
+            <span className="text-muted-foreground">{where}</span>
+            <TagLozenge name={slice.world_revision} slot={0} />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-28 shrink-0">
+              <NativeSelect aria-label="Season" value={season} onChange={ev => handleSeasonChange(ev.target.value as SeasonId)}>
+                <option value="spring">Spring</option>
+                <option value="summer">Summer</option>
+                <option value="autumn">Autumn</option>
+                <option value="winter">Winter</option>
+              </NativeSelect>
+            </div>
+
+            <div className="w-36 shrink-0">
+              <NativeSelect
+                aria-label="Town detail"
+                value={String(complexity)}
+                onChange={ev => onComplexityChange(Number(ev.target.value))}
+              >
+                <option value="1">Simple</option>
+                <option value="2">Standard</option>
+                <option value="3">Detailed</option>
+                <option value="4">Ornate</option>
+                <option value="5">Showcase</option>
+              </NativeSelect>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Sun className="size-4 text-muted-foreground" aria-hidden />
+              <Slider
+                aria-label="Time of day"
+                hideValue
+                min={0}
+                max={1439}
+                step={15}
+                value={minutes}
+                onChange={handleTimeChange}
+                className="w-20 sm:w-24"
+              />
+              <span className="w-12 text-xs tabular-nums text-muted-foreground">{formatMinutes(minutes)}</span>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <h2 className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">Places</h2>
+            <div className="flex flex-col gap-1">
+              {slice.town.buildings.map(b => {
+                const meta = slice.buildings_meta[b.id]!
+                const tag = buildingBadge(meta)
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      if (mode === 'interior') {
+                        if (meta.enterable) void enterBuilding(b.id)
+                        else {
+                          setSelectedId(b.id)
+                          leaveToExterior('birdseye', b)
+                        }
+                      } else if (mode === 'birdseye') {
+                        setSelectedId(b.id)
+                        const next = focusOnBuilding(birdsEye, b)
+                        setBirdsEye(next)
+                        setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65)
+                        exteriorCtrlRef.current?.stepFrame()
+                      } else {
+                        setSelectedId(b.id)
+                        const next = streetStartState(slice, meta.approach_node_id)
+                        setStreet(next)
+                        setPose(sceneRef.current, streetCameraPose(next), 0.55)
+                        exteriorCtrlRef.current?.stepFrame()
+                      }
+                    }}
+                    className={`flex items-center justify-between gap-2 rounded-surface border px-2.5 py-2 text-left text-sm transition ${
+                      b.id === selectedBuilding.id ? 'border-accent bg-muted text-foreground' : 'border-transparent hover:bg-background'
+                    }`}
+                  >
+                    <span className="truncate font-medium">{b.label}</span>
+                    <TagLozenge name={tag.name} slot={tag.slot} />
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-border pt-3">
+            <h3 className="text-sm font-semibold">{selectedBuilding.label}</h3>
+            <p className="text-xs text-muted-foreground">{selectedMeta.summary}</p>
+            <p className="font-mono text-xs text-muted-foreground">{selectedMeta.instance_id}</p>
+            <p className="text-xs text-muted-foreground">Etch: {assetLabel(selectedBuilding)}</p>
+            {mode !== 'interior' && (
+              <p className="text-xs text-muted-foreground">
+                {activeLocation.label} · Sunrise {formatMinutes(activeLight.sky.sun.sunriseMinutes)} · Sunset{' '}
+                {formatMinutes(activeLight.sky.sun.sunsetMinutes)} · {activeLight.sky.moon.phaseName}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {mode !== 'street' && (
+                <Button size="sm" variant="outline" onClick={() => leaveToExterior('street', selectedBuilding)}>
+                  <Navigation aria-hidden />
+                  Drop to Street
+                </Button>
+              )}
+              {selectedMeta.enterable && mode !== 'interior' && (
+                <Button size="sm" disabled={interiorLoading} onClick={() => void enterBuilding(selectedBuilding.id)}>
+                  <DoorOpen aria-hidden />
+                  Open & Enter
+                </Button>
+              )}
+              {selectedMeta.game_slug && (
+                <ButtonLink size="sm" to={`/games/${selectedMeta.game_slug}${playerId ? `?player=${playerId}` : ''}`} variant="outline">
+                  {selectedMeta.game_slug === 'turn-the-day' ? 'Play Turn the Day' : 'Play Potion Shop'}
+                </ButtonLink>
+              )}
+            </div>
+          </div>
+
+          {mode === 'interior' && interiorPayload && interior && (
+            <div className="space-y-3 border-t border-border pt-3" aria-label="Interior inspector">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">Interior & BDDL</h3>
+                <TagLozenge
+                  name={interiorPayload.contents_known ? 'Contents known' : 'Contents unknown'}
+                  slot={interiorPayload.contents_known ? 1 : 3}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{interiorPayload.notes}</p>
+              {!interiorPayload.contents_known && (
+                <p className="rounded-surface border border-border bg-background p-2 text-xs text-muted-foreground">
+                  This building shell has not been populated yet (distinct from a known empty room).
+                </p>
+              )}
+
+              {interiorPayload.furniture.map(f => {
+                const joint = f.joint
+                if (!joint) return null
+                const openVal = interior.openness[f.id]!
+                const ev = evaluateContainerState(interiorPayload, f, openVal)
+                return (
+                  <div key={f.id} className="space-y-2 rounded-surface border border-border bg-background p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold">{f.name}</span>
+                      <TagLozenge
+                        name={ev.status === 'populated' ? `${ev.itemsInside.length} items` : ev.status}
+                        slot={ev.status === 'populated' ? 1 : 0}
+                      />
+                    </div>
+                    <Slider
+                      aria-label={`${f.name} drawer openness`}
+                      hideValue
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={Math.round(ev.openness * 100)}
+                      onChange={v => handleDrawerChange(f.id, v / 100)}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="whitespace-nowrap">
+                        {Math.round(ev.openness * 100)}% · {ev.travelM.toFixed(2)} m / {joint.upper_limit.toFixed(2)} m
+                      </span>
+                      <Button size="sm" variant="outline" onClick={() => handleDrawerChange(f.id, ev.isOpen ? 0 : 1)}>
+                        {ev.isOpen ? 'Close drawer' : 'Open drawer'}
+                      </Button>
+                    </div>
+                    {ev.bddlPredicates.length > 0 && (
+                      <ul className="space-y-1 break-all font-mono text-xs text-muted-foreground">
+                        {ev.bddlPredicates.map(pred => (
+                          <li key={pred}>{pred}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )
+              })}
+
+              {interiorPayload.items.filter(i => i.relation === 'ontop').length > 0 && (
+                <div className="space-y-1">
+                  <h4 className="text-xs font-semibold text-muted-foreground">Surface items</h4>
+                  <ul className="space-y-1 break-all font-mono text-xs text-muted-foreground">
+                    {interiorPayload.items
+                      .filter(i => i.relation === 'ontop')
+                      .map(i => (
+                        <li key={i.instance_id}>
+                          (ontop {i.instance_id} {i.parent_instance_id})
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </aside>
+      )}
+    </GamePage>
   )
 }

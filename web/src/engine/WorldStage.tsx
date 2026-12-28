@@ -89,7 +89,7 @@ export function WorldStage({
         extensions={extensions}
         settings={settings}
         webgpuAvailable={webgpuAvailable}
-        className="h-full w-full"
+        className="size-full rounded-none border-0"
         overlay={overlay}
         setup={app => {
           const opened = openWorldScene(app, dt => frameRef.current?.(dt), options)

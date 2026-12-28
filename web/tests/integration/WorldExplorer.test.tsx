@@ -72,6 +72,9 @@ describe('WorldExplorerView', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '4')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Town detail' })).toHaveValue('4'))
 
+    // It makes no sound, so there is nothing to switch off.
+    expect(screen.queryByRole('button', { name: 'Sound' })).not.toBeInTheDocument()
+
     // Toggle places sidebar off and back on.
     await user.click(screen.getByRole('button', { name: 'Hide places' }))
     expect(screen.queryByRole('complementary', { name: 'Places' })).not.toBeInTheDocument()
@@ -90,10 +93,14 @@ describe('WorldExplorerView', () => {
     fireEvent.keyDown(window, { key: 'e' }) // not near enterable door: no-op
     fireEvent.keyUp(window, { key: 'e' })
     await user.click(screen.getByRole('button', { name: /42 Market Row/ }))
+    // The ways to walk are over the picture, and stay with the panel put away.
+    await user.click(screen.getByRole('button', { name: 'Hide places' }))
+    expect(screen.getByRole('button', { name: /^Enter 42 Market Row/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Forward' }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
     await user.click(screen.getByRole('button', { name: 'Turn Left' }))
     await user.click(screen.getByRole('button', { name: 'Turn Right' }))
+    await user.click(screen.getByRole('button', { name: 'Show places' }))
 
     // Enter 42 Market Row via keyboard E while near its door.
     fireEvent.keyDown(window, { key: 'e' })
@@ -134,8 +141,10 @@ describe('WorldExplorerView', () => {
     // Step inside then back outside.
     await user.click(screen.getByRole('button', { name: 'Open & Enter' }))
     expect(await screen.findByText("Bramble's Potion Shop · Shop Floor")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hide places' }))
     await user.click(screen.getByRole('button', { name: 'Step In' }))
     await user.click(screen.getByRole('button', { name: 'Step Back' }))
+    await user.click(screen.getByRole('button', { name: 'Show places' }))
     await user.click(screen.getByRole('button', { name: 'Step Outside' }))
     expect(screen.getAllByText('Street View').length).toBeGreaterThan(0)
 
@@ -159,6 +168,10 @@ describe('WorldExplorerView', () => {
     server.use(http.get('*/api/world/town', () => HttpResponse.json({ detail: 'Detail failed' }, { status: 503 })))
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '2')
     expect(await screen.findByRole('alert')).toHaveTextContent('503')
+    // Another thing that goes wrong is said as well.
+    server.use(worldInteriorError)
+    await userEvent.click(screen.getByRole('button', { name: 'Open & Enter' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/503.*buildings\/house_42\/interior/))
     switchErr.unmount()
 
     server.resetHandlers()
@@ -417,7 +430,7 @@ describe('WorldExplorerView', () => {
     expect((await simpleRes.json()).town.props).toHaveLength(6)
     const seeded = await (await fetch('/api/world/town?seed=27')).json()
     expect([seeded.seed, seeded.town.seed]).toEqual([27, 27])
-    for (const seed of ['-1', '2147483648', 'x']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)
+    for (const seed of ['-1', '2147483648', 'x', '', '1e2']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)
     const badRes = await fetch('/api/world/town?complexity=99')
     expect(badRes.status).toBe(400)
     const extRes = await fetch('/api/world/buildings/clock_tower/interior')
