@@ -57,9 +57,9 @@ export {
   type Vec3Tuple,
   zUpToCanonicalPos,
 } from './frames'
+export { lowSpec } from './quality'
+export { createScenery, type Scenery, type SceneryHooks } from './scenery'
 export {
-  daylightAt,
-  type DaylightState,
   intersectRayAabb,
   intersectRayGround,
   openWorldScene,

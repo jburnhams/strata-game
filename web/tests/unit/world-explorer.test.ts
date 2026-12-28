@@ -1,4 +1,4 @@
-import { createApp, createManualClock } from '@ignifx/core'
+import { createApp, createManualClock, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { WorldDistrictSlice, WorldInteriorPayload } from '../../src/api'
 import {
@@ -7,7 +7,6 @@ import {
   canonicalToEnginePos,
   canonicalToZUpPos,
   canonicalYawToEngineDeg,
-  daylightAt,
   engineToCanonicalPos,
   intersectRayAabb,
   intersectRayGround,
@@ -24,7 +23,8 @@ import {
   currentRoomOf,
   enterBuildingState,
   evaluateContainerState,
-  findNetworkPath,
+  findPath,
+  findWorldPath,
   focusOnBuilding,
   formatMinutes,
   initialBirdsEye,
@@ -34,6 +34,7 @@ import {
   nearbyEnterableDoor,
   orbitBirdsEye,
   panBirdsEye,
+  resolveEtchDetail,
   setFurnitureOpenness,
   stepInteriorWalk,
   stepStreetWalk,
@@ -43,13 +44,23 @@ import {
 } from '../../src/games/world-explorer/navigation'
 import { buildBuildingInterior, buildTownExterior } from '../../src/games/world-explorer/scene-builder'
 import worldFixtures from '../../src/mocks/worldFixtures.json'
+import { SKY_PRESETS } from '../../src/town'
 
 const slice = worldFixtures.town as unknown as WorldDistrictSlice
+const ornateSlice = worldFixtures.towns['4'] as unknown as WorldDistrictSlice
 const house42 = worldFixtures.interiors.house_42 as unknown as WorldInteriorPayload
 const house43 = worldFixtures.interiors.house_43 as unknown as WorldInteriorPayload
 const cottage1 = worldFixtures.interiors.cottage_1 as unknown as WorldInteriorPayload
 const potionShop = worldFixtures.interiors.potion_shop as unknown as WorldInteriorPayload
 const bakery = worldFixtures.interiors.bakery as unknown as WorldInteriorPayload
+
+const stubNodeDom = () => {
+  vi.stubGlobal('document', {
+    baseURI: 'http://game/',
+    querySelector: () => null,
+    createElement: () => ({ width: 0, height: 0, getContext: () => null }),
+  })
+}
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -75,17 +86,13 @@ describe('frames', () => {
 })
 
 describe('world-stage pure helpers', () => {
-  it('computes daylight state across night, dawn, noon, and dusk', () => {
-    const night = daylightAt(0)
-    const dawn = daylightAt(390)
-    const noon = daylightAt(720)
-    const dusk = daylightAt(1050)
-    expect(night.lampGlow).toBe(1)
-    expect(noon.lampGlow).toBe(0)
-    expect(noon.sunIntensity).toBeGreaterThan(night.sunIntensity)
-    expect(dawn.sky).not.toBe(night.sky)
-    expect(dusk.sky).not.toBe(noon.sky)
-    expect(daylightAt(-60).minutes).toBe(1380)
+  it('resolves Etch GLB detail levels strictly for models that support LODs', () => {
+    expect(resolveEtchDetail({ model_scale: 1, supports_lod: false }, 1, true)).toBe('')
+    expect(resolveEtchDetail({ model_scale: 1, supports_lod: false }, 5, false)).toBe('')
+    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 3, true)).toBe('low')
+    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 1, false)).toBe('low')
+    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 4, false)).toBe('full')
+    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 3, false)).toBe('')
   })
 
   it('intersects rays with AABBs and the ground plane', () => {
@@ -103,31 +110,42 @@ describe('world-stage pure helpers', () => {
 })
 
 describe('openWorldScene and scene-builder', () => {
-  it('supports glides, reduced motion, time-of-day updates, picking, exteriors, and interiors', async () => {
+  it('supports glides, shared astronomical sky, Etch GLBs with fallbacks, picking, exteriors, and interiors', async () => {
+    stubNodeDom()
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(new Uint8Array([0x67, 0x6c, 0x54, 0x46]), { status: 200 })))
     const clock = createManualClock()
     const app = await createApp({ headless: true, clock, logLevel: 'error' })
-    const onLampGlow = vi.fn()
     const onFrame = vi.fn()
     const scene = openWorldScene(app, onFrame, {
       initialFrom: [0, 20, 30],
       initialAt: [0, 0, 0],
-      onLampGlow,
     })
 
-    // Exterior builds all terrain, buildings, props, and lamp scale updates.
-    const ext = buildTownExterior(scene, slice)
-    const day = scene.setTimeOfDay(60)
-    expect(day.lampGlow).toBe(1)
-    expect(onLampGlow).toHaveBeenCalledWith(1)
-    ext.setLampGlow(day.lampGlow)
-    const { Light } = await import('@ignifx/core')
-    const sunEntity = app.world.findByName('sun')!
-    const skyEntity = app.world.findByName('sky light')!
-    expect(sunEntity.transform.localPosition.x).toBeCloseTo(day.sunPos[0])
-    expect(sunEntity.transform.localPosition.y).toBeCloseTo(day.sunPos[1])
-    expect(sunEntity.transform.localPosition.z).toBeCloseTo(day.sunPos[2])
-    expect(sunEntity.getComponent(Light)!.color.r).toBeCloseTo(Number.parseInt(day.sunColour.slice(1, 3), 16) / 255)
-    expect(skyEntity.getComponent(Light)!.color.b).toBeCloseTo(Number.parseInt(day.skyColour.slice(5, 7), 16) / 255)
+    // First pass: every Etch GLB load fails so every building/prop/furniture/item stand-in branch runs (including bollards).
+    const loadSpy = vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('offline'))
+    const ext = buildTownExterior(scene, ornateSlice)
+    // Calling stepSky before applySky is a safe no-op; wait for rejected GLB callbacks so lampBulbs populates before applySky.
+    ext.stepSky()
+    await new Promise(resolve => setTimeout(resolve, 10))
+    const night = ext.applySky(60, SKY_PRESETS.winter)
+    expect(night.lampGlow).toBe(1)
+    const noon = ext.applySky(720, SKY_PRESETS.summer)
+    expect(noon.lampGlow).toBe(0)
+    ext.stepSky()
+    expect(loadSpy).toHaveBeenCalled()
+    expect(scene.cameraEye()[1]).toBeCloseTo(20)
+    ext.dispose()
+
+    // Second pass: real GLB asset loads succeed via stubbed fetch for exterior models.
+    loadSpy.mockRestore()
+    const realHandle = await app.assets.loadAsync<ModelAsset>('http://game/mock.glb', { type: MODEL_ASSET_TYPE })
+    Object.defineProperty(realHandle, 'value', { value: { lite: {} } })
+    const loadOkSpy = vi.spyOn(app.assets, 'loadAsync').mockResolvedValue(realHandle)
+    const extOk = buildTownExterior(scene, slice)
+    extOk.applySky(780, SKY_PRESETS.spring)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    extOk.dispose()
+    scene.clear()
 
     // Smooth camera glide + snap.
     scene.setCamera([10, 12, 18], [0, 1, 0], 50, 0.5)
@@ -171,30 +189,34 @@ describe('openWorldScene and scene-builder', () => {
     expect(scene.pickAt(0.5, 0.5)).toBeNull()
     raySpy.mockRestore()
 
-    // Interior build covers forks, mugs, bottles, loaves, articulated drawer, and unknown furniture id.
+    // Interior build covers GLB fallback paths (furniture + items) and articulated drawers.
+    loadOkSpy.mockRejectedValue(new Error('offline'))
     const h42Ctrl = buildBuildingInterior(scene, house42, { cabinet_4201: 0.4 })
     h42Ctrl.setOpenness('cabinet_4201', 1)
     h42Ctrl.setOpenness('missing', 0.5)
+    await new Promise(resolve => setTimeout(resolve, 10))
     buildBuildingInterior(scene, house43, {})
     buildBuildingInterior(scene, potionShop, {})
-    buildBuildingInterior(scene, bakery, {})
+    await new Promise(resolve => setTimeout(resolve, 10))
+    buildBuildingInterior(scene, bakery, {}, 4)
+    await new Promise(resolve => setTimeout(resolve, 10))
     buildBuildingInterior(scene, cottage1, {})
 
     scene.dispose()
     app.dispose()
   })
 
-  it('handles reduced motion cleanly', async () => {
+  it('handles reduced motion and explicit sky colour cleanly', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
     const scene = openWorldScene(app, () => undefined, {
       initialFrom: [0, 10, 10],
       initialAt: [0, 0, 0],
       fov: 60,
-      minutes: 720,
+      sky: '#223344',
     })
     scene.setCamera([4, 5, 6], [0, 0, 0], 45, 2)
-    expect(scene.setTimeOfDay(720).lampGlow).toBe(0)
+    expect(scene.cameraEye()).toEqual([4, 5, 6])
     scene.dispose()
     app.dispose()
   })
@@ -217,40 +239,33 @@ describe('navigation pure logic', () => {
     expect(zIn.state.distance).toBe(BIRDS_EYE_MIN_DIST)
     expect(zIn.shouldEnterStreet).toBe(true)
 
-    const h42 = slice.buildings.find(b => b.id === 'house_42')!
+    const h42 = slice.town.buildings.find(b => b.id === 'house_42')!
     const focused = focusOnBuilding(start, h42)
     expect([focused.focusX, focused.focusZ, focused.distance]).toEqual([h42.x, h42.z, 20])
     expect(cameraPoseToEngine(birdsEyeCameraPose(focused)).at[0]).toBe(16)
     expect(buildingFootprintHalfExtents(h42)[0]).toBeCloseTo(3.2)
   })
 
-  it('finds A* paths across the bridge and nearest nodes', () => {
-    const path = findNetworkPath(slice.network_nodes, slice.network_edges, 'n_h42', 'n_cottage')
+  it('finds A* paths via shared town.findPath across the bridge and nearest nodes', () => {
+    const path = findWorldPath(slice, 'n_h42', 'n_cottage')
     expect(path[0]).toBe('n_h42')
     expect(path.at(-1)).toBe('n_cottage')
     expect(path).toContain('n_bridge_n')
     expect(path).toContain('n_bridge_s')
 
-    expect(findNetworkPath(slice.network_nodes, slice.network_edges, 'n_h42', 'n_h42')).toEqual(['n_h42'])
-    expect(findNetworkPath(slice.network_nodes, slice.network_edges, 'missing', 'n_h42')).toEqual([])
-    expect(
-      findNetworkPath(
-        [
-          { id: 'a', x: 0, z: 0, kind: 'square' },
-          { id: 'b', x: 5, z: 0, kind: 'square' },
-        ],
-        [{ id: 'dangling', start: 'a', end: 'ghost', kind: 'footpath', width_m: 2 }],
-        'a',
-        'b',
-      ),
-    ).toEqual([])
-
+    expect(findPath(slice.town.network, 'n_h42', 'n_h42')).toEqual(['n_h42'])
+    expect(findPath(slice.town.network, 'missing', 'n_h42')).toEqual([])
     expect(nearestNetworkNode([], 0, 0)).toBeNull()
-    expect(nearestNetworkNode(slice.network_nodes, -16, -5.6)?.id).toBe('n_h42')
+    expect(nearestNetworkNode(slice.town.network.nodes, -16, -5.6)?.id).toBe('n_h42')
   })
 
   it('steps street walk with building collision, water blocking, bridge crossing, and doorway proximity', () => {
-    expect(streetStartState({ ...slice, network_nodes: [] })).toEqual({ x: 0, z: 6.5, yawDeg: 180, pitchDeg: 0 })
+    expect(streetStartState({ ...slice, town: { ...slice.town, network: { ...slice.town.network, nodes: [] } } })).toEqual({
+      x: 0,
+      z: 6.5,
+      yawDeg: 180,
+      pitchDeg: 0,
+    })
     const start = streetStartState(slice, 'n_sq_south')
     const looked = lookStreet(start, 20, -400)
     expect(looked.yawDeg).toBeLessThan(start.yawDeg)
@@ -264,9 +279,9 @@ describe('navigation pure logic', () => {
     expect(turnedRight.yawDeg).toBeLessThan(180)
 
     // Grass ground is split around the river so opaque grass never covers the water at (10, 18.5).
-    expect(slice.terrain.map(p => p.id)).toEqual(expect.arrayContaining(['ground_north', 'ground_south']))
-    const river = slice.terrain.find(p => p.id === 'river')!
-    for (const p of slice.terrain.filter(t => t.surface === 'grass')) {
+    expect(slice.town.grid.patches.map(p => p.name)).toEqual(expect.arrayContaining(['ground_north', 'ground_south']))
+    const river = slice.town.grid.patches.find(p => p.name === 'river')!
+    for (const p of slice.town.grid.patches.filter(t => t.surface === 'grass')) {
       const coversRiver = Math.abs(10 - p.x) <= p.width_m * 0.5 && Math.abs(18.5 - p.z) <= p.depth_m * 0.5 && p.y > river.y
       expect(coversRiver).toBe(false)
     }
@@ -283,8 +298,8 @@ describe('navigation pure logic', () => {
     const blockedBldg = stepStreetWalk({ x: -16, z: -7.4, yawDeg: 180, pitchDeg: 0 }, { forward: 1, right: 0 }, 0.5, slice)
     expect(blockedBldg.z).toBeGreaterThan(-7.76)
 
-    expect(nearbyEnterableDoor({ x: -16, z: -6.0, yawDeg: 0, pitchDeg: 0 }, slice.buildings)?.id).toBe('house_42')
-    expect(nearbyEnterableDoor({ x: 0, z: 1.0, yawDeg: 0, pitchDeg: 0 }, slice.buildings)).toBeNull()
+    expect(nearbyEnterableDoor({ x: -16, z: -6.0, yawDeg: 0, pitchDeg: 0 }, slice)?.id).toBe('house_42')
+    expect(nearbyEnterableDoor({ x: 0, z: 1.0, yawDeg: 0, pitchDeg: 0 }, slice)).toBeNull()
   })
 
   it('steps interior walk, toggles drawer openness, formats time, and evaluates BDDL containers', () => {

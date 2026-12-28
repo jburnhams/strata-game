@@ -1,6 +1,73 @@
 {
  "components": {
   "schemas": {
+   "AssetRef": {
+    "description": "Reference to an Etch library model and/or deterministic generator specification (never embedded geometry).",
+    "properties": {
+     "etch_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Etch Name"
+     },
+     "generator_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "building",
+         "street_prop"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generator Kind"
+     },
+     "generator_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generator Type"
+     },
+     "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+     },
+     "seed": {
+      "default": 0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "variant": {
+      "default": "",
+      "title": "Variant",
+      "type": "string"
+     }
+    },
+    "required": [
+     "etch_name",
+     "variant",
+     "generator_kind",
+     "generator_type",
+     "seed",
+     "params"
+    ],
+    "title": "AssetRef",
+    "type": "object"
+   },
    "Bell": {
     "properties": {
      "answer": {
@@ -599,6 +666,123 @@
     "title": "MazeOut",
     "type": "object"
    },
+   "NetworkEdge": {
+    "description": "One navigable or infrastructure edge connecting two `NetworkNode`s.",
+    "properties": {
+     "bidirectional": {
+      "default": true,
+      "title": "Bidirectional",
+      "type": "boolean"
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kerb": {
+      "default": false,
+      "title": "Kerb",
+      "type": "boolean"
+     },
+     "kind": {
+      "enum": [
+       "road",
+       "footpath",
+       "rail",
+       "water",
+       "bridge"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "width_m": {
+      "default": 4.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "start",
+     "end",
+     "kind",
+     "width_m",
+     "kerb",
+     "bidirectional",
+     "tags"
+    ],
+    "title": "NetworkEdge",
+    "type": "object"
+   },
+   "NetworkNode": {
+    "description": "One waypoint/intersection on layer 1.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "default": "junction",
+      "enum": [
+       "junction",
+       "crossing",
+       "stop",
+       "door",
+       "landing",
+       "portal"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "x",
+     "y",
+     "z",
+     "kind",
+     "tags"
+    ],
+    "title": "NetworkNode",
+    "type": "object"
+   },
    "Order": {
     "properties": {
      "customer": {
@@ -724,6 +908,310 @@
      "asked"
     ],
     "title": "Part",
+    "type": "object"
+   },
+   "PlacedBuilding": {
+    "description": "Layer 3a: one building placed in town coordinates (metres, Y up).",
+    "properties": {
+     "asset": {
+      "$ref": "#/components/schemas/AssetRef"
+     },
+     "building_type": {
+      "title": "Building Type",
+      "type": "string"
+     },
+     "camera_spot": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Camera Spot",
+      "type": "array"
+     },
+     "clock_spot": {
+      "anyOf": [
+       {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clock Spot"
+     },
+     "door_world": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Door World",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "lot_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lot Id"
+     },
+     "size_m": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Size M",
+      "type": "array"
+     },
+     "smoke_spots": {
+      "default": [],
+      "items": {
+       "maxItems": 3,
+       "minItems": 3,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Smoke Spots",
+      "type": "array"
+     },
+     "stand_spot": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Stand Spot",
+      "type": "array"
+     },
+     "state": {
+      "additionalProperties": true,
+      "title": "State",
+      "type": "object"
+     },
+     "unlock_level": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Unlock Level",
+      "type": "integer"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "building_type",
+     "lot_id",
+     "x",
+     "y",
+     "z",
+     "yaw_deg",
+     "size_m",
+     "asset",
+     "door_world",
+     "stand_spot",
+     "camera_spot",
+     "smoke_spots",
+     "clock_spot",
+     "unlock_level",
+     "state"
+    ],
+    "title": "PlacedBuilding",
+    "type": "object"
+   },
+   "PlacedProp": {
+    "description": "Layer 3b: one street-furniture, signage, park, rail, or riverside prop.",
+    "properties": {
+     "asset": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AssetRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "edge_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Edge Id"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "lot_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lot Id"
+     },
+     "prop_type": {
+      "title": "Prop Type",
+      "type": "string"
+     },
+     "size_m": {
+      "default": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Size M",
+      "type": "array"
+     },
+     "state": {
+      "additionalProperties": true,
+      "title": "State",
+      "type": "object"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "prop_type",
+     "lot_id",
+     "edge_id",
+     "x",
+     "y",
+     "z",
+     "yaw_deg",
+     "size_m",
+     "asset",
+     "state"
+    ],
+    "title": "PlacedProp",
     "type": "object"
    },
    "ProfileCreateIn": {
@@ -1547,6 +2035,88 @@
     "title": "StrataGameSystemInfo",
     "type": "object"
    },
+   "TerrainPatch": {
+    "description": "Rectangular terrain surface patch on layer 0.",
+    "properties": {
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "surface": {
+      "enum": [
+       "grass",
+       "cobble",
+       "road",
+       "water",
+       "bridge",
+       "park",
+       "plaza",
+       "sand",
+       "cliff",
+       "pitch"
+      ],
+      "title": "Surface",
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     },
+     "zone": {
+      "default": "none",
+      "enum": [
+       "none",
+       "residential",
+       "commercial",
+       "civic",
+       "industrial",
+       "park"
+      ],
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "surface",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "y",
+     "zone",
+     "tags"
+    ],
+    "title": "TerrainPatch",
+    "type": "object"
+   },
    "TheatreGoal": {
     "description": "Declarative check for whether a performed sentence satisfies a request.",
     "properties": {
@@ -1755,6 +2325,493 @@
     "title": "TheatreRequestOut",
     "type": "object"
    },
+   "TownDocument": {
+    "description": "Complete serializable 6-layer town description shared by `strata-etch` and `strata-game`.",
+    "properties": {
+     "buildings": {
+      "items": {
+       "$ref": "#/components/schemas/PlacedBuilding"
+      },
+      "title": "Buildings",
+      "type": "array"
+     },
+     "environment": {
+      "$ref": "#/components/schemas/TownEnvironment"
+     },
+     "grid": {
+      "$ref": "#/components/schemas/TownGrid"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "lots": {
+      "items": {
+       "$ref": "#/components/schemas/TownLot"
+      },
+      "title": "Lots",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "network": {
+      "$ref": "#/components/schemas/TownNetwork"
+     },
+     "places": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/TownPlace"
+      },
+      "title": "Places",
+      "type": "object"
+     },
+     "props": {
+      "items": {
+       "$ref": "#/components/schemas/PlacedProp"
+      },
+      "title": "Props",
+      "type": "array"
+     },
+     "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "seed": {
+      "default": 0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "sim": {
+      "additionalProperties": true,
+      "title": "Sim",
+      "type": "object"
+     },
+     "style_region": {
+      "default": "market_town",
+      "title": "Style Region",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema_version",
+     "id",
+     "name",
+     "seed",
+     "style_region",
+     "grid",
+     "network",
+     "lots",
+     "buildings",
+     "props",
+     "places",
+     "environment",
+     "sim"
+    ],
+    "title": "TownDocument",
+    "type": "object"
+   },
+   "TownEnvironment": {
+    "description": "Layer 5: default look, framing camera, sun arc offset, and river flow direction.",
+    "properties": {
+     "default_look": {
+      "default": "lamplit",
+      "title": "Default Look",
+      "type": "string"
+     },
+     "overview_camera_look_at": {
+      "default": [
+       0.0,
+       2.0,
+       0.0
+      ],
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Overview Camera Look At",
+      "type": "array"
+     },
+     "overview_camera_pos": {
+      "default": [
+       0.0,
+       38.0,
+       52.0
+      ],
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Overview Camera Pos",
+      "type": "array"
+     },
+     "river_flow_dir": {
+      "default": [
+       1.0,
+       0.0
+      ],
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "River Flow Dir",
+      "type": "array"
+     },
+     "sun_azimuth_offset_deg": {
+      "default": 0.0,
+      "title": "Sun Azimuth Offset Deg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "default_look",
+     "overview_camera_pos",
+     "overview_camera_look_at",
+     "sun_azimuth_offset_deg",
+     "river_flow_dir"
+    ],
+    "title": "TownEnvironment",
+    "type": "object"
+   },
+   "TownGrid": {
+    "description": "Layer 0: world tile grid, optional chunk size for large cities, and terrain patches.",
+    "properties": {
+     "chunk_size": {
+      "default": 16,
+      "minimum": 1.0,
+      "title": "Chunk Size",
+      "type": "integer"
+     },
+     "depth_tiles": {
+      "default": 15,
+      "minimum": 1.0,
+      "title": "Depth Tiles",
+      "type": "integer"
+     },
+     "patches": {
+      "items": {
+       "$ref": "#/components/schemas/TerrainPatch"
+      },
+      "title": "Patches",
+      "type": "array"
+     },
+     "tile_m": {
+      "default": 4.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Tile M",
+      "type": "number"
+     },
+     "width_tiles": {
+      "default": 18,
+      "minimum": 1.0,
+      "title": "Width Tiles",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "tile_m",
+     "width_tiles",
+     "depth_tiles",
+     "chunk_size",
+     "patches"
+    ],
+    "title": "TownGrid",
+    "type": "object"
+   },
+   "TownLot": {
+    "description": "Layer 2: buildable or assigned parcel on the town map.",
+    "properties": {
+     "approach_node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approach Node Id"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "unlock_level": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Unlock Level",
+      "type": "integer"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     },
+     "zone": {
+      "default": "none",
+      "enum": [
+       "none",
+       "residential",
+       "commercial",
+       "civic",
+       "industrial",
+       "park"
+      ],
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "yaw_deg",
+     "zone",
+     "approach_node_id",
+     "unlock_level",
+     "tags"
+    ],
+    "title": "TownLot",
+    "type": "object"
+   },
+   "TownNetwork": {
+    "description": "Layer 1: graph of footpaths, roads, railway tracks, rivers, and bridges.",
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "nodes",
+     "edges"
+    ],
+    "title": "TownNetwork",
+    "type": "object"
+   },
+   "TownPlace": {
+    "description": "Layer 4: semantic location referenced by games (`bakery`, `landing`, `owl_tree`, ...).",
+    "properties": {
+     "approach_node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approach Node Id"
+     },
+     "bell_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bell Note"
+     },
+     "camera_look_at": {
+      "anyOf": [
+       {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camera Look At"
+     },
+     "camera_spot": {
+      "anyOf": [
+       {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camera Spot"
+     },
+     "game": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Game"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "jobs": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Jobs",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "lot_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lot Id"
+     },
+     "stand_spots": {
+      "default": [],
+      "items": {
+       "maxItems": 3,
+       "minItems": 3,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Stand Spots",
+      "type": "array"
+     },
+     "target_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Id"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "target_id",
+     "lot_id",
+     "approach_node_id",
+     "stand_spots",
+     "camera_spot",
+     "camera_look_at",
+     "bell_note",
+     "jobs",
+     "game"
+    ],
+    "title": "TownPlace",
+    "type": "object"
+   },
    "ValidationError": {
     "properties": {
      "ctx": {
@@ -1795,9 +2852,38 @@
     "title": "ValidationError",
     "type": "object"
    },
-   "WorldBuildingSummary": {
-    "description": "Exterior building metadata returned in the district slice (never contains interior geometry).",
+   "WorldAssetHint": {
+    "description": "Client rendering hints for an Etch `AssetRef` (fitted scale and whether non-full LODs exist).",
     "properties": {
+     "model_scale": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Model Scale",
+      "type": "number"
+     },
+     "supports_lod": {
+      "default": false,
+      "title": "Supports Lod",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "model_scale",
+     "supports_lod"
+    ],
+    "title": "WorldAssetHint",
+    "type": "object"
+   },
+   "WorldBuildingMeta": {
+    "description": "Market World metadata paired with each `TownDocument` `PlacedBuilding`.",
+    "properties": {
+     "approach_node_id": {
+      "title": "Approach Node Id",
+      "type": "string"
+     },
+     "asset_hint": {
+      "$ref": "#/components/schemas/WorldAssetHint"
+     },
      "concept_id": {
       "title": "Concept Id",
       "type": "string"
@@ -1806,28 +2892,9 @@
       "title": "Contents Known",
       "type": "boolean"
      },
-     "depth_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Depth M",
-      "type": "number"
-     },
-     "door": {
-      "$ref": "#/components/schemas/WorldDoorway"
-     },
      "enterable": {
       "title": "Enterable",
       "type": "boolean"
-     },
-     "etch_model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Etch Model"
      },
      "game_slug": {
       "anyOf": [
@@ -1839,15 +2906,6 @@
        }
       ],
       "title": "Game Slug"
-     },
-     "height_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Height M",
-      "type": "number"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
      },
      "instance_id": {
       "title": "Instance Id",
@@ -1862,10 +2920,6 @@
        "civic"
       ],
       "title": "Kind",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
       "type": "string"
      },
      "roof_colour": {
@@ -1893,61 +2947,52 @@
      "wall_colour": {
       "title": "Wall Colour",
       "type": "string"
-     },
-     "width_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "yaw_deg": {
-      "default": 0.0,
-      "title": "Yaw Deg",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
      }
     },
     "required": [
-     "id",
      "instance_id",
      "concept_id",
-     "name",
      "kind",
-     "x",
-     "z",
-     "width_m",
-     "height_m",
-     "depth_m",
-     "yaw_deg",
      "wall_colour",
      "roof_colour",
      "trim_colour",
      "roof_style",
-     "door",
+     "approach_node_id",
      "enterable",
      "contents_known",
      "summary",
      "game_slug",
-     "etch_model"
+     "asset_hint"
     ],
-    "title": "WorldBuildingSummary",
+    "title": "WorldBuildingMeta",
     "type": "object"
    },
    "WorldDistrictSlice": {
     "description": "Read-only district slice of the immutable master world.",
     "properties": {
-     "buildings": {
-      "items": {
-       "$ref": "#/components/schemas/WorldBuildingSummary"
+     "buildings_meta": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WorldBuildingMeta"
       },
-      "title": "Buildings",
-      "type": "array"
+      "title": "Buildings Meta",
+      "type": "object"
+     },
+     "complexity": {
+      "default": 3,
+      "enum": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "title": "Complexity",
+      "type": "integer"
+     },
+     "complexity_name": {
+      "default": "detailed",
+      "title": "Complexity Name",
+      "type": "string"
      },
      "depth_m": {
       "exclusiveMinimum": 0.0,
@@ -1961,38 +3006,25 @@
       "title": "Name",
       "type": "string"
      },
-     "network_edges": {
-      "items": {
-       "$ref": "#/components/schemas/WorldNetworkEdge"
+     "prop_hints": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WorldAssetHint"
       },
-      "title": "Network Edges",
-      "type": "array"
+      "title": "Prop Hints",
+      "type": "object"
      },
-     "network_nodes": {
-      "items": {
-       "$ref": "#/components/schemas/WorldNetworkNode"
-      },
-      "title": "Network Nodes",
-      "type": "array"
-     },
-     "props": {
-      "items": {
-       "$ref": "#/components/schemas/WorldProp"
-      },
-      "title": "Props",
-      "type": "array"
+     "seed": {
+      "default": 0,
+      "title": "Seed",
+      "type": "integer"
      },
      "start_node_id": {
       "default": "n_sq_south",
       "title": "Start Node Id",
       "type": "string"
      },
-     "terrain": {
-      "items": {
-       "$ref": "#/components/schemas/WorldTerrainPatch"
-      },
-      "title": "Terrain",
-      "type": "array"
+     "town": {
+      "$ref": "#/components/schemas/TownDocument"
      },
      "width_m": {
       "exclusiveMinimum": 0.0,
@@ -2012,53 +3044,36 @@
      "world_id",
      "world_revision",
      "name",
+     "seed",
+     "complexity",
+     "complexity_name",
      "frame",
      "width_m",
      "depth_m",
-     "terrain",
-     "network_nodes",
-     "network_edges",
-     "buildings",
-     "props",
-     "start_node_id"
+     "start_node_id",
+     "town",
+     "buildings_meta",
+     "prop_hints"
     ],
     "title": "WorldDistrictSlice",
-    "type": "object"
-   },
-   "WorldDoorway": {
-    "description": "Exterior doorway anchor in district coordinates where players enter or exit.",
-    "properties": {
-     "approach_node_id": {
-      "title": "Approach Node Id",
-      "type": "string"
-     },
-     "width_m": {
-      "default": 1.1,
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
-     }
-    },
-    "required": [
-     "x",
-     "z",
-     "approach_node_id",
-     "width_m"
-    ],
-    "title": "WorldDoorway",
     "type": "object"
    },
    "WorldFurniture": {
     "description": "Interior furniture item or articulated container in building-local coordinates.",
     "properties": {
+     "asset": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AssetRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "asset_hint": {
+      "$ref": "#/components/schemas/WorldAssetHint"
+     },
      "colour": {
       "title": "Colour",
       "type": "string"
@@ -2193,7 +3208,9 @@
      "drawer_concept_id",
      "joint",
      "usable_volume",
-     "contents_known"
+     "contents_known",
+     "asset",
+     "asset_hint"
     ],
     "title": "WorldFurniture",
     "type": "object"
@@ -2354,6 +3371,19 @@
    "WorldItemInstance": {
     "description": "One persistent world instance positioned relative to its parent container or room.",
     "properties": {
+     "asset": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AssetRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "asset_hint": {
+      "$ref": "#/components/schemas/WorldAssetHint"
+     },
      "colour": {
       "title": "Colour",
       "type": "string"
@@ -2449,7 +3479,9 @@
      "local_pos",
      "size",
      "colour",
-     "shape"
+     "shape",
+     "asset",
+     "asset_hint"
     ],
     "title": "WorldItemInstance",
     "type": "object"
@@ -2512,132 +3544,6 @@
     "title": "WorldJointBinding",
     "type": "object"
    },
-   "WorldNetworkEdge": {
-    "description": "Undirected navigable segment connecting two `WorldNetworkNode`s.",
-    "properties": {
-     "end": {
-      "title": "End",
-      "type": "string"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "road",
-       "footpath",
-       "bridge"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "start": {
-      "title": "Start",
-      "type": "string"
-     },
-     "width_m": {
-      "default": 3.0,
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "start",
-     "end",
-     "kind",
-     "width_m"
-    ],
-    "title": "WorldNetworkEdge",
-    "type": "object"
-   },
-   "WorldNetworkNode": {
-    "description": "Navigable street/footpath/doorway waypoint for Street View pathfinding.",
-    "properties": {
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "junction",
-       "square",
-       "door",
-       "bridge",
-       "park"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "x",
-     "z",
-     "kind"
-    ],
-    "title": "WorldNetworkNode",
-    "type": "object"
-   },
-   "WorldProp": {
-    "description": "Exterior street furniture or landscape prop.",
-    "properties": {
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "prop_type": {
-      "enum": [
-       "lamp",
-       "tree",
-       "bench",
-       "fountain",
-       "postbox",
-       "bollard"
-      ],
-      "title": "Prop Type",
-      "type": "string"
-     },
-     "scale": {
-      "default": 1.0,
-      "title": "Scale",
-      "type": "number"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "yaw_deg": {
-      "default": 0.0,
-      "title": "Yaw Deg",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "prop_type",
-     "x",
-     "z",
-     "yaw_deg",
-     "scale"
-    ],
-    "title": "WorldProp",
-    "type": "object"
-   },
    "WorldRoom": {
     "description": "One interior room footprint in building-local coordinates.",
     "properties": {
@@ -2692,67 +3598,6 @@
      "wall_colour"
     ],
     "title": "WorldRoom",
-    "type": "object"
-   },
-   "WorldTerrainPatch": {
-    "description": "Rectangular exterior ground patch in canonical district coordinates.",
-    "properties": {
-     "depth_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Depth M",
-      "type": "number"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "surface": {
-      "enum": [
-       "grass",
-       "cobble",
-       "road",
-       "water",
-       "bridge",
-       "park"
-      ],
-      "title": "Surface",
-      "type": "string"
-     },
-     "walkable": {
-      "default": true,
-      "title": "Walkable",
-      "type": "boolean"
-     },
-     "width_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "y": {
-      "default": 0.0,
-      "title": "Y",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "surface",
-     "x",
-     "z",
-     "width_m",
-     "depth_m",
-     "y",
-     "walkable"
-    ],
-    "title": "WorldTerrainPatch",
     "type": "object"
    },
    "WorldUsableVolume": {
@@ -5210,6 +6055,30 @@
   "/api/world/town": {
    "get": {
     "operationId": "get_world_town_api_world_town_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "complexity",
+      "required": false,
+      "schema": {
+       "default": "3",
+       "title": "Complexity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seed",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "exclusiveMaximum": 2147483648,
+       "minimum": 0,
+       "title": "Seed",
+       "type": "integer"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -5220,6 +6089,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "Get World Town"

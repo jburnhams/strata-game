@@ -2,28 +2,25 @@ import { type Mesh, setSubtreeVisible } from '@babylonjs/lite'
 import {
   type App,
   Camera,
-  createMaterialAsset,
   createRay,
-  type Entity,
   customEffect,
   LayerMask,
-  Light,
-  MeshAsset,
-  MeshRenderer,
-  pbrMaterialDefinition,
+  type Light,
   PostProcessStack,
   type RenderTexture,
   Script,
   type ScriptCallbacks,
   SHADER_ASSET_TYPE,
   type ShaderAsset,
-  TextureAsset,
+  type TextureAsset,
 } from '@ignifx/core'
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
 import { blurred } from './blur'
-import { type Block, type BlockScene, openBlockScene, srgb } from './block-scene'
+import { type Block, type BlockScene, openBlockScene } from './block-scene'
 import paintUrl from './paint.post.wgsl?url&no-inline'
-import { lowSpec } from './quality'
+import { type Board, createScenery, type Lamp, type LampOptions } from './scenery'
+
+export type { Board, Lamp, LampOptions }
 
 // A room to look into, for games that happen in one place: lamps, things that fall over, a camera that moves between
 // views, and the whole picture painted. It is a block scene with physics in it, so anything a block scene can draw can be
@@ -37,22 +34,6 @@ export type View = {
   readonly fov: number
   /** Whatever is more than this many metres away is out of focus once the camera has come to rest there. */
   readonly sharpTo?: number
-}
-
-export type LampOptions = {
-  readonly at: Place
-  readonly colour: string
-  readonly strength: number
-  /** Metres to where its light ends. */
-  readonly reach?: number
-  /** Shines in a cone this wide, in degrees, towards a point, and casts shadows. Without it the light goes everywhere. */
-  readonly cone?: { readonly degrees: number; readonly towards: Place }
-}
-
-export type Lamp = {
-  readonly place: (x: number, y: number, z: number) => void
-  readonly shine: (strength: number) => void
-  readonly remove: () => void
 }
 
 export type LooseOptions = {
@@ -78,11 +59,6 @@ export type Loose = {
   readonly push: (by: Place, spin?: Place) => void
   /** Puts it back as it was made. */
   readonly tidy: () => void
-}
-
-export type Board = {
-  readonly block: Block
-  readonly redraw: () => void
 }
 
 export type Room = BlockScene & {
@@ -235,86 +211,16 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
 
   const loose = new Map<object | undefined, Loose>()
   const ray = createRay()
-  const plane = MeshAsset.plane(app, { width: 1, height: 1 })
-  /** A flat picture, given as RGBA pixels with the top row first. */
-  const panel = (entity: Entity, size: readonly [number, number], width: number, height: number, pixels: Uint8Array) => {
-    const picture = TextureAsset.fromPixels(app, 'board', pixels, width, height, { srgb: true, filter: 'linear', wrap: 'clamp' })
-    const material = createMaterialAsset(
-      app,
-      pbrMaterialDefinition({
-        name: 'board',
-        unlit: true,
-        alphaMode: 'blend',
-        doubleSided: true,
-        textures: { baseColorTexture: picture.address },
-      }),
-      [picture],
-    )
-    entity.transform.localScale.set(size[0], -size[1], 1) // a picture counts from the top, and one on a shape from the bottom
-    entity.addComponent(MeshRenderer, { mesh: plane, materials: [material], castShadows: false, receiveShadows: false })
-    return picture.value
+  const lamps = new Set<Light>()
+  const arrived = (): void => {
+    wanted = 2
+    show()
   }
-
-  const canvasPixels = (width: number, height: number, draw: (on: CanvasRenderingContext2D) => void) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const pen = canvas.getContext('2d', { willReadFrequently: true })
-    return () => {
-      if (!pen) return new Uint8Array(width * height * 4) // where there is no canvas, as in tests
-      pen.clearRect(0, 0, width, height)
-      draw(pen)
-      return new Uint8Array(pen.getImageData(0, 0, width, height).data.buffer)
-    }
-  }
-
-  const buildSkySphere = (radius: number, rings = 24, segs = 40) => {
-    const verts = (rings + 1) * (segs + 1)
-    const positions = new Float32Array(verts * 3)
-    const normals = new Float32Array(verts * 3)
-    const uvs = new Float32Array(verts * 2)
-    const indices = new Uint32Array(rings * segs * 6)
-    let p = 0
-    let uv = 0
-    for (let r = 0; r <= rings; r += 1) {
-      const v = r / rings
-      const alt = (0.5 - v) * Math.PI
-      const ca = Math.cos(alt)
-      const sa = Math.sin(alt)
-      for (let s = 0; s <= segs; s += 1) {
-        const u = s / segs
-        const az = u * Math.PI * 2
-        const nx = -Math.sin(az) * ca
-        const ny = sa
-        const nz = -Math.cos(az) * ca
-        positions[p] = nx * radius
-        positions[p + 1] = ny * radius
-        positions[p + 2] = nz * radius
-        normals[p] = -nx
-        normals[p + 1] = -ny
-        normals[p + 2] = -nz
-        uvs[uv] = u
-        uvs[uv + 1] = v
-        p += 3
-        uv += 2
-      }
-    }
-    const stride = segs + 1
-    let idx = 0
-    for (let r = 0; r < rings; r += 1) {
-      for (let s = 0; s < segs; s += 1) {
-        const a = r * stride + s
-        const b = a + stride
-        indices[idx++] = a
-        indices[idx++] = b
-        indices[idx++] = a + 1
-        indices[idx++] = a + 1
-        indices[idx++] = b
-        indices[idx++] = b + 1
-      }
-    }
-    return MeshAsset.fromData(app, 'sky-dome', { positions, normals, uvs, indices })
-  }
+  const scenery = createScenery(app, scene, {
+    onBoardRedraw: arrived,
+    onLampAdd: light => lamps.add(light),
+    onLampRemove: light => lamps.delete(light),
+  })
 
   // What is far off is photographed through a camera that sees nothing near, blurred, and hung behind what is near. So the edges
   // of what is near stay crisp, which blurring the finished picture cannot do, and it is the same on any device. While it hangs
@@ -335,16 +241,11 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   let wanted = 0 // more photos, as something has changed. A thing that has only just come may miss the first
   let shapeThen = 0 // of the picture, for it
   let lit = 0 // how brightly the lamps shone for it
-  const arrived = (): void => {
-    wanted = 2
-    show()
-  }
   app.world.onEntityCreated.connect(arrived) // such as a model that has loaded
   app.world.onEntityDestroyed.connect(arrived)
-  const lamps = new Set<Light>()
   const brightness = () => [...lamps].reduce((sum, { intensity }) => sum + intensity, 0)
   const stirring = () => {
-    for (const [thing, { speed }] of loose) if (!(thing as Entity).isDestroyed && speed() > STIRRING) return true
+    for (const [thing, { speed }] of loose) if (!(thing as { isDestroyed: boolean }).isDestroyed && speed() > STIRRING) return true
     return Math.abs(brightness() - lit) > lit * 0.02 // a lamp that only flickers does not count
   }
   // While nothing stirs behind the photograph, all that is wholly behind it is taken out of the picture, and out of the shadows,
@@ -388,7 +289,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     const tall = 2 * far * half
     const size = [(tall * PHOTO.wide) / PHOTO.tall, tall] as const
     if (shown) shown.update(pixels)
-    else shown = panel(hang, size, PHOTO.wide, PHOTO.tall, pixels)
+    else shown = scenery.panel(hang, size, PHOTO.wide, PHOTO.tall, pixels)
     hang.transform.localScale.set(size[0], -size[1], 1)
     hang.transform.localPosition.set(0, 0, far) // a place given when it is made would be one in the room
     if (photos < PHOTO.over) return
@@ -454,27 +355,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       if (calm) return
       shaking = Math.max(shaking, metres)
     },
-    lamp: ({ at, colour, strength, reach = 8, cone }) => {
-      const entity = app.world.createEntity('lamp')
-      entity.transform.localPosition.set(...at)
-      const light = entity.addComponent(Light, { type: cone ? 'spot' : 'point', color: srgb(colour), intensity: strength, range: reach })
-      if (cone) {
-        entity.transform.lookAt({ x: cone.towards[0], y: cone.towards[1], z: cone.towards[2] })
-        light.spotAngle = cone.degrees
-        light.shadows.enabled = !lowSpec()
-      }
-      lamps.add(light)
-      return {
-        place: (x, y, z) => entity.transform.localPosition.set(x, y, z),
-        shine: value => {
-          light.intensity = value
-        },
-        remove: () => {
-          lamps.delete(light)
-          entity.destroy()
-        },
-      }
-    },
+    lamp: scenery.lamp,
     loose: ({ at, turn = 0, shape, size, mass, bounce = 0.2, grip = 0.6, onLand }) => {
       const block = scene.group()
       block.place(...at)
@@ -525,38 +406,8 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     gravity: value => {
       gravity = value
     },
-    board: (size, [width, height], draw, on) => {
-      const block = scene.group(on)
-      const pixels = canvasPixels(width, height, draw)
-      const picture = panel(block.entity, size, width, height, pixels())
-      const redraw = () => {
-        picture.update(pixels())
-        arrived() // what is written on it is new, and it may hang far off
-      }
-      return { block, redraw }
-    },
-    skyDome: (radius, [width, height], draw) => {
-      const block = scene.group()
-      const pixels = canvasPixels(width, height, draw)
-      const picture = TextureAsset.fromPixels(app, 'sky', pixels(), width, height, { srgb: true, filter: 'linear', wrap: 'clamp' })
-      const material = createMaterialAsset(
-        app,
-        pbrMaterialDefinition({
-          name: 'sky',
-          unlit: true,
-          doubleSided: true,
-          textures: { baseColorTexture: picture.address },
-        }),
-        [picture],
-      )
-      block.entity.addComponent(MeshRenderer, {
-        mesh: buildSkySphere(radius),
-        materials: [material],
-        castShadows: false,
-        receiveShadows: false,
-      })
-      return { block, redraw: () => picture.value.update(pixels()) }
-    },
+    board: scenery.board,
+    skyDome: scenery.skyDome,
     under: (left, top) => {
       const canvas = app.renderer.surface
       if (!canvas || !camera.screenToRay(left * canvas.width, top * canvas.height, ray)) return null

@@ -711,6 +711,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AssetRef
+         * @description Reference to an Etch library model and/or deterministic generator specification (never embedded geometry).
+         */
+        AssetRef: {
+            /** Etch Name */
+            etch_name: string | null;
+            /** Generator Kind */
+            generator_kind: ("building" | "street_prop") | null;
+            /** Generator Type */
+            generator_type: string | null;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /**
+             * Variant
+             * @default
+             */
+            variant: string;
+        };
         /** Bell */
         Bell: {
             /** Answer */
@@ -956,6 +982,71 @@ export interface components {
             /** Zooms */
             zooms: number | null;
         };
+        /**
+         * NetworkEdge
+         * @description One navigable or infrastructure edge connecting two `NetworkNode`s.
+         */
+        NetworkEdge: {
+            /**
+             * Bidirectional
+             * @default true
+             */
+            bidirectional: boolean;
+            /** End */
+            end: string;
+            /** Id */
+            id: string;
+            /**
+             * Kerb
+             * @default false
+             */
+            kerb: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "road" | "footpath" | "rail" | "water" | "bridge";
+            /** Start */
+            start: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * Width M
+             * @default 4
+             */
+            width_m: number;
+        };
+        /**
+         * NetworkNode
+         * @description One waypoint/intersection on layer 1.
+         */
+        NetworkNode: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @default junction
+             * @enum {string}
+             */
+            kind: "junction" | "crossing" | "stop" | "door" | "landing" | "portal";
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /** Z */
+            z: number;
+        };
         /** Order */
         Order: {
             /**
@@ -996,6 +1087,131 @@ export interface components {
              * @enum {string}
              */
             thing: "giggles" | "moonlight" | "wobble" | "thunder" | "rainbow" | "cloud" | "feathers" | "echo";
+        };
+        /**
+         * PlacedBuilding
+         * @description Layer 3a: one building placed in town coordinates (metres, Y up).
+         */
+        PlacedBuilding: {
+            asset: components["schemas"]["AssetRef"];
+            /** Building Type */
+            building_type: string;
+            /** Camera Spot */
+            camera_spot: [
+                number,
+                number,
+                number
+            ];
+            /** Clock Spot */
+            clock_spot: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Door World */
+            door_world: [
+                number,
+                number,
+                number
+            ];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Size M */
+            size_m: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Smoke Spots
+             * @default []
+             */
+            smoke_spots: [
+                number,
+                number,
+                number
+            ][];
+            /** Stand Spot */
+            stand_spot: [
+                number,
+                number,
+                number
+            ];
+            /** State */
+            state: {
+                [key: string]: unknown;
+            };
+            /**
+             * Unlock Level
+             * @default 1
+             */
+            unlock_level: number;
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * PlacedProp
+         * @description Layer 3b: one street-furniture, signage, park, rail, or riverside prop.
+         */
+        PlacedProp: {
+            asset: components["schemas"]["AssetRef"] | null;
+            /** Edge Id */
+            edge_id: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Prop Type */
+            prop_type: string;
+            /**
+             * Size M
+             * @default [
+             *       1,
+             *       1,
+             *       1
+             *     ]
+             */
+            size_m: [
+                number,
+                number,
+                number
+            ];
+            /** State */
+            state: {
+                [key: string]: unknown;
+            };
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
         };
         /** ProfileCreateIn */
         ProfileCreateIn: {
@@ -1311,6 +1527,43 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * TerrainPatch
+         * @description Rectangular terrain surface patch on layer 0.
+         */
+        TerrainPatch: {
+            /** Depth M */
+            depth_m: number;
+            /** Name */
+            name: string;
+            /**
+             * Surface
+             * @enum {string}
+             */
+            surface: "grass" | "cobble" | "road" | "water" | "bridge" | "park" | "plaza" | "sand" | "cliff" | "pitch";
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /** Z */
+            z: number;
+            /**
+             * Zone
+             * @default none
+             * @enum {string}
+             */
+            zone: "none" | "residential" | "commercial" | "civic" | "industrial" | "park";
+        };
+        /**
          * TheatreGoal
          * @description Declarative check for whether a performed sentence satisfies a request.
          */
@@ -1371,6 +1624,224 @@ export interface components {
              */
             weather: "sunny" | "rainy";
         };
+        /**
+         * TownDocument
+         * @description Complete serializable 6-layer town description shared by `strata-etch` and `strata-game`.
+         */
+        TownDocument: {
+            /** Buildings */
+            buildings: components["schemas"]["PlacedBuilding"][];
+            environment: components["schemas"]["TownEnvironment"];
+            grid: components["schemas"]["TownGrid"];
+            /** Id */
+            id: string;
+            /** Lots */
+            lots: components["schemas"]["TownLot"][];
+            /** Name */
+            name: string;
+            network: components["schemas"]["TownNetwork"];
+            /** Places */
+            places: {
+                [key: string]: components["schemas"]["TownPlace"];
+            };
+            /** Props */
+            props: components["schemas"]["PlacedProp"][];
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /** Sim */
+            sim: {
+                [key: string]: unknown;
+            };
+            /**
+             * Style Region
+             * @default market_town
+             */
+            style_region: string;
+        };
+        /**
+         * TownEnvironment
+         * @description Layer 5: default look, framing camera, sun arc offset, and river flow direction.
+         */
+        TownEnvironment: {
+            /**
+             * Default Look
+             * @default lamplit
+             */
+            default_look: string;
+            /**
+             * Overview Camera Look At
+             * @default [
+             *       0,
+             *       2,
+             *       0
+             *     ]
+             */
+            overview_camera_look_at: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Overview Camera Pos
+             * @default [
+             *       0,
+             *       38,
+             *       52
+             *     ]
+             */
+            overview_camera_pos: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * River Flow Dir
+             * @default [
+             *       1,
+             *       0
+             *     ]
+             */
+            river_flow_dir: [
+                number,
+                number
+            ];
+            /**
+             * Sun Azimuth Offset Deg
+             * @default 0
+             */
+            sun_azimuth_offset_deg: number;
+        };
+        /**
+         * TownGrid
+         * @description Layer 0: world tile grid, optional chunk size for large cities, and terrain patches.
+         */
+        TownGrid: {
+            /**
+             * Chunk Size
+             * @default 16
+             */
+            chunk_size: number;
+            /**
+             * Depth Tiles
+             * @default 15
+             */
+            depth_tiles: number;
+            /** Patches */
+            patches: components["schemas"]["TerrainPatch"][];
+            /**
+             * Tile M
+             * @default 4
+             */
+            tile_m: number;
+            /**
+             * Width Tiles
+             * @default 18
+             */
+            width_tiles: number;
+        };
+        /**
+         * TownLot
+         * @description Layer 2: buildable or assigned parcel on the town map.
+         */
+        TownLot: {
+            /** Approach Node Id */
+            approach_node_id: string | null;
+            /** Depth M */
+            depth_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * Unlock Level
+             * @default 1
+             */
+            unlock_level: number;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
+            /**
+             * Zone
+             * @default none
+             * @enum {string}
+             */
+            zone: "none" | "residential" | "commercial" | "civic" | "industrial" | "park";
+        };
+        /**
+         * TownNetwork
+         * @description Layer 1: graph of footpaths, roads, railway tracks, rivers, and bridges.
+         */
+        TownNetwork: {
+            /** Edges */
+            edges: components["schemas"]["NetworkEdge"][];
+            /** Nodes */
+            nodes: components["schemas"]["NetworkNode"][];
+        };
+        /**
+         * TownPlace
+         * @description Layer 4: semantic location referenced by games (`bakery`, `landing`, `owl_tree`, ...).
+         */
+        TownPlace: {
+            /** Approach Node Id */
+            approach_node_id: string | null;
+            /** Bell Note */
+            bell_note: string | null;
+            /** Camera Look At */
+            camera_look_at: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Camera Spot */
+            camera_spot: [
+                number,
+                number,
+                number
+            ] | null;
+            /** Game */
+            game: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs: string[];
+            /** Label */
+            label: string;
+            /** Lot Id */
+            lot_id: string | null;
+            /**
+             * Stand Spots
+             * @default []
+             */
+            stand_spots: [
+                number,
+                number,
+                number
+            ][];
+            /** Target Id */
+            target_id: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1385,27 +1856,37 @@ export interface components {
             type: string;
         };
         /**
-         * WorldBuildingSummary
-         * @description Exterior building metadata returned in the district slice (never contains interior geometry).
+         * WorldAssetHint
+         * @description Client rendering hints for an Etch `AssetRef` (fitted scale and whether non-full LODs exist).
          */
-        WorldBuildingSummary: {
+        WorldAssetHint: {
+            /**
+             * Model Scale
+             * @default 1
+             */
+            model_scale: number;
+            /**
+             * Supports Lod
+             * @default false
+             */
+            supports_lod: boolean;
+        };
+        /**
+         * WorldBuildingMeta
+         * @description Market World metadata paired with each `TownDocument` `PlacedBuilding`.
+         */
+        WorldBuildingMeta: {
+            /** Approach Node Id */
+            approach_node_id: string;
+            asset_hint: components["schemas"]["WorldAssetHint"];
             /** Concept Id */
             concept_id: string;
             /** Contents Known */
             contents_known: boolean;
-            /** Depth M */
-            depth_m: number;
-            door: components["schemas"]["WorldDoorway"];
             /** Enterable */
             enterable: boolean;
-            /** Etch Model */
-            etch_model: string | null;
             /** Game Slug */
             game_slug: string | null;
-            /** Height M */
-            height_m: number;
-            /** Id */
-            id: string;
             /** Instance Id */
             instance_id: string;
             /**
@@ -1413,8 +1894,6 @@ export interface components {
              * @enum {string}
              */
             kind: "landmark" | "terraced_house" | "shop" | "cottage" | "civic";
-            /** Name */
-            name: string;
             /** Roof Colour */
             roof_colour: string;
             /**
@@ -1428,43 +1907,47 @@ export interface components {
             trim_colour: string;
             /** Wall Colour */
             wall_colour: string;
-            /** Width M */
-            width_m: number;
-            /** X */
-            x: number;
-            /**
-             * Yaw Deg
-             * @default 0
-             */
-            yaw_deg: number;
-            /** Z */
-            z: number;
         };
         /**
          * WorldDistrictSlice
          * @description Read-only district slice of the immutable master world.
          */
         WorldDistrictSlice: {
-            /** Buildings */
-            buildings: components["schemas"]["WorldBuildingSummary"][];
+            /** Buildings Meta */
+            buildings_meta: {
+                [key: string]: components["schemas"]["WorldBuildingMeta"];
+            };
+            /**
+             * Complexity
+             * @default 3
+             * @enum {integer}
+             */
+            complexity: 1 | 2 | 3 | 4 | 5;
+            /**
+             * Complexity Name
+             * @default detailed
+             */
+            complexity_name: string;
             /** Depth M */
             depth_m: number;
             frame: components["schemas"]["CoordinateFrame"];
             /** Name */
             name: string;
-            /** Network Edges */
-            network_edges: components["schemas"]["WorldNetworkEdge"][];
-            /** Network Nodes */
-            network_nodes: components["schemas"]["WorldNetworkNode"][];
-            /** Props */
-            props: components["schemas"]["WorldProp"][];
+            /** Prop Hints */
+            prop_hints: {
+                [key: string]: components["schemas"]["WorldAssetHint"];
+            };
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
             /**
              * Start Node Id
              * @default n_sq_south
              */
             start_node_id: string;
-            /** Terrain */
-            terrain: components["schemas"]["WorldTerrainPatch"][];
+            town: components["schemas"]["TownDocument"];
             /** Width M */
             width_m: number;
             /** World Id */
@@ -1473,27 +1956,12 @@ export interface components {
             world_revision: string;
         };
         /**
-         * WorldDoorway
-         * @description Exterior doorway anchor in district coordinates where players enter or exit.
-         */
-        WorldDoorway: {
-            /** Approach Node Id */
-            approach_node_id: string;
-            /**
-             * Width M
-             * @default 1.1
-             */
-            width_m: number;
-            /** X */
-            x: number;
-            /** Z */
-            z: number;
-        };
-        /**
          * WorldFurniture
          * @description Interior furniture item or articulated container in building-local coordinates.
          */
         WorldFurniture: {
+            asset: components["schemas"]["AssetRef"] | null;
+            asset_hint: components["schemas"]["WorldAssetHint"];
             /** Colour */
             colour: string;
             /** Concept Id */
@@ -1599,6 +2067,8 @@ export interface components {
          * @description One persistent world instance positioned relative to its parent container or room.
          */
         WorldItemInstance: {
+            asset: components["schemas"]["AssetRef"] | null;
+            asset_hint: components["schemas"]["WorldAssetHint"];
             /** Colour */
             colour: string;
             /** Concept Id */
@@ -1660,72 +2130,6 @@ export interface components {
             upper_limit: number;
         };
         /**
-         * WorldNetworkEdge
-         * @description Undirected navigable segment connecting two `WorldNetworkNode`s.
-         */
-        WorldNetworkEdge: {
-            /** End */
-            end: string;
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "road" | "footpath" | "bridge";
-            /** Start */
-            start: string;
-            /**
-             * Width M
-             * @default 3
-             */
-            width_m: number;
-        };
-        /**
-         * WorldNetworkNode
-         * @description Navigable street/footpath/doorway waypoint for Street View pathfinding.
-         */
-        WorldNetworkNode: {
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "junction" | "square" | "door" | "bridge" | "park";
-            /** X */
-            x: number;
-            /** Z */
-            z: number;
-        };
-        /**
-         * WorldProp
-         * @description Exterior street furniture or landscape prop.
-         */
-        WorldProp: {
-            /** Id */
-            id: string;
-            /**
-             * Prop Type
-             * @enum {string}
-             */
-            prop_type: "lamp" | "tree" | "bench" | "fountain" | "postbox" | "bollard";
-            /**
-             * Scale
-             * @default 1
-             */
-            scale: number;
-            /** X */
-            x: number;
-            /**
-             * Yaw Deg
-             * @default 0
-             */
-            yaw_deg: number;
-            /** Z */
-            z: number;
-        };
-        /**
          * WorldRoom
          * @description One interior room footprint in building-local coordinates.
          */
@@ -1746,37 +2150,6 @@ export interface components {
             width_m: number;
             /** X */
             x: number;
-            /** Z */
-            z: number;
-        };
-        /**
-         * WorldTerrainPatch
-         * @description Rectangular exterior ground patch in canonical district coordinates.
-         */
-        WorldTerrainPatch: {
-            /** Depth M */
-            depth_m: number;
-            /** Id */
-            id: string;
-            /**
-             * Surface
-             * @enum {string}
-             */
-            surface: "grass" | "cobble" | "road" | "water" | "bridge" | "park";
-            /**
-             * Walkable
-             * @default true
-             */
-            walkable: boolean;
-            /** Width M */
-            width_m: number;
-            /** X */
-            x: number;
-            /**
-             * Y
-             * @default 0
-             */
-            y: number;
             /** Z */
             z: number;
         };
@@ -3299,7 +3672,10 @@ export interface operations {
     };
     get_world_town_api_world_town_get: {
         parameters: {
-            query?: never;
+            query?: {
+                complexity?: string;
+                seed?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3313,6 +3689,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorldDistrictSlice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

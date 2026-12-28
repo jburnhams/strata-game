@@ -63,6 +63,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/registry.ts`: the home page picture is Etch's `alembic`, as there is no picture called `potion`.
 - Tests in `tests/unit/` and `web/tests/` to match.
 
+## 2026-12-28 (Market World W2a: shared `TownDocument`, `ComplexityTier`, live Etch GLBs, and UK sky)
+
+**Market World now uses `strata-python`'s shared 6-layer `TownDocument` and `ComplexityTier`/`SeededRNG`, renders approved Etch GLBs with plain-shape stand-ins, and shares *Turn the Day*'s UK astronomical sky and A* pathfinder.** Asked: "yes w2a", "look to use common code added to strata-python for generators and complexity etc".
+
+- `src/strata_game/world.py`: refactored onto `strata_python.model3d.town` (`TownDocument`, `TownGrid`, `TownNetwork`, `TownLot`, `PlacedBuilding`, `PlacedProp`, `TownPlace`, `TownEnvironment`, `AssetRef`) and `strata_python.model3d.params` (`ComplexityTier`, `COMPLEXITY_NAMES`, `parse_complexity`, `SeededRNG`); added `WorldAssetHint`, `WorldBuildingMeta`, `build_district_slice(complexity=, seed=)`, verified approved Etch `AssetRef`s for all 9 buildings, 6 prop types, and interior furniture/items (`supports_lod=False` for textured Etch models that return HTTP 400 on `?detail=low|medium`), and tier-gated streetscape props (`6/12/17/22/26` across tiers `1..5`).
+- `src/strata_game/server/app.py`: added `?complexity=` and `?seed=` query parameters on `GET /api/world/town` (`parse_complexity` raises `ValueError` → HTTP 400).
+- `web/src/engine/`: **new** `scenery.ts` (`createScenery`: shared `lamp`, `board`, `skyDome`, `panel` extracted from `room.ts`); updated `room.ts` to delegate to `createScenery`; updated `world-stage.ts` (removed duplicated sine-wave `daylightAt`, exposed `lamp`, `board`, `skyDome`, `cameraEye`) and `index.ts` (re-exported `lowSpec`, `createScenery`).
+- `web/src/town/`: `sky.ts` accepts `Pick<Room, 'skyDome' | 'board'>` and adds `setVisible(boolean)`; `layout.ts` accepts structural network types in `findPath` so both games share one A* implementation.
+- `web/src/games/world-explorer/`: `navigation.ts` drops duplicated `findNetworkPath`, imports `findPath` from `../../town`, adds `resolveEtchDetail` and `findWorldPath`, and reads `slice.town` + `slice.buildings_meta`; `scene-builder.ts` loads Etch GLBs with plain-shape `instead` fallbacks, real point lamps, countryside ground skirt, and shared `createSkyRig`/`dayAt` sky; `WorldExplorerView.tsx` adds `Season` and `Town detail` selects, keeps the WebGPU stage mounted across detail tier changes, and shows Etch asset + sunrise/sunset/Moon phase info.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`, `web/src/mocks/{worldFixtures.json,handlers.ts}`: regenerated schemas and fixtures for all 5 complexity tiers.
+- `tests/unit/test_world.py`, `web/tests/unit/world-explorer.test.ts`, `web/tests/integration/WorldExplorer.test.tsx`: updated for `TownDocument`, complexity tiers, seed determinism, `resolveEtchDetail`, GLB load/fallback paths, `Season` and `Town detail` controls, and MSW 400 validation.
+- `docs/world-plan.md`, `docs/overview.md`: marked Phase W2a complete and documented the shared engine/world plumbing.
+
 ## 2026-12-28 (Games site: the maze, and cards that move)
 
 **The Treasure Maze is on the games site, and title cards grow and play under the mouse.** Asked: "render animated pic for the game to show on home page on mouse over", "Remove credits text from homepage. Add maze game".

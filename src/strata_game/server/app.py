@@ -470,8 +470,11 @@ def create_app() -> FastAPI:
         return _taxonomy("/api/v1/pronunciations", params)
 
     @app.get("/api/world/town")
-    def get_world_town() -> world.WorldDistrictSlice:
-        return world.get_district_slice()
+    def get_world_town(
+        complexity: str = "3",
+        seed: Annotated[int, Query(ge=0, lt=2**31)] = 0,
+    ) -> world.WorldDistrictSlice:
+        return world.get_district_slice(complexity=complexity, seed=seed)
 
     @app.get("/api/world/buildings/{building_id}/interior")
     def get_world_interior(building_id: str) -> world.WorldInteriorPayload:

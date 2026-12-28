@@ -18,11 +18,14 @@ export type ProgressOut = Schema<'ProgressOut'>
 export type Folder = Schema<'Folder'>
 export type SystemStatus = Schema<'StrataGameSystemInfo'>
 export type WorldDistrictSlice = Schema<'WorldDistrictSlice'>
-export type WorldBuildingSummary = Schema<'WorldBuildingSummary'>
-export type WorldTerrainPatch = Schema<'WorldTerrainPatch'>
-export type WorldNetworkNode = Schema<'WorldNetworkNode'>
-export type WorldNetworkEdge = Schema<'WorldNetworkEdge'>
-export type WorldProp = Schema<'WorldProp'>
+export type WorldBuildingMeta = Schema<'WorldBuildingMeta'>
+export type WorldAssetHint = Schema<'WorldAssetHint'>
+export type WorldTownDocument = Schema<'TownDocument'>
+export type WorldPlacedBuilding = Schema<'PlacedBuilding'>
+export type WorldPlacedProp = Schema<'PlacedProp'>
+export type WorldTerrainPatch = Schema<'TerrainPatch'>
+export type WorldNetworkNode = Schema<'NetworkNode'>
+export type WorldNetworkEdge = Schema<'NetworkEdge'>
 export type WorldInteriorPayload = Schema<'WorldInteriorPayload'>
 export type WorldRoom = Schema<'WorldRoom'>
 export type WorldFurniture = Schema<'WorldFurniture'>
@@ -37,7 +40,7 @@ export const keys = {
   scores: (gameSlug: string) => ['scores', gameSlug],
   run: (id: number) => ['run', id],
   progress: (profileId: number | null) => ['progress', profileId],
-  worldTown: ['world', 'town'],
+  worldTown: (complexity: number) => ['world', 'town', complexity] as const,
 } as const
 
 export const profileLimits = { name: 40 } as const

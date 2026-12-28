@@ -323,16 +323,30 @@ export const handlers = [
   }),
   http.get(at(paths.taxonomyConceptMaterials), () => HttpResponse.json({ main: TAXONOMY_MATERIAL_FIXTURES, parts: {} })),
   http.get(at(paths.taxonomyWorldGaps), () => HttpResponse.json(TAXONOMY_WORLD_GAPS_FIXTURE)),
-  http.get(at(paths.worldTown), () => HttpResponse.json(worldFixtures.town)),
+  http.get(at(paths.worldTown), ({ request }) => {
+    const raw = (new URL(request.url).searchParams.get('complexity') ?? '3').trim().toLowerCase()
+    const key = COMPLEXITY_BY_NAME[raw] ?? raw
+    const towns = worldFixtures.towns as Record<string, object>
+    if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
+    return HttpResponse.json(towns[key])
+  }),
   http.get(at(paths.worldInterior), ({ params }) => {
     const id = String(params.buildingId)
-    const building = worldFixtures.town.buildings.find(b => b.id === id)
+    const building = worldFixtures.town.town.buildings.find(b => b.id === id)
     if (!building) return refused(`There is no building named '${id}'.`, 404)
     const interiors = worldFixtures.interiors as Record<string, object>
-    if (!(id in interiors)) return refused(`${building.name} has no enterable interior yet.`, 400)
+    if (!(id in interiors)) return refused(`${building.label} has no enterable interior yet.`, 400)
     return HttpResponse.json(interiors[id])
   }),
 ]
+
+const COMPLEXITY_BY_NAME: Readonly<Record<string, string>> = {
+  simple: '1',
+  standard: '2',
+  detailed: '3',
+  ornate: '4',
+  showcase: '5',
+}
 
 export const worldTownError = http.get(at(paths.worldTown), down)
 export const worldInteriorError = http.get(at(paths.worldInterior), down)
