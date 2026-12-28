@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { type RouteObject, useNavigate } from 'react-router'
 import { findGame } from '../games/registry'
+import { GameGuard } from '../screens/GameGuard'
 import { Loading } from '../screens/Loading'
 import { usePreload } from './preload'
 import { SHELF } from './shelf'
@@ -33,9 +34,11 @@ function Play({ slug, title, View }: (typeof PLAYS)[number]) {
   const loading = <Loading slug={slug} title={title} share={done / total} />
   if (done < total) return loading
   return (
-    <Suspense fallback={loading}>
-      <View onExit={() => void navigate('/')} />
-    </Suspense>
+    <GameGuard home="/">
+      <Suspense fallback={loading}>
+        <View onExit={() => void navigate('/')} />
+      </Suspense>
+    </GameGuard>
   )
 }
 

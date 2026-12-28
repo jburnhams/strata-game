@@ -16,6 +16,7 @@ import {
   type Texture2D,
   updateAnimationManager,
 } from '@babylonjs/lite'
+import { failed, watchApp } from './trouble'
 import {
   type App,
   type AssetHandle,
@@ -251,11 +252,12 @@ type GltfMixerGroup = AnimationGroup & {
   ]
 }
 
-type MixerState = {
+/** What plays a loaded model's clips. The clips belong to the model, not to any one copy of it on show, and Lite lets only one
+ * manager hold them, so every copy shares this. */
+type Mixer = {
   readonly manager: AnimationManager
   readonly groups: ReadonlyMap<string, AnimationGroup>
   readonly claimed: readonly AnimationGroup[]
-  readonly jointNodes: Map<number, LiteSceneNode>
 }
 
 function keyframeSpan(input: ArrayLike<number>, t: number, step: boolean): readonly [number, number, number] {
@@ -424,6 +426,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     eye.transform.localPosition.set(0, away * Math.sin(slope), -away * Math.cos(slope))
     eye.transform.lookAt({ x: 0, y: 0, z: 0 })
   }
+  watchApp(app)
   const low = lowSpec()
   const watch = frameWatch()
   const calm = unhurried(app, upkeep(app))
@@ -437,11 +440,16 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     }
   }
   eye.addComponent(FrameDriver).onFrame = dt => {
-    calm()
-    watch(dt)
-    fit()
-    turnEarly()
-    onFrame(dt)
+    // Caught here, as the engine would log the same failure on every picture from now on.
+    try {
+      calm()
+      watch(dt)
+      fit()
+      turnEarly()
+      onFrame(dt)
+    } catch (error) {
+      failed(error)
+    }
   }
   const sun = app.world.createEntity('sun')
   // In full the sun is lower, like late afternoon, so things throw longer shadows.
@@ -521,9 +529,9 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
 
   let roots: Entity[] = []
   let uniqueSeq = 0
-  let mixers: MixerState[] = []
+  const mixers = new Map<readonly AnimationGroup[], Mixer>()
 
-  const disposeMixer = (mixer: MixerState) => {
+  const disposeMixer = (mixer: Mixer) => {
     for (const group of mixer.claimed) {
       group.weight = 0
       stopAnimation(group)
@@ -533,7 +541,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
 
   type ModelState = {
     model: Model | null
-    mixer: MixerState | null
+    /** This copy's own parts that the clips move. */
+    jointNodes: Map<number, LiteSceneNode>
     pendingPose: { clip: string; t: number } | null
     pendingAttachments: Map<string, Block>
     attached: Map<string, Block>
@@ -541,11 +550,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     paint: (() => void) | null
   }
 
-  const ensureMixer = (state: ModelState): MixerState | null => {
-    if (state.mixer) return state.mixer
-    const comp = state.model
+  const ensureMixer = (comp: Model): Mixer | null => {
     const engine = app.lite.engine
-    if (!comp || !engine || comp.animations.length === 0) return null
+    if (!engine || comp.animations.length === 0) return null
+    let mixer = mixers.get(comp.animations)
+    if (mixer) return mixer
     const manager = createAnimationManager({ engine })
     enableAnimationBlending(manager)
     const groups = new Map<string, AnimationGroup>()
@@ -558,26 +567,27 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       groups.set(group.name, group)
       claimed.push(group)
     }
-    state.mixer = { manager, groups, claimed, jointNodes: new Map() }
-    mixers.push(state.mixer)
-    return state.mixer
+    mixer = { manager, groups, claimed }
+    mixers.set(comp.animations, mixer)
+    return mixer
   }
 
-  const ensureJointNodes = (comp: Model, mixer: MixerState) => {
-    if (mixer.jointNodes.size > 0 || comp.nodes.size === 0) return
+  const ensureJointNodes = (comp: Model, mixer: Mixer, jointNodes: Map<number, LiteSceneNode>) => {
+    if (jointNodes.size > 0 || comp.nodes.size === 0) return
     for (const group of mixer.claimed) {
       for (const ta of group.targetedAnimations) {
-        if (ta.nodeIndex === undefined || ta.targetName === undefined || mixer.jointNodes.has(ta.nodeIndex)) continue
+        if (ta.nodeIndex === undefined || ta.targetName === undefined || jointNodes.has(ta.nodeIndex)) continue
         const node = comp.nodes.get(ta.targetName)
-        if (node) mixer.jointNodes.set(ta.nodeIndex, node)
+        if (node) jointNodes.set(ta.nodeIndex, node)
       }
     }
   }
 
   const applyPose = (state: ModelState, clip: string, t: number) => {
     state.pendingPose = { clip, t }
-    const mixer = ensureMixer(state)
-    if (!mixer) return
+    const comp = state.model
+    const mixer = comp && ensureMixer(comp)
+    if (!comp || !mixer) return
     const target = mixer.groups.get(clip)
     if (!target) return
     for (const group of mixer.claimed) {
@@ -585,8 +595,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     }
     target.currentTime = clamp01(t) * target.duration
     updateAnimationManager(mixer.manager, 0)
-    ensureJointNodes(state.model!, mixer)
-    syncJointNodes(target, mixer.jointNodes)
+    ensureJointNodes(comp, mixer, state.jointNodes)
+    syncJointNodes(target, state.jointNodes)
   }
 
   const flushAttachments = (state: ModelState) => {
@@ -621,8 +631,13 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     },
     pose: (clip, t) => {
       if (!state) return
-      flushAttachments(state)
-      applyPose(state, clip, t)
+      // A pose is only how something looks, so one that cannot be struck must not stop the game's step partway.
+      try {
+        flushAttachments(state)
+        applyPose(state, clip, t)
+      } catch (error) {
+        failed(error)
+      }
     },
     attach: (bone, child) => {
       if (!state || child.entity.isDestroyed) return false
@@ -687,7 +702,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     model: (url, { scale = 1, at = [0, 0, 0], turn = 0, on, unique = false, onLoad, instead }) => {
       const state: ModelState = {
         model: null,
-        mixer: null,
+        jointNodes: new Map(),
         pendingPose: null,
         pendingAttachments: new Map(),
         attached: new Map(),
@@ -778,8 +793,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       if (fov !== undefined) camera.fov = fov
     },
     clear: () => {
-      for (const mixer of mixers) disposeMixer(mixer)
-      mixers = []
+      for (const mixer of mixers.values()) disposeMixer(mixer)
+      mixers.clear()
       for (const root of roots) root.destroy()
       roots = []
       // The meshes of a game's own go with what was drawn from them.
