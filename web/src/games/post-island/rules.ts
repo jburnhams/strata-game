@@ -40,6 +40,8 @@ export type Level = {
   readonly in_order?: boolean
   /** The most cards the plan may have, each with a square to fill, or 0 for as many as the strip holds. */
   readonly squares?: number
+  /** The cards to add are in stacks, not buttons: as many of each as the hand has, or no end of them without one. */
+  readonly stacks?: boolean
   /** The cards dealt, each to be laid once, or none for as many of any as are wanted. */
   readonly hand?: readonly Card[]
   /** She does not set off until every card of the hand is laid. */
@@ -98,8 +100,11 @@ export const isHazard = (tile: string): tile is Hazard => tile in ITEMS
 export const has = (level: Level, tile: string) => level.map.some(row => row.includes(tile))
 
 /** What the strip holds: the squares there are, or else more for several doors or with something to fetch. */
-export const maxCards = (level: Level) =>
-  level.hand?.length || level.squares || (level.stops || level.lacks || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8)
+export function maxCards(level: Level): number {
+  const room = level.stops || level.lacks || HAZARDS.some(kind => has(level, ITEMS[kind])) ? 12 : 8
+  if (!level.hand?.length) return level.squares || room
+  return level.use_all ? level.hand.length : Math.min(level.hand.length, room)
+}
 export const LEVELS = data.levels as readonly Level[]
 const DECKS = data.cards as Record<Level['cards'], readonly Card[]>
 export function deckOf(level: Level): readonly Card[] {

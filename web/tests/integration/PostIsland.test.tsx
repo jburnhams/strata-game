@@ -587,6 +587,30 @@ describe('Post Island', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Bump! A tree was in the way.')
   })
 
+  it('keeps the cards in stacks after that, with a number where they can run out', async () => {
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'gate-3')
+    const stacks = within(screen.getByRole('group', { name: 'Your hand' }))
+    const holds = () => stacks.getAllByRole('button').map(card => card.getAttribute('aria-label'))
+    expect(holds()).toEqual(['Forward, 6 left', 'Turn left, 2 left', 'Turn right, 2 left'])
+    for (const card of ['Turn left, 2 left', 'Turn left, 1 left']) await user.click(button(card))
+    expect(button('Turn left, 0 left')).toBeDisabled()
+    // The strip is full before the cards are gone.
+    for (let n = 6; n > 0; n -= 1) await user.click(button(`Forward, ${n} left`))
+    expect(plan()).toHaveLength(8)
+    expect(button('Turn right, 2 left')).toBeDisabled()
+    await user.click(button('Card 8, Forward'))
+    expect(button('Turn right, 2 left')).toBeEnabled()
+
+    // No number, no end of them.
+    await visitFromHere(user, 'danger-2')
+    const add = within(screen.getByRole('group', { name: 'Add a card' }))
+    expect(add.getAllByRole('button').map(card => card.getAttribute('aria-label'))).toEqual(['Up', 'Right', 'Down', 'Left'])
+    for (let n = 0; n < 8; n += 1) await user.click(button('Left'))
+    expect(plan()).toHaveLength(8)
+    expect(button('Left')).toBeDisabled()
+  })
+
   it('drags a card from the hand', async () => {
     const { user } = openApp('/games/post-island')
     await visit(user, 'hand-2')
@@ -922,7 +946,7 @@ describe('Post Island', () => {
     expect(cards).toContain('jump')
     for (const card of cards) {
       if (card === 'jump') key('j')
-      else await user.click(button(names[card]!))
+      else await user.click(screen.getByRole('button', { name: new RegExp(`^${names[card]!}, \\d+ left$`) }))
     }
     expect(plan()).toContain('Jump')
     await user.click(button('Go'))

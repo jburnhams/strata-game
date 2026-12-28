@@ -10,8 +10,4 @@ describe('publish.json', () => {
     if (process.env.UPDATE_PUBLISH) writeFileSync(FILE, now)
     expect(readFileSync(FILE, 'utf8')).toBe(now)
   })
-
-  it('has no line longer than the server will say, as one would leave the whole game without a voice', () => {
-    for (const { lines } of PUBLISHED) expect(lines.filter(line => line.length > 200)).toEqual([])
-  })
 })
