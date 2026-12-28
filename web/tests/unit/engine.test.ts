@@ -354,7 +354,8 @@ describe('openBlockScene', () => {
     }
     let nodesMap = new Map<string, object>()
     Object.defineProperty(app, 'lite', { get: () => ({ engine: {} }), configurable: true })
-    Object.defineProperty(modelComp, 'animations', { get: () => [walk, idle], configurable: true })
+    const clips = [walk, idle] // the model's own, the same list however many copies of it are on show
+    Object.defineProperty(modelComp, 'animations', { get: () => clips, configurable: true })
     Object.defineProperty(modelComp, 'nodes', { get: () => nodesMap, configurable: true })
     const attachSpy = vi.spyOn(modelComp, 'attachToNode').mockImplementation(bone => bone === 'head')
 
@@ -384,6 +385,20 @@ describe('openBlockScene', () => {
     expect(actor.attach('head', hat)).toBe(true) // already attached via flushAttachments
     expect(actor.attach('missing', hat)).toBe(false)
     expect(attachSpy).toHaveBeenCalledWith('head', hat.entity)
+
+    // Another copy of the model, posed after the first has gone. The engine lets only one manager hold a model's clips, so it
+    // must use the one that is there: a second would throw (the potions spilt after a mop-up).
+    actor.entity.destroy()
+    const again = scene.model('actor.glb', { instead: () => undefined })
+    asked[1]!.done(handle)
+    await vi.waitFor(() => expect(again.entity.children).toHaveLength(1))
+    const copy = again.entity.children[0]!.getComponent(Model)!
+    Object.defineProperty(copy, 'animations', { get: () => clips, configurable: true })
+    Object.defineProperty(copy, 'nodes', { get: () => nodesMap, configurable: true })
+    headNode.position.set.mockClear()
+    again.pose('walk', 0.5)
+    expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
+    expect(headNode.position.set).toHaveBeenCalledWith(0, 2, 0)
 
     // Keep camera fixed on step when fixedCamera was provided.
     const camZ = app.world.findByName('camera')!.transform.position.z

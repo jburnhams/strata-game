@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Animations: copies of one model share what plays them)
+
+**A second copy of an animated model no longer throws.** Asked: "potion error", with a log: `AnimationGroup "idle" is already attached to another AnimationManager`, from the potions spilt over the floor.
+
+- `web/src/engine/block-scene.ts`: one animation manager for each loaded model, not for each copy. A model's clips are shared by its copies and only one manager may hold them, so a copy posed after the first was mopped up (or beside it) threw. Affects every game built on the block scene.
+- `web/tests/unit/engine.test.ts`: a second copy posed after the first has gone.
+
 ## 2026-12-28 (Voice check: surprise levels)
 
 **The publish no longer fails now and then on The Treasure Maze.** The voice check pressed a surprise level and went back
