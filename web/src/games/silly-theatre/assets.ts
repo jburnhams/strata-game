@@ -1,7 +1,8 @@
 // Loads live `strata-taxonomy` world facts/colouring and `strata-etch` 3D model metadata for The Silly Theatre.
 // Taxonomy is required (errors propagate to `<DataView>`); Etch model metadata derives dimensions from Taxonomy when unavailable.
 import { type Colouring, createTaxonomyApi } from 'strata-react/taxonomy'
-import { etchBestSoundUrl, etchModelMetaUrl, etchSoundsUrl, etchSoundUrl, TAXONOMY_MOUNT } from '../../api'
+import { etchBestSoundUrl, etchModelMetaUrl, etchModelUrl, etchPictureUrl, etchSoundsUrl, etchSoundUrl, TAXONOMY_MOUNT } from '../../api'
+import { bundled, STATIC } from '../../publish'
 import type { SoundSource } from '../../engine'
 import { loadWorldCatalog, type WorldConcept } from '../world'
 
@@ -63,8 +64,14 @@ function defaultMetaFromConcept(name: string, variant: string, concept: WorldCon
   }
 }
 
+/** As `game export` writes it (`publish.py`). */
+export const WORLD_FILE = 'api/theatre-world.json'
+type PublishedWorld = { readonly concepts: readonly WorldConcept[]; readonly colouring: readonly ColouringInfo[] }
+
 export async function loadTheatreAssets(taxonomyBase = TAXONOMY_MOUNT, signal?: AbortSignal): Promise<TheatreAssets> {
-  const world = await loadWorldCatalog(taxonomyBase)
+  // The static edition reads what was published of the cast, in place of the whole catalogue.
+  const published = STATIC ? ((await (await fetch(bundled(WORLD_FILE), { signal })).json()) as PublishedWorld) : null
+  const world = published ? published.concepts : await loadWorldCatalog(taxonomyBase)
   const byName = new Map<string, WorldConcept>()
   for (const concept of world) {
     byName.set(concept.name.toLowerCase(), concept)
@@ -108,7 +115,8 @@ export async function loadTheatreAssets(taxonomyBase = TAXONOMY_MOUNT, signal?: 
   const castNames = new Set(THEATRE_MODELS.map(m => m.name))
   const realIds = [...new Set(world.filter(c => c.id > 0 && castNames.has(c.name)).map(c => c.id))]
   const colouringById: Record<number, ColouringInfo> = {}
-  if (realIds.length > 0) {
+  if (published) for (const row of published.colouring) colouringById[row.concept_id] = row
+  else if (realIds.length > 0) {
     const taxonomyApi = createTaxonomyApi(taxonomyBase)
     try {
       const rows = await taxonomyApi.get('/v1/colouring', { query: { concept: realIds }, signal })
@@ -155,6 +163,7 @@ const SOUND_SLOTS = {
 export type TheatreSoundName = keyof typeof SOUND_SLOTS
 
 export async function fetchVariedSoundUrls(name: string, action: string): Promise<readonly string[]> {
+  if (STATIC) return [etchBestSoundUrl(name, action)] // one of each is published
   try {
     const res = await fetch(etchSoundsUrl(name, action))
     if (res.ok) {
@@ -175,3 +184,19 @@ export const theatreSoundUrls = (): Record<TheatreSoundName, SoundSource> => ({
   >),
   applause: () => fetchVariedSoundUrls('stage', 'applause'),
 })
+
+/** The look of the pictures on the tiles in the static edition. */
+export const PUBLISHED_LOOK = 'child-vivid'
+
+const SET_PIECES: ReadonlySet<string> = new Set(['theatre stage', 'theatre audience', 'tomato'])
+
+/** All that the theatre asks the server for by name: every model, plain and in both paints, each sound and picture. */
+export const theatreAsks = (pictures: readonly string[]) => [
+  ...THEATRE_MODELS.flatMap(({ name, variant }) => [
+    etchModelMetaUrl(name, variant),
+    // The set is never painted: only what a word tile can name is.
+    ...(SET_PIECES.has(name) ? [''] : ['', 'red', 'blue']).map(colour => etchModelUrl(name, variant, '', colour)),
+  ]),
+  ...Object.values(SOUND_SLOTS).map(([name, action]) => etchBestSoundUrl(name, action)),
+  ...pictures.map(name => etchPictureUrl(name, 64, PUBLISHED_LOOK)),
+]

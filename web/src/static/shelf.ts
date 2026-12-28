@@ -13,4 +13,10 @@ export const SHELF = [
     draft: true,
     summary: 'Mix each customer just the potion they ask for.',
   },
+  {
+    slug: 'silly-theatre',
+    title: 'The Silly Theatre',
+    draft: true,
+    summary: 'Make a silly sentence, and watch it happen on the stage.',
+  },
 ] as const
