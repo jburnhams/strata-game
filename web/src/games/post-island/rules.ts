@@ -186,9 +186,6 @@ export type Solid = (typeof SOLID)[number]
 /** The button opens every gate, and they stay open. */
 const blocks = (tile: string, open: boolean): tile is Solid => (SOLID as readonly string[]).includes(tile) && !(tile === 'X' && open)
 
-/** The plan with one card moved to another place; the ones between close up. */
-export const moved = (plan: readonly Card[], from: number, to: number) => plan.toSpliced(from, 1).toSpliced(to, 0, plan[from]!)
-
 export function step(level: Level, from: Place, card: Basic): Step {
   if (card === 'turn_left' || card === 'turn_right') {
     const heading = HEADINGS[(HEADINGS.indexOf(from.heading) + (card === 'turn_left' ? 3 : 1)) % 4]!
