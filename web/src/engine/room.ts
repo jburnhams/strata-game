@@ -150,10 +150,14 @@ export const ROOM_FEATURES = { shadows: true, postProcessing: true }
 const CLEAR = 1
 const REACHED = LayerMask.everything().without(CLEAR)
 
-/** A photo of what is out of focus is this many pixels wide and tall, and blurred this far. It is taken again after this many
- * seconds, since things move there too, and comes in over as many photos. A device that has failed at as many tries is left with a
- * sharp picture. */
+/** A photo of what is out of focus is this many pixels wide and tall, and blurred this far. It comes in over as many photos, this
+ * many seconds apart, and more are taken only while something is changing. A device that has failed at as many tries is left with
+ * a sharp picture. */
 const PHOTO = { wide: 384, tall: 216, blur: 4, again: 0.12, over: 4, tries: 5 }
+
+/** How far the camera sees when nothing is in the way, and how fast a thing has to go to spoil a photo. */
+const FURTHEST = 200
+const STIRRING = 0.05
 
 const ease = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: Place, b: Place, t: number): Place => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
@@ -249,7 +253,8 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   }
 
   // What is far off is photographed through a camera that sees nothing near, blurred, and hung behind what is near. So the edges
-  // of what is near stay crisp, which blurring the finished picture cannot do, and it is the same on any device. There is one
+  // of what is near stay crisp, which blurring the finished picture cannot do, and it is the same on any device. While it hangs
+  // there the camera sees no further, so all that is behind it costs nothing until something there moves or the light changes. There is one
   // camera and one film for as long as the room is there, as the engine draws everything anew when things come and go, and one
   // made or thrown away in the middle of that spoils the frame.
   const second = app.world.createEntity('second eye', { parent: eye })
@@ -263,6 +268,20 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   let spoilt = 0 // and how many have come to nothing, one after another
   let photographing = false
   let photographed = Number.NEGATIVE_INFINITY
+  let wanted = 0 // more photos, as something has changed. A thing that has only just come may miss the first
+  let shapeThen = 0 // of the picture, for it
+  let lit = 0 // how brightly the lamps shone for it
+  const arrived = () => {
+    wanted = 2
+  }
+  app.world.onEntityCreated.connect(arrived) // such as a model that has loaded
+  app.world.onEntityDestroyed.connect(arrived)
+  const lamps = new Set<Light>()
+  const brightness = () => [...lamps].reduce((sum, { intensity }) => sum + intensity, 0)
+  const stirring = () => {
+    for (const [thing, { speed }] of loose) if (!(thing as Entity).isDestroyed && speed() > STIRRING) return true
+    return Math.abs(brightness() - lit) > lit * 0.02 // a lamp that only flickers does not count
+  }
   const photograph = async (canvas: { readonly width: number; readonly height: number }, far: number, look: number) => {
     // The film is always the same size, so on a wider picture the lens takes in more above and below to reach the sides.
     const shape = Math.max(1, (canvas.width * PHOTO.tall) / (canvas.height * PHOTO.wide))
@@ -283,13 +302,18 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     else shown = panel(hang, size, PHOTO.wide, PHOTO.tall, pixels)
     hang.transform.localScale.set(size[0], -size[1], 1)
     hang.transform.localPosition.set(0, 0, far) // a place given when it is made would be one in the room
+    if (photos >= PHOTO.over) camera.far = far + 0.01 // nothing shows through it now
   }
   const defocus = () => {
     const canvas = app.renderer.surface
     if (!canvas || to.sharpTo === undefined || photographing || spoilt === PHOTO.tries) return
-    if (clock - photographed < PHOTO.again || (lowSpec() && photos > PHOTO.over)) return
+    if (stirring() || canvas.width / canvas.height !== shapeThen) wanted = 2
+    if (clock - photographed < PHOTO.again || (photos >= PHOTO.over && wanted === 0)) return
     photographing = true
     photographed = clock
+    wanted = Math.max(0, wanted - 1)
+    lit = brightness()
+    shapeThen = canvas.width / canvas.height
     photograph(canvas, to.sharpTo, looks)
       .catch(() => {
         // This device cannot, or the film was made at a bad moment and spoils the whole frame: another is tried next time.
@@ -310,6 +334,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       photos = 0
       photographed = Number.NEGATIVE_INFINITY
       putAway()
+      camera.far = FURTHEST
       from =
         taken >= over
           ? to
@@ -346,12 +371,16 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         light.spotAngle = cone.degrees
         light.shadows.enabled = !lowSpec()
       }
+      lamps.add(light)
       return {
         place: (x, y, z) => entity.transform.localPosition.set(x, y, z),
         shine: value => {
           light.intensity = value
         },
-        remove: () => entity.destroy(),
+        remove: () => {
+          lamps.delete(light)
+          entity.destroy()
+        },
       }
     },
     loose: ({ at, turn = 0, shape, size, mass, bounce = 0.2, grip = 0.6, onLand }) => {

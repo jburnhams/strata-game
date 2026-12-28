@@ -54,12 +54,13 @@ export function lowSpec(): boolean {
   )
 }
 
-/** The engine's rendering settings for this device. Phones would otherwise draw three or more pixels for each CSS pixel. */
-export function rendering<Features extends { readonly shadows: boolean }>(features: Features) {
+/** The engine's rendering settings for this device. Phones would otherwise draw three or more pixels for each CSS pixel. A painted
+ * picture gets no more than one and a half anywhere: the brush is wider than that, so finer ones cost and do not show. */
+export function rendering<Features extends { readonly shadows: boolean; readonly postProcessing?: boolean }>(features: Features) {
   const low = lowSpec()
   return {
     features: { ...features, shadows: features.shadows && !low },
-    maxDevicePixelRatio: low ? 1.5 : 2,
+    maxDevicePixelRatio: low || features.postProcessing ? 1.5 : 2,
     msaaSamples: low ? 1 : 4,
   }
 }

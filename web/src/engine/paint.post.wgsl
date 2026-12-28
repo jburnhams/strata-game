@@ -4,7 +4,8 @@
 // @ignifx uniform dark: f32 = 0.35 range(0, 1)
 
 // A hand-painted picture. Each point takes the average of the calmest of the four squares round it (Kuwahara's filter):
-// flat dabs of paint with crisp edges, which also keeps numbers and marks easy to read.
+// flat dabs of paint with crisp edges, which also keeps numbers and marks easy to read. A square of 16 dots is read as four
+// points between them, which the graphics card gives the mean of for nothing: every dot of the picture is read 17 times, not 65.
 
 const GREY = vec3<f32>(0.2126, 0.7152, 0.0722);
 
@@ -34,15 +35,15 @@ fn mainFragment(in: PostInput) -> vec4<f32> {
     let way = vec2<f32>(select(-1.0, 1.0, (k & 1) == 1), select(-1.0, 1.0, k > 1));
     var sum = vec3<f32>(0.0);
     var square = 0.0;
-    for (var i = 0; i < 16; i++) {
-      let c = at(in.uv + way * vec2<f32>(f32(i % 4), f32(i / 4)) * gap * pixel);
+    for (var i = 0; i < 4; i++) {
+      let c = at(in.uv + way * (vec2<f32>(f32(i % 2), f32(i / 2)) * 2.0 + 0.5) * gap * pixel);
       let g = dot(c, GREY);
       sum += c;
       square += g * g;
     }
-    let mean = sum / 16.0;
+    let mean = sum / 4.0;
     let g = dot(mean, GREY);
-    let spread = square / 16.0 - g * g;
+    let spread = square / 4.0 - g * g;
     if (spread < calmest) {
       calmest = spread;
       colour = mean;

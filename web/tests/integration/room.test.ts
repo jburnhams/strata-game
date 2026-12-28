@@ -135,7 +135,7 @@ describe('what is far off', () => {
   /** How far away the blurred picture is hung, if it is to be seen at all. */
   const hung = (room: Room) => hanging(room).getComponent(MeshRenderer) !== null && hanging(room).transform.localPosition.z
 
-  it('is photographed over and over, blurred, and hung behind what is near until the view changes', async () => {
+  it('is photographed, blurred, and hung behind what is near until the view changes', async () => {
     vi.stubGlobal('navigator', { hardwareConcurrency: 16 })
     const room = await open()
     picture(app.app, 800, 400)
@@ -146,7 +146,7 @@ describe('what is far off', () => {
     await step(0.3)
     expect(shot).not.toHaveBeenCalled() // it is still on its way
     await step(1)
-    expect(shot.mock.calls.length).toBeGreaterThan(5)
+    expect(shot.mock.calls.length).toBeGreaterThan(3)
     expect(shot.mock.calls[0]![0].near).toBeCloseTo(5.02) // it sees nothing near
     expect(hung(room)).toBe(5)
     const { x, y } = hanging(room).transform.localScale
@@ -164,14 +164,48 @@ describe('what is far off', () => {
     expect(dispose).not.toHaveBeenCalled()
   })
 
-  it('is photographed only until it is there on a device that has little to spare, and left sharp where it cannot be', async () => {
-    vi.stubGlobal('navigator', { hardwareConcurrency: 2 })
+  it('is not drawn at all once its photograph hangs there, and is taken again only when something there has changed', async () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 16 })
+    const room = await open()
+    const lens = room.camera.getComponent(Camera)!
+    const lamp = room.lamp({ at: [0, 2, 0], colour: '#ffffff', strength: 1 })
+    const thing = room.loose({ at: [0, 0, 3], shape: 'box', size: [0.4, 0.4, 0.4], mass: 1 })
+    await step(1) // until it lies still
+    picture(app.app, 800, 400)
+    const { shot } = film()
+    room.look(SHARP)
+    expect(lens.far).toBe(200)
+    /** How many more photographs are taken in the next half second. */
+    const more = async () => {
+      shot.mockClear()
+      await step(0.5)
+      return shot.mock.calls.length
+    }
+    await step(1)
+    expect(lens.far).toBeCloseTo(5.01)
+    expect(await more()).toBe(0)
+    lamp.shine(1.01) // a flicker
+    expect(await more()).toBe(0)
+    lamp.shine(0.5)
+    expect(await more()).toBe(2)
+    thing.push([0, 4, 0])
+    expect(await more()).toBeGreaterThan(2)
+    await step(1.5)
+    expect(await more()).toBe(0)
+    lamp.remove()
+    expect(await more()).toBeGreaterThan(0)
+    room.group() // something new
+    expect(await more()).toBe(2)
+    room.look(FAR)
+    expect(lens.far).toBe(200)
+  })
+
+  it('stays sharp when the view changes before its photograph is ready', async () => {
     const room = await open()
     picture(app.app, 800, 400)
-    const { shot, read } = film()
+    const { read } = film()
     room.look(SHARP)
-    await step(2)
-    expect(shot).toHaveBeenCalledTimes(5)
+    await step(1)
     let develop!: (data: Uint8Array<ArrayBuffer>) => void
     read.mockReturnValueOnce(new Promise(resolve => (develop = data => resolve({ width: 384, height: 216, data }))))
     room.look({ ...SHARP })

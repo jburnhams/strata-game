@@ -11,6 +11,7 @@ describe('quality', () => {
   it('draws in full on a capable device, at no more than two pixels for each CSS pixel', () => {
     device({})
     expect(rendering({ shadows: true })).toEqual({ features: { shadows: true }, maxDevicePixelRatio: 2, msaaSamples: 4 })
+    expect(rendering({ shadows: true, postProcessing: true }).maxDevicePixelRatio).toBe(1.5) // the brush is wider than that
   })
 
   it('draws plainly on a weak device or a slow or metered connection', () => {
