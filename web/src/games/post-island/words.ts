@@ -153,9 +153,7 @@ export const guessed = (guess: string | null, answer: string) =>
 
 /** The other buttons on the screen. */
 const BUTTONS =
-  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Games,Easier,Harder,New set,Next level,Save it again,Show me,Skip'.split(
-    ',',
-  )
+  'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Easier,Harder,New set,Next level,Save it again,Show me'.split(',')
 
 /** Every way to pick doors one after another, from two to three of them. */
 const MARKS = Object.keys(DOORS)

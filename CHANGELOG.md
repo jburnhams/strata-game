@@ -2,6 +2,27 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28
+
+**From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
+
+- `web/src/games/treasure-maze/{rules.ts,TreasureMazeView.tsx}`: Ahead walks one square a press and, held, on to the next turning, never round a bend, at a walking pace; Left and Right only turn a quarter, Turn back turns round; a held key counts once.
+- `web/src/games/treasure-maze/chapters.json`: the chapter's line says so.
+- `web/tests/`: all of it.
+
+**The maze's small map moves as you walk, and is there from the start.** Asked: the overview map should update smoothly, not in jumps, and be present from the start of a level.
+
+- `web/src/games/treasure-maze/{MiniMap.tsx,TreasureMazeView.tsx}`: the hero's dot is moved every frame; the map stays up while studying and looking from above, on every level that has one and comes down into the maze; presses go through it.
+- `web/tests/integration/TreasureMaze.test.tsx`: both.
+
+**Spoken clips for buttons, and no line for walking into a hedge.** Asked: some bits of dialogue had no audio clip; do not say "That way is a hedge", as it comes of holding a direction.
+
+- `web/src/games/treasure-maze/{TreasureMazeView.tsx,words.ts}`: the line is gone; button names are recorded; counted labels are said without the count; the press-the-maze area says nothing.
+- `web/src/chapters/words.ts`, `web/src/games/{silly-theatre/words.ts,turn-the-day/words.ts}`: names of buttons that had no clip.
+- `web/src/games/post-island/words.ts`, `web/publish.json`: Games and Skip moved to the lines every game has.
+- `web/src/games/turn-the-day/TurnTheDayView.tsx`: a bell's button says what it does.
+- `web/tests/integration/TreasureMaze.test.tsx`: a hedge says nothing.
+
 ## 2026-12-28 (Potion Shop: chapters)
 
 **Potion Shop is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all", then "move the other two as well".

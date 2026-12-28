@@ -4,6 +4,6 @@
   {"id": "mud", "title": "Mind the mud", "hint": "Mud sends you back. Find a way round it.", "show": "mud-7", "plan": ["east", "east", "east", "south", "south", "south"]},
   {"id": "keys", "title": "Lock and key", "hint": "The gate is locked. Find its key first.", "show": "keys-10", "plan": ["east", "north", "north", "north", "west", "south", "south", "north", "north", "west", "west", "south", "east"]},
   {"id": "close", "title": "A closer look", "hint": "You can't see it all at once. Zoom out when you need to.", "show": "close-13", "plan": ["north", "west", "north", "north", "west", "north", "east", "east", "east", "south", "east", "south"]},
-  {"id": "inside", "title": "Down inside", "hint": "Look first. Then left and right are yours.", "show": "inside-16", "plan": ["north", "north"]},
+  {"id": "inside", "title": "Down inside", "hint": "Look first. Then you do the turning.", "show": "inside-16", "plan": ["north", "north"]},
   {"id": "quick", "title": "Look quickly", "hint": "The map will not wait, and your trail fades.", "show": "quick-19", "plan": ["east", "north", "north", "north"]}
 ]
