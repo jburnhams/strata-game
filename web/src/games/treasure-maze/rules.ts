@@ -17,6 +17,9 @@ export type Level = {
   readonly facing: Heading
   readonly treasure: Spot
   readonly traps: readonly Spot[]
+  /** A locked gate on the way and the key that opens it, in the chapters that have them. */
+  readonly gate?: Spot | null
+  readonly key?: Spot | null
   readonly point: boolean
   readonly camera: Camera
   readonly study: number | null
@@ -103,13 +106,21 @@ export function reach(level: Level, from: Spot, to: Spot): Walk | null {
   return null
 }
 
-/** The shortest safe way to the treasure, both ends included. Every level has one. */
-export function safeWay(level: Level): readonly Spot[] {
+/** The level as it walks while its gate is shut: the gate is as good as hedge. */
+export function locked(level: Level): Level {
+  if (!level.gate) return level
+  const { x, y } = level.gate
+  const grid = level.grid.map((row, at) => (at === y ? `${row.slice(0, x)}#${row.slice(x + 1)}` : row))
+  return { ...level, grid }
+}
+
+/** The shortest safe way between two cells, both included; empty when there is none. */
+function wayBetween(level: Level, from: Spot, to: Spot): Spot[] {
   const key = ({ x, y }: Spot) => `${x},${y}`
-  const before = new Map<string, Spot | null>([[key(level.start), null]])
-  const queue: Spot[] = [level.start]
+  const before = new Map<string, Spot | null>([[key(from), null]])
+  const queue: Spot[] = [from]
   for (const at of queue) {
-    if (same(at, level.treasure)) {
+    if (same(at, to)) {
       const way = [at]
       for (let back = before.get(key(at)); back; back = before.get(key(back))) way.unshift(back)
       return way
@@ -122,4 +133,12 @@ export function safeWay(level: Level): readonly Spot[] {
     }
   }
   return []
+}
+
+/** The shortest safe way to the treasure, by way of the key where there is a gate. Every level has one. */
+export function safeWay(level: Level): readonly Spot[] {
+  if (!level.key) return wayBetween(level, level.start, level.treasure)
+  const toKey = wayBetween(locked(level), level.start, level.key)
+  const on = wayBetween(level, level.key, level.treasure)
+  return toKey.length && on.length ? [...toKey, ...on.slice(1)] : []
 }

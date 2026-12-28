@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,26 @@ def test_every_level_makes_a_maze_with_a_safe_way_to_the_treasure() -> None:
                     seen.add(near)
                     queue.append(near)
         assert (made.treasure.x, made.treasure.y) in seen
+        assert_locks(made, recipe.gate)
+
+
+def assert_locks(made: treasure_maze.MazeOut, gated: bool) -> None:
+    """A gate shuts the way to the treasure, and its key can be fetched with it shut."""
+    assert (made.gate is not None) == (made.key is not None) == gated
+    if made.gate is None or made.key is None:
+        return
+    start, goal = (made.start.x, made.start.y), (made.treasure.x, made.treasure.y)
+    traps = {(spot.x, spot.y) for spot in made.traps}
+    shut = {(made.gate.x, made.gate.y), *traps}
+    assert maze.shortest_path(made.grid, start, goal, shut) is None
+    assert maze.shortest_path(made.grid, start, (made.key.x, made.key.y), shut)
+
+
+def test_there_is_no_gate_where_there_is_a_way_round_or_nowhere_for_its_key() -> None:
+    ring = ["#####", "#...#", "#.#.#", "#...#", "#####"]
+    assert treasure_maze.lay_gate(ring, (1, 1), (3, 3), [], random.Random(1)) is None  # noqa: S311
+    passage = ["#######", "#.....#", "#######"]
+    assert treasure_maze.lay_gate(passage, (1, 1), (5, 1), [], random.Random(1)) is None  # noqa: S311
 
 
 @pytest.mark.parametrize("level", [0, len(treasure_maze.LADDER) + 1])
@@ -64,6 +85,7 @@ def test_the_hand_kept_levels_are_sound_mazes_however_they_were_edited() -> None
         beside = maze.neighbours(made.grid, start)  # and the rooms one press walks to
         assert not traps & {*beside, *((2 * x - start[0], 2 * y - start[1]) for x, y in beside)}
         assert maze.shortest_path(made.grid, start, (made.treasure.x, made.treasure.y), traps)
+        assert_locks(made, made.gate is not None)
 
 
 def test_the_maker_writes_one_maze_for_each_recipe_and_a_bonus_for_each_chapter() -> None:

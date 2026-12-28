@@ -74,7 +74,7 @@ LADDERS = {
         Ladder("turn-the-day", 1, tuple(recipe.name for recipe in turn_the_day.LADDER), turn_the_day.make),
         Ladder(
             "treasure-maze",
-            1,
+            2,
             tuple(recipe.name for recipe in treasure_maze.LADDER),
             treasure_maze.make,
             _firsts({chapter: len(recipes) for chapter, recipes in treasure_maze.CHAPTERS.items()}),

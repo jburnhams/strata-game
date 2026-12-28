@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (The Treasure Maze: keys, gates and the hero's eyes)
+
+**A new chapter with a locked gate, and first person as a choice.** Asked: "Deploy and continue work"; keys and first person are next in the spec (learning-research `games/treasure-maze`).
+
+- `treasure_maze.py`: **new** chapter "Lock and key" after the mud, `lay_gate` puts a gate that shuts the only safe way and its key down a dead end; `MazeOut` has `key` and `gate`; ladder version 2 (later level numbers and mazes moved).
+- `web/src/games/treasure-maze/`: the gate walks as hedge until the key is found (`rules.ts` `locked`, `safeWay` goes by the key); key and gate in the scene and on the little map; two spoken lines.
+- From behind the hero, "Hero's eyes" looks out of their eyes (`camera.ts` `first`). It is a preference, not a level, and scores the same.
+- `levels.json`, `chapters.json`, `web/openapi.json`, `api.generated.ts` and tests to match.
+
 ## 2026-12-28 (Post Island: fuller houses)
 
 **The three houses have much more detail, with the same shapes and colours.** Asked: "Improve house models - I think keep them same tho; that's key part of design and keep the wire frame as is".

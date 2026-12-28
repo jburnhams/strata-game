@@ -426,6 +426,16 @@
       "title": "Facing",
       "type": "string"
      },
+     "gate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Spot"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "grid": {
       "items": {
        "type": "string"
@@ -436,6 +446,16 @@
      "id": {
       "title": "Id",
       "type": "string"
+     },
+     "key": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Spot"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "name": {
       "title": "Name",
@@ -510,7 +530,9 @@
      "study",
      "zooms",
      "overview",
-     "trail"
+     "trail",
+     "key",
+     "gate"
     ],
     "title": "MazeOut",
     "type": "object"

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { soundUrls } from '../../src/games/treasure-maze/assets'
 import { glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
-import { follow, headingOf, hop, LEVELS, type Level, reach, safeWay, waysFrom } from '../../src/games/treasure-maze/rules'
+import { follow, headingOf, hop, LEVELS, type Level, locked, reach, safeWay, waysFrom } from '../../src/games/treasure-maze/rules'
+import type { BlockScene } from '../../src/engine'
+import { buildMaze } from '../../src/games/treasure-maze/scene'
 import { opening } from '../../src/chapters'
 import { CHAPTERS } from '../../src/games/treasure-maze/chapters'
 import { LINES } from '../../src/games/treasure-maze/words'
@@ -77,6 +79,32 @@ describe('the maze rules', () => {
     expect(safeWay({ ...level, traps: [{ x: 3, y: 2 }] })).toEqual([])
   })
 
+  it('takes a shut gate for hedge, and goes by the key', () => {
+    const gated: Level = {
+      ...level,
+      gate: { x: 3, y: 2 },
+      key: { x: 5, y: 1 },
+      grid: ['#########', '#.....###', '###.#####', '#.......#', '#########'],
+    }
+    expect(locked(level)).toBe(level)
+    expect(locked(gated).grid[2]).toBe('#########')
+    expect(follow(locked(gated), gated.start, 'east').cells.at(-1)).toEqual({ x: 5, y: 1 })
+    expect(safeWay(gated)).toContainEqual(gated.key)
+    expect(safeWay({ ...gated, key: { x: 1, y: 3 } })).toEqual([])
+  })
+
+  it('bars the passage whichever way it runs', () => {
+    const bars = (gate: { x: number; y: number }) => {
+      const sizes: unknown[] = []
+      const block = { place: () => {}, turn: () => {}, visible: () => {} }
+      const scene = { add: (_: string, spec: { size: unknown }) => (sizes.push(spec.size), block), group: () => block }
+      buildMaze(scene as unknown as BlockScene, { ...level, gate })
+      return sizes
+    }
+    expect(bars({ x: 2, y: 1 })).toContainEqual([0.08, 0.1, 1])
+    expect(bars({ x: 3, y: 2 })).toContainEqual([1, 0.1, 0.08])
+  })
+
   it('has a line for every chapter, and a sound by number', () => {
     CHAPTERS.forEach((chapter, at) => expect(LINES).toContain(opening(chapter, at)))
     expect(soundUrls().cheer).toContain('/api/etch/')
@@ -118,6 +146,12 @@ describe('the camera', () => {
         expect(Math.abs(0.8 * along + corner * up) / (depth * reach)).toBeLessThan(1)
       }
     }
+  })
+
+  it('can look out of the hero’s eyes, below the hedge tops', () => {
+    const eyes = poseFor('first', hero, 'east', 9, 1.5)
+    expect(eyes.from[1]).toBeLessThan(0.8)
+    expect(eyes.at[0]).toBeGreaterThan(eyes.from[0])
   })
 
   it('glides there instead of jumping', () => {
