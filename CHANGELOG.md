@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: fill in the missing card)
+
+**Every chapter has a level where one card of a plan is missing, and the player presses the one that makes it work.** Asked: "have a fill in the blank as well in a route - press the move to make it work".
+
+- A question of its own (`asks: "gap"`): `given` is the plan that works, `gap` the square left empty and `choices` the cards to choose from, two to four, of which only one delivers. She sets off with whatever card is pressed, so a wrong one shows why, and another can be tried.
+- `src/strata_game/post_island.py`: 14 new recipes, 112 levels in all. The gap is where the chapter's own cards are (how many times, a big step or a small one, a turn, a jump). The ladder is version 11, so surprise levels start again from level 1; ticks in chapters stay.
+- `web/src/games/post-island/`: 14 new levels, the answers in `Answers.tsx`, and **new** `Face.tsx` (a card's picture, moved out of the view so the answers can have it too).
 
 ## 2026-12-28 (Voice: every line is checked)
 

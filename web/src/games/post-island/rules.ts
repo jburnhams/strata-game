@@ -28,8 +28,12 @@ export type Level = {
   readonly given: readonly Card[]
   readonly kind: 'deliver' | 'fix' | 'predict'
   /** What is asked of a plan to predict: which door it stops at, whether it gets to the one it is for, how it ends, which card it
-   * goes wrong at, or which door it leaves out. */
-  readonly asks?: '' | 'door' | 'works' | 'end' | 'card' | 'miss'
+   * goes wrong at, which door it leaves out, or which card belongs in the gap. */
+  readonly asks?: '' | 'door' | 'works' | 'end' | 'card' | 'miss' | 'gap'
+  /** The square whose card is missing, where that is the question. `given` has the card that belongs there. */
+  readonly gap?: number
+  /** The cards to choose from for it. */
+  readonly choices?: readonly Card[]
   /** The colour of the door that the parcel is for, or that is the answer, when it is one of several. */
   readonly answer?: string
   /** There is a jump card as well. */

@@ -45,6 +45,12 @@
       "skills": ["computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "gap-start", "name": "One card is missing", "chapter": "start", "cards": "point", "facing": "left",
+      "map": [".G~T.", ".H~T~", ".S...", "....."],
+      "given": ["left", "up", "up", "right"], "kind": "predict", "asks": "gap", "gap": 3, "choices": ["up", "right", "down", "left"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "green-6", "name": "The muddled note", "chapter": "start", "cards": "point", "facing": "right",
       "map": ["...H.", "T..G.", "S..~.", "T.TT."],
       "given": ["right", "right", "right", "up"], "kind": "fix",
@@ -99,6 +105,12 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "gap-parcels", "name": "Fill the gap", "chapter": "parcels", "cards": "point", "facing": "down",
+      "map": ["AHT~..", "..HB..", "H...~.", "D.....", "~~.ST."],
+      "given": ["up", "left", "left", "left"], "kind": "predict", "asks": "gap", "gap": 1, "choices": ["up", "right", "down", "left"], "answer": "D",
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "green-9", "name": "Blue first", "chapter": "parcels", "cards": "point", "facing": "right",
       "map": ["..T..", "S.AH.", "...~.", "HB..."],
       "given": [], "kind": "deliver", "stops": "BA", "in_order": true,
@@ -141,6 +153,12 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "gap-hand", "name": "The card that got away", "chapter": "hand", "cards": "point", "facing": "left",
+      "map": ["HT..~", "G...~", ".~T.S", "T.~.."],
+      "given": ["left", "up", "left", "left", "left"], "kind": "predict", "asks": "gap", "gap": 4, "choices": ["up", "right", "down", "left"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "hand-4", "name": "A hand for two doors", "chapter": "hand", "cards": "point", "facing": "right",
       "map": ["H.T.", "A..T", "~S.B", "T..H"],
       "given": [], "kind": "deliver", "stops": "AB", "hand": ["up", "right", "right", "right", "down", "left"], "use_all": true,
@@ -180,6 +198,12 @@
       "id": "danger-3", "name": "A hole in the plan", "chapter": "danger", "stacks": true, "cards": "point", "facing": "right",
       "map": ["..T.S", ".HGP.", "TT...", ".~..."],
       "given": ["down", "down", "down", "left", "up"], "kind": "fix",
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "gap-danger", "name": "Which way past?", "chapter": "danger", "stacks": true, "cards": "point", "facing": "down",
+      "map": [".~.~..", ".....F", "..FRS.", "F..FT.", ".HG.~."],
+      "given": ["up", "left", "left", "left", "down", "down", "right", "down"], "kind": "predict", "asks": "gap", "gap": 4, "choices": ["up", "right", "down", "left"],
       "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
     },
     {
@@ -225,6 +249,12 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "gap-big", "name": "Big step or small?", "chapter": "big", "stacks": true, "cards": "point", "facing": "right",
+      "map": ["..TS..", "T..T.~", "T~.T.T", "G.....", "H~...."],
+      "given": ["right", "down", "down_two", "left_two", "left_two"], "kind": "predict", "asks": "gap", "gap": 3, "choices": ["down", "left", "down_two", "left_two"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "big-5", "name": "Big steps to two doors", "chapter": "big", "stacks": true, "cards": "point", "facing": "right",
       "map": ["BH....", ".T....", "...TS.", ".....T", "THC..."],
       "given": [], "kind": "deliver", "hand": ["up_two", "up_two", "down_two", "left_two", "left_two"], "use_all": true, "stops": "BC",
@@ -265,6 +295,12 @@
       "map": ["...~S", "H....", "GF..f", "..~.~"],
       "given": ["down", "left", "down", "left", "left", "left"], "kind": "predict", "asks": "works",
       "skills": ["computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "gap-tools", "name": "Find the way to the bucket", "chapter": "tools", "stacks": true, "cards": "point", "facing": "up",
+      "map": [".....", ".HG..", "...~~", "~.FfS"],
+      "given": ["left", "left", "up", "up"], "kind": "predict", "asks": "gap", "gap": 1, "choices": ["up", "right", "down", "left"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
     },
     {
       "id": "tools-4", "name": "Dragon by the fire", "chapter": "tools", "stacks": true, "cards": "point", "facing": "up",
@@ -309,6 +345,12 @@
       "skills": ["computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "gap-loop", "name": "How many times?", "chapter": "loop", "stacks": true, "cards": "point", "facing": "down",
+      "map": [".~~..T", "T...H.", "..T.G~", "......", ".ST..~"],
+      "given": ["up", "loop_3", "right", "up"], "kind": "predict", "asks": "gap", "gap": 1, "choices": ["loop_2", "loop_3", "loop_4"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "loop-4", "name": "Up the steps", "chapter": "loop", "stacks": true, "cards": "point", "facing": "right",
       "map": ["~T.GH", "T....", "...~.", "S.~.T"],
       "given": [], "kind": "deliver", "hand": ["up", "right", "loop_3"], "use_all": true, "body": 2,
@@ -343,6 +385,12 @@
       "map": [".B....", ".H.CH.", "......", "......", ".HDSHA"],
       "given": ["up", "until", "right", "down"], "kind": "predict", "asks": "door", "answer": "A",
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "gap-until", "name": "Keep going which way?", "chapter": "until", "stacks": true, "cards": "point", "facing": "left",
+      "map": [".~....", "~~H.TT", "..GT..", "...T..", ".....S"],
+      "given": ["left", "left", "left", "until", "up"], "kind": "predict", "asks": "gap", "gap": 1, "choices": ["up", "right", "down", "left"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.directed_movement"]
     },
     {
       "id": "until-4", "name": "Down the steps", "chapter": "until", "stacks": true, "cards": "point", "facing": "right",
@@ -393,6 +441,12 @@
       "skills": ["computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
     },
     {
+      "id": "gap-eyes", "name": "Which way does she turn?", "chapter": "eyes", "stacks": true, "cards": "turn", "facing": "down",
+      "map": [".~...", "~~...", "..TST", ".G..~", ".HT.."],
+      "given": ["forward", "turn_right", "forward", "forward"], "kind": "predict", "asks": "gap", "gap": 1, "choices": ["forward", "turn_left", "turn_right"], "compass": true,
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
       "id": "eyes-5", "name": "Where is she off to?", "chapter": "eyes", "stacks": true, "cards": "turn", "facing": "left",
       "map": ["HB..TC", ".DH..H", "H.~...", "A...T.", ".S.T.."],
       "given": ["turn_right", "forward", "forward", "forward"], "kind": "predict", "asks": "door", "answer": "D",
@@ -427,6 +481,12 @@
       "map": ["...T.", "...TT", "~S.~.", "..HT~", "..GTT"],
       "given": ["turn_left", "turn_left", "forward", "turn_left", "forward", "forward"], "kind": "predict", "asks": "card",
       "skills": ["computing.cs.predict_program_behaviour", "computing.cs.create_debug_programs", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
+      "id": "gap-round", "name": "The missing turn", "chapter": "round", "stacks": true, "cards": "turn", "facing": "up",
+      "map": ["GH.T.", "..T~.", "~..~.", ".ST..", ".~~~T"],
+      "given": ["forward", "forward", "turn_left", "forward", "turn_right", "forward"], "kind": "predict", "asks": "gap", "gap": 2, "choices": ["forward", "turn_left", "turn_right"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
     },
     {
       "id": "village-4", "name": "The post round", "chapter": "round", "stacks": true, "cards": "turn", "facing": "right",
@@ -468,6 +528,12 @@
       "id": "jump-3", "name": "The muddled jump", "chapter": "jump", "stacks": true, "cards": "turn", "facing": "left", "jump": true,
       "map": ["..~S.", "GHT.L", ".T...", "~...."],
       "given": ["jump", "forward", "jump", "forward"], "kind": "fix",
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
+      "id": "gap-jump", "name": "Step, turn or jump?", "chapter": "jump", "stacks": true, "cards": "turn", "facing": "up",
+      "map": ["T...~", "~..~S", ".LGH.", ".....", ".T..~"],
+      "given": ["turn_left", "jump", "turn_left", "forward"], "kind": "predict", "asks": "gap", "gap": 1, "choices": ["forward", "turn_left", "turn_right", "jump"], "jump": true,
       "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
     },
     {
@@ -519,6 +585,12 @@
       "skills": ["computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
     },
     {
+      "id": "gap-if", "name": "The card that looks lost", "chapter": "if", "stacks": true, "cards": "turn", "facing": "down",
+      "map": ["L.......", "S.~..~GH", "....T..."],
+      "given": ["turn_left", "until", "if_low", "jump", "forward"], "kind": "predict", "asks": "gap", "gap": 3, "choices": ["forward", "turn_left", "turn_right", "jump"], "jump": true,
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
       "id": "if-5", "name": "Two doors, hop or step", "chapter": "if", "stacks": true, "cards": "turn", "facing": "right",
       "map": ["T..H...H", "S.~A.L.B", "..~.T..."],
       "given": [], "kind": "deliver", "hand": ["forward", "jump", "if_low", "until"], "use_all": true, "stops": "AB", "jump": true,
@@ -553,6 +625,12 @@
       "map": ["..Xo.", "..G~S", "..H.T", "....T"],
       "given": [], "kind": "deliver", "hand": ["forward", "forward", "forward", "forward", "forward", "forward", "turn_left", "turn_left", "turn_right", "turn_right"],
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
+      "id": "gap-gate", "name": "One card to the gate", "chapter": "gate", "stacks": true, "cards": "turn", "facing": "up",
+      "map": [".GX.T", ".HoT.", ".....", "...S~"],
+      "given": ["forward", "turn_left", "forward", "turn_right", "forward", "forward", "turn_left", "forward"], "kind": "predict", "asks": "gap", "gap": 3, "choices": ["forward", "turn_left", "turn_right"],
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
     },
     {
       "id": "gate-4", "name": "Two behind the gate", "chapter": "gate", "stacks": true, "cards": "turn", "facing": "left",
@@ -595,6 +673,12 @@
       "map": [".M.Rr.", "HGT...", ".T..M.", "T~..m.", "....S."],
       "given": [], "kind": "deliver", "hand": ["forward", "forward", "forward", "forward", "forward", "forward", "forward", "forward", "turn_left", "turn_left", "turn_left", "turn_left", "turn_left", "turn_right"],
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.quarter_half_turns"]
+    },
+    {
+      "id": "gap-tour", "name": "The last piece", "chapter": "tour", "stacks": true, "cards": "turn", "facing": "right",
+      "map": ["..D.AH", "~.H...", "......", ".T.T..", ".L.S~."],
+      "given": ["jump", "turn_left", "jump", "turn_left", "forward", "turn_right", "jump", "turn_left", "jump"], "kind": "predict", "asks": "gap", "gap": 7, "choices": ["forward", "turn_left", "turn_right", "jump"], "stops": "AD", "jump": true,
+      "skills": ["computing.cs.create_debug_programs", "computing.cs.predict_program_behaviour", "maths.geometry.position.quarter_half_turns"]
     },
     {
       "id": "tour-4", "name": "The grand round", "chapter": "tour", "stacks": true, "cards": "turn", "facing": "right", "jump": true,

@@ -1,5 +1,7 @@
 import { BrickWall, Check, Flame, Footprints, House, type LucideIcon, Waves, X } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { CARD_NAMES } from './cards'
+import { Face } from './Face'
 import { type Guessable, outcomesFor } from './reading'
 import type { Level } from './rules'
 import { DOOR_COLOURS, type DoorMark, DOORS } from './scene'
@@ -10,20 +12,34 @@ export const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], c
 
 const PICTURES: Record<Guessable, LucideIcon> = { there: House, short: Footprints, splash: Waves, bump: BrickWall, caught: Flame }
 
-type Choice = { readonly id: string; readonly name: string; readonly picture?: LucideIcon; readonly style?: CSSProperties }
+type Choice = { readonly id: string; readonly name: string; readonly picture?: ReactNode; readonly style?: CSSProperties }
 
 /** What there is to choose from. */
 function choicesFor(level: Level): readonly Choice[] {
   if (level.asks === 'works')
     return [
-      { id: 'yes', name: YES_NO[0], picture: Check, style: { backgroundColor: '#15803d', color: '#ffffff' } },
-      { id: 'no', name: YES_NO[1], picture: X, style: { backgroundColor: '#b91c1c', color: '#ffffff' } },
+      { id: 'yes', name: YES_NO[0], picture: <Check aria-hidden />, style: { backgroundColor: '#15803d', color: '#ffffff' } },
+      { id: 'no', name: YES_NO[1], picture: <X aria-hidden />, style: { backgroundColor: '#b91c1c', color: '#ffffff' } },
     ]
-  if (level.asks === 'end') return outcomesFor(level).map(id => ({ id, name: OUTCOME_NAMES[id], picture: PICTURES[id] }))
+  if (level.asks === 'end')
+    return outcomesFor(level).map(id => {
+      const Picture = PICTURES[id]
+      return { id, name: OUTCOME_NAMES[id], picture: <Picture aria-hidden /> }
+    })
+  if (level.asks === 'gap')
+    return level.choices!.map(id => {
+      // As on the card itself, with how many times for a loop.
+      const picture = (
+        <span className="relative grid size-12 shrink-0 place-items-center [&>svg]:size-7">
+          <Face card={id} />
+        </span>
+      )
+      return { id, name: CARD_NAMES[id], picture }
+    })
   return (Object.keys(DOORS) as DoorMark[]).map(mark => ({ id: mark, name: DOORS[mark], style: paint(mark) }))
 }
 
-const GROUPS = { door: 'Which door?', miss: 'Which door?', works: 'Yes or no?', end: 'What will happen?' }
+const GROUPS = { door: 'Which door?', miss: 'Which door?', works: 'Yes or no?', end: 'What will happen?', gap: 'Which card is missing?' }
 
 /** The answers to a question about a plan, each a button. Where the answer is a card, it is one of the plan's own. */
 export function Answers({
@@ -44,10 +60,13 @@ export function Answers({
       aria-label={GROUPS[level.asks]}
       className={`flex flex-wrap gap-3 ${wide ? 'col-start-1 col-end-3 row-start-3 landscape:col-end-2 landscape:col-start-2 landscape:row-end-4 landscape:row-start-2 landscape:min-h-0 landscape:flex-col landscape:flex-nowrap landscape:justify-center landscape:gap-1' : ''}`}
     >
-      {choicesFor(level).map(({ id, name, picture: Picture, style }) => (
+      {choicesFor(level).map(({ id, name, picture, style }) => (
         <button
           key={id}
           type="button"
+          // Not the number drawn on a loop as well.
+          aria-label={name}
+          data-say={name}
           aria-pressed={guess === id}
           onClick={() => onAnswer(id)}
           style={style}
@@ -58,7 +77,7 @@ export function Answers({
               : `min-h-14 border-2 border-border bg-background px-2 text-foreground ${wide ? 'type-body-sm font-bold landscape:min-h-11' : 'type-heading'}`
           }`}
         >
-          {Picture && <Picture aria-hidden />}
+          {picture}
           {name}
         </button>
       ))}

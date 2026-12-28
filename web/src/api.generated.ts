@@ -846,7 +846,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            asks: "" | "door" | "works" | "end" | "card" | "miss";
+            asks: "" | "door" | "works" | "end" | "card" | "miss" | "gap";
             /**
              * Body
              * @default 1
@@ -858,6 +858,11 @@ export interface components {
              */
             cards: "point" | "both" | "turn";
             /**
+             * Choices
+             * @default []
+             */
+            choices: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4" | "until" | "if_low")[];
+            /**
              * Compass
              * @default false
              */
@@ -867,6 +872,11 @@ export interface components {
              * @enum {string}
              */
             facing: "up" | "right" | "down" | "left";
+            /**
+             * Gap
+             * @default 0
+             */
+            gap: number;
             /** Given */
             given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4" | "until" | "if_low")[];
             /** Hand */
