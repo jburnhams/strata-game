@@ -1,7 +1,7 @@
 import { surround } from './ambient'
 import { lowSpec } from '../../engine/quality'
 import type { Block, BlockScene } from '../../engine'
-import { type ModelName, MODELS, modelUrl, shadeUrl } from './assets'
+import { type ModelName, MODELS, modelUrl, PLAIN_TREES, shadeUrl, TREES } from './assets'
 import { type Hazard, isHazard, ITEMS, type Level, spot, startOf, tileAt } from './rules'
 import { CALM, degrees, ease, mix, mopping, part, type Pose, SEA, tickling, VANISH } from './story'
 
@@ -343,7 +343,9 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       if (water) pond = [px, pz]
       if (tile === 'T') {
         const turn = (x * 5 + y * 3) * 40
-        const name = (x * 3 + y) % 2 ? 'pine' : 'tree'
+        // Dealt in turn, so that neighbours differ and a small island has several kinds.
+        const kinds = lowSpec() ? PLAIN_TREES : TREES
+        const name = kinds[(x * 4 + y * 7 + width) % kinds.length]!
         const roll = dice(x * 11 + y * 17 + width)
         const tree = scene.model(shadeUrl(name, roll(1)), {
           scale: MODELS[name].scale * (0.75 + roll(2) * 0.45),

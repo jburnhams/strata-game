@@ -18,6 +18,16 @@ export const MODELS = {
   bucket: { id: 3979, scale: 1.3 },
   mop: { id: 4727, scale: 0.7 },
   feather: { id: 4209, scale: 2.2 },
+  // Fuller trees and bushes, which a weak device does without.
+  oak: { id: 5619, scale: 0.3 },
+  birch: { id: 5620, scale: 0.32 },
+  willow: { id: 5621, scale: 0.34 },
+  poplar: { id: 5622, scale: 0.29 },
+  appleTree: { id: 5623, scale: 0.35 },
+  spruce: { id: 5624, scale: 0.31 },
+  bush: { id: 5616, scale: 0.5 },
+  berryBush: { id: 5617, scale: 0.46 },
+  flowerBush: { id: 5618, scale: 0.46 },
   // What grows and lies on the ground, made to the size of the board.
   shortGrass: { id: 5591, scale: 0.8 },
   tallGrass: { id: 5592, scale: 0.65 },
@@ -53,6 +63,12 @@ export type ModelName = keyof typeof MODELS
 export const SHADES: Partial<Record<ModelName, readonly string[]>> = {
   tree: ['', '', '#4c9a2a', '#b4cc34', '#e8962a', '#f08fb8'],
   pine: ['', '', '#10604a', '#4a8a24'],
+  oak: ['', '', '#e8962a'],
+  birch: ['', '#b4cc34'],
+  poplar: ['', '#4c9a2a'],
+  spruce: ['', '#10604a'],
+  bush: ['', '#b4cc34'],
+  flowerBush: ['', '#3f8a3a'],
   shortGrass: ['', '#5aa01e', '#2c7a40'],
   tallGrass: ['', '#64a81c', '#2f8048'],
   wispyGrass: ['', '#9aba30', '#3f9a50'],
@@ -70,6 +86,13 @@ export const SHADES: Partial<Record<ModelName, readonly string[]>> = {
   toadstools: ['', '#e8781e', '#a8469a'],
   mushrooms: ['', '#a86a44', '#e8c48a'],
 }
+
+/** What stands on a tree's square: the two plain trees everywhere, and the rest on a device that can draw them. */
+export const PLAIN_TREES = ['tree', 'pine'] as const
+export const TREES = ['tree', 'oak', 'bush', 'birch', 'pine', 'appleTree', 'flowerBush', 'willow', 'spruce', 'berryBush', 'poplar'] as const
+const RICH: readonly ModelName[] = TREES.filter(name => !(PLAIN_TREES as readonly ModelName[]).includes(name))
+/** The model numbers a weak device never draws, so need not fetch. */
+export const RICH_IDS: readonly number[] = RICH.map(name => MODELS[name].id)
 
 /** A colour Etch repaints a bird's feathers, or as it was drawn. */
 type Shade = readonly [body?: string, wing?: string]
