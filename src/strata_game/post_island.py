@@ -368,6 +368,7 @@ def _read(plan: Sequence[Card], at: int, count: int, body: int) -> tuple[tuple[U
     return tuple(found), at
 
 
+@lru_cache(maxsize=1 << 16)  # looking for a plan asks the same thing of a map again and again
 def step(
     grid: Grid, at: Place, card: Basic, goal: Goal = ONE_DOOR
 ) -> tuple[Place, Literal["ok", "bump", "splash", "too soon", "caught"]]:
@@ -671,7 +672,9 @@ def stock(deck: Sequence[Card], plan: Sequence[Card], rng: random.Random) -> lis
 def fault(recipe: Recipe, draft: Draft) -> float:
     """How far a map is from its recipe: 0 when it fits exactly. The parts add up, so the search can feel its way."""
     grid, start, goal = draft.grid, draft.start, draft.goal
-    found = solve(grid, start, deck_of(recipe), goal, body=recipe.body)
+    # A plan far longer than wanted is as bad as none, and with an if there are a great many to look through.
+    most = recipe.length[1] + 1 if recipe.choose else None
+    found = solve(grid, start, deck_of(recipe), goal, most, recipe.body)
     cells = "".join(grid)
     clutter = 1 - cells.count(OPEN) / len(cells)
     untidy = 4 * max(0.0, abs(clutter - recipe.clutter) - 0.12) + max(0, cells.count(GATE) - 2)
@@ -855,7 +858,7 @@ def _changed(recipe: Recipe, draft: Draft, rng: random.Random) -> Draft | None:
 def drafts(recipe: Recipe, rng: random.Random, iters: int = 1500) -> Iterator[Draft]:
     """Maps that fit, one from each walk that finds one. A walk stops as soon as it has."""
     if recipe.choose:
-        iters //= 4  # it starts from nearly there, or not at all
+        iters //= 16  # it starts from nearly there, or not at all
     for _ in range(WALKS):
         fits: list[Draft] = []
 

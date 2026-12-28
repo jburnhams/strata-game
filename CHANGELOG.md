@@ -10,6 +10,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - Eleven maps made by hand and twelve kinds of made-up level now have a number of each card: what the shortest plan needs, and up to two to spare (`stock` in `post_island.py`). They have the same names and order, so the ladder's version stays.
 - What is said there is about the island, such as the dragon, before the cards. The strip still holds eight or twelve.
 - The first hand is still spread out, as it is the new thing there.
+- The made-up levels with an if come much sooner: shorter searches begun more often, and a step on the same map is worked out once. A bag of the slowest took over a minute.
 - The length of the published lines is now checked against the speech service's own limit, in `test_speech.py`.
 
 ## 2026-12-28 (Post Island has its voice back)

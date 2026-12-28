@@ -190,6 +190,7 @@ def test_a_map_far_from_its_recipe_scores_worse():
     assert unreachable > easy > 0
 
 
+@pytest.mark.timeout(900)  # it makes every bag of maps afresh
 def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
     assert post_island_runs.FILE.read_text(encoding="utf-8") == post_island_runs.text(), (
         "Run `uv run python tests/utils/post_island_runs.py`."
