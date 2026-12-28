@@ -1,7 +1,7 @@
-// Full screen for a game: the picture takes the window and the controls float over it. A touch device held sideways
-// starts that way; the toggle's choice is kept. A browser only hands over the whole screen from a tap, so where the
-// layout starts by itself the first tap asks for it. An iPhone has no such thing and keeps the layout alone.
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+// Every game has the window, and its controls float over the picture (`GamePage`). This is the whole screen, without the
+// browser's own bars. A browser only hands that over from a tap, so a touch device held sideways asks for it at the first
+// one. The toggle's choice is kept. An iPhone has no such thing, and no button for it.
+import { useEffect, useSyncExternalStore } from 'react'
 
 /** A panel that floats over the picture, which shows through it a little. */
 export const FLOATING = 'rounded-surface border border-border bg-card/90 shadow-lg'
@@ -54,42 +54,13 @@ function stored(value?: string): string | null {
   }
 }
 
-/** Whether the game should take the window, and the toggle for it. Never where `allowed` is false. */
-export function useImmersive(allowed: boolean): { full: boolean; toggle: () => void } {
-  const [chosen, setChosen] = useState(() => stored())
-  const touch = useMedia('(pointer: coarse)')
-  const sideways = useMedia('(orientation: landscape)')
-  const full = allowed && (chosen === null ? touch && sideways : chosen === 'on')
-
-  useEffect(() => {
-    if (!full || !touch) return
-    // A lifted finger counts as a tap to the browser; a finger going down does not.
-    document.addEventListener('pointerup', enter, { once: true })
-    return () => document.removeEventListener('pointerup', enter)
-  }, [full, touch])
-
-  // The screen goes back when the game is left.
-  useEffect(() => leave, [])
-
-  const toggle = useCallback(() => {
-    const next = full ? 'off' : 'on'
-    stored(next)
-    setChosen(next)
-    if (next === 'on') enter()
-    else leave()
-  }, [full])
-
-  return { full, toggle }
-}
-
 const isOn = () => Boolean(document.fullscreenElement)
 const onSwitch = (changed: () => void) => {
   document.addEventListener('fullscreenchange', changed)
   return () => document.removeEventListener('fullscreenchange', changed)
 }
 
-/** For a game that always has the window: whether it has the whole screen too, and the toggle for that. A touch device held
- * sideways asks for it at the first tap, unless it has been turned down. `can` is false where there is no such thing. */
+/** Whether the game has the whole screen, and the toggle for it. `can` is false where there is no such thing. */
 export function useFullScreen(allowed: boolean): { on: boolean; can: boolean; toggle: () => void } {
   const on = useSyncExternalStore(onSwitch, isOn)
   const touch = useMedia('(pointer: coarse)')

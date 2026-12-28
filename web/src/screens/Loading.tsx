@@ -10,7 +10,7 @@ export function Loading({ slug, title, share }: { slug: string; title: string; s
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-4">
       {plain ? (
-        <h1 className="type-title">{title}</h1>
+        <p className="type-title">{title}</p>
       ) : (
         <img
           src={cardUrl(slug)}

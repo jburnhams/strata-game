@@ -485,7 +485,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
 
   // The parcels given by the moment on show.
   const pose = show?.story.sample(time)
-  const stripLook = `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-56 landscape:me-36'}`
+  const stripLook = `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-14 ${crowded ? 'landscape:col-end-2 landscape:mt-14' : 'landscape:ms-56 landscape:me-36'}`
   const cardLook = (card: Card) => `${lookOf(card, dealt || level.stacks)} p-0 ${FITS}`
   const drawn = (card: Card, index: number) => {
     const round = doing && doing.loop === index && doing.pass
@@ -708,7 +708,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             <div
               role="group"
               aria-label={dealt ? 'Your hand' : 'Add a card'}
-              className={`col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt && !level.stacks ? 'landscape:grid-cols-1' : 'landscape:grid-cols-2'} ${dealt || level.stacks ? 'landscape:justify-items-center' : ''} ${level.stacks ? 'landscape:gap-y-1 landscape:pt-1' : ''} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`}
+              className={`col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt && !level.stacks ? 'landscape:grid-cols-1' : 'landscape:grid-cols-2'} ${dealt || level.stacks ? 'landscape:justify-items-center' : ''} ${level.stacks ? 'landscape:gap-y-1 landscape:pt-1' : ''} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-14' : 'landscape:row-start-2'}`}
             >
               {level.stacks ? (
                 <Stacks cards={dealt ? level.hand! : deckOf(level)} left={left} counted={dealt} />

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
 import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
+import { TreasureMazeView } from '../src/games/treasure-maze/TreasureMazeView'
 import { TurnTheDayView } from '../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../src/api'
 import { ChapterMap } from '../src/chapters/ChapterMap'
@@ -33,6 +34,12 @@ const sillyTheatre = (route: string) => (
   </MemoryRouter>
 )
 
+const playground = () => (
+  <MemoryRouter>
+    <Playground3DView webgpuAvailable={false} onExit={() => undefined} />
+  </MemoryRouter>
+)
+
 const meta = {
   title: 'Screens/Play',
   render: () => postIsland('/'),
@@ -52,7 +59,6 @@ export const PostIslandBagPhone: Story = { ...PostIslandBag, tags: ['visual-phon
 export const PostIslandPhoneLandscape: Story = {
   tags: ['visual-phone-landscape'],
   beforeEach: () => {
-    localStorage.setItem('strata-game.fullscreen', 'on')
     mock.runs.set(1, { ...HAND_RUN, id: 1 })
   },
   render: () => postIsland('/?run=1'),
@@ -102,6 +108,15 @@ export const TurnTheDayPhone: Story = {
     </MemoryRouter>
   ),
 }
+export const TurnTheDayPhoneLandscape: Story = { ...TurnTheDayFallback, tags: ['visual-phone-landscape'] }
+export const TreasureMazeFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <TreasureMazeView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TreasureMazePhone: Story = { ...TreasureMazeFallback, tags: ['visual-phone'] }
 export const TurnTheDayTickets: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(turnTheDayMade.runs[8] as RunOut), id: 1 }),
   render: () => (
@@ -121,18 +136,9 @@ export const SillyTheatrePhone: Story = {
   ...SillyTheatreRun,
   tags: ['visual-phone'],
 }
-export const SillyTheatrePhoneFull: Story = {
-  tags: ['visual-phone'],
-  beforeEach: () => {
-    localStorage.setItem('strata-game.fullscreen', 'on')
-    mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 })
-  },
-  render: () => sillyTheatre('/?run=1'),
-}
 export const SillyTheatrePhoneLandscape: Story = {
   tags: ['visual-phone-landscape'],
   beforeEach: () => {
-    localStorage.setItem('strata-game.fullscreen', 'on')
     mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 })
   },
   render: () => sillyTheatre('/?run=1'),
@@ -142,7 +148,7 @@ export const SillyTheatreReading: Story = {
   render: () => sillyTheatre('/?run=7'),
 }
 export const Playground3DFallback: Story = {
-  render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
+  render: playground,
 }
 export const SillyTheatreTaxonomyError: Story = {
   beforeEach: ({ msw }) => {
@@ -151,12 +157,13 @@ export const SillyTheatreTaxonomyError: Story = {
   },
   render: () => sillyTheatre('/'),
 }
+export const Playground3DPhone: Story = { ...Playground3DFallback, tags: ['visual-phone'] }
 export const Playground3DTaxonomyError: Story = {
   beforeEach: ({ msw }) => {
     clearWorldCatalogCache()
     msw.use(taxonomyConceptsError)
   },
-  render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
+  render: playground,
 }
 export const WorldExplorerFallback: Story = {
   render: () => (

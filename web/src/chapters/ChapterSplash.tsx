@@ -23,7 +23,7 @@ export function ChapterSplash({ chapter, at, muted, onGo, children }: ChapterSpl
   const left = useCountdown(says, onGo)
   return (
     // What is new stands under the picture of a phone held upright and beside that of one held sideways.
-    <main className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2 pt-13 landscape:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)] landscape:grid-rows-[minmax(0,1fr)]">
+    <main className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2 pt-14 landscape:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)] landscape:grid-rows-[minmax(0,1fr)]">
       <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
         {/* An airmail edge round a pillar-box red sign. */}
         <div className="z-10 -mb-8 w-full max-w-xl justify-self-center rounded-surface bg-[repeating-linear-gradient(135deg,#d64545_0_14px,#ffffff_14px_28px,#3b74d9_28px_42px,#ffffff_42px_56px)] p-2 shadow-lg">

@@ -337,7 +337,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
             // The town is the same one under every page, so what is round it only changes its shape: an upright screen has
             // the clock and the bells below it, and any other has them over its sides.
             <div
-              className={`absolute inset-0 touch-none ${over ? '' : 'portrait:bottom-[23rem]'}`}
+              className={`absolute inset-0 -z-10 touch-none ${over ? '' : 'portrait:bottom-[25.5rem]'}`}
               onPointerDown={ev => {
                 dragRef.current = { x: ev.clientX, y: ev.clientY }
                 ev.currentTarget.setPointerCapture(ev.pointerId)
@@ -381,9 +381,9 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               </ChapterSplash>
             ))}
           {day && (
-            <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_18.5rem_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[13rem_minmax(0,1fr)_13rem] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
+            <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_20.5rem_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[13rem_minmax(0,1fr)_13rem] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
               <div
-                className={`${FLOATING} col-span-2 max-w-xl self-start justify-self-center px-3 py-1 text-center portrait:mt-13 landscape:col-span-1 landscape:col-start-2 landscape:row-start-1`}
+                className={`${FLOATING} col-span-2 max-w-xl self-start justify-self-center px-3 py-1 text-center portrait:mt-14 landscape:col-span-1 landscape:col-start-2 landscape:row-start-1`}
               >
                 <p role="status" aria-live="polite" className="type-body">
                   {message}
@@ -408,22 +408,24 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                       {show.playing ? <Pause aria-hidden /> : <Play aria-hidden />}
                       {show.playing ? 'Pause' : 'Play'}
                     </Button>
-                    <Slider
-                      aria-label="Day time"
-                      hideValue
-                      min={0}
-                      max={show.story.duration}
-                      step={0.1}
-                      value={show.time}
-                      onChange={val => {
-                        show.head.seek(val)
-                        lastCueTime.current = val
-                        const frame = show.story.sample(val)
-                        town?.poseBeat(frame.beat, true)
-                        setShow({ ...show, time: val, playing: false })
-                        setMessage(frame.headline)
-                      }}
-                    />
+                    <div className="w-32 landscape:min-[1100px]:w-64">
+                      <Slider
+                        aria-label="Day time"
+                        hideValue
+                        min={0}
+                        max={show.story.duration}
+                        step={0.1}
+                        value={show.time}
+                        onChange={val => {
+                          show.head.seek(val)
+                          lastCueTime.current = val
+                          const frame = show.story.sample(val)
+                          town?.poseBeat(frame.beat, true)
+                          setShow({ ...show, time: val, playing: false })
+                          setMessage(frame.headline)
+                        }}
+                      />
+                    </div>
                     <Button size="sm" variant="outline" onClick={() => replay(show)}>
                       <RotateCcw aria-hidden />
                       Again!
@@ -464,7 +466,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
 
               <section
                 aria-label="Bells"
-                className={`${FLOATING} col-start-2 row-start-4 grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-1 p-2 landscape:col-start-1 landscape:row-span-3 landscape:row-start-1 landscape:mt-13`}
+                className={`${FLOATING} col-start-2 row-start-4 grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-1 p-2 landscape:col-start-1 landscape:row-span-3 landscape:row-start-1 landscape:mt-14 landscape:max-h-[calc(100%-3.5rem)] landscape:self-start`}
               >
                 <h2 className="type-label">{freeDay ? 'Free day' : `${day.name} (${play.position + 1}/${play.count})`}</h2>
                 <ol aria-label="Today's bells" className="grid content-start gap-2 overflow-y-auto">
@@ -520,7 +522,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               </section>
 
               <div
-                className={`${FLOATING} col-start-1 row-start-4 grid min-h-0 content-start overflow-y-auto landscape:col-start-3 landscape:row-span-2 landscape:row-start-1 landscape:self-end`}
+                className={`${FLOATING} col-start-1 row-start-4 grid max-h-full min-h-0 content-start overflow-y-auto landscape:col-start-3 landscape:row-span-2 landscape:row-start-1 landscape:self-end`}
               >
                 <ClockDial
                   minutes={clockMin}
@@ -533,12 +535,12 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               </div>
               <div className="col-span-2 row-start-5 grid grid-cols-2 gap-2 *:only:col-span-2 landscape:col-span-1 landscape:col-start-3 landscape:row-start-3 landscape:grid-cols-1 landscape:*:only:col-span-1">
                 {show && show.solved && show.finished && !freeDay && !(play.flashtap && play.position === play.count - 1) ? (
-                  <Button size="lg" variant="default" disabled={Boolean(play.unsaved)} onClick={advanceNext}>
+                  <Button className="h-13" variant="default" disabled={Boolean(play.unsaved)} onClick={advanceNext}>
                     Next day
                   </Button>
                 ) : show && show.finished && freeDay ? (
                   <Button
-                    size="lg"
+                    className="h-13"
                     variant="default"
                     onClick={() => {
                       setShow(null)
@@ -550,7 +552,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                   </Button>
                 ) : show && show.finished && !show.solved ? (
                   <Button
-                    size="lg"
+                    className="h-13"
                     variant="default"
                     onClick={() => {
                       setShow(null)
@@ -561,13 +563,13 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                     Mend loose bells
                   </Button>
                 ) : (
-                  <Button size="lg" variant="default" disabled={!allHung || Boolean(show)} onClick={pullLever}>
+                  <Button className="h-13" variant="default" disabled={!allHung || Boolean(show)} onClick={pullLever}>
                     Pull the lever
                   </Button>
                 )}
 
                 {!freeDay && (
-                  <Button variant="outline" disabled={Boolean(show)} onClick={askDot}>
+                  <Button className="h-13 landscape:h-10" variant="outline" disabled={Boolean(show)} onClick={askDot}>
                     <HelpCircle aria-hidden />
                     Ask Dot
                   </Button>

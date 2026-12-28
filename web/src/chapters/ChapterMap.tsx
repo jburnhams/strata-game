@@ -32,7 +32,7 @@ export function ChapterMap({ book, praise, muted, onFresh, busy }: ChapterMapPro
   // The first that is open and not done, or the one just done, is brought into view.
   const near = praise ?? standing.findIndex(({ open, left }) => open && left > 0)
   return (
-    <main className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 pt-13">
+    <main className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 pt-14">
       <div className={`${FLOATING} flex flex-wrap items-center gap-2 p-2`}>
         <h2 className="sr-only">Chapters</h2>
         <p role="status" className="type-heading">

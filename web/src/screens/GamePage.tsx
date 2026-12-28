@@ -28,7 +28,7 @@ type GamePageProps = {
   children: ReactNode
 }
 
-/** A game's page. The row of controls is in the top corner and is a line high: `pt-13` clears it. */
+/** A game's page. The row of controls is in the top corner and is a line high: `pt-14` clears it. */
 export function GamePage({
   title,
   onExit,
@@ -48,10 +48,11 @@ export function GamePage({
   const flashtap = useFromFlashtap()
   const { on, can, toggle } = useFullScreen(!flashtap)
   return (
+    // What is shown in place of a game that did not load starts below the row of controls.
     <div
       ref={ref}
       data-full
-      className={`fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-hidden p-2 *:min-h-0 ${className}`}
+      className={`fixed inset-0 isolate grid grid-rows-[minmax(0,1fr)] overflow-hidden p-2 *:min-h-0 [&_div>div[role=alert]]:mt-14 ${className}`}
       onPointerDown={onPointerDown}
     >
       <header

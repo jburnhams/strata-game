@@ -217,7 +217,6 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(screen.getByText(/3\. A blue hat/)).toBeInTheDocument()
       await goTo(user, 'read-and-pick')
-      expect(screen.getByText('Hover or tap any word to hear it.')).toBeInTheDocument()
       const wordsDeck = screen.getByRole('group', { name: 'Add a word' })
       expect(wordsDeck.querySelectorAll('img').length).toBe(0)
 
@@ -711,12 +710,12 @@ describe('SillyTheatre', () => {
     expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
     levels.unmount()
 
-    // Flashtap framing hides header controls and places Sound in RunRound.
+    // In Flashtap's page only Sound is left of the game's own controls.
     mock.runs.set(7, { ...(sillyRuns.runs[6] as RunOut), id: 7 })
     const framed = openApp('/games/silly-theatre?run=7&from=flashtap')
     expect(await framed.findByRole('heading', { name: 'Read all about it' }, SLOW)).toBeInTheDocument()
     await enter(framed.user)
-    expect(await framed.findByText('Hover or tap any word to hear it.', {}, SLOW)).toBeInTheDocument()
+    expect(await framed.findByRole('group', { name: 'Add a word' }, SLOW)).toBeInTheDocument()
     expect(framed.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
     await framed.user.click(framed.getByRole('button', { name: 'Sound' }))
     await framed.user.click(framed.getByRole('button', { name: 'Sound' }))

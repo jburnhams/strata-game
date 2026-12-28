@@ -287,7 +287,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 landscape:grid-cols-[minmax(0,1fr)_auto] landscape:grid-rows-[auto_minmax(0,1fr)]"
     >
       <div
-        className={`${FLOATING} max-w-xl justify-self-center px-3 py-1 text-center portrait:mt-13 landscape:col-span-2 landscape:mx-56 landscape:max-[1100px]:me-36`}
+        className={`${FLOATING} max-w-xl justify-self-center px-3 py-1 text-center portrait:mt-14 landscape:col-span-2 landscape:mx-56 landscape:max-[1100px]:me-36`}
       >
         <h2 className="sr-only">
           {number}. {level.name}
@@ -465,7 +465,7 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
           chaptersOff={run.id === null && book?.page.on === 'map'}
           waiting={run.starting && 'Growing some surprises…'}
           failed={run.failed && 'The surprises did not arrive. Try again.'}
-          className="bg-[#aee1f9]"
+          className="bg-[#6cc0f2]"
         >
           {STATIC || run.id === null ? (
             book && (

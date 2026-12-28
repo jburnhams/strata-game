@@ -147,7 +147,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
         <circle cx={CX} cy={CY} r="7" fill="var(--color-foreground)" />
       </svg>
 
-      <div className="flex flex-wrap justify-center gap-1.5">
+      <div className="grid w-full grid-cols-2 gap-1.5 [@media(max-height:500px)]:grid-cols-4 [@media(max-height:500px)]:gap-0.5 [@media(max-height:500px)]:[&>button]:px-0">
         <Button
           size="sm"
           variant="outline"

@@ -484,7 +484,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             first={FIRST}
             loading={share => <Loading slug="potion-shop" title="Potion Shop" share={share} />}
             webgpuAvailable={webgpuAvailable}
-            className="absolute inset-0"
+            className="absolute inset-0 rounded-none border-0"
             onOpen={(room: Room) => setShop(openShop(room, (name, loud) => sound(name, loud)))}
             onFrame={onFrame}
           />

@@ -109,7 +109,7 @@ export function Playground3DView({
       }
     >
       <div
-        className="absolute inset-0 touch-none portrait:bottom-[45%] landscape:end-84"
+        className="absolute inset-0 -z-10 touch-none portrait:bottom-[45%] landscape:end-100"
         onPointerDown={e => {
           if (e.target instanceof HTMLButtonElement) return
           orbitDragRef.current = { x: e.clientX, y: e.clientY }
@@ -156,9 +156,9 @@ export function Playground3DView({
 
       {/* What it is made of: under the picture of an upright screen, and beside that of any other. */}
       <main
-        className={`${FLOATING} grid content-start gap-3 overflow-y-auto p-3 portrait:mt-[calc(55dvh+0.5rem)] landscape:w-80 landscape:justify-self-end`}
+        className={`${FLOATING} grid grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto p-3 portrait:mt-[calc(55dvh+0.5rem)] landscape:w-96 [&_[role=radiogroup]]:flex-wrap landscape:justify-self-end`}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="type-caption text-muted-foreground">
             {scaleMode === 'real' ? 'Real scale' : 'Toybox scale'} · {activeGravity.title} gravity · {snapshot?.itemCount ?? 0} things
           </p>
