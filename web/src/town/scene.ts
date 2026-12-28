@@ -135,7 +135,6 @@ function interpolatePath(town: TownDocument, fromNode: string, toNode: string, p
 /** The models are made at full size, about twice as wide as their plots, so each is brought down to stand on its own with
  * the path to its door clear. The clock tower is left as tall as it is, so its clock can be read from across the town. */
 const BUILDING_SCALE: Readonly<Record<string, number>> = {
-  bakery: 0.72,
   school: 0.6,
   post_office: 0.6,
   library: 0.6,
@@ -188,6 +187,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const standing: { b: PlacedBuilding; model: Block }[] = []
   for (const b of town.buildings) {
     if (b.unlock_level > unlockedLevel) continue
+    if (b.building_type === 'bakery') continue // the shared bakery stands there, open to the square
     const isTower = b.building_type === 'clock_tower'
     const model = room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
       at: [b.x, b.y, b.z],

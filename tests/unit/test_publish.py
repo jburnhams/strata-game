@@ -89,21 +89,24 @@ def test_a_licence_that_is_not_open_stops_it(http_server, tmp_path):
     http_server.requests.clear()
 
 
-def test_a_game_with_no_moving_picture_stops_it(http_server, tmp_path):
+def test_a_game_with_no_moving_picture_is_left_still(http_server, tmp_path):
     _etch(http_server, "CC0-1.0")
     (tmp_path / "cards").mkdir()
     (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
     spoken = speech.Speech(lambda: tmp_path / "speech", speak=lambda line: _silence())
-    with pytest.raises(ValueError, match="moving picture"):
-        publish.build(
-            _manifest(), etch=http_server.url, spoken=spoken, cards=tmp_path / "cards", out=tmp_path / "bundle.tar.gz"
-        )
+    built = publish.build(
+        _manifest(), etch=http_server.url, spoken=spoken, cards=tmp_path / "cards", out=tmp_path / "bundle.tar.gz"
+    )
+    with tarfile.open(built.path) as tar:
+        assert "cards/post-island.mp4" not in tar.getnames()
 
 
 def test_the_committed_manifest_reads():
     assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == [
         "post-island",
         "treasure-maze",
+        "potion-shop",
+        "silly-theatre",
     ]
 
 
@@ -140,3 +143,118 @@ def test_release_pins_only_what_github_holds(tmp_path, monkeypatch, before):
     bundle.write_bytes(b"changed")
     with pytest.raises(ValueError, match="changed after it was written"):
         publish.release(built, tmp_path / "pin.json")
+
+
+def _named(game_asks: list[str]) -> publish.Manifest:
+    game = publish.Game(slug="post-island", models=[], sounds=[], lines=[], asks=game_asks)
+    return publish.Manifest(format="publish@1", games=[game])
+
+
+MODEL = "/api/etch/v1/models/potion%20shop/model.glb?variant=jar"
+SOUND = "/api/etch/v1/sounds/best.wav?name=potion+shop&action=tap"
+
+
+def test_what_is_asked_by_name_is_kept_under_the_name_the_page_looks_for(http_server, tmp_path):
+    meta = {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"}
+    http_server.route("GET", "/api/v1/models/potion%20shop/model.glb", b"glb")
+    http_server.route("GET", "/api/v1/models/potion%20shop/meta", meta)
+    # The best take is not the first one of its name: its own number says whose licence to read.
+    http_server.route("GET", "/api/v1/sounds/best.wav", _silence(), headers={"x-etch-sound-id": "3"})
+    http_server.route("GET", "/api/v1/sounds/3/meta", meta)
+    (tmp_path / "cards").mkdir()
+    (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
+    built = publish.build(
+        _named([MODEL, SOUND]),
+        etch=http_server.url,
+        spoken=speech.Speech(lambda: tmp_path / "speech"),
+        cards=tmp_path / "cards",
+        out=tmp_path / "bundle.tar.gz",
+    )
+    with tarfile.open(built.path) as tar:
+        names = tar.getnames()
+        credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
+        kept = json.load(tar.extractfile("asked.json"))  # pyright: ignore[reportArgumentType]
+    assert "api/etch_v1_models_potion_20shop_model_glb_variant_jar_1c41ca90.glb" in names
+    assert "api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3" in names
+    assert {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"} in credits
+    assert set(kept) == {MODEL, SOUND}
+    assert set(kept.values()) <= set(names)
+
+
+@pytest.mark.parametrize(
+    ("asked", "why"),
+    [
+        ("/api/taxonomy/v1/concepts", "not one of Etch's"),
+        ("/api/etch/v1/sounds/2.wav", "not something that can be published"),
+        (SOUND, "no sound"),
+    ],
+)
+def test_what_cannot_be_published_by_name_stops_it(http_server, tmp_path, asked, why):
+    http_server.route("GET", "/api/v1/sounds/best.wav", _silence())
+    with pytest.raises(ValueError, match=why):
+        publish.build(
+            _named([asked]),
+            etch=http_server.url,
+            spoken=speech.Speech(lambda: tmp_path / "speech"),
+            cards=tmp_path,
+            out=tmp_path / "bundle.tar.gz",
+        )
+
+
+PICTURE = "/api/etch/v1/pictures/bear?format=svg&look=child-vivid"
+DETAILS = "/api/etch/v1/models/duck/meta?variant=sitting"
+
+
+def _theatre(http_server, tmp_path, **game) -> publish.Built:
+    (tmp_path / "cards").mkdir(exist_ok=True)
+    (tmp_path / "cards" / "a.jpg").write_bytes(b"jpg")
+    manifest = publish.Manifest(format="publish@1", games=[publish.Game(slug="a", models=[], sounds=[], **game)])
+    return publish.build(
+        manifest,
+        etch=http_server.url,
+        spoken=speech.Speech(lambda: tmp_path / "speech", speak=lambda line: _silence()),
+        cards=tmp_path / "cards",
+        out=tmp_path / "bundle.tar.gz",
+        taxonomy=http_server.url,
+    )
+
+
+@pytest.mark.parametrize("source_ref", ["seed:bear:abc", "strata-agent:abc"])
+def test_a_game_keeps_its_pictures_words_and_parts_of_lines(http_server, tmp_path, source_ref):
+    http_server.route("GET", "/api/v1/pictures/bear", b"<svg/>")
+    drawn = {"name": "bear", "licence": "", "source_ref": source_ref, "attribution": ""}
+    http_server.route("GET", "/api/v1/pictures/bear/meta", drawn)
+    http_server.route("GET", "/api/v1/models/duck/meta", {"name": "duck", "licence": "CC0-1.0", "source": "made"})
+    concept = {"id": 7, "name": "duck", "names": ["mallard"], "description": "a bird"}
+    other = {"id": 8, "name": "cow", "names": [], "description": ""}
+    http_server.route("GET", "/api/v1/concepts", {"concepts": [concept, other]})
+    http_server.route("GET", "/api/v1/colouring", [{"concept_id": 7, "colours": ["yellow"]}])
+
+    built = _theatre(
+        http_server, tmp_path, lines=["Ready"], asks=[PICTURE, DETAILS], world=["duck"], parts=["the duck"]
+    )
+
+    with tarfile.open(built.path) as tar:
+        said = json.load(tar.extractfile("speech.json"))  # pyright: ignore[reportArgumentType]
+        world = json.load(tar.extractfile("api/theatre-world.json"))  # pyright: ignore[reportArgumentType]
+        credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
+    assert set(said) == {"Ready", "the duck"}
+    assert world == {
+        "concepts": [{"id": 7, "name": "duck", "names": [], "description": ""}],
+        "colouring": [{"concept_id": 7, "colours": ["yellow"]}],
+    }
+    assert {"name": "bear", "licence": "Own work", "source": source_ref} in credits
+    assert publish.WORDS_CREDIT in credits
+
+
+def test_a_word_the_taxonomy_lacks_stops_it(http_server, tmp_path):
+    http_server.route("GET", "/api/v1/concepts", {"concepts": []})
+    with pytest.raises(ValueError, match="unicorn"):
+        _theatre(http_server, tmp_path, lines=[], world=["unicorn"])
+
+
+def test_a_borrowed_picture_with_no_licence_stops_it(http_server, tmp_path):
+    http_server.route("GET", "/api/v1/pictures/bear", b"<svg/>")
+    http_server.route("GET", "/api/v1/pictures/bear/meta", {"name": "bear", "licence": "", "source_ref": "noto:bear"})
+    with pytest.raises(ValueError, match="licence none"):
+        _theatre(http_server, tmp_path, lines=[], asks=[PICTURE])

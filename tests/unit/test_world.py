@@ -154,8 +154,11 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
 
     bakery = world.get_building_interior("bakery")
     assert len(bakery.items) == 2
-    assert all(i.asset is not None and i.asset.etch_name == "bread" for i in bakery.items)
-    assert next(f for f in bakery.furniture if f.id == "bakery_counter").asset is not None
+    assert [i.asset and i.asset.etch_name for i in bakery.items] == ["bread", "baguette bread"]
+    counter = next(f for f in bakery.furniture if f.id == "bakery_counter")
+    assert counter.asset is not None
+    assert (counter.asset_hint.model_scale, counter.asset_hint.yaw_deg) == (0.82, 180.0)
+    assert next(f for f in bakery.furniture if f.id == "bakery_shelf").asset is None
     assert next(f for f in bakery.furniture if f.id == "brick_oven").asset is not None
 
 

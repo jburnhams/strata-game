@@ -65,8 +65,8 @@ describe('Playground3DView', () => {
     expect(screen.queryByRole('complementary', { name: 'World inspector' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Inspector' }))
 
-    await user.click(screen.getByRole('button', { name: 'Mute sound' }))
-    expect(screen.getByRole('button', { name: 'Turn sound on' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Sound' }))
+    expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false')
 
     await screen.findByRole('button', { name: 'apple' })
     await user.type(screen.getByRole('textbox', { name: 'Search concepts' }), 'zzzzz')

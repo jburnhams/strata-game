@@ -7,10 +7,10 @@ import { TheatreStage3D } from './TheatreStage3D'
 
 const PAUSE = 1 // seconds between one performance and the next
 
-type ChapterShowProps = { at: number; assets: TheatreAssets; webgpuAvailable?: boolean; wide?: boolean }
+type ChapterShowProps = { at: number; assets: TheatreAssets; webgpuAvailable?: boolean }
 
 /** The cast acting out this chapter's own sentence to applause, over and over. */
-export function ChapterShow({ at, assets, webgpuAvailable, wide }: ChapterShowProps) {
+export function ChapterShow({ at, assets, webgpuAvailable }: ChapterShowProps) {
   const { plan, title } = CHAPTERS[at]!
   const { story, metaByName } = useMemo(() => direct(parseScript(plan), assets, 'sunny', 'present', 'right'), [plan, assets])
   const time = useRef(0)
@@ -22,7 +22,6 @@ export function ChapterShow({ at, assets, webgpuAvailable, wide }: ChapterShowPr
         pose={story.sample(shown)}
         metaByName={metaByName}
         webgpuAvailable={webgpuAvailable}
-        wide={wide}
         onFrame={dt => {
           time.current = (time.current + dt) % (story.duration + PAUSE)
           setShown(Math.min(time.current, story.duration))

@@ -19,10 +19,10 @@ import {
   warm,
 } from '../../src/games/potion-shop/rules'
 import { LESSON, lesson, pressed, pressesFor } from '../../src/games/potion-shop/lesson'
-import { fitted } from '../../src/games/potion-shop/shop'
+import { fitted } from '../../src/engine/fitted'
 import { LEVELS } from '../../src/games/potion-shop/chapters'
 import { LINES, PARTS } from '../../src/games/potion-shop/voice'
-import { asks, phrases, watch } from '../../src/games/potion-shop/words'
+import { asks, phrases, watch, slices } from '../../src/games/potion-shop/words'
 
 const RUNS = made.runs.map(({ puzzles }) => puzzles.map(({ puzzle }) => puzzle as unknown as Order))
 const ORDERS = [...RUNS.flat(), ...LEVELS]
@@ -341,5 +341,17 @@ describe('the views', () => {
     const { from } = fitted(view, 0.5)
     expect(2 * -from[2] * Math.tan((40 * Math.PI) / 360) * 0.5).toBeCloseTo(3)
     expect((from[1] - 1) / from[2]).toBeCloseTo(1 / -4) // looking the same way
+  })
+})
+
+describe('slices', () => {
+  it('cuts a pie for a fraction, and none for a count', () => {
+    expect(slices('half a jug')).toEqual([1, 2])
+    expect(slices('a full jug')).toEqual([2, 2])
+    expect(slices('a quarter of 8 scoops')).toEqual([1, 4])
+    expect(slices('three quarters of a jug')).toEqual([3, 4])
+    expect(slices('two thirds of a jug')).toEqual([2, 3])
+    expect(slices('five fifths of a jug')).toEqual([5, 5])
+    expect(slices('3 scoops')).toBeNull()
   })
 })

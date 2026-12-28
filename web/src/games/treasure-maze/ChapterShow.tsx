@@ -23,7 +23,7 @@ export function ChapterShow({ at, webgpuAvailable }: { at: number; webgpuAvailab
     <EngineStage
       label={title}
       webgpuAvailable={webgpuAvailable}
-      className="absolute inset-0 min-h-0"
+      className="absolute inset-0 min-h-0 rounded-none border-0"
       sceneOptions={{ sky: '#aee1f9', camera: { position: [0, 12, -3], lookAt: [0, 0, 0] } }}
       onOpen={opened => {
         scene.current = opened

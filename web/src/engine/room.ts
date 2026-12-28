@@ -17,6 +17,7 @@ import {
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
 import { blurred } from './blur'
 import { type Block, type BlockScene, openBlockScene } from './block-scene'
+import icingUrl from './icing.post.wgsl?url&no-inline'
 import paintUrl from './paint.post.wgsl?url&no-inline'
 import { type Board, createScenery, type Lamp, type LampOptions } from './scenery'
 
@@ -95,6 +96,8 @@ export type RoomOptions = {
   /** The colour of what is not lit by any lamp. */
   readonly dusk?: string
   readonly duskStrength?: number
+  /** How the whole picture is finished, so that each game has a look of its own. Painted unless said. */
+  readonly finish?: 'painted' | 'icing'
   /** A light through the window: from where, and what colour. */
   readonly moon?: { readonly from: Place; readonly colour: string; readonly strength: number }
 }
@@ -198,16 +201,18 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   }
 
   // The paint goes on when its shader has loaded. Without it the room is only less pretty.
-  app.assets.loadAsync<ShaderAsset>(new URL(paintUrl, document.baseURI).href, { type: SHADER_ASSET_TYPE }).then(
-    shader => {
-      if (eye.isDestroyed) return
-      const stack = eye.addComponent(PostProcessStack, { custom: [customEffect({ shader, values: {}, order: 5 })] })
-      stack.bloom.enabled = true
-      stack.bloom.threshold = 0.72
-      stack.bloom.weight = 0.3
-    },
-    () => undefined,
-  )
+  app.assets
+    .loadAsync<ShaderAsset>(new URL(options.finish === 'icing' ? icingUrl : paintUrl, document.baseURI).href, { type: SHADER_ASSET_TYPE })
+    .then(
+      shader => {
+        if (eye.isDestroyed) return
+        const stack = eye.addComponent(PostProcessStack, { custom: [customEffect({ shader, values: {}, order: 5 })] })
+        stack.bloom.enabled = true
+        stack.bloom.threshold = 0.72
+        stack.bloom.weight = 0.3
+      },
+      () => undefined,
+    )
 
   const loose = new Map<object | undefined, Loose>()
   const ray = createRay()

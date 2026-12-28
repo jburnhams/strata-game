@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
+import { CubeCakesView } from '../src/games/cube-cakes/CubeCakesView'
 import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
+import { CHAPTERS as MAZE_CHAPTERS } from '../src/games/treasure-maze/chapters'
+import { LEVELS as MAZES } from '../src/games/treasure-maze/rules'
+import { TreasureMazeView } from '../src/games/treasure-maze/TreasureMazeView'
 import { TurnTheDayView } from '../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../src/api'
 import { ChapterMap } from '../src/chapters/ChapterMap'
@@ -33,6 +37,15 @@ const sillyTheatre = (route: string) => (
   </MemoryRouter>
 )
 
+/** Mazes with the map beside them, and arrows to walk by. */
+const MAZE_UP_CLOSE = MAZES.filter(({ chapter }) => chapter === MAZE_CHAPTERS[4]!.id)
+
+const playground = () => (
+  <MemoryRouter>
+    <Playground3DView webgpuAvailable={false} onExit={() => undefined} />
+  </MemoryRouter>
+)
+
 const meta = {
   title: 'Screens/Play',
   render: () => postIsland('/'),
@@ -47,10 +60,11 @@ export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...HAND_RUN, id: 1 }),
   render: () => postIsland('/?run=1'),
 }
+/** Upright, Go is beside the cards to pick from, along the bottom. */
+export const PostIslandBagPhone: Story = { ...PostIslandBag, tags: ['visual-phone'] }
 export const PostIslandPhoneLandscape: Story = {
   tags: ['visual-phone-landscape'],
   beforeEach: () => {
-    localStorage.setItem('strata-game.fullscreen', 'on')
     mock.runs.set(1, { ...HAND_RUN, id: 1 })
   },
   render: () => postIsland('/?run=1'),
@@ -72,13 +86,19 @@ const chapterMap = () => (
       unlock: nothing,
     }}
     muted
-    wide={false}
     onFresh={nothing}
   />
 )
 export const Chapters: Story = { render: chapterMap }
 export const ChaptersPhone: Story = { tags: ['visual-phone'], render: chapterMap }
 
+export const CubeCakesFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <CubeCakesView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
 export const PotionShopFallback: Story = {
   render: () => (
     <MemoryRouter>
@@ -101,6 +121,27 @@ export const TurnTheDayPhone: Story = {
     </MemoryRouter>
   ),
 }
+export const TreasureMazeFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <TreasureMazeView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TreasureMazeRun: Story = {
+  beforeEach: () => {
+    const run = turnTheDayMade.runs[0] as RunOut
+    const puzzles = MAZE_UP_CLOSE.map((puzzle, position) => ({ ...run.puzzles[0]!, position, name: puzzle.name, puzzle }))
+    mock.runs.set(1, { ...run, id: 1, puzzles: puzzles as unknown as RunOut['puzzles'] })
+  },
+  render: () => (
+    <MemoryRouter initialEntries={['/?run=1']}>
+      <TreasureMazeView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TreasureMazeRunPhone: Story = { ...TreasureMazeRun, tags: ['visual-phone'] }
+export const TreasureMazeRunPhoneLandscape: Story = { ...TreasureMazeRun, tags: ['visual-phone-landscape'] }
 export const TurnTheDayTickets: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(turnTheDayMade.runs[8] as RunOut), id: 1 }),
   render: () => (
@@ -109,6 +150,8 @@ export const TurnTheDayTickets: Story = {
     </MemoryRouter>
   ),
 }
+export const TurnTheDayTicketsPhone: Story = { ...TurnTheDayTickets, tags: ['visual-phone'] }
+export const TurnTheDayTicketsPhoneLandscape: Story = { ...TurnTheDayTickets, tags: ['visual-phone-landscape'] }
 export const SillyTheatreRequests: Story = {
   render: () => sillyTheatre('/'),
 }
@@ -120,18 +163,9 @@ export const SillyTheatrePhone: Story = {
   ...SillyTheatreRun,
   tags: ['visual-phone'],
 }
-export const SillyTheatrePhoneFull: Story = {
-  tags: ['visual-phone'],
-  beforeEach: () => {
-    localStorage.setItem('strata-game.fullscreen', 'on')
-    mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 })
-  },
-  render: () => sillyTheatre('/?run=1'),
-}
 export const SillyTheatrePhoneLandscape: Story = {
   tags: ['visual-phone-landscape'],
   beforeEach: () => {
-    localStorage.setItem('strata-game.fullscreen', 'on')
     mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 })
   },
   render: () => sillyTheatre('/?run=1'),
@@ -141,7 +175,7 @@ export const SillyTheatreReading: Story = {
   render: () => sillyTheatre('/?run=7'),
 }
 export const Playground3DFallback: Story = {
-  render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
+  render: playground,
 }
 export const SillyTheatreTaxonomyError: Story = {
   beforeEach: ({ msw }) => {
@@ -150,12 +184,13 @@ export const SillyTheatreTaxonomyError: Story = {
   },
   render: () => sillyTheatre('/'),
 }
+export const Playground3DPhone: Story = { ...Playground3DFallback, tags: ['visual-phone'] }
 export const Playground3DTaxonomyError: Story = {
   beforeEach: ({ msw }) => {
     clearWorldCatalogCache()
     msw.use(taxonomyConceptsError)
   },
-  render: () => <Playground3DView webgpuAvailable={false} onExit={() => undefined} />,
+  render: playground,
 }
 export const WorldExplorerFallback: Story = {
   render: () => (

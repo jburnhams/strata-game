@@ -13,6 +13,7 @@ coordinates (origin at floor centre, front exit door on `+Z`), mirroring OpenUSD
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
@@ -51,9 +52,11 @@ class CoordinateFrame(ApiModel):
 
 
 class WorldAssetHint(ApiModel):
-    """Client rendering hints for an Etch `AssetRef` (fitted scale and whether non-full LODs exist)."""
+    """Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether
+    non-full LODs exist)."""
 
     model_scale: float = Field(default=1.0, gt=0.0)
+    yaw_deg: float = 0.0
     supports_lod: bool = False
 
 
@@ -935,6 +938,140 @@ def _house_walls(
     return walls
 
 
+class _Piece(ApiModel):
+    """What any piece of the bakery says of its Etch model. Without `etch` it is drawn as plain shapes."""
+
+    etch: str | None = None
+    variant: str = ""
+    scale: float = 1.0
+    turn: float = 0.0
+
+    def asset(self) -> AssetRef | None:
+        return AssetRef(etch_name=self.etch, variant=self.variant) if self.etch else None
+
+    def hint(self) -> WorldAssetHint:
+        return WorldAssetHint(model_scale=self.scale, yaw_deg=self.turn)
+
+
+class _Fixture(_Piece):
+    """A piece of the bakery that stays put, standing on `at` (x, floor, z)."""
+
+    id: str
+    instance: str
+    concept: str
+    name: str
+    kind: Literal["counter", "shelf", "oven"]
+    at: Vec3
+    size: Vec3
+    colour: str
+    trim: str
+
+
+class _Ware(_Piece):
+    """Something to eat on one of the fixtures. Market World lists those with a name."""
+
+    id: str | None = None
+    label: str | None = None
+    concept: str = "bread"
+    on: str
+    at: Vec3
+    size: Vec3
+    colour: str
+
+
+class _Bakery(ApiModel):
+    name: str
+    size: Vec3
+    floor: str
+    wall: str
+    fixtures: list[_Fixture]
+    wares: list[_Ware]
+
+
+def _bakery_interior() -> WorldInteriorPayload:
+    """The one bakery, from `bakery.json`, which Turn the Day and Cube Cakes draw from as well."""
+    plan = _Bakery.model_validate_json((Path(__file__).parent / "bakery.json").read_text(encoding="utf-8"))
+    width, height, depth = plan.size
+    fixtures = {piece.id: piece for piece in plan.fixtures}
+    furniture = [
+        WorldFurniture(
+            id=piece.id,
+            instance_id=f"urn:strata:instance:{piece.instance}",
+            concept_id=f"urn:strata:concept:{piece.concept}",
+            name=piece.name,
+            room_id="bakery_floor",
+            kind=piece.kind,
+            x=piece.at[0],
+            y=round(piece.at[1] + piece.size[1] / 2, 2),
+            z=piece.at[2],
+            width_m=piece.size[0],
+            height_m=piece.size[1],
+            depth_m=piece.size[2],
+            colour=piece.colour,
+            trim_colour=piece.trim,
+            asset=piece.asset(),
+            asset_hint=piece.hint(),
+        )
+        for piece in plan.fixtures
+    ]
+    items: list[WorldItemInstance] = []
+    for ware in plan.wares:
+        if ware.label is None or ware.id is None:
+            continue
+        under = fixtures[ware.on]
+        items.append(
+            WorldItemInstance(
+                instance_id=f"urn:strata:instance:{ware.id}",
+                concept_id=f"urn:strata:concept:{ware.concept}",
+                name=ware.label,
+                room_id="bakery_floor",
+                parent_instance_id=f"urn:strata:instance:{under.instance}",
+                relation="ontop",
+                local_pos=(
+                    round(ware.at[0] - under.at[0], 2),
+                    round(ware.at[1] + ware.size[1] / 2 - under.at[1] - under.size[1] / 2 + 0.01, 2),
+                    round(ware.at[2] - under.at[2], 2),
+                ),
+                size=ware.size,
+                colour=ware.colour,
+                shape="loaf",
+                asset=ware.asset(),
+                asset_hint=ware.hint(),
+            )
+        )
+    return WorldInteriorPayload(
+        world_id=WORLD_ID,
+        world_revision=WORLD_REVISION,
+        building_id="bakery",
+        building_instance_id="urn:strata:instance:bldg-bakery",
+        name=plan.name,
+        width_m=width,
+        depth_m=depth,
+        height_m=height,
+        contents_known=True,
+        exit_door_pos=(0.0, 0.0, depth / 2),
+        spawn_pos=(0.0, 1.55, 2.3),
+        spawn_yaw_deg=0.0,
+        rooms=[
+            WorldRoom(
+                id="bakery_floor",
+                concept_id="urn:strata:concept:bakery",
+                name="Bakery Floor",
+                x=0.0,
+                z=0.0,
+                width_m=width,
+                depth_m=depth,
+                floor_colour=plan.floor,
+                wall_colour=plan.wall,
+            )
+        ],
+        walls=_house_walls(width, depth, height, plan.wall),
+        furniture=furniture,
+        items=items,
+        notes="Warm morning bakery across from the Clock Tower.",
+    )
+
+
 def _build_interiors() -> dict[str, WorldInteriorPayload]:
     h42_forks = [
         WorldItemInstance(
@@ -1255,119 +1392,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         notes="Preview of Bramble's shop inside the master world; launch Potion Shop for the full game.",
     )
 
-    bakery = WorldInteriorPayload(
-        world_id=WORLD_ID,
-        world_revision=WORLD_REVISION,
-        building_id="bakery",
-        building_instance_id="urn:strata:instance:bldg-bakery",
-        name="Corner Bakery",
-        width_m=7.2,
-        depth_m=6.8,
-        height_m=3.0,
-        contents_known=True,
-        exit_door_pos=(0.0, 0.0, 3.4),
-        spawn_pos=(0.0, 1.55, 2.3),
-        spawn_yaw_deg=0.0,
-        rooms=[
-            WorldRoom(
-                id="bakery_floor",
-                concept_id="urn:strata:concept:bakery",
-                name="Bakery Floor",
-                x=0.0,
-                z=0.0,
-                width_m=7.2,
-                depth_m=6.8,
-                floor_colour="#c8a982",
-                wall_colour="#f3e5cc",
-            )
-        ],
-        walls=_house_walls(7.2, 6.8, 3.0, "#f3e5cc"),
-        furniture=[
-            WorldFurniture(
-                id="bakery_counter",
-                instance_id="urn:strata:instance:counter-bakery-1",
-                concept_id="urn:strata:concept:counter",
-                name="Display Counter",
-                room_id="bakery_floor",
-                kind="counter",
-                x=0.0,
-                y=0.48,
-                z=-0.8,
-                width_m=3.0,
-                height_m=0.96,
-                depth_m=0.85,
-                colour="#b38354",
-                trim_colour="#f5ede0",
-                asset=AssetRef(etch_name="shop counter"),
-                asset_hint=WorldAssetHint(model_scale=0.68, supports_lod=False),
-            ),
-            WorldFurniture(
-                id="bakery_shelf",
-                instance_id="urn:strata:instance:shelf-bakery-1",
-                concept_id="urn:strata:concept:shelf",
-                name="Bread Shelf",
-                room_id="bakery_floor",
-                kind="shelf",
-                x=-1.9,
-                y=0.9,
-                z=-2.8,
-                width_m=2.0,
-                height_m=1.8,
-                depth_m=0.5,
-                colour="#8c5f3b",
-                trim_colour="#e5d5bc",
-            ),
-            WorldFurniture(
-                id="brick_oven",
-                instance_id="urn:strata:instance:oven-bakery-1",
-                concept_id="urn:strata:concept:oven",
-                name="Brick Oven",
-                room_id="bakery_floor",
-                kind="oven",
-                x=1.8,
-                y=0.95,
-                z=-2.65,
-                width_m=1.8,
-                height_m=1.9,
-                depth_m=1.2,
-                colour="#9b5038",
-                trim_colour="#423b37",
-                asset=AssetRef(etch_name="oven"),
-                asset_hint=WorldAssetHint(model_scale=1.25, supports_lod=False),
-            ),
-        ],
-        items=[
-            WorldItemInstance(
-                instance_id="urn:strata:instance:loaf-8101",
-                concept_id="urn:strata:concept:bread",
-                name="Country Loaf",
-                room_id="bakery_floor",
-                parent_instance_id="urn:strata:instance:counter-bakery-1",
-                relation="ontop",
-                local_pos=(-0.7, 0.56, 0.0),
-                size=(0.28, 0.14, 0.18),
-                colour="#c78b46",
-                shape="loaf",
-                asset=AssetRef(etch_name="bread"),
-                asset_hint=WorldAssetHint(model_scale=1.0, supports_lod=True),
-            ),
-            WorldItemInstance(
-                instance_id="urn:strata:instance:loaf-8102",
-                concept_id="urn:strata:concept:bread",
-                name="Seeded Bloomer",
-                room_id="bakery_floor",
-                parent_instance_id="urn:strata:instance:counter-bakery-1",
-                relation="ontop",
-                local_pos=(0.45, 0.56, 0.0),
-                size=(0.30, 0.14, 0.18),
-                colour="#b97b38",
-                shape="loaf",
-                asset=AssetRef(etch_name="bread"),
-                asset_hint=WorldAssetHint(model_scale=1.0, supports_lod=True),
-            ),
-        ],
-        notes="Warm morning bakery across from the Clock Tower.",
-    )
+    bakery = _bakery_interior()
 
     cottage_1 = WorldInteriorPayload(
         world_id=WORLD_ID,

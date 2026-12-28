@@ -1,6 +1,8 @@
 // The shop itself: a crooked room with lamps, shelves of things that can all fall off, a counter, a jug, jars and a lever.
 // What happens in it is in effects.ts. Metres; x to the right, z towards the back wall, the floor at 0.
 import {
+  fitted,
+  type Framed,
   type Block,
   type Board,
   type Loose,
@@ -9,7 +11,6 @@ import {
   type Puffs,
   type Room,
   type RoomOptions,
-  type View,
 } from '../../engine'
 import {
   BINDINGS,
@@ -26,12 +27,12 @@ import {
   type Piece,
   pieceUrl,
 } from './assets'
+import { LEVELS } from './chapters'
 import type { Hint } from './help'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
+import { slices } from './words'
 
 type Place = readonly [x: number, y: number, z: number]
-/** A view, how many metres across have to stay in it however narrow the picture is, and the z beyond which it is out of focus. */
-type Framed = View & { readonly across: number; readonly sharpAsFarAs?: number }
 
 /** Where things stand. A phone held upright has the jars and the lever on ledges below the jug, so that the jug can be big. */
 type Layout = {
@@ -93,15 +94,6 @@ const TALL: Layout = {
   ask: [1.26, 1.22, 0.4],
 }
 
-/** A view from far enough back to keep all of it in a picture of this shape. */
-export function fitted({ from, at, fov, across, sharpAsFarAs }: Framed, shape: number): View {
-  const away = at[2] - from[2]
-  const seen = 2 * away * Math.tan((fov * Math.PI) / 360) * shape
-  const back = Math.max(1, across / seen)
-  const eye = [at[0] + (from[0] - at[0]) * back, at[1] + (from[1] - at[1]) * back, at[2] - away * back] as const
-  return { from: eye, at, fov, ...(sharpAsFarAs !== undefined && { sharpTo: sharpAsFarAs - eye[2] }) }
-}
-
 export const ROOM: RoomOptions = {
   view: WIDE.views.shop,
   dusk: '#6d6fa8',
@@ -119,6 +111,8 @@ export const THING_COLOURS: Record<Thing, string> = {
   feathers: '#ffe3c2',
   echo: '#a05be0',
 }
+/** The pale things in a colour that can be told from an empty slice on the lit sign. */
+const PIE_COLOURS: Partial<Record<Thing, string>> = { moonlight: '#2f7fe0', cloud: '#8a93ad', feathers: '#f08a3c' }
 export const RAINBOW = ['#e8303a', '#ff8a1f', '#ffd21f', '#35b454', '#2f7fe0', '#7b46d0']
 
 const BACK = 2.35
@@ -253,6 +247,9 @@ export function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } 
   cactuses.push([3.2, COUNTER, 0.3], [-2.55, 0, 1.5])
   return { wares, cactuses }
 }
+
+/** Who may come in, for the static edition to publish. */
+export const CALLERS = [...new Set([...LEVELS.map(level => level.customer), 'toad', 'dragon'] as const)].map(customerUrl)
 
 /** What has to be there before the door opens. The goat is for its bones: see `RoomStage`'s `first`. */
 export const FIRST = [
@@ -789,13 +786,13 @@ function buildJug(room: Room, order: Order): JugView {
         for (let value = mark; value <= top; value += mark) {
           const half = value * 2 === top || value === top
           for (const [style, thick] of [
-            ['#2a140a', 15],
-            [hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6', 8],
+            ['#2a140a', 30],
+            [hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6', 18],
           ] as const) {
             pen.strokeStyle = style
-            pen.lineWidth = half ? thick : thick * 0.8
+            pen.lineWidth = half ? thick : thick * 0.85
             pen.beginPath()
-            pen.moveTo(half ? w * 0.35 : w * 0.68, at(value))
+            pen.moveTo(half ? w * 0.2 : w * 0.45, at(value))
             pen.lineTo(w - 18, at(value))
             pen.stroke()
           }
@@ -1000,6 +997,28 @@ function drawMark(pen: CanvasRenderingContext2D) {
   pen.fillText('?', 80, 88)
 }
 
+/** A thing's colour as a round: whole, or a pie cut in equal slices with as many coloured as are asked for. */
+function drawRound(
+  pen: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  colour: string,
+  pie: ReturnType<typeof slices> | undefined,
+) {
+  const [count, of] = pie ?? [1, 1]
+  const at = (n: number) => -Math.PI / 2 + (n / of) * Math.PI * 2 // from twelve o'clock, as a clock goes
+  for (let n = 0; n < of; n++) {
+    pen.fillStyle = n < count ? colour : '#fffaf0'
+    pen.beginPath()
+    if (of > 1) pen.moveTo(x, y)
+    pen.arc(x, y, r, at(n), at(n + 1))
+    pen.closePath()
+    pen.fill()
+    pen.stroke()
+  }
+}
+
 function drawAsk(pen: CanvasRenderingContext2D, order: Order) {
   pen.fillStyle = '#f3e2bd'
   pen.beginPath()
@@ -1007,31 +1026,31 @@ function drawAsk(pen: CanvasRenderingContext2D, order: Order) {
   pen.fill()
   pen.textAlign = 'left'
   pen.textBaseline = 'middle'
-  const lines: { colour: string; text: string }[] = order.parts.map(({ thing, asked }) => ({
-    colour: THING_COLOURS[thing],
+  const lines: { colour: string; text: string; pie?: ReturnType<typeof slices> }[] = order.parts.map(({ thing, asked }) => ({
+    colour: (slices(asked) && PIE_COLOURS[thing]) || THING_COLOURS[thing],
     text: `${asked}, ${thing}`,
+    pie: slices(asked),
   }))
   if (order.warmth !== null) lines.push({ colour: '#e23420', text: `${order.warmth} °C` })
   if (lines.length === 0) lines.push({ colour: '#ffc21f', text: 'Anything you like!' })
   const pitch = 232 / lines.length
   const dot = Math.min(72, pitch * 0.36)
   const biggest = Math.min(104, pitch * 0.72)
-  lines.forEach(({ colour, text }, n) => {
+  lines.forEach(({ colour, text, pie }, n) => {
     const y = 10 + pitch * (n + 0.5)
-    pen.fillStyle = colour
+    // A fraction gets a bigger round, since its slices are to be counted.
+    const round = pie ? Math.min(100, pitch * 0.44) : dot
     pen.strokeStyle = '#3a2012'
     pen.lineWidth = 7
-    pen.beginPath()
-    pen.arc(40 + dot, y, dot, 0, Math.PI * 2)
-    pen.fill()
-    pen.stroke()
+    drawRound(pen, 40 + dot, y, round, colour, pie)
     const font = (size: number) => {
       pen.font = `800 ${size}px "Instrument Sans Variable", sans-serif`
     }
     font(biggest)
     const wide = pen.measureText(text).width
-    font(Math.min(biggest, (biggest * (884 - dot * 2)) / wide))
+    const from = 70 + dot + round
+    font(Math.min(biggest, (biggest * (954 - from)) / wide))
     pen.fillStyle = '#3a2012'
-    pen.fillText(text, 70 + dot * 2, y)
+    pen.fillText(text, from, y)
   })
 }

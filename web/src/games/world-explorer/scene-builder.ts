@@ -242,6 +242,7 @@ function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block)
     scene.model(etchModelUrl(etchName, item.asset!.variant, 'full'), {
       on: parent,
       at: [local[0], local[1] - sy * 0.5, local[2]],
+      turn: canonicalYawToEngineDeg(item.asset_hint.yaw_deg),
       scale: item.asset_hint.model_scale,
       instead: on => addFallbackItemShape(scene, item, on, [0, sy * 0.5, 0]),
     })
@@ -367,6 +368,7 @@ export function buildBuildingInterior(
       scene.model(etchModelUrl(etchName, f.asset!.variant, 'full'), {
         on: group,
         at: [0, -f.height_m * 0.5, 0],
+        turn: canonicalYawToEngineDeg(f.asset_hint.yaw_deg),
         scale: f.asset_hint.model_scale,
         instead: on => addFallbackFurniture(scene, f, on),
       })

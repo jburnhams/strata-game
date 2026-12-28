@@ -44,6 +44,8 @@ export {
   type View,
 } from './room'
 export { RoomStage, type RoomStageProps } from './RoomStage'
+export { fitted, type Framed } from './fitted'
+export { type Spot, SPOT, useSpots } from './spots'
 export { openPuffs, type PuffOptions, type Puffs } from './puffs'
 export {
   canonicalAxisToEngine,

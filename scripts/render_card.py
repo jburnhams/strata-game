@@ -302,11 +302,15 @@ def envelope(at, size: float, roll: float, yaw: float):
     return holder
 
 
-def sign(words: str, font: Path, y: float, size: float = 0.82, post: bool = True) -> None:
-    """The name as the island's post office sign: red enamel with an airmail edge, on two posts at the back."""
+def sign(words: str, font: Path, y: float, size: float = 0.82, post: bool = True, hang: bool = False) -> None:
+    """The name as the island's post office sign: red enamel with an airmail edge, on two posts at the back, or
+    with `hang` on two chains from somewhere above."""
     face = bpy.data.fonts.load(str(font))
     wide, tall, middle = 5.1, 1.25, 1.92
     for x in (-wide / 2 + 0.35, wide / 2 - 0.35):
+        if hang:
+            chain((x, y, middle + tall / 2 + 0.17))
+            continue
         rod((x, y + 0.12, middle / 2), 0.09, middle, TIMBER)
         ball((x, y + 0.12, middle + tall / 2 + 0.22), 0.13, GOLD, roughness=0.25, metallic=0.7)
         rod((x, y + 0.12, middle + tall / 2 + 0.05), 0.05, 0.24, TIMBER)
@@ -340,6 +344,37 @@ def sign(words: str, font: Path, y: float, size: float = 0.82, post: bool = True
         envelope((0, y - 0.17, top), 0.4, 0, 0)
     else:
         ball((0, y - 0.17, top), 0.17, GOLD, roughness=0.2, metallic=0.8)
+
+
+def chain(at, links: int = 9) -> None:
+    """Brass links going up from `at`, every other one turned edge on."""
+    x, y, z = at
+    for i in range(links):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.09, minor_radius=0.024, location=(x, y, z + 0.13 * i))
+        link = bpy.context.object
+        link.rotation_euler = (math.radians(90), 0, math.radians(90) if i % 2 else 0)
+        link.data.materials.append(material(GOLD, roughness=0.3, metallic=0.8))
+
+
+def board(words: str, font: Path, out: Path, samples: int) -> None:
+    """The hanging sign alone on nothing, seen from the front, to lay over a picture taken in the game."""
+    sign(words, font, 0, 0.6 if len(words) > 11 else 0.7, post=False, hang=True)
+    world = bpy.data.worlds.new("soft")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    back = world.node_tree.nodes["Background"]
+    back.inputs["Color"].default_value = (1.0, 0.86, 0.68, 1.0)
+    back.inputs["Strength"].default_value = 0.55
+    sun(2.6, (1.0, 0.85, 0.65), 50, -35, 4)
+    eye = camera((0, -10, 2.1), (0, 0, 2.1), 50)
+    eye.data.type, eye.data.ortho_scale = "ORTHO", 5.8
+    shot = bpy.context.scene
+    shot.render.engine, shot.cycles.samples, shot.cycles.use_denoising = "CYCLES", samples, True
+    shot.render.resolution_x, shot.render.resolution_y = 1200, 460
+    shot.render.film_transparent = True
+    shot.render.image_settings.file_format, shot.render.image_settings.color_mode = "PNG", "RGBA"
+    shot.render.filepath = str(out.resolve())
+    bpy.ops.render.render(write_still=True)
 
 
 def postbox(at) -> None:
@@ -493,6 +528,7 @@ def main() -> None:
     parser.add_argument("--font", type=Path, required=True)
     parser.add_argument("--out", type=Path, help="the picture to render")
     parser.add_argument("--models", type=Path, help="write the picture's things as GLB files into this folder instead")
+    parser.add_argument("--board", help="render only a hanging sign with these words, as a transparent PNG at --out")
     parser.add_argument("--animate", action="store_true", help="render a short loop as an mp4 instead of a still")
     parser.add_argument("--frames", type=int, default=72)
     parser.add_argument("--fps", type=int, default=15)
@@ -507,6 +543,11 @@ def main() -> None:
     if not args.out and not args.models:
         parser.error("give --out or --models")
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if args.board and not args.out:
+        parser.error("--board needs --out")
+    if args.board:
+        board(args.board, args.font, args.out, args.samples)
+        return
     with tempfile.TemporaryDirectory() as folder:
         etch = Etch(args.etch, Path(folder))
         if args.models:

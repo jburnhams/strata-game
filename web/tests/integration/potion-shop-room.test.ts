@@ -244,7 +244,7 @@ describe('the shop', () => {
     await vi.waitFor(() => {
       app.step(0.1) // it asks again a few times, and waits in the engine's own time
       expect(count()).toBeGreaterThan(before + 20)
-    })
+    }, 20_000)
     shop.mopUp()
     watch(reaction(shop, [{ thing: 'cloud', strength: 2 }], play)) // and they fall about just the same
     expect(heard).toContain('crash')

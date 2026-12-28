@@ -1,9 +1,10 @@
-import { Box, Info, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
+import { Box, Info, RotateCcw, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, DataView, EmptyState, IconButton, Input, Skeleton, Slider, ToggleGroup, useLoad } from 'strata-react'
+import { Button, DataView, EmptyState, Input, Skeleton, Slider, ToggleGroup, useLoad } from 'strata-react'
 import { etchBaseUrl, etchPictureUrl } from '../../api'
 import { PhysicsStage3D } from '../../engine'
-import { HoldButton } from '../../screens/HoldButton'
+import { GamePage } from '../../screens/GamePage'
+import { FLOATING } from '../../screens/immersive'
 import type { GameComponentProps } from '../registry'
 import { formatMass, formatSize, loadWorldCatalog } from '../world'
 import {
@@ -89,86 +90,85 @@ export function Playground3DView({
   const hasDrawer = snapshot ? snapshot.hasDrawer : preset === 'drawer'
 
   return (
-    <div className="flex min-h-screen flex-col gap-3 bg-background p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <HoldButton onHold={onExit}>Games</HoldButton>
-          <div>
-            <h1 className="type-heading">Physics Playground 3D</h1>
-            <p className="type-caption text-muted-foreground">
-              {scaleMode === 'real' ? 'Real scale' : 'Toybox scale'} · {activeGravity.title} gravity · {snapshot?.itemCount ?? 0} things
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <GamePage
+      title="Physics Playground 3D"
+      onExit={onExit}
+      muted={muted}
+      onMuted={setMuted}
+      controls={
+        <>
+          <Button size="sm" variant="ghost" onClick={() => controllerRef.current?.bounceAll()}>
+            <Sparkles aria-hidden />
+            <span className="max-sm:sr-only">Bounce all</span>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => controllerRef.current?.loadPreset(preset)}>
+            <RotateCcw aria-hidden />
+            <span className="max-sm:sr-only">Reset</span>
+          </Button>
+        </>
+      }
+    >
+      <div
+        className="absolute inset-0 -z-10 touch-none portrait:bottom-[45%] landscape:end-100"
+        onPointerDown={e => {
+          if (e.target instanceof HTMLButtonElement) return
+          orbitDragRef.current = { x: e.clientX, y: e.clientY }
+        }}
+        onPointerMove={e => {
+          const last = orbitDragRef.current
+          if (!last) return
+          const dx = e.clientX - last.x
+          const dy = e.clientY - last.y
+          orbitDragRef.current = { x: e.clientX, y: e.clientY }
+          controllerRef.current?.orbitBy(-dx * 0.008, dy * 0.006)
+        }}
+      >
+        <PhysicsStage3D
+          label="Physics Playground 3D"
+          gravityY={activeGravity.y}
+          etchBaseUrl={etchBaseUrl()}
+          defaultLook={defaultLook}
+          muted={muted}
+          wasmBinary={wasmBinary}
+          webgpuAvailable={webgpuAvailable}
+          className="size-full min-h-0 rounded-none border-0"
+          onFrame={dt => controllerRef.current?.tick(dt)}
+          onOpen={scene => {
+            const controller = createPlayground3D(scene, {
+              catalog,
+              scaleMode,
+              gravity,
+              preset,
+              cameraPreset,
+              onChange: next => {
+                setSnapshot(next)
+                setDrawerProgress(next.drawerProgress)
+              },
+            })
+            controllerRef.current = controller
+            return () => {
+              controller.dispose()
+              controllerRef.current = null
+            }
+          }}
+        />
+      </div>
+
+      {/* What it is made of: under the picture of an upright screen, and beside that of any other. */}
+      <main
+        className={`${FLOATING} grid grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto p-3 portrait:mt-[calc(55dvh+0.5rem)] landscape:w-96 [&_[role=radiogroup]]:flex-wrap landscape:justify-self-end`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="type-caption text-muted-foreground">
+            {scaleMode === 'real' ? 'Real scale' : 'Toybox scale'} · {activeGravity.title} gravity · {snapshot?.itemCount ?? 0} things
+          </p>
           <Button size="sm" variant="outline" onClick={() => setShowInspector(v => !v)}>
             <Info aria-hidden />
             {showInspector ? 'Hide inspector' : 'Inspector'}
           </Button>
-          <IconButton label={muted ? 'Turn sound on' : 'Mute sound'} icon={muted ? VolumeX : Volume2} onClick={() => setMuted(m => !m)} />
-          <Button size="sm" variant="outline" onClick={() => controllerRef.current?.bounceAll()}>
-            <Sparkles aria-hidden />
-            Bounce all
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => controllerRef.current?.loadPreset(preset)}>
-            <RotateCcw aria-hidden />
-            Reset
-          </Button>
         </div>
-      </header>
-
-      <div className={showInspector ? 'flex min-h-96 flex-1 flex-col gap-3 lg:flex-row' : 'flex min-h-96 flex-1 flex-col'}>
-        <div
-          className="relative min-h-96 flex-1"
-          onPointerDown={e => {
-            if (e.target instanceof HTMLButtonElement) return
-            orbitDragRef.current = { x: e.clientX, y: e.clientY }
-          }}
-          onPointerMove={e => {
-            const last = orbitDragRef.current
-            if (!last) return
-            const dx = e.clientX - last.x
-            const dy = e.clientY - last.y
-            orbitDragRef.current = { x: e.clientX, y: e.clientY }
-            controllerRef.current?.orbitBy(-dx * 0.008, dy * 0.006)
-          }}
-        >
-          <PhysicsStage3D
-            label="Physics Playground 3D"
-            gravityY={activeGravity.y}
-            etchBaseUrl={etchBaseUrl()}
-            defaultLook={defaultLook}
-            muted={muted}
-            wasmBinary={wasmBinary}
-            webgpuAvailable={webgpuAvailable}
-            className="h-full min-h-96"
-            onFrame={dt => controllerRef.current?.tick(dt)}
-            onOpen={scene => {
-              const controller = createPlayground3D(scene, {
-                catalog,
-                scaleMode,
-                gravity,
-                preset,
-                cameraPreset,
-                onChange: next => {
-                  setSnapshot(next)
-                  setDrawerProgress(next.drawerProgress)
-                },
-              })
-              controllerRef.current = controller
-              return () => {
-                controller.dispose()
-                controllerRef.current = null
-              }
-            }}
-          />
-        </div>
-
         {showInspector && (
-          <aside
-            aria-label="World inspector"
-            className="grid content-start gap-3 rounded-surface border border-border bg-card p-4 lg:w-80 lg:shrink-0"
-          >
+          <aside aria-label="World inspector" className="grid content-start gap-3 border-b border-border pb-3">
             <h2 className="type-title">World inspector</h2>
             {snapshot?.selected ? (
               <div className="grid gap-2">
@@ -233,9 +233,6 @@ export function Playground3DView({
             </div>
           </aside>
         )}
-      </div>
-
-      <footer className="grid gap-3 rounded-surface border border-border bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
           <ToggleGroup
             label="Scale"
@@ -372,7 +369,7 @@ export function Playground3DView({
             )
           }
         </DataView>
-      </footer>
-    </div>
+      </main>
+    </GamePage>
   )
 }

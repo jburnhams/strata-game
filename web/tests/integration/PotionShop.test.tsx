@@ -213,7 +213,7 @@ describe('Potion Shop', () => {
     expect(bar()).toBeLessThan(50)
     release()
     fireEvent.error(screen.getByRole('img', { name: 'Potion Shop' }))
-    expect(screen.getByRole('heading', { name: 'Potion Shop' })).toBeInTheDocument() // it has no picture
+    expect(screen.getByText('Potion Shop', { selector: 'p' })).toBeInTheDocument() // it has no picture
     await waitFor(() => {
       play(0.1)
       expect(screen.queryByRole('meter')).toBeNull()
@@ -404,7 +404,7 @@ describe('Potion Shop', () => {
     localStorage.clear()
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { user } = await open([order], { user: { advanceTimers: vi.advanceTimersByTime } })
-    await user.click(button('Turn sound off')) // a recording never ends here, and Pip waits for it
+    await user.click(button('Sound')) // a recording never ends here, and Pip waits for it
     const read = () => {
       act(() => {
         vi.advanceTimersByTime(10_000)
@@ -516,7 +516,7 @@ describe('Potion Shop', () => {
     })
     press('Pour Echo', 2)
     press('Pull the lever')
-    await user.click(button('Turn sound off'))
+    await user.click(button('Sound'))
     const before = audio.started()
     play(PAST)
     expect(audio.started()).toBe(before)
@@ -556,7 +556,7 @@ describe('Potion Shop', () => {
         vi.advanceTimersByTime(LINGER)
       })
     expect(rest('Pull the lever', 'touch')).toEqual([])
-    expect(rest('Turn sound off', 'mouse')).toEqual([])
+    expect(rest('Sound', 'mouse')).toEqual([])
     expect(rest('Pull the lever', 'mouse')).toEqual([CALLED.lever])
     expect(rest('Ask Bramble for help', 'mouse')).toEqual([CALLED.bramble])
   })
@@ -609,11 +609,11 @@ describe('Potion Shop', () => {
     const kinds = [CALLED.bottle, CALLED.book, CALLED.cactus] as string[]
     stopSpeaking()
     for (let x = 2; x < 100; x += 3) fireEvent.pointerDown(main, { clientX: x, clientY: 40 })
-    await user.click(button('Turn sound off'))
+    await user.click(button('Sound'))
     expect(kinds).toContain(speech.said.at(-1)!.text)
     const said = speech.said.length
     press('Ask Bramble for help')
     expect(speech.said).toHaveLength(said)
-    await user.click(button('Turn sound on'))
+    await user.click(button('Sound'))
   })
 })

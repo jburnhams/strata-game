@@ -13,7 +13,6 @@ export type TheatreStage3DProps = {
   readonly metaByName: Readonly<Record<string, ModelMetaSummary>>
   readonly onFrame?: (dt: number) => void
   readonly webgpuAvailable?: boolean
-  readonly wide?: boolean
 }
 
 const STAGE_SKY = '#241a2e'
@@ -180,7 +179,7 @@ function applyPose(scene: BlockScene, handles: StageHandles, pose: StagePose): v
   }
 }
 
-export function TheatreStage3D({ label, pose, onFrame, webgpuAvailable, wide = false }: TheatreStage3DProps) {
+export function TheatreStage3D({ label, pose, onFrame, webgpuAvailable }: TheatreStage3DProps) {
   const sceneRef = useRef<BlockScene | null>(null)
   const handlesRef = useRef<StageHandles | null>(null)
   const poseRef = useRef(pose)
@@ -280,18 +279,12 @@ export function TheatreStage3D({ label, pose, onFrame, webgpuAvailable, wide = f
   }, [sig, pose])
 
   return (
-    <div
-      className={
-        wide
-          ? 'relative size-full overflow-hidden'
-          : 'relative size-full min-h-56 overflow-hidden rounded-surface border border-border bg-card'
-      }
-    >
+    <div className="relative size-full overflow-hidden">
       <EngineStage
         label={label}
         sceneOptions={THEATRE_SCENE_OPTIONS}
         webgpuAvailable={webgpuAvailable}
-        className={wide ? 'absolute inset-0 size-full min-h-0 rounded-none border-0' : 'absolute inset-0 size-full min-h-0'}
+        className="absolute inset-0 size-full min-h-0 rounded-none border-0"
         onOpen={scene => {
           sceneRef.current = scene
           scene.setSky(poseRef.current.sepia ? '#6e5c45' : STAGE_SKY)

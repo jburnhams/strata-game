@@ -125,6 +125,58 @@
     "title": "Bell",
     "type": "object"
    },
+   "CakeOrder": {
+    "properties": {
+     "begun": {
+      "title": "Begun",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "bake",
+       "finish"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mice": {
+      "title": "Mice",
+      "type": "integer"
+     },
+     "most_deep": {
+      "title": "Most Deep",
+      "type": "integer"
+     },
+     "most_wide": {
+      "title": "Most Wide",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "wide": {
+      "title": "Wide",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "mice",
+     "most_wide",
+     "most_deep",
+     "wide",
+     "begun"
+    ],
+    "title": "CakeOrder",
+    "type": "object"
+   },
    "ChapterOut": {
     "description": "A chapter of a game's levels. The game has its title, by the id.",
     "properties": {
@@ -355,7 +407,8 @@
        "works",
        "end",
        "card",
-       "miss"
+       "miss",
+       "gap"
       ],
       "title": "Asks",
       "type": "string"
@@ -374,6 +427,33 @@
       "title": "Cards",
       "type": "string"
      },
+     "choices": {
+      "default": [],
+      "items": {
+       "enum": [
+        "up",
+        "right",
+        "down",
+        "left",
+        "forward",
+        "turn_left",
+        "turn_right",
+        "jump",
+        "up_two",
+        "right_two",
+        "down_two",
+        "left_two",
+        "loop_2",
+        "loop_3",
+        "loop_4",
+        "until",
+        "if_low"
+       ],
+       "type": "string"
+      },
+      "title": "Choices",
+      "type": "array"
+     },
      "compass": {
       "default": false,
       "title": "Compass",
@@ -388,6 +468,11 @@
       ],
       "title": "Facing",
       "type": "string"
+     },
+     "gap": {
+      "default": 0,
+      "title": "Gap",
+      "type": "integer"
      },
      "given": {
       "items": {
@@ -516,6 +601,8 @@
      "kind",
      "asks",
      "answer",
+     "gap",
+     "choices",
      "stops",
      "in_order",
      "compass",
@@ -1498,6 +1585,9 @@
        },
        {
         "$ref": "#/components/schemas/MazeOut"
+       },
+       {
+        "$ref": "#/components/schemas/CakeOrder"
        }
       ],
       "title": "Puzzle"
@@ -2853,7 +2943,7 @@
     "type": "object"
    },
    "WorldAssetHint": {
-    "description": "Client rendering hints for an Etch `AssetRef` (fitted scale and whether non-full LODs exist).",
+    "description": "Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether\nnon-full LODs exist).",
     "properties": {
      "model_scale": {
       "default": 1.0,
@@ -2865,10 +2955,16 @@
       "default": false,
       "title": "Supports Lod",
       "type": "boolean"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
      }
     },
     "required": [
      "model_scale",
+     "yaw_deg",
      "supports_lod"
     ],
     "title": "WorldAssetHint",

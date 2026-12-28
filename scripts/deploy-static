@@ -13,7 +13,8 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-(cd web && npm ci && PAGES_BASE=/ npm run build:pages)
+# Nothing goes out while a game can say something that has no clip: the browser's voice would cover it unnoticed.
+(cd web && npm ci && npm run test:voice && PAGES_BASE=/ npm run build:pages)
 # A copy of its own, so that another build in this checkout cannot change what was checked.
 site="$work/site"
 cp -R web/dist-pages "$site"
@@ -28,8 +29,15 @@ tar -xzf "$work/$file" -C "$site"
 # A game that asks for something the bundle lacks must not go out: export and release again.
 jq -r '.games[] | (.models[] | "etch/models/\(.).glb"), (.sounds[] | "etch/sounds/\(.).mp3")' web/publish.json |
   while read -r needed; do test -f "$site/$needed" || { echo "the bundle lacks $needed" >&2; exit 1; }; done
-jq -e --slurpfile want web/publish.json '. as $said | [$want[0].games[].lines[]] - ($said | keys) == []' \
+jq -e --slurpfile want web/publish.json '. as $said | [$want[0].games[] | .lines[], (.parts // [])[]] - ($said | keys) == []' \
   "$site/speech.json" >/dev/null || { echo "the bundle lacks clips for some lines" >&2; exit 1; }
+jq -e --slurpfile want web/publish.json '. as $kept | [$want[0].games[] | (.asks // [])[]] - ($kept | keys) == []' \
+  <(cat "$site/asked.json" 2>/dev/null || echo '{}') >/dev/null || { echo "the bundle lacks some of what is asked by name" >&2; exit 1; }
+{
+  jq -r '.[]' "$site/speech.json"
+  test ! -f "$site/asked.json" || jq -r '.[]' "$site/asked.json"
+  jq -r 'if any(.games[]; (.world // []) != []) then "api/theatre-world.json" else empty end' web/publish.json
+} | while read -r needed; do test -f "$site/$needed" || { echo "the bundle lacks $needed" >&2; exit 1; }; done
 
 # Files named by their content or an Etch number never change, so a browser may keep them.
 printf '/%s/*\n  Cache-Control: public, max-age=31536000, immutable\n' assets etch speech > "$site/_headers"

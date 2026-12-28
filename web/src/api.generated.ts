@@ -763,6 +763,28 @@ export interface components {
             /** To */
             to: number | null;
         };
+        /** CakeOrder */
+        CakeOrder: {
+            /** Begun */
+            begun: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bake" | "finish";
+            /** Mice */
+            mice: number;
+            /** Most Deep */
+            most_deep: number;
+            /** Most Wide */
+            most_wide: number;
+            /** Name */
+            name: string;
+            /** Wide */
+            wide: number;
+        };
         /**
          * ChapterOut
          * @description A chapter of a game's levels. The game has its title, by the id.
@@ -872,7 +894,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            asks: "" | "door" | "works" | "end" | "card" | "miss";
+            asks: "" | "door" | "works" | "end" | "card" | "miss" | "gap";
             /**
              * Body
              * @default 1
@@ -884,6 +906,11 @@ export interface components {
              */
             cards: "point" | "both" | "turn";
             /**
+             * Choices
+             * @default []
+             */
+            choices: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4" | "until" | "if_low")[];
+            /**
              * Compass
              * @default false
              */
@@ -893,6 +920,11 @@ export interface components {
              * @enum {string}
              */
             facing: "up" | "right" | "down" | "left";
+            /**
+             * Gap
+             * @default 0
+             */
+            gap: number;
             /** Given */
             given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4" | "until" | "if_low")[];
             /** Hand */
@@ -1325,7 +1357,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"] | components["schemas"]["CakeOrder"];
             /** Score */
             score: number | null;
             /** Tries */
@@ -1857,7 +1889,8 @@ export interface components {
         };
         /**
          * WorldAssetHint
-         * @description Client rendering hints for an Etch `AssetRef` (fitted scale and whether non-full LODs exist).
+         * @description Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether
+         *     non-full LODs exist).
          */
         WorldAssetHint: {
             /**
@@ -1870,6 +1903,11 @@ export interface components {
              * @default false
              */
             supports_lod: boolean;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
         };
         /**
          * WorldBuildingMeta

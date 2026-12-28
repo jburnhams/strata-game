@@ -1819,6 +1819,7 @@
         "game_slug": "turn-the-day",
         "asset_hint": {
           "model_scale": 0.64,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1837,6 +1838,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.78,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1855,6 +1857,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.84,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1873,6 +1876,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.84,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1891,6 +1895,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.72,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1909,6 +1914,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.82,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1927,6 +1933,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.63,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1945,6 +1952,7 @@
         "game_slug": "potion-shop",
         "asset_hint": {
           "model_scale": 0.79,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       },
@@ -1963,6 +1971,7 @@
         "game_slug": null,
         "asset_hint": {
           "model_scale": 0.83,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       }
@@ -1970,30 +1979,37 @@
     "prop_hints": {
       "lamp": {
         "model_scale": 1.0,
+        "yaw_deg": 0.0,
         "supports_lod": false
       },
       "tree": {
         "model_scale": 1.22,
+        "yaw_deg": 0.0,
         "supports_lod": true
       },
       "bush": {
         "model_scale": 1.0,
+        "yaw_deg": 0.0,
         "supports_lod": true
       },
       "bench": {
         "model_scale": 1.0,
+        "yaw_deg": 0.0,
         "supports_lod": true
       },
       "fountain": {
         "model_scale": 0.6,
+        "yaw_deg": 0.0,
         "supports_lod": true
       },
       "postbox": {
         "model_scale": 1.0,
+        "yaw_deg": 0.0,
         "supports_lod": true
       },
       "bollard": {
         "model_scale": 1.0,
+        "yaw_deg": 0.0,
         "supports_lod": false
       }
     }
@@ -3414,6 +3430,7 @@
           "game_slug": "turn-the-day",
           "asset_hint": {
             "model_scale": 0.64,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3432,6 +3449,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.78,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3450,6 +3468,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3468,6 +3487,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3486,6 +3506,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.72,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3504,6 +3525,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.82,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3522,6 +3544,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.63,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3540,6 +3563,7 @@
           "game_slug": "potion-shop",
           "asset_hint": {
             "model_scale": 0.79,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -3558,6 +3582,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.83,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -3565,30 +3590,37 @@
       "prop_hints": {
         "lamp": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         },
         "tree": {
           "model_scale": 1.22,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bush": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bench": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "postbox": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bollard": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       }
@@ -5224,6 +5256,7 @@
           "game_slug": "turn-the-day",
           "asset_hint": {
             "model_scale": 0.64,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5242,6 +5275,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.78,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5260,6 +5294,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5278,6 +5313,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5296,6 +5332,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.72,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5314,6 +5351,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.82,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5332,6 +5370,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.63,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5350,6 +5389,7 @@
           "game_slug": "potion-shop",
           "asset_hint": {
             "model_scale": 0.79,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -5368,6 +5408,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.83,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -5375,30 +5416,37 @@
       "prop_hints": {
         "lamp": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         },
         "tree": {
           "model_scale": 1.22,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bush": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bench": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "postbox": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bollard": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       }
@@ -7223,6 +7271,7 @@
           "game_slug": "turn-the-day",
           "asset_hint": {
             "model_scale": 0.64,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7241,6 +7290,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.78,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7259,6 +7309,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7277,6 +7328,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7295,6 +7347,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.72,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7313,6 +7366,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.82,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7331,6 +7385,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.63,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7349,6 +7404,7 @@
           "game_slug": "potion-shop",
           "asset_hint": {
             "model_scale": 0.79,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -7367,6 +7423,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.83,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -7374,30 +7431,37 @@
       "prop_hints": {
         "lamp": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         },
         "tree": {
           "model_scale": 1.22,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bush": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bench": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "postbox": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bollard": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       }
@@ -9384,6 +9448,7 @@
           "game_slug": "turn-the-day",
           "asset_hint": {
             "model_scale": 0.64,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9402,6 +9467,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.78,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9420,6 +9486,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9438,6 +9505,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9456,6 +9524,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.72,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9474,6 +9543,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.82,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9492,6 +9562,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.63,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9510,6 +9581,7 @@
           "game_slug": "potion-shop",
           "asset_hint": {
             "model_scale": 0.79,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -9528,6 +9600,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.83,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -9535,30 +9608,37 @@
       "prop_hints": {
         "lamp": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         },
         "tree": {
           "model_scale": 1.22,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bush": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bench": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "postbox": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bollard": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       }
@@ -11653,6 +11733,7 @@
           "game_slug": "turn-the-day",
           "asset_hint": {
             "model_scale": 0.64,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11671,6 +11752,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.78,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11689,6 +11771,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11707,6 +11790,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.84,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11725,6 +11809,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.72,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11743,6 +11828,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.82,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11761,6 +11847,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.63,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11779,6 +11866,7 @@
           "game_slug": "potion-shop",
           "asset_hint": {
             "model_scale": 0.79,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -11797,6 +11885,7 @@
           "game_slug": null,
           "asset_hint": {
             "model_scale": 0.83,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -11804,30 +11893,37 @@
       "prop_hints": {
         "lamp": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         },
         "tree": {
           "model_scale": 1.22,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bush": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bench": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "postbox": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": true
         },
         "bollard": {
           "model_scale": 1.0,
+          "yaw_deg": 0.0,
           "supports_lod": false
         }
       }
@@ -12023,6 +12119,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12049,6 +12146,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12082,6 +12180,7 @@
           },
           "asset_hint": {
             "model_scale": 0.75,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -12109,6 +12208,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12134,6 +12234,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12159,6 +12260,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12184,6 +12286,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12209,6 +12312,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12234,6 +12338,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12266,6 +12371,7 @@
           },
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": true
           }
         }
@@ -12462,6 +12568,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -12596,6 +12703,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12622,6 +12730,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -12656,6 +12765,7 @@
           },
           "asset_hint": {
             "model_scale": 0.65,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12688,6 +12798,7 @@
           },
           "asset_hint": {
             "model_scale": 0.65,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12720,6 +12831,7 @@
           },
           "asset_hint": {
             "model_scale": 0.65,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -12859,7 +12971,8 @@
             "params": {}
           },
           "asset_hint": {
-            "model_scale": 0.68,
+            "model_scale": 0.82,
+            "yaw_deg": 180.0,
             "supports_lod": false
           }
         },
@@ -12886,6 +12999,7 @@
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         },
@@ -12918,7 +13032,8 @@
             "params": {}
           },
           "asset_hint": {
-            "model_scale": 1.25,
+            "model_scale": 1.55,
+            "yaw_deg": 0.0,
             "supports_lod": false
           }
         }
@@ -12952,8 +13067,9 @@
             "params": {}
           },
           "asset_hint": {
-            "model_scale": 1.0,
-            "supports_lod": true
+            "model_scale": 1.3,
+            "yaw_deg": 0.0,
+            "supports_lod": false
           }
         },
         {
@@ -12976,7 +13092,7 @@
           "colour": "#b97b38",
           "shape": "loaf",
           "asset": {
-            "etch_name": "bread",
+            "etch_name": "baguette bread",
             "variant": "",
             "generator_kind": null,
             "generator_type": null,
@@ -12984,8 +13100,9 @@
             "params": {}
           },
           "asset_hint": {
-            "model_scale": 1.0,
-            "supports_lod": true
+            "model_scale": 0.95,
+            "yaw_deg": 0.0,
+            "supports_lod": false
           }
         }
       ],

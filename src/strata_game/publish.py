@@ -8,13 +8,15 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import subprocess
 import tarfile
 import tempfile
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from pydantic import Field
 from strata_python.contracts import ApiModel
@@ -24,6 +26,9 @@ from strata_game import speech
 # The licences a file may have to be published. Anything else stops the export, so a person looks at it first.
 OPEN_LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0", "Apache-2.0", "Public domain", "Stability AI Community License"})
 VOICE_CREDIT = {"name": "voice", "licence": "Apache-2.0", "source": "https://huggingface.co/hexgrad/Kokoro-82M"}
+WORDS_CREDIT = {"name": "word meanings", "licence": "CC-BY-4.0", "source": "https://en-word.net/"}
+# Drawings made for these games (by hand or by our own agent) carry no third-party licence.
+OWN_DRAWINGS = ("seed:", "strata-agent:")
 BITRATE = "48k"  # mono speech and short effects
 
 
@@ -33,6 +38,9 @@ class Game(ApiModel):
     painted: list[str] = Field(default_factory=list)  # a model repainted by Etch, as `number#rrggbb`
     sounds: list[int]
     lines: list[str]
+    parts: list[str] = Field(default_factory=list)  # pieces of lines, stitched as they are said
+    world: list[str] = Field(default_factory=list)  # concepts whose world facts go with the game
+    asks: list[str] = Field(default_factory=list)  # asked of Etch by name, as the game's server is asked
 
 
 class Manifest(ApiModel):
@@ -59,6 +67,12 @@ def _get(url: str) -> bytes:
         return answer.read()
 
 
+def _best(url: str) -> tuple[bytes, str]:
+    """A best sound, and the number of the take that Etch chose."""
+    with urllib.request.urlopen(url, timeout=60) as answer:  # noqa: S310 - the operator's own Etch
+        return answer.read(), answer.headers.get("x-etch-sound-id", "")
+
+
 def _mp3(wav: bytes) -> bytes:
     """A wav as a small mp3, which every browser can play."""
     command = ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-ac", "1", "-b:a", BITRATE]
@@ -81,23 +95,83 @@ def _mp3(wav: bytes) -> bytes:
     return subprocess.run(command, input=wav, capture_output=True, check=True).stdout  # noqa: S603 - our own arguments
 
 
-def _credit(etch: str, kind: str, ident: int) -> dict[str, Any]:
-    address = f"{etch}/api/v1/instances/{ident}/model/meta" if kind == "model" else f"{etch}/api/v1/sounds/{ident}/meta"
-    meta = json.loads(_get(address))
+def _checked(kind: str, ident: int | str, meta: dict[str, Any]) -> dict[str, Any]:
     licence = str(meta.get("licence") or "")
+    source = str(meta.get("source") or meta.get("source_ref"))
+    if not licence and kind == "picture" and source.startswith(OWN_DRAWINGS):
+        return {"name": str(meta.get("name")), "licence": "Own work", "source": source}
     if licence not in OPEN_LICENCES:
         raise ValueError(f"Etch {kind} {ident} has licence {licence or 'none'}, which is not one to publish.")
-    credit = {"name": str(meta.get("name") or f"{kind} {ident}"), "licence": licence, "source": str(meta.get("source"))}
-    if meta.get("author"):
-        credit["author"] = str(meta["author"])
+    credit = {"name": str(meta.get("name") or f"{kind} {ident}"), "licence": licence, "source": source}
+    if author := meta.get("author") or meta.get("attribution"):
+        credit["author"] = str(author)
     return credit
 
 
-def _clips(spoken: speech.Speech, lines: list[str]) -> dict[str, Path]:
+def _credit(etch: str, kind: str, ident: int) -> dict[str, Any]:
+    address = f"{etch}/api/v1/instances/{ident}/model/meta" if kind == "model" else f"{etch}/api/v1/sounds/{ident}/meta"
+    return _checked(kind, ident, json.loads(_get(address)))
+
+
+def filed(path: str) -> str:
+    """Where an answer to `path` is kept: the same name as `filed` in `web/src/api.ts`."""
+    ending = next(
+        (end for mark, end in (("/model.glb", "glb"), (".wav", "mp3"), ("/pictures/", "svg")) if mark in path), "json"
+    )
+    # A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
+    number = 2_166_136_261
+    for byte in path.encode():
+        number = ((number ^ byte) * 16_777_619) % 2**32
+    name = re.sub(r"[^a-zA-Z0-9]+", "_", path.removeprefix("/api/"))
+    return f"api/{name[:70]}_{number:08x}.{ending}"
+
+
+def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
+    """The answer to a model, sound, picture or model's details asked for by name, and the credit for it."""
+    if not path.startswith("/api/etch/"):
+        raise ValueError(f"{path} is not one of Etch's, so it cannot be published.")
+    address = f"{etch}/api/{path.removeprefix('/api/etch/')}"
+    asked = urllib.parse.urlsplit(address)
+    name = asked.path.rpartition("/")[2]
+    if asked.path.endswith("/model.glb"):
+        variant = urllib.parse.parse_qs(asked.query).get("variant", [""])[0]
+        meta = f"{address.partition('/model.glb')[0]}/meta?variant={urllib.parse.quote(variant)}"
+        return _get(address), _checked("model", path, json.loads(_get(meta)))
+    if "/v1/models/" in asked.path and name == "meta":
+        answer = _get(address)
+        return answer, _checked("model", path, json.loads(answer))
+    if "/v1/pictures/" in asked.path:
+        # The look that was asked for is the one whose licence counts.
+        look = urllib.parse.parse_qs(asked.query).get("look", [""])[0]
+        meta = f"{etch}{asked.path}/meta?{urllib.parse.urlencode({'look': look})}"
+        return _get(address), _checked("picture", path, json.loads(_get(meta)))
+    if asked.path.endswith("/sounds/best.wav"):
+        # The take that was served, not another of the same name, is the one whose licence counts.
+        wav, take = _best(address)
+        if not take:
+            raise ValueError(f"Etch has no sound for {path}.")
+        return wav, _checked("sound", path, json.loads(_get(f"{etch}/api/v1/sounds/{take}/meta")))
+    raise ValueError(f"{path} is not something that can be published.")
+
+
+def _world(taxonomy: str, names: list[str]) -> bytes:
+    """What the taxonomy says of these concepts, without their keywords and descriptions, which no game reads."""
+    every = cast("list[dict[str, Any]]", json.loads(_get(f"{taxonomy}/api/v1/concepts"))["concepts"])
+    cast_of = set(names)
+    wanted: list[dict[str, Any]] = [{**c, "names": [], "description": ""} for c in every if c["name"] in cast_of]
+    missing = set(names) - {c["name"] for c in wanted}
+    if missing:
+        raise ValueError(f"The taxonomy has no {', '.join(sorted(missing))}.")
+    asked = urllib.parse.urlencode([("concept", c["id"]) for c in wanted])
+    colouring = json.loads(_get(f"{taxonomy}/api/v1/colouring?{asked}"))
+    return json.dumps({"concepts": wanted, "colouring": colouring}, sort_keys=True).encode()
+
+
+def _clips(spoken: speech.Speech, lines: list[str], parts: list[str]) -> dict[str, Path]:
     """Every line's clip, made now if it has none."""
-    if spoken.clips(lines).making:
+    if spoken.clips(lines, parts).making:
         spoken.wait()
-    made = spoken.clips(lines)
+    made = spoken.clips(lines, parts)
     if made.making:
         raise ValueError(f"{made.making} lines have no clip. Is strata-models running?")
     return {line: spoken.path_of(Path(address).stem) for line, address in made.clips.items()}
@@ -108,6 +182,7 @@ def build(
     *,
     etch: str,
     spoken: speech.Speech,
+    taxonomy: str = "",
     cards: Path,
     out: Path,
     encode: Callable[[bytes], bytes] = _mp3,
@@ -115,7 +190,10 @@ def build(
     """Writes the bundle to `out`. The same content makes the same bytes, so its hash names it."""
     files: dict[str, bytes] = {}
     said: dict[str, str] = {}
+    asked: dict[str, str] = {}  # where each thing asked for by name is kept, for `deploy-static` to check
     credits: list[dict[str, Any]] = [VOICE_CREDIT]
+    if len([game.slug for game in manifest.games if game.world]) > 1:
+        raise ValueError("Only one game may list a world: the bundle holds one.")
     for game in manifest.games:
         for ident in game.models:
             credits.append(_credit(etch, "model", ident))
@@ -127,7 +205,16 @@ def build(
         for ident in game.sounds:
             credits.append(_credit(etch, "sound", ident))
             files[f"etch/sounds/{ident}.mp3"] = encode(_get(f"{etch}/api/v1/sounds/{ident}.wav"))
-        for line, clip in _clips(spoken, game.lines).items():
+        for path in game.asks:
+            answer, credit = _asked(etch, path)
+            if credit not in credits:
+                credits.append(credit)
+            files[filed(path)] = encode(answer) if ".wav" in path else answer
+            asked[path] = filed(path)
+        if game.world:
+            files["api/theatre-world.json"] = _world(taxonomy, game.world)
+            credits.append(WORDS_CREDIT)
+        for line, clip in _clips(spoken, game.lines, game.parts).items():
             name = f"speech/{clip.stem}.mp3"
             said[line] = name
             if name not in files:
@@ -136,10 +223,11 @@ def build(
         if not card.is_file():
             raise ValueError(f"There is no card picture at {card}. Make it with scripts/render_card.py.")
         files[f"cards/{game.slug}.jpg"] = card.read_bytes()
-        moving = card.with_suffix(".mp4")
-        if not moving.is_file():
-            raise ValueError(f"There is no moving picture at {moving}. Make it with scripts/render_card.py --animate.")
-        files[f"cards/{game.slug}.mp4"] = moving.read_bytes()
+        moving = card.with_suffix(".mp4")  # without one the card is left still
+        if moving.is_file():
+            files[f"cards/{game.slug}.mp4"] = moving.read_bytes()
+    if asked:
+        files["asked.json"] = json.dumps(asked, sort_keys=True).encode()
     files["speech.json"] = json.dumps(said, sort_keys=True).encode()
     files["credits.json"] = json.dumps(credits, indent=1).encode()
 

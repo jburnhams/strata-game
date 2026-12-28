@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { TAXONOMY_CONCEPT_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 import { server } from '../utils/server'
 import { screen, waitFor } from '../utils/render'
 
@@ -20,6 +21,9 @@ afterAll(() => {
   vi.unstubAllEnvs()
   vi.resetModules()
 })
+
+// A game's code is loaded on the first visit, which on a CI machine can take longer than the default five seconds.
+vi.setConfig({ testTimeout: 60_000 })
 
 describe('the static edition', () => {
   beforeEach(() => server.use(http.get('*/etch/*', () => new HttpResponse(new ArrayBuffer(0)))))
@@ -134,5 +138,64 @@ describe('the static edition', () => {
     expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play The Treasure Maze' })).toBeInTheDocument()
+  })
+
+  it('ignores a run in the address in every game', async () => {
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring: [] })),
+      http.get('*/api/etch_*', () => new HttpResponse(null, { status: 404 })),
+    )
+    renderRoutes(edition.routes, { route: '/silly-theatre?run=12&from=flashtap' })
+    expect(await screen.findByRole('group', { name: 'Add a word' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Games' })).toBeInTheDocument()
+  })
+
+  it('has the potion shop too, asking for the published answers by name', async () => {
+    expect(api.served('/api/etch/v1/models/potion%20shop/model.glb?variant=jar')).toContain(
+      'api/etch_v1_models_potion_20shop_model_glb_variant_jar_1c41ca90.glb',
+    )
+    expect(api.etchBestSoundUrl('potion shop', 'tap')).toContain('api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3')
+    expect(api.filed('/api/etch/v1/pictures/bear?format=svg')).toMatch(/\.svg$/)
+    expect(api.filed('/api/etch/v1/models/bear/meta')).toBe('api/etch_v1_models_bear_meta_cc5adadf.json')
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/etch_*', () => new HttpResponse(new ArrayBuffer(0))),
+    )
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Play The Potion Shop' }))
+    await user.click(await screen.findByRole('button', { name: 'Chapters' }, { timeout: 20_000 }))
+    expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
+    expect(await screen.findByRole('link', { name: 'Play The Potion Shop' })).toBeInTheDocument()
+  })
+
+  it('has the theatre too, with its cast’s words from beside the page', async () => {
+    const { fetchVariedSoundUrls } = await import('../../src/games/silly-theatre/assets')
+    // One take of each sound is published, so there is no list to ask for.
+    expect(await fetchVariedSoundUrls('stage', 'applause')).toEqual([api.etchBestSoundUrl('stage', 'applause')])
+    const asked: string[] = []
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/theatre-world.json', ({ request }) => {
+        asked.push(request.url)
+        const colouring = [{ concept_id: TAXONOMY_CONCEPT_FIXTURES[0]!.id, colours: ['brown'] }]
+        return HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring })
+      }),
+      http.get('*/api/etch_*', () => new HttpResponse(null, { status: 404 })),
+    )
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Play The Silly Theatre' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, { timeout: 20_000 })).toBeInTheDocument()
+    await waitFor(() => expect(asked).not.toHaveLength(0), { timeout: 20_000 })
+    // The word tiles ask for the one look that was published, whatever this device last chose.
+    const tiles = await screen.findByRole('group', { name: 'Add a word' }, { timeout: 20_000 })
+    const shown = [...tiles.querySelectorAll('img')].map(picture => picture.getAttribute('src'))
+    const published = ['bear', 'frog', 'duck', 'cat'].map(name => api.etchPictureUrl(name, 64, 'child-vivid'))
+    expect(shown).toEqual(published)
+    await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
+    expect(await screen.findByRole('link', { name: 'Play The Silly Theatre' })).toBeInTheDocument()
   })
 })

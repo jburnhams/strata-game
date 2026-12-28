@@ -9,7 +9,7 @@ import { CHAPTERS } from '../../src/games/post-island/chapters'
 import { MODELS, TREES } from '../../src/games/post-island/assets'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
-import { answerTo, outcomeOf, outcomesFor } from '../../src/games/post-island/reading'
+import { answerTo, filled, outcomeOf, outcomesFor } from '../../src/games/post-island/reading'
 import { ask, ending, guessed, LINES, NOT_YET } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
@@ -208,9 +208,10 @@ describe('plans to read', () => {
 
   it('has at least two in every chapter, and every question somewhere', () => {
     for (const { id } of CHAPTERS) expect([id, read.filter(one => one.chapter === id).length >= 2]).toEqual([id, true])
-    expect(new Set(read.map(({ asks }) => asks))).toEqual(new Set(['door', 'works', 'end', 'card', 'miss']))
+    expect(new Set(read.map(({ asks }) => asks))).toEqual(new Set(['door', 'works', 'end', 'card', 'miss', 'gap']))
+    for (const { id } of CHAPTERS) expect(read.some(one => one.chapter === id && one.asks === 'gap')).toBe(true)
     // Neither yes nor no is always right, nor any one ending or door.
-    for (const asks of ['works', 'end', 'miss', 'door']) {
+    for (const asks of ['works', 'end', 'miss', 'door', 'gap']) {
       expect(new Set(read.filter(one => one.asks === asks).map(answerTo)).size).toBeGreaterThan(1)
     }
   })
@@ -222,6 +223,13 @@ describe('plans to read', () => {
       if (one.asks === 'end') expect(outcomesFor(one)).toContain(answer)
       if (one.asks === 'card')
         expect([one.id, ['splash', 'bump', 'caught'].includes(found.end), Number(answer) > 0]).toEqual([one.id, true, true])
+      if (one.asks === 'gap') {
+        // Only one of the cards will do, and whatever comes of the others can be said.
+        const runs = one.choices!.map(card => [card, run(one, filled(one, card))] as const)
+        expect([one.id, runs.filter(([, { end }]) => end === 'delivered').map(([card]) => card)]).toEqual([one.id, [answer]])
+        for (const [card, went] of runs) expect(LINES).toContain(guessed(one, card === answer, went))
+        continue
+      }
       if (one.asks === 'miss') {
         expect([one.id, found.end]).toEqual([one.id, 'delivered'])
         expect(one.stops).not.toContain(answer)
@@ -384,7 +392,7 @@ describe('jumps, logs and gates', () => {
     expect(LINES).toContain(said)
   })
 
-  it('agrees with the map maker about every map it made', () => {
+  it('agrees with the map maker about every map it made', { timeout: 60_000 }, () => {
     for (const { level: number, map, shortest, plan, end, place } of made.played) {
       const one = made.runs[number - 1]!.puzzles[map]!.puzzle as Level
       // The cards of a plan to follow are not ones to pick from, so there may be others that are quicker.

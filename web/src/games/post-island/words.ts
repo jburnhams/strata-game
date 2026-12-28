@@ -25,9 +25,19 @@ const worksFor = (to: string) => `${FOLLOW} Will Tuppence get to the ${to} doorm
 const HAPPENS = `${FOLLOW} What will happen to Tuppence? Press your answer.`
 const TROUBLE = 'This plan goes wrong on the way. Press the card where it happens.'
 const MISSED = `${FOLLOW} One door gets no parcel. Press its colour.`
+const gapTo = (where: string) => `One card is missing. Press the card that takes ${where}.`
+const GAP_ALL = gapTo('a parcel to every coloured doormat')
+const gapFor = (to: string) => gapTo(`Tuppence to the ${to} doormat`)
 /** The question about the plan. */
-const question = ({ asks, answer }: Level) =>
-  asks === 'works' ? worksFor(home(answer)) : asks === 'end' ? HAPPENS : asks === 'card' ? TROUBLE : asks === 'miss' ? MISSED : PREDICT
+const question = ({ asks, answer, stops }: Level) =>
+  ({
+    works: worksFor(home(answer)),
+    end: HAPPENS,
+    card: TROUBLE,
+    miss: MISSED,
+    door: PREDICT,
+    gap: stops ? GAP_ALL : gapFor(home(answer)),
+  })[asks as Exclude<Level['asks'], '' | undefined>]
 /** The answers, on their buttons. */
 export const YES_NO = ['Yes', 'No'] as const
 export const OUTCOME_NAMES: Record<Guessable, string> = {
@@ -168,6 +178,7 @@ export function ending(level: Level, { end, moves, mat, place }: Run): string {
 
 const RIGHT = 'You read it right!'
 const WRONG = 'Not this time.'
+const FILLED = 'That is the missing card! Delivered!'
 const HAPPENED: Record<Outcome | 'elsewhere', string> = {
   there: 'She gets there.',
   short: 'The cards run out before she gets there.',
@@ -183,7 +194,9 @@ const leftOut = (right: boolean, mark: string) =>
   right ? `Yes, there is no parcel for the ${door(mark)}!` : `The ${door(mark)} gets no parcel.`
 
 /** What is said once a plan that was read has been played. */
-export function guessed({ asks, answer = '' }: Level, right: boolean, run: Run): string {
+export function guessed(level: Level, right: boolean, run: Run): string {
+  const { asks, answer = '' } = level
+  if (asks === 'gap') return right ? FILLED : ending(level, run)
   if (asks === 'miss') return leftOut(right, answer)
   if (asks === 'door') return stoppedAt(right, answer)
   const outcome = outcomeOf(run)
@@ -193,7 +206,7 @@ export function guessed({ asks, answer = '' }: Level, right: boolean, run: Run):
 }
 
 /** The other buttons on the screen. */
-const BUTTONS = 'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Save it again,Show me'.split(',')
+const BUTTONS = 'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Save it again,Show me'.split(',')
 
 /** Every way to pick doors one after another, from two to three of them. */
 const MARKS = Object.keys(DOORS)
@@ -208,6 +221,8 @@ export const LINES: readonly string[] = [
   HAPPENS,
   TROUBLE,
   MISSED,
+  GAP_ALL,
+  FILLED,
   ...YES_NO,
   ...Object.values(OUTCOME_NAMES),
   DELIVER_ALL,
@@ -222,6 +237,8 @@ export const LINES: readonly string[] = [
       HAPPENS,
       TROUBLE,
       MISSED,
+      GAP_ALL,
+      gapFor(home()),
       worksFor(home()),
       ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),
     ].map(then => `${first} ${then}`),
@@ -231,7 +248,7 @@ export const LINES: readonly string[] = [
   avoid(),
   ...HAZARDS.flatMap(kind => [avoid(kind), fetch([kind]), caught(kind, true), caught(kind, false)]),
   ...HAZARDS.flatMap((kind, at) => HAZARDS.slice(at + 1).map(next => fetch([kind, next]))),
-  ...MARKS.flatMap(mark => [deliverTo(mark), fixTo(mark), worksFor(colour(mark)), short(colour(mark))]),
+  ...MARKS.flatMap(mark => [deliverTo(mark), fixTo(mark), worksFor(colour(mark)), gapFor(colour(mark)), short(colour(mark))]),
   ...pairs.map(([went, to]) => wrongDoor(went, to)),
   SHORT_ALL,
   PAST,

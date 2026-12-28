@@ -2,6 +2,103 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Market World W2a: shared `TownDocument`, `ComplexityTier`, live Etch GLBs, and UK sky)
+
+**Market World now uses `strata-python`'s shared 6-layer `TownDocument` and `ComplexityTier`/`SeededRNG`, renders approved Etch GLBs with plain-shape stand-ins, and shares *Turn the Day*'s UK astronomical sky and A* pathfinder.** Asked: "yes w2a", "look to use common code added to strata-python for generators and complexity etc".
+
+- `src/strata_game/world.py`: refactored onto `strata_python.model3d.town` (`TownDocument`, `TownGrid`, `TownNetwork`, `TownLot`, `PlacedBuilding`, `PlacedProp`, `TownPlace`, `TownEnvironment`, `AssetRef`) and `strata_python.model3d.params` (`ComplexityTier`, `COMPLEXITY_NAMES`, `parse_complexity`, `SeededRNG`); added `WorldAssetHint`, `WorldBuildingMeta`, `build_district_slice(complexity=, seed=)`, verified full approved Etch `AssetRef`s for all 9 buildings, 7 prop types (upgrading trees/bushes to Etch PR #118's detailed `deciduous tree`/`evergreen tree`/`bush` variants and benches to `bench` `detailed`, `supports_lod=True` for plain models and `False` for textured models), and tier-gated streetscape props (`6/14/21/27/31` across tiers `1..5`).
+- `src/strata_game/server/app.py`: added `?complexity=` and `?seed=` query parameters on `GET /api/world/town` (`parse_complexity` raises `ValueError` → HTTP 400), and forwarded `detail=` on `GET /api/etch/v1/instances/{model_id}/model.glb`.
+- `web/src/engine/`: **new** `scenery.ts` (`createScenery`: shared `lamp`, `board`, `skyDome`, `panel` extracted from `room.ts`) and **new** `lod.ts` (`chooseDetailLevel`, `createLodController`: shared distance-based `full → medium → low → tiny → speck` LOD switcher with hysteresis and graceful fallback toward `full`); updated `room.ts` to delegate to `createScenery`; updated `world-stage.ts` (removed duplicated sine-wave `daylightAt`, exposed `lamp`, `board`, `skyDome`, `cameraEye`) and `index.ts` (re-exported `lowSpec`, `createScenery`, and `lod.ts` exports).
+- `web/src/town/`: `sky.ts` accepts `Pick<Room, 'skyDome' | 'board'>` and adds `setVisible(boolean)`; `layout.ts` accepts structural network types in `findPath` so both games share one A* implementation.
+- `web/src/games/world-explorer/`: `navigation.ts` drops duplicated `findNetworkPath`, imports `findPath` from `../../town`, adds `findWorldPath`, and reads `slice.town` + `slice.buildings_meta`; `scene-builder.ts` uses `createLodController` so exteriors render `detail=full` up close and Etch's coarser LODs afar (with `bush` stand-ins, animated `clock_tower` hands, real point lamps, countryside ground skirt, and shared `createSkyRig`/`dayAt` sky) while interiors always request `detail=full`; `WorldExplorerView.tsx` adds `Season` and `Town detail` selects, drives `stepFrame()` on frame and camera snaps, keeps the WebGPU stage mounted across detail tier changes, and shows Etch asset + sunrise/sunset/Moon phase info.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts` (added optional `detail` on `etchInstanceUrl`), `web/src/mocks/{worldFixtures.json,handlers.ts}`: regenerated schemas and fixtures for all 5 complexity tiers.
+- `tests/unit/test_world.py`, `tests/unit/test_server.py`, `web/tests/unit/logic.test.ts`, `web/tests/unit/world-explorer.test.ts`, `web/tests/integration/WorldExplorer.test.tsx`: updated for `TownDocument`, upgraded props, `detail=` proxy/URL forwarding, `chooseDetailLevel`/`createLodController` hysteresis + fallback + caching, GLB load/fallback paths, `Season` and `Town detail` controls, and MSW 400 validation.
+- `docs/world-plan.md`, `docs/overview.md`: marked Phase W2a complete and documented the shared engine/world plumbing.
+- The bakery's models come from the shared `bakery.json`, so Market World stands the same counter, oven and bread as Turn the Day and Cube Cakes; `WorldAssetHint` gains `yaw_deg` for which way a model faces.
+- `web/src/engine/block-scene.ts`: a part turned before its model has its parts is turned as soon as it has. The clock tower's hands stood at 10:00 until the time was moved.
+
+## 2026-12-28 (Public site: title boards and moving pictures)
+
+**Potion Shop and The Silly Theatre have hanging title boards and move on hover.** Asked: "update potion shop header image to have similar title to others hanging down and make animated clip for it too".
+
+- `scripts/render_card.py --board` renders the post office sign alone, hung on chains, on a transparent background. The
+  two cards are frames filmed in the game with the board laid over them.
+
+## 2026-12-28 (Cube Cakes, and one bakery for every game)
+
+**A new game, Cube Cakes (chapters 1 to 4), and one Corner Bakery in place of the two that did not match.** Asked: "start building cube cakes - look to reuse common code and assets and contribute them as well. Take best and newest features from our other games" and "we want to replace our other bakeries with this new one". The spec is in learning-research `games/cube-cakes/`.
+
+- **New** `src/strata_game/cube_cakes.py` (orders, judging, four chapters, surprise recipes) on the ladder in `ladders.py`; **new** `web/src/games/cube-cakes/` with its scene, words, help and Pip's lesson; levels and mock runs written by **new** `tests/utils/cube_cakes_levels.py` and `cube_cakes_runs.py`; tests in **new** `tests/unit/test_cube_cakes.py`, `web/tests/unit/cube-cakes.test.ts`, (and `TurnTheDay.test.tsx` asks `room.add`’s calls directly, since the bigger bakery made the matcher’s miss messages use up its wait) `web/tests/integration/CubeCakes.test.tsx` and `cube-cakes-room.test.ts`; shelf and new game screenshot baselines; a story in `web/stories/play.stories.tsx`; `registry.ts`, `mocks/handlers.ts`, `openapi.json`.
+- **New** `src/strata_game/bakery.json` and `web/src/bakery/`: the bakery's size, colours, furniture and bread, used by `world.py` (Market World) and `web/src/town/` (Turn the Day). In Turn the Day, Batch the badger is the baker where the cow was.
+- The room engine takes a `finish`: **new** `web/src/engine/icing.post.wgsl`, the sugar-paste look, beside the painted one.
+- Moved out of Potion Shop so that both games use them: **new** `engine/fitted.ts`, `engine/spots.ts`, `speech/Spoken.tsx`, so `PotionShopView.tsx`, `potion-shop/shop.ts`, its unit test, `engine/index.ts` and `speech/index.ts` changed with them. `api.generated.ts` follows `openapi.json`, and `ladders.py` and `README.md` list the new game.
+- The game has the one layout (`screens/GamePage.tsx`).
+- Not yet: the new 3D models and the sounds are not approved in Etch, so plain shapes stand in; the chapters after the fourth.
+
+## 2026-12-28 (Every game: one layout)
+
+**All the games have the one look Post Island has: the picture fills the window and the controls float over it.** Asked, of The Silly Theatre having two layouts: "Yes all our games should".
+
+- **New** `web/src/screens/GamePage.tsx`: the page of a game, with Games, Chapters, Sound and Full screen in the top corner, and room for a game's own controls. Post Island, Potion Shop, The Treasure Maze, Turn the Day, The Silly Theatre and Physics Playground 3D use it. Market World follows, since it is being changed elsewhere.
+- **New** `web/src/screens/Notice.tsx`: what went wrong, below the controls. It was Potion Shop's, and Turn the Day uses it too.
+- The Silly Theatre: its page look is gone, and so is "Hover or tap any word to hear it", which only that had. Its word tiles are bigger on a large screen.
+- The Treasure Maze: the words are along the top and the arrows down the side, or along the bottom of an upright screen, so nothing covers a turning. The chapter's hint is said on its splash screen and is not shown over each maze.
+- Turn the Day: the town is behind everything, with the bells down one side and the clock and lever down the other. An upright screen has both below the town.
+- Physics Playground 3D: its settings are in one panel beside the picture, or under it.
+- `useImmersive` and the `wide` and `floating` options of `Book`, `ChapterMap`, `ChapterSplash`, `Round` and `RunRound` are gone, as there is nothing to choose. In Flashtap's page Sound is in the same corner as everywhere.
+
+## 2026-12-28 (Post Island: one layout, with big cards)
+
+**Post Island always has the look it had in full screen, and the cards of the plan are as big as there is room for.** Asked: "lets just have the one view / layout - ie the full screen look. keep the full screen button as a toggle for actual full screen. keep mobile layouts. make the cards list a lot bigger where possible - ie shrink it as number increases".
+
+- The page look is gone from `PostIslandView.tsx`, `Answers.tsx` and `ChapterShow.tsx`. The arrangements for a phone, upright and sideways, stay.
+- **New** `useFullScreen` in `web/src/screens/immersive.ts`: the button only takes and gives back the real full screen, follows the Escape key, and is not there on an iPhone, which has no such thing. A touch device held sideways still asks for it at the first tap. The Silly Theatre keeps its two layouts (`useImmersive`).
+- `slotWidth`: a card in the plan is up to 9rem wide or 16% of the height, and smaller as there are more, never under 3rem. What is on it grows with it. The cards to pick from are bigger too on a tablet or a computer.
+- How many are done is now read out in full where only "2/9" is shown (`runs/Round.tsx`).
+
+## 2026-12-28 (Potion Shop: pies for fractions)
+
+**The order sign draws each fraction as a coloured pie beside its words.** Asked: "can the requests for fractions also display coloured pie-charts segments ... next to the request".
+
+- `web/src/engine/upkeep.ts`: thrown-away paint is never set up again, even when the window changes size before the next picture (the engine threw `missing uniform binding 0` in its rebuild). Test in `web/tests/integration/upkeep.test.ts`. Not shown to be the cause of the reported black screen.
+- `words.ts`: **new** `slices`, the slices a request comes to. `shop.ts`: draws them on the sign, in the thing's colour. Drawn there rather than with strata-react's pie, because the sign is painted inside the 3D room.
+- `web/tests/unit/potion-shop.test.ts`: the slices.
+- `shop.ts`: the lines on the unnumbered jugs are twice as thick and longer, since they were faint ("yes please bolder lines").
+
+## 2026-12-28 (Post Island: fill in the missing card)
+
+**Every chapter has a level where one card of a plan is missing, and the player presses the one that makes it work.** Asked: "have a fill in the blank as well in a route - press the move to make it work".
+
+- A question of its own (`asks: "gap"`): `given` is the plan that works, `gap` the square left empty and `choices` the cards to choose from, two to four, of which only one delivers. She sets off with whatever card is pressed, so a wrong one shows why, and another can be tried.
+- `src/strata_game/post_island.py`: 14 new recipes, 112 levels in all. The gap is where the chapter's own cards are (how many times, a big step or a small one, a turn, a jump). The ladder is version 11, so surprise levels start again from level 1; ticks in chapters stay.
+- `web/src/games/post-island/`: 14 new levels, the answers in `Answers.tsx`, and **new** `Face.tsx` (a card's picture, moved out of the view so the answers can have it too).
+
+## 2026-12-28 (Public site: The Silly Theatre, under draft games)
+
+**The Silly Theatre plays without a server.** Asked: "then Draft games - potion shop, maze, silly stage".
+
+- `game export` also keeps what the taxonomy says of the cast (`api/theatre-world.json`), the models' details, the word
+  tiles' pictures and the stitched parts of lines. Pictures drawn for these games carry no third-party licence and are
+  credited as our own work; a borrowed one with none still stops the export.
+- The public copy has no fresh requests from the server, and its Games button takes one tap.
+- The voice check now covers the theatre, with thousands of free-stage sentences. It found lines with no recording
+  ("A bear is not a hat!", "You cannot eat a dragon!"), now listed; punctuation on its own is no longer read out.
+
+## 2026-12-28 (Voice: every line is checked)
+
+**A line with no clip fails the tests, and stops publishing.** Asked: "an automated check as to all possible speech in every game and then that all sound clips are made before it will publish".
+
+- `speech/unlisted.ts` notes anything said that the game does not list; every component test fails on it, and `npm run test:voice` visits each chapter and level. `scripts/deploy-static` runs that first.
+- **fixed** what it found: the clock's hour and minute buttons, and "Try again" in Silly Theatre.
+
+## 2026-12-28 (Games site: Potion Shop)
+
+**The Potion Shop is on the games site, under "Draft games".** Asked: "Draft games - potion shop, maze, silly stage".
+
+- A game can list `asks` in `web/publish.json`: models and sounds it asks the server for by name. `game export` saves each answer, and the static edition reads it from the bundle (`served` in `web/src/api.ts`).
+- There, "Games" takes one tap and there are no surprise orders.
+- A card with no moving picture stays still.
+
 ## 2026-12-28 (Post Island: read the route)
 
 **Every chapter has at least two levels where the plan is there to be read, with four new questions.** Asked: "add more levels to post island that involve the "what does the route do" premise ... Could ask if route will be successful or not, or what door". Only six of the fourteen chapters had one, and always "Which door will she stop at?".
@@ -38,6 +135,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
 - `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
 
+## 2026-12-28 (Recorded voice for the last buttons)
+
+**"Open", "Back", "Next" and "Let’s go!" with its count are said in the recorded voice.** Asked: "some voice clips are missing".
+
+- `chapters/words.ts` lists the three button names, so every game with chapters has their clips.
+- The splash screen's button names itself, so the number counting down is not said as part of it.
+
 ## 2026-12-28 (Games site: finished games and drafts)
 
 **The home page has two sections: the finished games, then "Draft games".** Asked: "top unnamed section for ready games - post island. Then Draft games - potion shop, maze, silly stage".
@@ -62,19 +166,6 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/potion-shop/`: `shop.ts` draws the shallow jug, its lines and the helper line, and looks at the jug level and from further off; `help.ts` says "half way between 300 and 400" and what a jar and ladle each take; `lesson.ts` finds the fewest presses; `PotionShopView.tsx` puts the shelves back for each new customer; `rules.ts`, `voice.ts`, `words.ts` to match.
 - `web/src/games/registry.ts`: the home page picture is Etch's `alembic`, as there is no picture called `potion`.
 - Tests in `tests/unit/` and `web/tests/` to match.
-
-## 2026-12-28 (Market World W2a: shared `TownDocument`, `ComplexityTier`, live Etch GLBs, and UK sky)
-
-**Market World now uses `strata-python`'s shared 6-layer `TownDocument` and `ComplexityTier`/`SeededRNG`, renders approved Etch GLBs with plain-shape stand-ins, and shares *Turn the Day*'s UK astronomical sky and A* pathfinder.** Asked: "yes w2a", "look to use common code added to strata-python for generators and complexity etc".
-
-- `src/strata_game/world.py`: refactored onto `strata_python.model3d.town` (`TownDocument`, `TownGrid`, `TownNetwork`, `TownLot`, `PlacedBuilding`, `PlacedProp`, `TownPlace`, `TownEnvironment`, `AssetRef`) and `strata_python.model3d.params` (`ComplexityTier`, `COMPLEXITY_NAMES`, `parse_complexity`, `SeededRNG`); added `WorldAssetHint`, `WorldBuildingMeta`, `build_district_slice(complexity=, seed=)`, verified full approved Etch `AssetRef`s for all 9 buildings, 7 prop types (upgrading trees/bushes to Etch PR #118's detailed `deciduous tree`/`evergreen tree`/`bush` variants and benches to `bench` `detailed`, `supports_lod=True` for plain models and `False` for textured models), and tier-gated streetscape props (`6/14/21/27/31` across tiers `1..5`).
-- `src/strata_game/server/app.py`: added `?complexity=` and `?seed=` query parameters on `GET /api/world/town` (`parse_complexity` raises `ValueError` → HTTP 400), and forwarded `detail=` on `GET /api/etch/v1/instances/{model_id}/model.glb`.
-- `web/src/engine/`: **new** `scenery.ts` (`createScenery`: shared `lamp`, `board`, `skyDome`, `panel` extracted from `room.ts`) and **new** `lod.ts` (`chooseDetailLevel`, `createLodController`: shared distance-based `full → medium → low → tiny → speck` LOD switcher with hysteresis and graceful fallback toward `full`); updated `room.ts` to delegate to `createScenery`; updated `world-stage.ts` (removed duplicated sine-wave `daylightAt`, exposed `lamp`, `board`, `skyDome`, `cameraEye`) and `index.ts` (re-exported `lowSpec`, `createScenery`, and `lod.ts` exports).
-- `web/src/town/`: `sky.ts` accepts `Pick<Room, 'skyDome' | 'board'>` and adds `setVisible(boolean)`; `layout.ts` accepts structural network types in `findPath` so both games share one A* implementation.
-- `web/src/games/world-explorer/`: `navigation.ts` drops duplicated `findNetworkPath`, imports `findPath` from `../../town`, adds `findWorldPath`, and reads `slice.town` + `slice.buildings_meta`; `scene-builder.ts` uses `createLodController` so exteriors render `detail=full` up close and Etch's coarser LODs afar (with `bush` stand-ins, animated `clock_tower` hands, real point lamps, countryside ground skirt, and shared `createSkyRig`/`dayAt` sky) while interiors always request `detail=full`; `WorldExplorerView.tsx` adds `Season` and `Town detail` selects, drives `stepFrame()` on frame and camera snaps, keeps the WebGPU stage mounted across detail tier changes, and shows Etch asset + sunrise/sunset/Moon phase info.
-- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts` (added optional `detail` on `etchInstanceUrl`), `web/src/mocks/{worldFixtures.json,handlers.ts}`: regenerated schemas and fixtures for all 5 complexity tiers.
-- `tests/unit/test_world.py`, `tests/unit/test_server.py`, `web/tests/unit/logic.test.ts`, `web/tests/unit/world-explorer.test.ts`, `web/tests/integration/WorldExplorer.test.tsx`: updated for `TownDocument`, upgraded props, `detail=` proxy/URL forwarding, `chooseDetailLevel`/`createLodController` hysteresis + fallback + caching, GLB load/fallback paths, `Season` and `Town detail` controls, and MSW 400 validation.
-- `docs/world-plan.md`, `docs/overview.md`: marked Phase W2a complete and documented the shared engine/world plumbing.
 
 ## 2026-12-28 (Games site: the maze, and cards that move)
 

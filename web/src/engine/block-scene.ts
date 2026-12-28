@@ -114,7 +114,8 @@ export type Block = {
 export type ModelBlock = Block & {
   /** Swings the named part of the model about a point in the model's own metres, anticlockwise as seen from its front. */
   readonly swing: (part: string, about: readonly [x: number, y: number], degrees: number) => void
-  /** Turns the named part of the model about its own origin and one of its axes, anticlockwise looking back along the axis. */
+  /** Turns the named part of the model about its own origin and one of its axes, anticlockwise looking back along the axis.
+   * Asked for before the model has its parts, it is done as soon as it has. */
   readonly turnPart: (part: string, axis: 'x' | 'z', degrees: number) => void
   /** Paints its parts with these colours in turn, or with none leaves its own, and has it shine by itself by `glow`. Only a
    * `unique` model can be painted, as others share their colours. Up to `parts` of them, when not all. */
@@ -404,10 +405,20 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const low = lowSpec()
   const watch = frameWatch()
   const calm = unhurried(app, upkeep(app))
+  // A model has no parts until the frame after it has loaded, so what was asked of them by then is kept.
+  const early = new Map<Block, { readonly has: () => boolean; readonly turns: Map<string, () => void> }>()
+  const turnEarly = () => {
+    for (const [block, { has, turns }] of early) {
+      if (!block.entity.isDestroyed && !has()) continue
+      early.delete(block)
+      if (!block.entity.isDestroyed) for (const turn of turns.values()) turn()
+    }
+  }
   eye.addComponent(FrameDriver).onFrame = dt => {
     calm()
     watch(dt)
     fit()
+    turnEarly()
     onFrame(dt)
   }
   const sun = app.world.createEntity('sun')
@@ -638,7 +649,14 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       return {
         ...block,
         swing: (part, [x, y], degrees) => swing(state.model?.nodes.get(part), x, y, degrees),
-        turnPart: (part, axis, degrees) => turnPart(state.model?.nodes.get(part), axis, degrees),
+        turnPart: (part, axis, degrees) => {
+          const has = () => (state.model?.nodes.size ?? 0) > 0
+          const turn = () => turnPart(state.model?.nodes.get(part), axis, degrees)
+          if (has()) return turn()
+          const waiting = early.get(block) ?? { has, turns: new Map<string, () => void>() }
+          waiting.turns.set(part, turn)
+          early.set(block, waiting)
+        },
         paint: (colours, glow, parts = Infinity) => {
           state.paint = () => {
             for (const [n, { material, own, shine, lit }] of state.coats.entries()) {

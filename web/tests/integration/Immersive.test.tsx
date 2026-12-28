@@ -1,16 +1,16 @@
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { useImmersive } from '../../src/screens/immersive'
+import { useFullScreen } from '../../src/screens/immersive'
 import { fireEvent, render } from '@testing-library/react'
 import { act, openApp, screen, within } from '../utils/render'
 
 function Game({ allowed = true }: { allowed?: boolean }) {
-  const { full, toggle } = useImmersive(allowed)
-  return (
-    <button type="button" aria-pressed={full} onClick={toggle}>
+  const { on, can, toggle } = useFullScreen(allowed)
+  return can ? (
+    <button type="button" aria-pressed={on} onClick={toggle}>
       Full screen
     </button>
-  )
+  ) : null
 }
 
 /** A device that answers yes to these queries. */
@@ -38,89 +38,12 @@ afterEach(() => {
 })
 
 describe('full screen', () => {
-  it('starts on a touch device held sideways, and takes the screen at the first tap', async () => {
-    device('coarse', 'landscape')
-    const { request } = screenOf(null)
-    render(<Game />)
-    expect(button()).toHaveAttribute('aria-pressed', 'true')
-    expect(request).not.toHaveBeenCalled()
-    await userEvent.click(document.body)
-    await userEvent.click(document.body)
-    expect(request).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not start with a mouse, upright, or where it is not allowed', () => {
-    for (const [yes, allowed] of [
-      [['landscape'], true],
-      [['coarse'], true],
-      [['coarse', 'landscape'], false],
-    ] as const) {
-      device(...yes)
-      const view = render(<Game allowed={allowed} />)
-      expect(button()).toHaveAttribute('aria-pressed', 'false')
-      view.unmount()
-    }
-  })
-
-  it('goes on and off with its toggle, keeps the choice, and gives the screen back on leaving', async () => {
-    device()
-    const user = userEvent.setup()
-    const out = screenOf(null)
-    const view = render(<Game />)
-    await user.click(button())
-    expect(out.request).toHaveBeenCalledTimes(1)
-    expect(button()).toHaveAttribute('aria-pressed', 'true')
-    view.unmount()
-    const held = screenOf(document.documentElement)
-    const again = render(<Game />)
-    expect(button()).toHaveAttribute('aria-pressed', 'true')
-    await user.click(button())
-    expect(button()).toHaveAttribute('aria-pressed', 'false')
-    expect(held.exit).toHaveBeenCalled()
-    again.unmount()
-  })
-
-  it('follows the device as it is turned, and copes where it can say nothing or refuses', async () => {
-    let sideways = false
-    const changed = new Set<() => void>()
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      get matches() {
-        return query.includes('coarse') || sideways
-      },
-      addEventListener: (_: string, listener: () => void) => changed.add(listener),
-      removeEventListener: (_: string, listener: () => void) => changed.delete(listener),
-    }))
-    const view = render(<Game />)
-    expect(button()).toHaveAttribute('aria-pressed', 'false')
-    act(() => {
-      sideways = true
-      changed.forEach(listener => listener())
-    })
-    expect(button()).toHaveAttribute('aria-pressed', 'true')
-    view.unmount()
-    expect(changed.size).toBe(0)
-
-    vi.stubGlobal('matchMedia', undefined)
-    const refuse = vi.fn(() => Promise.reject(new Error('no')))
-    screenOf(null)
-    Object.assign(document.documentElement, { requestFullscreen: refuse })
-    const plain = render(<Game />)
-    await userEvent.click(button())
-    expect(refuse).toHaveBeenCalled()
-    plain.unmount()
-    const exit = vi.fn(() => Promise.reject(new Error('no')))
-    screenOf(document.documentElement)
-    Object.assign(document, { exitFullscreen: exit })
-    render(<Game />).unmount()
-    expect(exit).toHaveBeenCalled()
-  })
-
-  it('gives Post Island the window, with its controls floating, and back again', async () => {
-    device('coarse', 'landscape')
+  it('gives Post Island the window always, with its controls floating', async () => {
+    device('landscape')
     screenOf(null)
     const { user } = openApp('/games/post-island')
     const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(document.querySelector('[data-full]')).not.toBeNull()
     // The splash screen and then the delivery have what they need beside the picture.
     await user.click(screen.getByRole('button', { name: 'Let’s go!' }))
@@ -132,15 +55,19 @@ describe('full screen', () => {
     await user.click(screen.getByRole('button', { name: 'Right' }))
     // In the narrow column beside the picture, going again is said shortly.
     await user.click(screen.getByRole('button', { name: 'Go' }))
-    expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Go again' })).toHaveTextContent('Again')
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
-    for (let i = 0; i < 4; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
+    for (let i = 0; i < 5; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     // So do the endings to choose from.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
-    await user.click(screen.getByRole('button', { name: 'Level 7, What will happen?' }))
+    await user.click(screen.getByRole('button', { name: 'Level 8, What will happen?' }))
     expect(within(screen.getByRole('group', { name: 'What will happen?' })).getByRole('button', { name: 'Splash!' })).toBeInTheDocument()
+    // And the cards for a gap in the plan.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    await user.click(screen.getByRole('button', { name: 'Level 5, One card is missing' }))
+    expect(screen.getByRole('img', { name: 'Card 4, missing' })).toBeInTheDocument()
     // A hand of cards stands where the cards to add do.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     fireEvent.click(within(screen.getByRole('listitem', { name: 'A hand of cards' })).getByRole('button', { name: 'Open' }), { detail: 0 })
@@ -151,8 +78,10 @@ describe('full screen', () => {
     fireEvent.click(within(screen.getByRole('listitem', { name: 'The shut gate' })).getByRole('button', { name: 'Open' }), { detail: 0 })
     await user.click(screen.getByRole('button', { name: 'Level 4, There and back' }))
     expect(screen.getByRole('button', { name: 'Forward, 6 left' })).toBeInTheDocument()
-    await user.click(toggle)
-    expect(document.querySelector('[data-full]')).toBeNull()
+    screenOf(document.documentElement)
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')))
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    screenOf(null)
   }, 60_000)
 
   it('leaves a phone only the cards, Go and a bin', async () => {
@@ -190,13 +119,74 @@ describe('full screen', () => {
     vi.restoreAllMocks()
   }, 60_000)
 
-  it('keeps the same few buttons on a phone that is not full screen, with Go across it', async () => {
-    device('max-width')
-    const { user } = openApp('/games/post-island')
-    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
-    expect(screen.getByRole('button', { name: 'Go' })).toHaveClass('w-full')
-    expect(screen.queryByRole('slider', { name: 'Rewind' })).not.toBeInTheDocument()
+  it('has big cards in the plan of Post Island, smaller as there are more, and two rows of them sooner on a phone', async () => {
+    for (const [phone, rows] of [
+      ['none', 1],
+      ['max-width', 2],
+    ] as const) {
+      device(phone)
+      const { user, unmount } = openApp('/games/post-island')
+      await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      const size = () => screen.getByRole('region', { name: 'Your plan' }).style.getPropertyValue('--slot')
+      expect(size()).toContain('/ 1, min(9rem, 16dvh)')
+      for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Right' }))
+      expect(size()).toContain('/ 4, min(9rem, 16dvh)') // the three, and the bin
+      expect(size().split('100%')).toHaveLength(rows + 1)
+      unmount()
+      localStorage.clear()
+    }
   }, 60_000)
+
+  it('has a toggle for the whole screen in a game that always has the window, which says how it is', async () => {
+    let held: Element | null = null
+    const { request, exit } = screenOf(null)
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => held })
+    const turned = (to: Element | null) =>
+      act(() => {
+        held = to
+        document.dispatchEvent(new Event('fullscreenchange'))
+      })
+    device()
+    const view = render(<Game />)
+    await userEvent.click(button())
+    expect(request).toHaveBeenCalledTimes(1)
+    turned(document.documentElement)
+    expect(button()).toHaveAttribute('aria-pressed', 'true')
+    // The Escape key leaves without the button, which follows.
+    turned(null)
+    expect(button()).toHaveAttribute('aria-pressed', 'false')
+    turned(document.documentElement)
+    await userEvent.click(button())
+    expect(exit).toHaveBeenCalledTimes(1)
+    turned(null)
+    view.unmount()
+
+    // Nothing is asked for where Flashtap's page has the game.
+    device('coarse', 'landscape')
+    localStorage.clear()
+    const framed = render(<Game allowed={false} />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    framed.unmount()
+
+    // Turned down before, a touch device held sideways does not ask again. Otherwise the first tap does.
+    localStorage.setItem('strata-game.fullscreen', 'off')
+    const down = render(<Game />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    down.unmount()
+    localStorage.clear()
+    const first = render(<Game />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(2)
+    first.unmount()
+
+    // An iPhone has no such thing, so there is no button for it.
+    Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
+    render(<Game />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
 
   it('is the same on a weak device, on the sky it draws', async () => {
     device('coarse', 'landscape')
@@ -204,43 +194,118 @@ describe('full screen', () => {
     // As after a puzzle that drew too slowly.
     sessionStorage.setItem('strata-game.slow', '1')
     openApp('/games/post-island')
-    await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
+    await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 })
     expect(document.querySelector('[data-full]')).toHaveClass('bg-[#2c5fac]')
     sessionStorage.removeItem('strata-game.slow')
   }, 60_000)
 
-  it('stays off when it is turned off while the browser is still answering, and where storage is blocked', async () => {
-    device('coarse', 'landscape')
+  it('hears the device being turned, and stops listening when the game is left', async () => {
+    let sideways = false
+    const changed = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('coarse') || sideways
+      },
+      addEventListener: (_: string, listener: () => void) => changed.add(listener),
+      removeEventListener: (_: string, listener: () => void) => changed.delete(listener),
+    }))
+    const { request } = screenOf(null)
+    const view = render(<Game />)
+    await userEvent.click(document.body)
+    expect(request).not.toHaveBeenCalled()
+    act(() => {
+      sideways = true
+      changed.forEach(listener => listener())
+    })
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    // Turned down in another tab since, it does not ask when it is next turned sideways.
+    localStorage.setItem('strata-game.fullscreen', 'off')
+    for (const to of [false, true])
+      act(() => {
+        sideways = to
+        changed.forEach(listener => listener())
+      })
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    view.unmount()
+    expect(changed.size).toBe(0)
+  })
+
+  it('remembers being turned down when storage is blocked and the device is turned about', async () => {
+    let sideways = true
+    const changed = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('coarse') || sideways
+      },
+      addEventListener: (_: string, listener: () => void) => changed.add(listener),
+      removeEventListener: (_: string, listener: () => void) => changed.delete(listener),
+    }))
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const { request } = screenOf(null)
+    render(<Game />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    screenOf(document.documentElement)
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')))
+    await userEvent.click(button())
+    const again = screenOf(null)
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')))
+    for (const to of [false, true])
+      act(() => {
+        sideways = to
+        changed.forEach(listener => listener())
+      })
+    await userEvent.click(document.body)
+    expect(again.request).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
+  it('copes with a browser that can say nothing, refuses, blocks storage, or is already full', async () => {
+    vi.stubGlobal('matchMedia', undefined)
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const refuse = vi.fn(() => Promise.reject(new Error('no')))
+    screenOf(null)
+    Object.assign(document.documentElement, { requestFullscreen: refuse })
+    const plain = render(<Game />)
+    await userEvent.click(button())
+    expect(refuse).toHaveBeenCalledTimes(1)
+    // It has gone full by itself since, so there is nothing to ask for.
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => document.documentElement })
+    await userEvent.click(button())
+    expect(refuse).toHaveBeenCalledTimes(1)
+    const exit = vi.fn(() => Promise.reject(new Error('no')))
+    Object.assign(document, { exitFullscreen: exit })
+    plain.unmount()
+    expect(exit).toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
+  it('gives the screen back where the browser answers after the game is left', async () => {
+    device()
     let answer!: () => void
     let held: Element | null = null
     const { exit } = screenOf(null)
     Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => held })
-    Object.assign(document.documentElement, { requestFullscreen: () => new Promise<void>(resolve => (answer = resolve)) })
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    const user = userEvent.setup()
-    render(<Game />)
-    await user.click(button()) // the finger lifts, which asks, and then the click turns it off
-    expect(button()).toHaveAttribute('aria-pressed', 'false')
+    Object.assign(document.documentElement, { requestFullscreen: () => new Promise<void>(done => (answer = done)) })
+    const view = render(<Game />)
+    await userEvent.click(button())
+    view.unmount()
     held = document.documentElement
     await act(() => Promise.resolve(answer()))
     expect(exit).toHaveBeenCalled()
-    // Already full: there is nothing to ask for.
-    await user.click(button())
-    expect(button()).toHaveAttribute('aria-pressed', 'true')
-    vi.restoreAllMocks()
   })
 
-  it('gives Silly Theatre the window, with its controls floating, and back again', async () => {
+  it('gives The Silly Theatre the window always, with its controls floating', async () => {
     device('coarse', 'landscape')
     screenOf(null)
     const { user } = openApp('/games/silly-theatre')
-    const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
     expect(document.querySelector('[data-full]')).not.toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
     expect(screen.getByRole('heading', { name: '1. Pick the animal' })).toBeInTheDocument()
@@ -254,20 +319,17 @@ describe('full screen', () => {
     expect(clearBtn).toHaveTextContent('')
     expect(clearBtn.nextElementSibling).toBe(goBtn)
     await user.click(goBtn)
-    expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Go again' })).toBeEnabled()
     expect(screen.getByRole('status')).not.toHaveTextContent('Let the frog jump!')
-    // Reading level in full screen hides the hover-to-hear helper line.
+    // A level to read has its words along the side too.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     fireEvent.click(within(screen.getByRole('listitem', { name: 'Read all about it' })).getByRole('button', { name: 'Open' }), {
       detail: 0,
     })
     await user.click(screen.getByRole('button', { name: 'Level 1, Read the words!' }))
-    expect(screen.queryByText('Hover or tap any word to hear it.')).not.toBeInTheDocument()
-    // Free stage floats Tense over the edge and works in full screen.
+    // Free stage floats Tense over the edge and works there.
     await user.click(screen.getByRole('button', { name: 'Free stage' }))
     expect(screen.getByRole('radiogroup', { name: 'Tense' })).toBeInTheDocument()
-    await user.click(toggle)
-    expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)
 
   it('keeps Silly Theatre compact on a phone held sideways, with Clear beside Go', async () => {
@@ -300,21 +362,17 @@ describe('full screen', () => {
     expect(screen.getByRole('button', { name: 'Word 4, sings' })).toBeInTheDocument()
   }, 60_000)
 
-  it('starts Silly Theatre windowed on a phone held upright and toggles full screen', async () => {
+  it('has the same on a phone held upright, with only pictures on Clear and Go', async () => {
     device('max-width')
     screenOf(null)
     const { user } = openApp('/games/silly-theatre')
-    const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
-    expect(document.querySelector('[data-full]')).toBeNull()
+    await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
+    expect(document.querySelector('[data-full]')).not.toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
     const clearBtn = screen.getByRole('button', { name: 'Clear' })
     const goBtn = screen.getByRole('button', { name: 'Go' })
     expect(clearBtn).toHaveTextContent('')
     expect(goBtn).toHaveTextContent('')
     expect(clearBtn.nextElementSibling).toBe(goBtn)
-    await user.click(toggle)
-    expect(document.querySelector('[data-full]')).not.toBeNull()
-    await user.click(toggle)
-    expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)
 })

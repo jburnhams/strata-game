@@ -4,6 +4,7 @@ import { type PointerEvent, useRef } from 'react'
 import { Button } from 'strata-react'
 import type { VisualHint } from './help'
 import { DAY, formatClock, HALF, jumpHour, stepTime, toggleHalf } from './rules'
+import { stepName } from './words'
 
 export type ClockDialProps = {
   readonly minutes: number
@@ -48,7 +49,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
   }
 
   return (
-    <div className="flex flex-col items-center gap-2 rounded-control border border-border bg-surface p-3">
+    <div className="flex flex-col items-center gap-2 p-2">
       <div className="flex w-full items-center justify-between gap-2">
         <span className="type-heading tabular-nums" aria-live="polite" data-testid="clock-readout">
           {formatClock(modDay, halves)}
@@ -70,7 +71,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
 
       <svg
         viewBox="0 0 240 240"
-        className="w-48 max-w-full touch-none select-none sm:w-56"
+        className="w-[clamp(7rem,28dvh,14rem)] [@media(max-height:700px)]:w-24 max-w-full touch-none select-none"
         role="img"
         aria-label={`Clock showing ${formatClock(modDay, halves)}`}
         data-testid="clock-dial"
@@ -146,17 +147,41 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
         <circle cx={CX} cy={CY} r="7" fill="var(--color-foreground)" />
       </svg>
 
-      <div className="flex flex-wrap justify-center gap-1.5">
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(stepTime(modDay, -1, step, halves))}>
+      <div className="grid w-full grid-cols-2 gap-1.5 [@media(max-height:500px)]:grid-cols-4 [@media(max-height:500px)]:gap-0.5 [@media(max-height:500px)]:[&>button]:px-0">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(step, false)}
+          onClick={() => onChange(stepTime(modDay, -1, step, halves))}
+        >
           −{step}m
         </Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(stepTime(modDay, 1, step, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(step, true)}
+          onClick={() => onChange(stepTime(modDay, 1, step, halves))}
+        >
           +{step}m
         </Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(jumpHour(modDay, -1, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(60, false)}
+          onClick={() => onChange(jumpHour(modDay, -1, halves))}
+        >
           −1h
         </Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(jumpHour(modDay, 1, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(60, true)}
+          onClick={() => onChange(jumpHour(modDay, 1, halves))}
+        >
           +1h
         </Button>
       </div>
