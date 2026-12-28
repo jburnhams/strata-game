@@ -141,7 +141,9 @@ def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
         answer = _get(address)
         return answer, _checked("model", path, json.loads(answer))
     if "/v1/pictures/" in asked.path:
-        meta = f"{etch}{asked.path}/meta"
+        # The look that was asked for is the one whose licence counts.
+        look = urllib.parse.parse_qs(asked.query).get("look", [""])[0]
+        meta = f"{etch}{asked.path}/meta?{urllib.parse.urlencode({'look': look})}"
         return _get(address), _checked("picture", path, json.loads(_get(meta)))
     if asked.path.endswith("/sounds/best.wav"):
         # The take that was served, not another of the same name, is the one whose licence counts.
@@ -188,7 +190,10 @@ def build(
     """Writes the bundle to `out`. The same content makes the same bytes, so its hash names it."""
     files: dict[str, bytes] = {}
     said: dict[str, str] = {}
+    asked: dict[str, str] = {}  # where each thing asked for by name is kept, for `deploy-static` to check
     credits: list[dict[str, Any]] = [VOICE_CREDIT]
+    if len([game.slug for game in manifest.games if game.world]) > 1:
+        raise ValueError("Only one game may list a world: the bundle holds one.")
     for game in manifest.games:
         for ident in game.models:
             credits.append(_credit(etch, "model", ident))
@@ -205,6 +210,7 @@ def build(
             if credit not in credits:
                 credits.append(credit)
             files[filed(path)] = encode(answer) if ".wav" in path else answer
+            asked[path] = filed(path)
         if game.world:
             files["api/theatre-world.json"] = _world(taxonomy, game.world)
             credits.append(WORDS_CREDIT)
@@ -220,6 +226,8 @@ def build(
         moving = card.with_suffix(".mp4")  # without one the card is left still
         if moving.is_file():
             files[f"cards/{game.slug}.mp4"] = moving.read_bytes()
+    if asked:
+        files["asked.json"] = json.dumps(asked, sort_keys=True).encode()
     files["speech.json"] = json.dumps(said, sort_keys=True).encode()
     files["credits.json"] = json.dumps(credits, indent=1).encode()
 

@@ -173,9 +173,12 @@ def test_what_is_asked_by_name_is_kept_under_the_name_the_page_looks_for(http_se
     with tarfile.open(built.path) as tar:
         names = tar.getnames()
         credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
+        kept = json.load(tar.extractfile("asked.json"))  # pyright: ignore[reportArgumentType]
     assert "api/etch_v1_models_potion_20shop_model_glb_variant_jar_1c41ca90.glb" in names
     assert "api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3" in names
     assert {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"} in credits
+    assert set(kept) == {MODEL, SOUND}
+    assert set(kept.values()) <= set(names)
 
 
 @pytest.mark.parametrize(
@@ -225,7 +228,7 @@ def test_a_game_keeps_its_pictures_words_and_parts_of_lines(http_server, tmp_pat
     concept = {"id": 7, "name": "duck", "names": ["mallard"], "description": "a bird"}
     other = {"id": 8, "name": "cow", "names": [], "description": ""}
     http_server.route("GET", "/api/v1/concepts", {"concepts": [concept, other]})
-    http_server.route("GET", "/api/v1/colouring", {"duck": "yellow"})
+    http_server.route("GET", "/api/v1/colouring", [{"concept_id": 7, "colours": ["yellow"]}])
 
     built = _theatre(
         http_server, tmp_path, lines=["Ready"], asks=[PICTURE, DETAILS], world=["duck"], parts=["the duck"]
@@ -238,7 +241,7 @@ def test_a_game_keeps_its_pictures_words_and_parts_of_lines(http_server, tmp_pat
     assert set(said) == {"Ready", "the duck"}
     assert world == {
         "concepts": [{"id": 7, "name": "duck", "names": [], "description": ""}],
-        "colouring": {"duck": "yellow"},
+        "colouring": [{"concept_id": 7, "colours": ["yellow"]}],
     }
     assert {"name": "bear", "licence": "Own work", "source": source_ref} in credits
     assert publish.WORDS_CREDIT in credits

@@ -188,11 +188,14 @@ export const theatreSoundUrls = (): Record<TheatreSoundName, SoundSource> => ({
 /** The look of the pictures on the tiles in the static edition. */
 export const PUBLISHED_LOOK = 'child-vivid'
 
+const SET_PIECES: ReadonlySet<string> = new Set(['theatre stage', 'theatre audience', 'tomato'])
+
 /** All that the theatre asks the server for by name: every model, plain and in both paints, each sound and picture. */
 export const theatreAsks = (pictures: readonly string[]) => [
   ...THEATRE_MODELS.flatMap(({ name, variant }) => [
     etchModelMetaUrl(name, variant),
-    ...['', 'red', 'blue'].map(colour => etchModelUrl(name, variant, '', colour)),
+    // The set is never painted: only what a word tile can name is.
+    ...(SET_PIECES.has(name) ? [''] : ['', 'red', 'blue']).map(colour => etchModelUrl(name, variant, '', colour)),
   ]),
   ...Object.values(SOUND_SLOTS).map(([name, action]) => etchBestSoundUrl(name, action)),
   ...pictures.map(name => etchPictureUrl(name, 64, PUBLISHED_LOOK)),
