@@ -262,19 +262,22 @@ def test_plans_to_read_keep_their_loop_and_it_goes_somewhere():
 
 
 def test_a_gap_is_where_only_one_card_will_do_and_best_where_a_card_says_most():
-    rng = random.Random(1)  # noqa: S311
     row = post_island.Draft(("S...G",), 1)
     counted = Recipe("t", 5, 1, "point", (2, 2), loops=("loop_2", "loop_3", "loop_4"), asks="gap")
-    assert post_island.gaps(counted, row, ["loop_4", "right"], rng) == [(0, ["loop_2", "loop_3", "loop_4"])]
-    ((at, choices),) = post_island.gaps(
-        Recipe("t", 5, 1, "point", (3, 3), big=1), row, ["right_two", "right", "right"], rng
-    )
+    assert post_island.gaps(counted, row, ["loop_4", "right"]) == [(0, ["loop_2", "loop_3", "loop_4"])]
+    ((at, choices),) = post_island.gaps(Recipe("t", 5, 1, "point", (3, 3), big=1), row, ["right_two", "right", "right"])
     assert at == 0
     assert {"right", "right_two"} <= set(choices)
     assert len(choices) == post_island.CHOICES
     # There is nothing like `until` to choose instead.
     until = Recipe("t", 5, 1, "point", (2, 2), loops=("until",), asks="gap")
-    assert [at for at, _ in post_island.gaps(until, row, ["until", "right"], rng)] == [1]
+    assert [at for at, _ in post_island.gaps(until, row, ["until", "right"])] == [1]
+
+
+def test_a_gap_that_was_found_is_there_when_the_map_is_made():
+    level = next(at for at, recipe in enumerate(LADDER, 1) if recipe.name == "Big step or small?")
+    for seed in range(40):  # it has more cards than there are choices, so some are left out at random
+        assert len(make(level, seed).choices) == post_island.CHOICES
 
 
 def test_a_door_that_is_walked_over_is_not_left_out():

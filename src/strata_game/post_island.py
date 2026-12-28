@@ -782,11 +782,13 @@ def _with(plan: Sequence[Card], at: int, card: Card) -> list[Card]:
     return [*plan[:at], card, *plan[at + 1 :]]
 
 
-def gaps(recipe: Recipe, draft: Draft, plan: Sequence[Card], rng: random.Random) -> list[tuple[int, list[Card]]]:
+def gaps(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[tuple[int, list[Card]]]:
     """The squares that could be left empty, each with the cards to choose from, where only the plan's own delivers.
 
     Those whose card the recipe is about (a loop, a big step, a turn or a jump) are the only ones where there are any.
+    The same plan always gets the same choices, so a map that passes for having a gap still has it when it is made.
     """
+    rng = random.Random(" ".join(plan))  # noqa: S311  (a repeatable draw, not security)
     found: list[tuple[int, list[Card]]] = []
     for at, card in enumerate(plan):
         if card in (UNTIL, IF):
@@ -927,7 +929,7 @@ def fault(recipe: Recipe, draft: Draft) -> float:
         elif recipe.asks == "miss":
             bad += 2 * (left_out(draft, plan) == "")
         elif recipe.asks == "gap":
-            bad += 2 * (not gaps(recipe, draft, plan, random.Random(0)))  # noqa: S311  (any will do to see that there is one)
+            bad += 2 * (not gaps(recipe, draft, plan))
         if recipe.mend and recipe.others:
             bad += 2 * (not mistakes(draft, deck_of(recipe), plan, recipe.body)[0])
         if recipe.hazards:  # they stand in the way, or they might as well not be there
@@ -1111,7 +1113,7 @@ def make(level: int, seed: int) -> MapOut:
     given: list[Card] = []
     if recipe.asks:
         given = rng.choice(rng.choice(readings(recipe, draft, plan)))
-    gap, choices = rng.choice(gaps(recipe, draft, plan, rng)) if recipe.asks == "gap" else (0, ())
+    gap, choices = rng.choice(gaps(recipe, draft, plan)) if recipe.asks == "gap" else (0, ())
     if recipe.mend:
         astray, others = mistakes(draft, deck_of(recipe), plan, recipe.body)
         given = rng.choice(astray or others)
