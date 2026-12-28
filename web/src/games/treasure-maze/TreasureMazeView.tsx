@@ -328,7 +328,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
         {level.point && <PressGrid level={level} onPress={tap} scene={scene} />}
         {/* From the start, wherever the view comes down into the maze. It lets presses through to the maze under it. */}
         {level.overview && level.camera !== 'whole' && (
-          <div className="pointer-events-none absolute end-2 top-2">
+          <div className="pointer-events-none absolute end-2 top-2 landscape:min-[900px]:translate-x-[calc(100%+1rem)]">
             <MiniMap level={level} hero={at} unlocked={hasKey} dot={mapHero} />
           </div>
         )}
@@ -339,12 +339,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
             {left === null ? 'Go' : `Go (${left})`}
           </Button>
         ) : (
-          <div
-            role="group"
-            aria-label="Arrows"
-            data-teach="arrows"
-            className={`grid gap-2 ${behind ? 'grid-cols-3' : 'grid-cols-4 landscape:grid-cols-2'}`}
-          >
+          <div role="group" aria-label="Arrows" data-teach="arrows" className="grid grid-cols-4 gap-2 landscape:grid-cols-2">
             {ARROWS.map(arrow => (
               <Button
                 key={arrow.key}
@@ -370,15 +365,20 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
           </div>
         )}
         {behind && set && !found && (
-          <Button size="lg" variant="outline" aria-pressed={firstPerson} onClick={() => onFirstPerson(!firstPerson)}>
+          <Button
+            variant="outline"
+            className="h-12 landscape:w-full"
+            aria-pressed={firstPerson}
+            onClick={() => onFirstPerson(!firstPerson)}
+          >
             <ScanEye aria-hidden />
             Hero’s eyes
           </Button>
         )}
         {level.camera !== 'whole' && set && !found && (
           <Button
-            size="lg"
             variant="outline"
+            className="h-12 landscape:w-full"
             data-say={above ? SAY_BUTTON.down : SAY_BUTTON.above}
             disabled={going || (!above && looks === 0)}
             onClick={lookUp}
