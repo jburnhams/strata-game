@@ -321,7 +321,7 @@ describe('The Treasure Maze', () => {
 
   it('walks one square for a press, and on to the next turning while Ahead is held', async () => {
     await open()
-    const number = numberOf(level => level.camera === 'behind' && level.study === null && run(level) > 1)
+    const number = numberOf(level => level.camera === 'behind' && level.study === null && run(level) > 2)
     const level = LEVELS[number - 1]!
     await goTo(number)
     press('Go')
@@ -375,7 +375,7 @@ describe('The Treasure Maze', () => {
 
   it('counts down the look, and only allows so many more', async () => {
     await open()
-    const number = numberOf(level => level.study !== null)
+    const number = numberOf(level => level.study !== null && !level.overview)
     const level = LEVELS[number - 1]!
     vi.useFakeTimers({ shouldAdvanceTime: true }) // before the maze is drawn, so its countdown is on this clock
     try {

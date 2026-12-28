@@ -16,6 +16,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-28
 
+**The maze climbs far more gently, over many more levels.** Asked: a much more gradual increase from chapter five, more chapters and lots more levels, and the small map kept for far longer.
+
+- `src/strata_game/treasure_maze.py`: twelve chapters after the first four instead of three, each with a set way length that rises level by level; the nearest of the tries to that length is kept. The small map is gone only in the last chapter, From memory.
+- `web/src/games/treasure-maze/{levels.json,chapters.json}`: written again by `tests/utils/treasure_maze_levels.py`; the first four chapters are unchanged. Ticks saved for later levels no longer match their mazes.
+- `web/tests/integration/TreasureMaze.test.tsx`: the countdown test takes a maze without the map.
+- `web/tests/integration/TurnTheDay.test.tsx`: the town is given 20 seconds to appear, not 10; CI on a busy runner failed on main and here before every building was in.
+
 **From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
 
 - `web/src/games/treasure-maze/{rules.ts,TreasureMazeView.tsx}`: Ahead walks one square a press and, held, on to the next turning, never round a bend, at a walking pace; Left and Right only turn a quarter, Turn back turns round; a held key counts once.

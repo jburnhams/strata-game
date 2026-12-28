@@ -333,14 +333,11 @@ describe('Turn the Day', () => {
       const stage = openTown(room, TURN_THE_DAY_TOWN, 1)
       const afterSync = addSpy.mock.calls.length
       await fresh.app.start()
-      await vi.waitFor(
-        () => {
-          fresh.step(0.1)
-          expect(addSpy.mock.calls.length).toBeGreaterThan(afterSync + 15)
-          expect(addSpy).toHaveBeenCalledWith('box', expect.objectContaining({ colour: '#dfd5c2' }))
-        },
-        { timeout: 10_000 },
-      )
+      await vi.waitFor(() => {
+        fresh.step(0.1)
+        expect(addSpy.mock.calls.length).toBeGreaterThan(afterSync + 15)
+        expect(addSpy).toHaveBeenCalledWith('box', expect.objectContaining({ colour: '#dfd5c2' }))
+      }, SLOW)
       // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
       stage.setLocation(SKY_PRESETS.winter)
       stage.applyDay(240)
