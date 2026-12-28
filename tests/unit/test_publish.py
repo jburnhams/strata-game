@@ -67,6 +67,8 @@ def test_bundle_holds_what_is_listed_and_nothing_else(http_server, tmp_path):
             "speech.json",
         ]
     )
+    asked = [(r.path, r.query) for r in http_server.requests if r.path.endswith("model.glb")]
+    assert any("aabbcc" in str(query) for _, query in asked)  # the painted one was asked for in its colour
     assert sound[:2] in (b"\xff\xf3", b"\xff\xfb")  # an mp3 frame, with no tag before it
     assert _build(http_server, tmp_path).sha256 == first.sha256
 

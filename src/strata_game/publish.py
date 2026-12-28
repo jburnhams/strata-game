@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from pydantic import Field
 from strata_python.contracts import ApiModel
 
 from strata_game import speech
@@ -29,7 +30,7 @@ BITRATE = "48k"  # mono speech and short effects
 class Game(ApiModel):
     slug: str
     models: list[int]
-    painted: list[str] = []  # a model repainted by Etch, as `number#rrggbb`
+    painted: list[str] = Field(default_factory=list)  # a model repainted by Etch, as `number#rrggbb`
     sounds: list[int]
     lines: list[str]
 
