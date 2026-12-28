@@ -41,6 +41,7 @@ def _manifest() -> publish.Manifest:
 def _build(server, tmp_path: Path) -> publish.Built:
     (tmp_path / "cards").mkdir(exist_ok=True)
     (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
+    (tmp_path / "cards" / "post-island.mp4").write_bytes(b"mp4")
     spoken = speech.Speech(lambda: tmp_path / "speech", speak=lambda line: _silence())
     return publish.build(
         _manifest(), etch=server.url, spoken=spoken, cards=tmp_path / "cards", out=tmp_path / "bundle.tar.gz"
@@ -59,6 +60,7 @@ def test_bundle_holds_what_is_listed_and_nothing_else(http_server, tmp_path):
     assert sorted(names) == sorted(
         [
             "cards/post-island.jpg",
+            "cards/post-island.mp4",
             "credits.json",
             "etch/models/1-aabbcc.glb",
             "etch/models/1.glb",
@@ -87,8 +89,22 @@ def test_a_licence_that_is_not_open_stops_it(http_server, tmp_path):
     http_server.requests.clear()
 
 
+def test_a_game_with_no_moving_picture_stops_it(http_server, tmp_path):
+    _etch(http_server, "CC0-1.0")
+    (tmp_path / "cards").mkdir()
+    (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
+    spoken = speech.Speech(lambda: tmp_path / "speech", speak=lambda line: _silence())
+    with pytest.raises(ValueError, match="moving picture"):
+        publish.build(
+            _manifest(), etch=http_server.url, spoken=spoken, cards=tmp_path / "cards", out=tmp_path / "bundle.tar.gz"
+        )
+
+
 def test_the_committed_manifest_reads():
-    assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == ["post-island"]
+    assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == [
+        "post-island",
+        "treasure-maze",
+    ]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-in gh is a script with a shebang")

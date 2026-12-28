@@ -6,6 +6,7 @@ import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { type BlockScene, EngineStage, useSounds } from '../../engine'
 import type { MazeOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
+import { STATIC } from '../../publish'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { HoldButton } from '../../screens/HoldButton'
 import { Narration, SayButtons } from '../../speech'
@@ -417,7 +418,15 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
       <SayButtons muted={muted}>
         <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
           <header className="flex flex-wrap items-center gap-3">
-            {!flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
+            {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
+            {!flashtap &&
+              (STATIC ? (
+                <Button size="sm" variant="outline" onClick={onExit}>
+                  Games
+                </Button>
+              ) : (
+                <HoldButton onHold={onExit}>Games</HoldButton>
+              ))}
             <h1 className="type-heading">The Treasure Maze</h1>
             {!flashtap && (
               <Button size="sm" variant="outline" disabled={run.id === null && book?.page.on === 'map'} onClick={toMap}>
@@ -439,14 +448,15 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
               {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
           </header>
-          {run.id === null ? (
+          {STATIC || run.id === null ? (
             book && (
               <Book
                 book={book}
                 doneWord="found"
                 draw={draw}
                 picture={picture}
-                onFresh={run.startChapter}
+                // Fresh mazes are made by the server, which the static edition does without.
+                onFresh={STATIC ? undefined : run.startChapter}
                 busy={run.starting}
                 muted={muted}
                 wide={false}
