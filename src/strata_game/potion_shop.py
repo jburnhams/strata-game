@@ -7,6 +7,7 @@ from the sixth level it is half a space between marks, so counting taps does not
 `tests/utils/potion_shop_runs.py`, holds the two to the same answers.
 """
 
+import itertools
 import random
 import re
 from collections.abc import Mapping
@@ -88,20 +89,33 @@ TWOS = _scale(50, 2, 10, 1, "°C")
 FIVES = _scale(100, 5, 10, 5, "°C")
 HALF, QUARTER, MOST = Fraction(1, 2), Fraction(1, 4), Fraction(3, 4)
 
-LADDER: tuple[Recipe, ...] = (
-    Recipe("Up to the line", (PLAIN,), "line"),
-    Recipe("Half full", (PLAIN,), "share", (HALF, Fraction(1)), start=True),
-    Recipe("Quarters", (PLAIN,), "share", (QUARTER, HALF, MOST), start=True),
-    Recipe("Scoops", (SCOOPS,), "pour", start=True),
-    Recipe("Two in a jug", (SCOOPS,), "two"),
-    Recipe("Millilitres", (HUNDREDS,), "pour", start=True),
-    Recipe("The missing numbers", GAPPED, "pour", between=True, start=True),
-    Recipe("Warm it up", (HUNDREDS,), "pour", stoves=(TENS,)),
-    Recipe("Two in a bigger jug", (HUNDREDS, *GAPPED), "two"),
-    Recipe("Tiny marks", FINE, "pour", between=True, stoves=(FIVES,), start=True),
-    Recipe("Half of that", (HUNDREDS, *GAPPED, *FINE), "of", (HALF, QUARTER), start=True),
-    Recipe("House special", (*GAPPED, FINE[1]), "two", (HALF, QUARTER), between=True, stoves=(TWOS, FIVES)),
-)
+CHAPTERS: dict[str, tuple[Recipe, ...]] = {
+    "line": (
+        Recipe("Up to the line", (PLAIN,), "line"),
+        Recipe("Half full", (PLAIN,), "share", (HALF, Fraction(1)), start=True),
+        Recipe("Quarters", (PLAIN,), "share", (QUARTER, HALF, MOST), start=True),
+    ),
+    "scoops": (
+        Recipe("Scoops", (SCOOPS,), "pour", start=True),
+        Recipe("Two in a jug", (SCOOPS,), "two"),
+    ),
+    "millilitres": (
+        Recipe("Millilitres", (HUNDREDS,), "pour", start=True),
+        Recipe("The missing numbers", GAPPED, "pour", between=True, start=True),
+    ),
+    "warm": (Recipe("Warm it up", (HUNDREDS,), "pour", stoves=(TENS,)),),
+    "fiddly": (
+        Recipe("Two in a bigger jug", (HUNDREDS, *GAPPED), "two"),
+        Recipe("Tiny marks", FINE, "pour", between=True, stoves=(FIVES,), start=True),
+    ),
+    "special": (
+        Recipe("Half of that", (HUNDREDS, *GAPPED, *FINE), "of", (HALF, QUARTER), start=True),
+        Recipe("House special", (*GAPPED, FINE[1]), "two", (HALF, QUARTER), between=True, stoves=(TWOS, FIVES)),
+    ),
+}
+"""The levels by chapter. The words of each are in `web/src/games/potion-shop/chapters.json`."""
+
+LADDER: tuple[Recipe, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
 
 
 def stops(order: Order) -> list[int]:
@@ -122,7 +136,7 @@ def _numbered(scale: Scale, value: int) -> bool:
     return bool(scale.number) and value % scale.number == 0
 
 
-def _said(amount: int, unit: str) -> str:
+def said(amount: int, unit: str) -> str:
     if unit == "scoops":
         return "1 scoop" if amount == 1 else f"{amount} scoops"
     return f"{amount} {unit}"
@@ -134,7 +148,7 @@ def _share_of(share: Fraction, scale: Scale, rng: random.Random, most: int) -> t
     if not wholes:
         return None
     whole = rng.choice(wholes)
-    return int(whole * share), f"{WORDS[share]} of {_said(whole, scale.unit)}"
+    return int(whole * share), f"{WORDS[share]} of {said(whole, scale.unit)}"
 
 
 def _draft(recipe: Recipe, rng: random.Random) -> tuple[Scale, list[Part]] | None:
@@ -148,13 +162,13 @@ def _draft(recipe: Recipe, rng: random.Random) -> tuple[Scale, list[Part]] | Non
         return scale, [_part(first, int(share * 8), asked)]
     if recipe.kind == "pour":
         amount = rng.choice(_marks(scale, 2))
-        return scale, [_part(first, amount, _said(amount, scale.unit))]
+        return scale, [_part(first, amount, said(amount, scale.unit))]
     if recipe.kind == "of":
         found = _share_of(rng.choice(recipe.shares), scale, rng, scale.top)
         return (scale, [_part(first, *found)]) if found else None
     a = rng.choice(_marks(scale)[:-1])
     b = rng.choice(_marks(scale))
-    asked = _said(a, scale.unit)
+    asked = said(a, scale.unit)
     if recipe.shares:
         found = _share_of(rng.choice(recipe.shares), scale, rng, scale.top - scale.mark)
         if not found:
@@ -163,7 +177,7 @@ def _draft(recipe: Recipe, rng: random.Random) -> tuple[Scale, list[Part]] | Non
     # b more than a, so stopping at b's own number is a real slip and leaves a different potion
     if not a < b or a + b > scale.top:
         return None
-    return scale, [_part(first, a, asked), _part(second, b, _said(b, scale.unit))]
+    return scale, [_part(first, a, asked), _part(second, b, said(b, scale.unit))]
 
 
 def make(level: int, seed: int) -> Order:

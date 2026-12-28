@@ -1,9 +1,11 @@
 // Every line the shop can say, for any order there is, so that all of it is recorded before anybody hears it. Lines made only
 // for the orders of one run were still being made when they were wanted, and the browser's own voice said them instead.
 import { between, count, extraOf, HERE, lookFor, more, onTop, ready, RED, share, unmarked, warmHelp } from './help'
+import { chapterLines } from '../../chapters'
+import { CHAPTERS } from './chapters'
 import { LESSON } from './lesson'
 import { type Order, type Scale, type Thing, THINGS } from './rules'
-import { asks, CALLED, COLD, GRUMBLES, HAPPY, HOT, NAMES, phrases, SERVED, watch } from './words'
+import { asks, CALLED, COLD, GRUMBLES, HAPPY, HOT, MIX, NAMES, phrases, SERVED, watch } from './words'
 
 const scale = (top: number, mark: number, number: number, step: number, unit: string): Scale => ({ top, mark, number, step, unit })
 /** The jugs with marks, and the thermometers, that `src/strata_game/potion_shop.py` makes orders for. */
@@ -91,6 +93,9 @@ export const LINES: readonly string[] = once([
   ...Object.values(CALLED),
   ...Object.values(LESSON),
   SERVED,
+  MIX,
+  'Just mix',
+  ...chapterLines(CHAPTERS),
   ...HAPPY,
   ...COLD,
   ...HOT,

@@ -1,3 +1,6 @@
+import json
+
+import potion_shop_levels
 import potion_shop_runs
 import pytest
 
@@ -113,3 +116,39 @@ def test_the_game_in_the_browser_is_held_to_the_same_orders_and_answers():
     assert potion_shop_runs.FILE.read_text(encoding="utf-8") == potion_shop_runs.text(), (
         "Run `uv run python tests/utils/potion_shop_runs.py`."
     )
+
+
+def test_the_orders_made_by_hand_are_up_to_date():
+    assert potion_shop_levels.LEVELS.read_text(encoding="utf-8") == potion_shop_levels.text(), (
+        "Run `uv run python tests/utils/potion_shop_levels.py`."
+    )
+
+
+def test_each_chapter_has_its_words_four_orders_and_a_bonus():
+    chapters = json.loads((potion_shop_levels.LEVELS.parent / "chapters.json").read_text(encoding="utf-8"))
+    assert [chapter["id"] for chapter in chapters] == list(potion_shop.CHAPTERS)
+    for chapter in chapters:
+        own = [level for level in potion_shop_levels.BY_HAND if level.chapter == chapter["id"]]
+        assert [level.bonus for level in own] == [False] * 4 + [True]
+        assert chapter["show"] in {f"{level.chapter}-{level.key}" for level in own}
+
+
+@pytest.mark.parametrize("level", potion_shop_levels.BY_HAND, ids=lambda level: f"{level.chapter}-{level.key}")
+def test_every_order_made_by_hand_can_be_poured_as_fairly_as_the_random_ones(level: potion_shop_levels.Level):
+    made = potion_shop_levels.order(level)
+    kinds = potion_shop.CHAPTERS[level.chapter]
+    assert made.jug in [scale for kind in kinds for scale in kind.scales]
+    mark = made.jug.mark if made.jug.number else 1
+    assert all(0 < stop <= made.jug.top and stop % mark == 0 for stop in stops(made))
+    assert made.start != stops(made)[-1]
+    assert made.start <= made.jug.top
+    assert len({part.thing for part in made.parts}) == len(made.parts)
+    amounts = [part.amount for part in made.parts]
+    assert amounts == sorted(set(amounts))  # so that stopping at the second number is a different potion
+    if made.stove:
+        assert made.stove in [stove for kind in kinds for stove in kind.stoves]
+        assert made.warmth is not None
+        assert made.warmth % made.stove.mark == 0
+        assert 20 <= made.warmth <= 90
+    warmth = made.warmth or SHOP_WARMTH
+    assert judge(made, {part.thing: part.amount for part in made.parts}, warmth) == {}
