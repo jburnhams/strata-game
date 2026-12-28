@@ -9,6 +9,7 @@ import { CHAPTERS } from '../../src/games/post-island/chapters'
 import { MODELS, TREES } from '../../src/games/post-island/assets'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
+import { answerTo, outcomeOf, outcomesFor } from '../../src/games/post-island/reading'
 import { ask, ending, guessed, LINES, NOT_YET } from '../../src/games/post-island/words'
 
 const level = (id: string) => LEVELS.find(found => found.id === id)!
@@ -144,7 +145,7 @@ describe('the rules', () => {
     const plans = ['right', 'right right', 'right right right']
     const said = plans.map(plan => ending(small(['S.G~']), run(small(['S.G~']), cards(plan))))
     expect(new Set(said).size).toBe(3)
-    for (const line of [...said, ...LEVELS.map(ask), guessed('A', 'D'), guessed('D', 'D')]) expect(LINES).toContain(line)
+    for (const line of [...said, ...LEVELS.map(ask)]) expect(LINES).toContain(line)
     expect(new Set(LINES).size).toBe(LINES.length)
   })
 
@@ -181,7 +182,9 @@ describe('the rules', () => {
 
   it.each(LEVELS.map(one => [one.id, one] as const))('%s can be done, and a plan to mend cannot', (_id, one) => {
     expect(solve(one)).not.toBeNull()
-    expect(run(one, one.given).end === 'delivered').toBe(one.kind === 'predict')
+    // A plan to read may go wrong, where that is what is asked.
+    const reads = one.kind === 'predict' && !['works', 'end', 'card'].includes(one.asks!)
+    if (reads || one.kind !== 'predict') expect(run(one, one.given).end === 'delivered').toBe(reads)
   })
 
   it('stops at a bump, and at the edge of the island', () => {
@@ -197,6 +200,58 @@ describe('the rules', () => {
 
   it('knows when no plan will do', () => {
     expect(solve(small(['S~G']))).toBeNull()
+  })
+})
+
+describe('plans to read', () => {
+  const read = LEVELS.filter(one => one.kind === 'predict')
+
+  it('has at least two in every chapter, and every question somewhere', () => {
+    for (const { id } of CHAPTERS) expect([id, read.filter(one => one.chapter === id).length >= 2]).toEqual([id, true])
+    expect(new Set(read.map(({ asks }) => asks))).toEqual(new Set(['door', 'works', 'end', 'card', 'miss']))
+    // Neither yes nor no is always right, nor any one ending or door.
+    for (const asks of ['works', 'end', 'miss', 'door']) {
+      expect(new Set(read.filter(one => one.asks === asks).map(answerTo)).size).toBeGreaterThan(1)
+    }
+  })
+
+  it('has an answer that can be given, in every level and every fresh map', () => {
+    const fresh = made.runs.flatMap(({ puzzles }) => puzzles.map(({ puzzle }) => puzzle as Level)).filter(({ kind }) => kind === 'predict')
+    for (const one of [...read, ...fresh]) {
+      const [answer, found] = [answerTo(one), run(one, one.given)]
+      if (one.asks === 'end') expect(outcomesFor(one)).toContain(answer)
+      if (one.asks === 'card')
+        expect([one.id, ['splash', 'bump', 'caught'].includes(found.end), Number(answer) > 0]).toEqual([one.id, true, true])
+      if (one.asks === 'miss') {
+        expect([one.id, found.end]).toEqual([one.id, 'delivered'])
+        expect(one.stops).not.toContain(answer)
+        // She never so much as crosses that mat.
+        expect(found.moves.map(({ to }) => one.map[to.y]![to.x])).not.toContain(answer)
+      }
+      for (const line of [ask(one), guessed(one, true, found), guessed(one, false, found)]) expect(LINES).toContain(line)
+    }
+  })
+
+  it.each([
+    ['S.G', 'right right', 'works', 'yes', 'You read it right! She gets there.'],
+    ['S.G', 'right', 'works', 'no', 'You read it right! The cards run out before she gets there.'],
+    ['S.G', 'up', 'works', 'no', 'You read it right! She falls off the island.'],
+    ['S~G', 'right right', 'end', 'splash', 'You read it right! She goes in the water.'],
+    ['S.T', 'right right', 'end', 'bump', 'You read it right! Something is in the way.'],
+    ['S.R', 'right right', 'end', 'caught', 'You read it right! Something nasty gets her.'],
+    ['S.T', 'right right left', 'card', '1', 'You read it right! It goes wrong at card 2.'],
+  ] as const)('%s with %s: %s is %s', (map, plan, asks, answer, said) => {
+    const one = small([map], { kind: 'predict', asks, given: cards(plan) })
+    const found = run(one, one.given)
+    expect([answerTo(one), guessed(one, true, found)]).toEqual([answer, said])
+    expect(guessed(one, false, found)).toBe(said.replace('You read it right!', 'Not this time.'))
+  })
+
+  it('says when she stops at another door than the one asked about', () => {
+    const one = small(['ASB'], { kind: 'predict', asks: 'works', answer: 'B', given: cards('left') })
+    expect(ask(one)).toBe('Follow the cards with your finger. Will Tuppence get to the blue doormat? Press Yes or No.')
+    expect(guessed(one, true, run(one, one.given))).toBe('You read it right! She stops at another door.')
+    expect(outcomeOf(run(one, []))).toBe('short') // with no cards at all
   })
 })
 
@@ -238,7 +293,7 @@ describe('big steps and loops', () => {
       { ...line, hand, use_all: true },
       { ...line, hand },
       { ...line, hand, body: 2, stops: 'AB' },
-      { ...line, kind: 'predict', given: hand } as Level,
+      { ...line, kind: 'predict', asks: 'door', given: hand } as Level,
     ]) {
       expect(ask(one)).toContain('The purple card')
       expect(LINES).toContain(ask(one))
@@ -732,5 +787,5 @@ describe('the island', () => {
     expect(drop().localScale.x).toBeGreaterThan(pond)
     app.dispose()
     vi.unstubAllGlobals()
-  }, 30_000) // all seventy-five levels, which takes longer than most tests are given on a busy machine
+  }, 30_000) // all the levels, which takes longer than most tests are given on a busy machine
 })

@@ -27,7 +27,10 @@ export type Level = {
   readonly map: readonly string[]
   readonly given: readonly Card[]
   readonly kind: 'deliver' | 'fix' | 'predict'
-  /** The colour of the door that the parcel is for, or that a plan to predict stops at, when it is one of several. */
+  /** What is asked of a plan to predict: which door it stops at, whether it gets to the one it is for, how it ends, which card it
+   * goes wrong at, or which door it leaves out. */
+  readonly asks?: '' | 'door' | 'works' | 'end' | 'card' | 'miss'
+  /** The colour of the door that the parcel is for, or that is the answer, when it is one of several. */
   readonly answer?: string
   /** There is a jump card as well. */
   readonly jump?: boolean

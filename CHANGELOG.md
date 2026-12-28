@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: read the route)
+
+**Every chapter has at least two levels where the plan is there to be read, with four new questions.** Asked: "add more levels to post island that involve the "what does the route do" premise ... Could ask if route will be successful or not, or what door". Only six of the fourteen chapters had one, and always "Which door will she stop at?".
+
+- New questions, as `asks` on a level: will she get there (`works`), what will happen (`end`), which card goes wrong (`card`, pressed in the plan itself), and which door gets no parcel (`miss`).
+- `web/src/games/post-island/`: **new** `reading.ts` (the answers) and `Answers.tsx` (the buttons, which fit down the side of a small phone held sideways); 23 new levels in `levels.json`; the lines in `words.ts`.
+- `src/strata_game/post_island.py`: 23 new recipes, 98 levels in all. `asks` takes the place of `predict`. A plan with a mistake is picked by how it ends, so that no ending is rare. The ladder is version 10, so surprise levels start again from level 1; ticks in chapters stay.
+- **Fixed:** in a surprise level with no set number of squares, the dashed square for the next card was missing (the server says 0 there, which the card strip took as no squares at all).
+- `web/publish.json`, `docs/overview.md`, screenshots and tests to match.
+
 ## 2026-12-28 (Potion Shop: what parts of a jug come to)
 
 **On the jugs with lines and no numbers, Bramble adds a line to each order, such as "Two quarters is the same as a half."** Asked: "on easier levels add additional help to all (ie one quarter is half a half, or two quarters is a half)", and then that it is spoken, with no bubble over the jars.
