@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Public site: title boards and moving pictures)
+
+**Potion Shop and The Silly Theatre have hanging title boards and move on hover.** Asked: "update potion shop header image to have similar title to others hanging down and make animated clip for it too".
+
+- `scripts/render_card.py --board` renders the post office sign alone, hung on chains, on a transparent background. The
+  two cards are frames filmed in the game with the board laid over them.
+
 ## 2026-12-28 (Cube Cakes, and one bakery for every game)
 
 **A new game, Cube Cakes (chapters 1 to 4), and one Corner Bakery in place of the two that did not match.** Asked: "start building cube cakes - look to reuse common code and assets and contribute them as well. Take best and newest features from our other games" and "we want to replace our other bakeries with this new one". The spec is in learning-research `games/cube-cakes/`.
