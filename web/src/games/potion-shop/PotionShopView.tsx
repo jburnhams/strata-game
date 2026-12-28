@@ -1,23 +1,24 @@
 // How much shall I pour? One order after another in one shop, with nothing round it: what can be pressed is a thing in the
 // picture, and an unseen button lies over each so that keys and screen readers can press it too.
-import { Hand, Volume2, VolumeX } from 'lucide-react'
+import { FlaskConical, Hand, LayoutGrid, Volume2, VolumeX } from 'lucide-react'
 import { type PointerEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, IconButton, useClips } from 'strata-react'
+import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { createActs, type Act, type Room, RoomStage, useSounds } from '../../engine'
-import { LevelChoice, usePlay, useRun } from '../../runs'
 import { HoldButton } from '../../screens/HoldButton'
 import { Loading } from '../../screens/Loading'
-import { Narration, SayThings } from '../../speech'
+import { Narration, SayButtons, SayThings } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
+import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { arrive, boil, chilled, finish, foomp, leave, reaction } from './effects'
 import { helpFor, reads } from './help'
 import { lesson, pressed } from './lesson'
 import { type Jug, judge, ladle, newJug, type Order, pour, strengths, type Thing, THINGS, total, warm } from './rules'
 import { FIRST, openShop, ROOM, type Shop } from './shop'
 import { LINES, PARTS } from './voice'
-import { asks, CALLED, COLD, GRUMBLES, HAPPY, HOT, NAMES, phrases, SERVED, watch } from './words'
+import { asks, CALLED, COLD, GRUMBLES, HAPPY, HOT, MIX, NAMES, phrases, SERVED, watch } from './words'
 
 /** The first press pours once. Held longer than this many seconds it is a stream, of this many steps a second. */
 const HOLD = 0.3
@@ -53,9 +54,15 @@ const closedOrder = (n: number): Order => ({
   warmth: null,
 })
 
-export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
-  const { id, start, starting, failed } = useRun('potion-shop', playerId)
-  const play = usePlay<Order>(id, start)
+/** The jug that is just what was asked for. */
+const rightJug = ({ parts, warmth }: Order, otherwise: number): Jug => ({
+  layers: parts.map(({ thing, amount }) => ({ thing, amount })),
+  warmth: warmth ?? otherwise,
+})
+const QUIET = () => undefined
+
+export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
+  const play = useBookPlay<Order, Level>({ slug: 'potion-shop', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const hush = useRef(false)
@@ -65,35 +72,29 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     },
     [heard],
   )
-  const open = useEffectEvent(() => {
-    if (id === null && !starting) start()
-  })
-  useEffect(() => open(), []) // straight in: there is nothing to choose first
-
-  const run = play.run
-
   const [shop, setShop] = useState<Shop | null>(null)
   const [phase, setPhase] = useState<Phase>('opening')
   const [jug, setJug] = useState<Jug>({ layers: [], warmth: 10 })
   const [chosen, setChosen] = useState(0)
   const [said, setSaid] = useState<Said>({ text: '', by: 'customer', n: 0 })
-  /** The shop is shut once everyone in this run is served, and this many have come in since. */
-  const [shut, setShut] = useState<{ of: number; count: number } | null>(null)
-  const closed = run && shut?.of === run.id ? shut.count : null
-  /** The run that another was asked for from. */
-  const [left, setLeft] = useState<number>()
+  /** How many have come in since the shop was shut and anything may be made, or null while it is open. */
+  const [closed, setClosed] = useState<number | null>(null)
   /** How far help has gone with this order by being asked, besides what the misses bring. */
   const [asking, setAsking] = useState(0)
   const stage = Math.max(asking, play.tries - 1)
   /** Pip is saying how it is done: unasked the first time, and then when asked. */
   const [watching, setWatching] = useState(false)
   const [taught, setTaught] = useTaught('potion-shop', playerId)
-  const page = useRef<HTMLElement>(null)
+  const page = useRef<HTMLDivElement>(null)
   const [acts] = useState(createActs)
   const holding = useRef<{ again: () => void; seconds: number; times: number } | null>(null)
   const named = useRef<(name: string) => void>(null)
   const spots = useRef(new Map<string, HTMLElement>())
   const order = useMemo(() => (closed === null ? play.puzzle : closedOrder(closed)), [closed, play.puzzle])
+  /** The page over the shop, if there is one, and then whose splash screen it is. */
+  const over = closed === null && shop && play.on !== 'levels' ? play.on : null
+  const showing = over === 'splash' ? play.chapter : null
+  const showingMap = over === 'map'
   const jars = useMemo(() => (order ? jarsFor(order) : []), [order])
 
   const say = (text: string, by: Said['by'] = 'customer') => {
@@ -114,7 +115,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     into.sign(true)
     into.look('pour', 0.7)
     setPhase('pouring')
-    if (closed === 0) say(SERVED, 'bramble')
+    if (closed === 0) say(play.flashtap ? SERVED : MIX, 'bramble')
     if (closed === null && taught) say(asks(next))
     setWatching(closed === null && !taught)
   }
@@ -144,9 +145,49 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     into.look('shop', 0.5)
     acts.play(arrive(into, sound), () => ready(into, next))
   })
+  /** With nothing to serve, whoever is there goes, and the shop is as it was. */
+  const clear = useEffectEvent((into: Shop) => {
+    const standing = phase === 'arriving' || phase === 'pouring'
+    cut()
+    holding.current = null
+    setPhase('opening')
+    setWatching(false)
+    say('')
+    into.tip(null)
+    into.hint('jug', {})
+    into.sign(false)
+    into.look('shop', 0.5)
+    into.tidy()
+    if (standing) acts.play(leave(into), QUIET)
+  })
+  /** The little show on a splash screen: somebody is given what the chapter is about, over and over, without a sound. */
+  const perform = (into: Shop, asked: Order) => {
+    const jug = rightJug(asked, 10)
+    const served = strengths(asked, jug)
+    into.welcome(asked, jarsFor(asked), jug)
+    acts.play(
+      [
+        ...arrive(into, QUIET),
+        { seconds: 0.6 },
+        ...foomp(
+          into,
+          served.map(({ thing }) => thing),
+          QUIET,
+        ).map((one, n) => (n === 1 ? { ...one, start: () => (one.start?.(), into.show({ ...jug, layers: [] })) } : one)),
+        ...reaction(into, served, QUIET),
+        ...finish(into, QUIET),
+        ...leave(into),
+        { seconds: 1 },
+      ],
+      () => perform(into, asked),
+    )
+  }
   useEffect(() => {
-    if (shop && order) welcome(shop, order)
-  }, [shop, order])
+    if (!shop) return
+    if (order) return welcome(shop, order)
+    clear(shop)
+    if (showing !== null) perform(shop, CHAPTERS[showing]!.show)
+  }, [shop, order, showing])
 
   /** Whether this may be done to the jug: while Pip is saying how, only what leads to the potion. */
   const may = (next: Jug) => {
@@ -227,12 +268,12 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
       ],
       () => {
         say('')
-        if (closed !== null) return setShut({ of: run!.id, count: closed + 1 })
+        if (closed !== null) return setClosed(closed + 1)
         play.onTry(right, helped)
         if (right) {
           if (play.next()) return
           shop.tidy()
-          return setShut({ of: run!.id, count: 0 })
+          return setClosed(0)
         }
         // They stay, and the jug still has what was in it, so it can be put right.
         shop.show(what)
@@ -253,7 +294,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     }
     say(watch(order), 'bramble')
     shop.hint('jug', {})
-    const right: Jug = { layers: order.parts.map(({ thing, amount }) => ({ thing, amount })), warmth: order.warmth ?? jug.warmth }
+    const right = rightJug(order, jug.warmth)
     acts.play(
       [
         { seconds: 0.8, start: () => (shop.dip(), shop.show({ ...jug, layers: [] })) },
@@ -394,15 +435,15 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
     return shop!.room.onPicture(x, y, z)
   }
 
-  const go = (level?: number) => {
-    setLeft(run?.id)
-    void play.again(level).then(going => going || setLeft(undefined))
+  const toMap = () => {
+    setClosed(null)
+    play.toMap()
   }
   return (
     <Narration game="potion-shop" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />
       <SayThings muted={muted} of={order?.id} tell={named}>
-        <main ref={page} className="relative h-dvh overflow-hidden bg-background" onPointerDown={poke}>
+        <div ref={page} className="relative h-dvh overflow-hidden bg-background" onPointerDown={poke}>
           <RoomStage
             label="Potion Shop"
             room={ROOM}
@@ -500,9 +541,25 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
               <Tutorial steps={lesson(order!, jug, sign)} within={page} muted={muted} onEnd={endLesson} />
             </div>
           ) : (
-            <p role="status" className="sr-only">
-              {said.text}
-            </p>
+            !over && (
+              <p role="status" className="sr-only">
+                {said.text}
+              </p>
+            )
+          )}
+          {over && (
+            <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
+              <SayButtons muted={muted}>
+                {showingMap ? (
+                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} wide onFresh={play.surprise} busy={play.starting} />
+                ) : (
+                  // The picture is the shop itself, behind it.
+                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} wide onGo={play.begin}>
+                    {null}
+                  </ChapterSplash>
+                )}
+              </SayButtons>
+            </div>
           )}
           <p aria-live="polite" className="sr-only">
             {pouring &&
@@ -511,7 +568,18 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
           </p>
           <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
             {!play.flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
-            {!play.flashtap && run && <LevelChoice level={run.level} levels={run.levels} onChoose={go} />}
+            {!play.flashtap && (
+              <Button size="sm" variant="outline" disabled={showingMap} onClick={toMap}>
+                <LayoutGrid aria-hidden />
+                <span className="max-sm:sr-only">Chapters</span>
+              </Button>
+            )}
+            {showingMap && (
+              <Button size="sm" variant="outline" disabled={play.starting} onClick={() => setClosed(0)}>
+                <FlaskConical aria-hidden />
+                Just mix
+              </Button>
+            )}
             {pouring && !watching && closed === null && (
               <Button size="sm" variant="outline" onClick={showMe}>
                 <Hand aria-hidden />
@@ -527,11 +595,12 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
               onClick={() => setMuted(!muted)}
             />
           </div>
-          {(failed || play.failed) && (
+          {play.failed && (
             <Notice text="The shop is shut. The orders did not come.">
-              <Button onClick={() => go()}>Try again</Button>
+              <Button onClick={play.retry}>Try again</Button>
             </Notice>
           )}
+          {play.refused && <Notice text="The surprises did not arrive. Try again." />}
           {play.unsaved && (
             <Notice text="That order was not saved.">
               <Button variant="outline" onClick={play.unsaved}>
@@ -539,14 +608,7 @@ export function PotionShopView({ onExit, playerId, webgpuAvailable }: GameCompon
               </Button>
             </Notice>
           )}
-          {closed !== null && pouring && !play.unsaved && !play.flashtap && !failed && (
-            <Notice>
-              <Button disabled={left === run?.id} onClick={() => go()}>
-                More customers
-              </Button>
-            </Notice>
-          )}
-        </main>
+        </div>
       </SayThings>
     </Narration>
   )
@@ -562,13 +624,13 @@ function grumble(wrong: ReturnType<typeof judge>, nth: number): string {
   return (fault === 'too little' ? little : much)[nth % 2]!
 }
 
-function Notice({ text, children }: { text?: string; children: ReactNode }) {
+function Notice({ text, children }: { text: string; children?: ReactNode }) {
   return (
     <div
-      className={`absolute inset-x-3 bottom-2 mx-auto flex w-fit items-center gap-3 rounded-surface ${text ? 'bg-card px-4 py-2' : ''}`}
+      className="absolute inset-x-3 bottom-2 mx-auto flex w-fit items-center gap-3 rounded-surface bg-card px-4 py-2"
       onPointerDown={event => event.stopPropagation()}
     >
-      {text && <p role="alert">{text}</p>}
+      <p role="alert">{text}</p>
       {children}
     </div>
   )

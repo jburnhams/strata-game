@@ -48,6 +48,9 @@ export const CALLED = {
 /** What Bramble says once everyone in a run is served, and the shop is there to play in. */
 export const SERVED = 'Everybody is served! Now mix anything you like, just for fun.'
 
+/** And what she says when that is all somebody came for. */
+export const MIX = 'Mix anything you like, just for fun.'
+
 export const COLD = ['F-f-frosty.', 'I think my potion has gone solid.']
 export const HOT = ['A little warm, that one.', 'I have met your ceiling.']
 

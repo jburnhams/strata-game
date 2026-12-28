@@ -1,0 +1,1876 @@
+{
+  "town": {
+    "world_id": "market-town",
+    "world_revision": "v1",
+    "name": "Market Town",
+    "frame": {
+      "up_axis": "Y",
+      "handedness": "right",
+      "meters_per_unit": 1.0,
+      "front_axis": "+Z"
+    },
+    "width_m": 64.0,
+    "depth_m": 64.0,
+    "terrain": [
+      {
+        "id": "ground_north",
+        "surface": "grass",
+        "x": 0.0,
+        "z": -7.75,
+        "width_m": 64.0,
+        "depth_m": 48.5,
+        "y": -0.02,
+        "walkable": true
+      },
+      {
+        "id": "ground_south",
+        "surface": "grass",
+        "x": 0.0,
+        "z": 26.25,
+        "width_m": 64.0,
+        "depth_m": 11.5,
+        "y": -0.02,
+        "walkable": true
+      },
+      {
+        "id": "square",
+        "surface": "cobble",
+        "x": 0.0,
+        "z": -2.0,
+        "width_m": 22.0,
+        "depth_m": 13.0,
+        "y": 0.0,
+        "walkable": true
+      },
+      {
+        "id": "main_street",
+        "surface": "road",
+        "x": 0.0,
+        "z": 6.5,
+        "width_m": 60.0,
+        "depth_m": 4.0,
+        "y": 0.01,
+        "walkable": true
+      },
+      {
+        "id": "bridge_path",
+        "surface": "cobble",
+        "x": 0.0,
+        "z": 16.5,
+        "width_m": 6.0,
+        "depth_m": 16.0,
+        "y": 0.02,
+        "walkable": true
+      },
+      {
+        "id": "river",
+        "surface": "water",
+        "x": 0.0,
+        "z": 18.5,
+        "width_m": 64.0,
+        "depth_m": 4.0,
+        "y": -0.08,
+        "walkable": false
+      },
+      {
+        "id": "bridge",
+        "surface": "bridge",
+        "x": 0.0,
+        "z": 18.5,
+        "width_m": 6.4,
+        "depth_m": 4.6,
+        "y": 0.06,
+        "walkable": true
+      },
+      {
+        "id": "park_green",
+        "surface": "park",
+        "x": 0.0,
+        "z": 25.75,
+        "width_m": 60.0,
+        "depth_m": 10.5,
+        "y": 0.0,
+        "walkable": true
+      }
+    ],
+    "network_nodes": [
+      {
+        "id": "n_sq_south",
+        "x": 0.0,
+        "z": 6.5,
+        "kind": "square"
+      },
+      {
+        "id": "n_sq_west",
+        "x": -12.0,
+        "z": 6.5,
+        "kind": "junction"
+      },
+      {
+        "id": "n_sq_east",
+        "x": 12.0,
+        "z": 6.5,
+        "kind": "junction"
+      },
+      {
+        "id": "n_sq_center",
+        "x": 0.0,
+        "z": 2.0,
+        "kind": "square"
+      },
+      {
+        "id": "n_sq_nw",
+        "x": -11.5,
+        "z": -3.5,
+        "kind": "junction"
+      },
+      {
+        "id": "n_sq_ne",
+        "x": 11.5,
+        "z": -3.5,
+        "kind": "junction"
+      },
+      {
+        "id": "n_clock",
+        "x": 0.0,
+        "z": 1.2,
+        "kind": "door"
+      },
+      {
+        "id": "n_h42",
+        "x": -16.0,
+        "z": -5.6,
+        "kind": "door"
+      },
+      {
+        "id": "n_h43",
+        "x": -9.6,
+        "z": -5.6,
+        "kind": "door"
+      },
+      {
+        "id": "n_school",
+        "x": 2.0,
+        "z": -10.2,
+        "kind": "door"
+      },
+      {
+        "id": "n_post",
+        "x": 15.5,
+        "z": -7.8,
+        "kind": "door"
+      },
+      {
+        "id": "n_bakery",
+        "x": -13.2,
+        "z": 0.0,
+        "kind": "door"
+      },
+      {
+        "id": "n_library",
+        "x": 12.6,
+        "z": -1.0,
+        "kind": "door"
+      },
+      {
+        "id": "n_potion",
+        "x": -12.0,
+        "z": 8.0,
+        "kind": "door"
+      },
+      {
+        "id": "n_bridge_n",
+        "x": 0.0,
+        "z": 14.8,
+        "kind": "bridge"
+      },
+      {
+        "id": "n_bridge_s",
+        "x": 0.0,
+        "z": 22.2,
+        "kind": "bridge"
+      },
+      {
+        "id": "n_cottage",
+        "x": 10.5,
+        "z": 21.6,
+        "kind": "door"
+      }
+    ],
+    "network_edges": [
+      {
+        "id": "e_road_w",
+        "start": "n_sq_west",
+        "end": "n_sq_south",
+        "kind": "road",
+        "width_m": 4.0
+      },
+      {
+        "id": "e_road_e",
+        "start": "n_sq_south",
+        "end": "n_sq_east",
+        "kind": "road",
+        "width_m": 4.0
+      },
+      {
+        "id": "e_sq_axis",
+        "start": "n_sq_south",
+        "end": "n_sq_center",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_clock",
+        "start": "n_sq_center",
+        "end": "n_clock",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_sq_nw",
+        "start": "n_sq_center",
+        "end": "n_sq_nw",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_sq_ne",
+        "start": "n_sq_center",
+        "end": "n_sq_ne",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_w_bakery",
+        "start": "n_sq_nw",
+        "end": "n_bakery",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_bakery_road",
+        "start": "n_bakery",
+        "end": "n_sq_west",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_h42_nw",
+        "start": "n_sq_nw",
+        "end": "n_h42",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_h42_h43",
+        "start": "n_h42",
+        "end": "n_h43",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_h43_nw",
+        "start": "n_h43",
+        "end": "n_sq_nw",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_school_nw",
+        "start": "n_sq_nw",
+        "end": "n_school",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_school_ne",
+        "start": "n_sq_ne",
+        "end": "n_school",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_post_ne",
+        "start": "n_sq_ne",
+        "end": "n_post",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_lib_ne",
+        "start": "n_sq_ne",
+        "end": "n_library",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_lib_road",
+        "start": "n_library",
+        "end": "n_sq_east",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_potion",
+        "start": "n_sq_west",
+        "end": "n_potion",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_bridge_approach",
+        "start": "n_sq_south",
+        "end": "n_bridge_n",
+        "kind": "footpath",
+        "width_m": 3.0
+      },
+      {
+        "id": "e_bridge_span",
+        "start": "n_bridge_n",
+        "end": "n_bridge_s",
+        "kind": "bridge",
+        "width_m": 4.6
+      },
+      {
+        "id": "e_cottage",
+        "start": "n_bridge_s",
+        "end": "n_cottage",
+        "kind": "footpath",
+        "width_m": 3.0
+      }
+    ],
+    "buildings": [
+      {
+        "id": "clock_tower",
+        "instance_id": "urn:strata:instance:bldg-clock-tower",
+        "concept_id": "urn:strata:concept:clock_tower",
+        "name": "Clock Tower",
+        "kind": "landmark",
+        "x": 0.0,
+        "z": -2.0,
+        "width_m": 4.0,
+        "height_m": 14.0,
+        "depth_m": 4.0,
+        "yaw_deg": 0.0,
+        "wall_colour": "#d7cbb8",
+        "roof_colour": "#46515c",
+        "trim_colour": "#6c5642",
+        "roof_style": "spire",
+        "door": {
+          "x": 0.0,
+          "z": 0.0,
+          "approach_node_id": "n_clock",
+          "width_m": 1.1
+        },
+        "enterable": false,
+        "contents_known": false,
+        "summary": "Central town landmark that will host Turn the Day.",
+        "game_slug": "turn-the-day",
+        "etch_model": null
+      },
+      {
+        "id": "house_42",
+        "instance_id": "urn:strata:instance:bldg-house-42",
+        "concept_id": "urn:strata:concept:terraced_house",
+        "name": "42 Market Row",
+        "kind": "terraced_house",
+        "x": -16.0,
+        "z": -12.0,
+        "width_m": 6.4,
+        "height_m": 7.2,
+        "depth_m": 7.6,
+        "yaw_deg": 0.0,
+        "wall_colour": "#d9b29a",
+        "roof_colour": "#7f4332",
+        "trim_colour": "#ede7da",
+        "roof_style": "gable",
+        "door": {
+          "x": -16.0,
+          "z": -8.2,
+          "approach_node_id": "n_h42",
+          "width_m": 1.1
+        },
+        "enterable": true,
+        "contents_known": true,
+        "summary": "Terraced home with a hallway, kitchen, articulated drawer cabinet, and six forks.",
+        "game_slug": null,
+        "etch_model": null
+      },
+      {
+        "id": "house_43",
+        "instance_id": "urn:strata:instance:bldg-house-43",
+        "concept_id": "urn:strata:concept:terraced_house",
+        "name": "43 Market Row",
+        "kind": "terraced_house",
+        "x": -9.6,
+        "z": -12.0,
+        "width_m": 6.4,
+        "height_m": 7.2,
+        "depth_m": 7.6,
+        "yaw_deg": 0.0,
+        "wall_colour": "#c8d0be",
+        "roof_colour": "#5f4a3f",
+        "trim_colour": "#f0ebe0",
+        "roof_style": "gable",
+        "door": {
+          "x": -9.6,
+          "z": -8.2,
+          "approach_node_id": "n_h43",
+          "width_m": 1.1
+        },
+        "enterable": true,
+        "contents_known": true,
+        "summary": "Neighbouring terraced home with an interchangeable cabinet and known empty drawer.",
+        "game_slug": null,
+        "etch_model": null
+      },
+      {
+        "id": "school",
+        "instance_id": "urn:strata:instance:bldg-school",
+        "concept_id": "urn:strata:concept:school",
+        "name": "Market School",
+        "kind": "civic",
+        "x": 2.0,
+        "z": -16.5,
+        "width_m": 11.0,
+        "height_m": 6.8,
+        "depth_m": 7.4,
+        "yaw_deg": 0.0,
+        "wall_colour": "#c68f6f",
+        "roof_colour": "#484f59",
+        "trim_colour": "#f3efe6",
+        "roof_style": "hip",
+        "door": {
+          "x": 2.0,
+          "z": -12.8,
+          "approach_node_id": "n_school",
+          "width_m": 1.1
+        },
+        "enterable": false,
+        "contents_known": false,
+        "summary": "Exterior school hall completing the north edge of the square.",
+        "game_slug": null,
+        "etch_model": null
+      },
+      {
+        "id": "post_office",
+        "instance_id": "urn:strata:instance:bldg-post-office",
+        "concept_id": "urn:strata:concept:post_office",
+        "name": "Post Office",
+        "kind": "civic",
+        "x": 15.5,
+        "z": -13.5,
+        "width_m": 7.6,
+        "height_m": 6.4,
+        "depth_m": 7.0,
+        "yaw_deg": 0.0,
+        "wall_colour": "#d7cab4",
+        "roof_colour": "#6f3f34",
+        "trim_colour": "#9c2f29",
+        "roof_style": "hip",
+        "door": {
+          "x": 15.5,
+          "z": -10.0,
+          "approach_node_id": "n_post",
+          "width_m": 1.1
+        },
+        "enterable": false,
+        "contents_known": false,
+        "summary": "Sorting office linked conceptually to Post Island.",
+        "game_slug": null,
+        "etch_model": null
+      },
+      {
+        "id": "bakery",
+        "instance_id": "urn:strata:instance:bldg-bakery",
+        "concept_id": "urn:strata:concept:bakery",
+        "name": "Corner Bakery",
+        "kind": "shop",
+        "x": -19.0,
+        "z": 0.0,
+        "width_m": 7.2,
+        "height_m": 5.8,
+        "depth_m": 6.8,
+        "yaw_deg": 90.0,
+        "wall_colour": "#e4cda8",
+        "roof_colour": "#8d5536",
+        "trim_colour": "#5b412e",
+        "roof_style": "gable",
+        "door": {
+          "x": -15.6,
+          "z": 0.0,
+          "approach_node_id": "n_bakery",
+          "width_m": 1.1
+        },
+        "enterable": true,
+        "contents_known": true,
+        "summary": "Warm corner bakery with display counter, bread shelf, and brick oven.",
+        "game_slug": null,
+        "etch_model": null
+      },
+      {
+        "id": "library",
+        "instance_id": "urn:strata:instance:bldg-library",
+        "concept_id": "urn:strata:concept:library",
+        "name": "Town Library",
+        "kind": "civic",
+        "x": 18.5,
+        "z": -1.0,
+        "width_m": 7.4,
+        "height_m": 6.6,
+        "depth_m": 7.2,
+        "yaw_deg": -90.0,
+        "wall_colour": "#c5cbd4",
+        "roof_colour": "#46515c",
+        "trim_colour": "#edeae3",
+        "roof_style": "flat",
+        "door": {
+          "x": 14.9,
+          "z": -1.0,
+          "approach_node_id": "n_library",
+          "width_m": 1.1
+        },
+        "enterable": false,
+        "contents_known": false,
+        "summary": "Quiet stone library on the east side of the cobble square.",
+        "game_slug": null,
+        "etch_model": null
+      },
+      {
+        "id": "potion_shop",
+        "instance_id": "urn:strata:instance:bldg-potion-shop",
+        "concept_id": "urn:strata:concept:shop",
+        "name": "Bramble's Potion Shop",
+        "kind": "shop",
+        "x": -12.0,
+        "z": 12.6,
+        "width_m": 7.0,
+        "height_m": 6.0,
+        "depth_m": 6.0,
+        "yaw_deg": 180.0,
+        "wall_colour": "#6f5a7e",
+        "roof_colour": "#3e3552",
+        "trim_colour": "#e2c68f",
+        "roof_style": "gable",
+        "door": {
+          "x": -12.0,
+          "z": 9.6,
+          "approach_node_id": "n_potion",
+          "width_m": 1.1
+        },
+        "enterable": true,
+        "contents_known": true,
+        "summary": "Enter to peek inside or launch the standalone Potion Shop game.",
+        "game_slug": "potion-shop",
+        "etch_model": null
+      },
+      {
+        "id": "cottage_1",
+        "instance_id": "urn:strata:instance:bldg-cottage-1",
+        "concept_id": "urn:strata:concept:cottage",
+        "name": "Meadow Cottage",
+        "kind": "cottage",
+        "x": 10.5,
+        "z": 25.5,
+        "width_m": 6.8,
+        "height_m": 5.2,
+        "depth_m": 6.0,
+        "yaw_deg": 180.0,
+        "wall_colour": "#ebe1cd",
+        "roof_colour": "#9a7d4c",
+        "trim_colour": "#5b6e52",
+        "roof_style": "hip",
+        "door": {
+          "x": 10.5,
+          "z": 22.5,
+          "approach_node_id": "n_cottage",
+          "width_m": 1.1
+        },
+        "enterable": true,
+        "contents_known": false,
+        "summary": "Cross the stone bridge to inspect an unpopulated house (`contents_known = false`).",
+        "game_slug": null,
+        "etch_model": null
+      }
+    ],
+    "props": [
+      {
+        "id": "lamp_sq_w",
+        "prop_type": "lamp",
+        "x": -5.5,
+        "z": 2.2,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "lamp_sq_e",
+        "prop_type": "lamp",
+        "x": 5.5,
+        "z": 2.2,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "lamp_h42",
+        "prop_type": "lamp",
+        "x": -14.0,
+        "z": -5.5,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "lamp_road_w",
+        "prop_type": "lamp",
+        "x": -10.0,
+        "z": 8.8,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "lamp_bridge",
+        "prop_type": "lamp",
+        "x": -3.2,
+        "z": 15.8,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "lamp_park",
+        "prop_type": "lamp",
+        "x": 4.0,
+        "z": 22.0,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "fountain_sq",
+        "prop_type": "fountain",
+        "x": 0.0,
+        "z": 2.0,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "postbox_1",
+        "prop_type": "postbox",
+        "x": 10.8,
+        "z": -8.2,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "bench_sq_w",
+        "prop_type": "bench",
+        "x": -6.2,
+        "z": -1.5,
+        "yaw_deg": 90.0,
+        "scale": 1.0
+      },
+      {
+        "id": "bench_sq_e",
+        "prop_type": "bench",
+        "x": 6.2,
+        "z": -1.5,
+        "yaw_deg": -90.0,
+        "scale": 1.0
+      },
+      {
+        "id": "bench_park",
+        "prop_type": "bench",
+        "x": -6.0,
+        "z": 24.0,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      },
+      {
+        "id": "tree_nw",
+        "prop_type": "tree",
+        "x": -24.5,
+        "z": -10.0,
+        "yaw_deg": 0.0,
+        "scale": 1.1
+      },
+      {
+        "id": "tree_ne",
+        "prop_type": "tree",
+        "x": 25.0,
+        "z": -10.5,
+        "yaw_deg": 0.0,
+        "scale": 1.2
+      },
+      {
+        "id": "tree_sw",
+        "prop_type": "tree",
+        "x": -22.5,
+        "z": 12.0,
+        "yaw_deg": 0.0,
+        "scale": 0.95
+      },
+      {
+        "id": "tree_se",
+        "prop_type": "tree",
+        "x": 16.5,
+        "z": 12.5,
+        "yaw_deg": 0.0,
+        "scale": 1.05
+      },
+      {
+        "id": "tree_park_w",
+        "prop_type": "tree",
+        "x": -14.5,
+        "z": 25.5,
+        "yaw_deg": 0.0,
+        "scale": 1.15
+      },
+      {
+        "id": "tree_park_e",
+        "prop_type": "tree",
+        "x": 22.0,
+        "z": 25.0,
+        "yaw_deg": 0.0,
+        "scale": 1.0
+      }
+    ],
+    "start_node_id": "n_sq_south"
+  },
+  "interiors": {
+    "house_42": {
+      "world_id": "market-town",
+      "world_revision": "v1",
+      "building_id": "house_42",
+      "building_instance_id": "urn:strata:instance:bldg-house-42",
+      "name": "42 Market Row",
+      "frame": {
+        "up_axis": "Y",
+        "handedness": "right",
+        "meters_per_unit": 1.0,
+        "front_axis": "+Z"
+      },
+      "width_m": 6.4,
+      "depth_m": 7.6,
+      "height_m": 3.0,
+      "contents_known": true,
+      "exit_door_pos": [
+        0.0,
+        0.0,
+        3.8
+      ],
+      "spawn_pos": [
+        0.0,
+        1.55,
+        2.7
+      ],
+      "spawn_yaw_deg": 0.0,
+      "rooms": [
+        {
+          "id": "hallway",
+          "concept_id": "urn:strata:concept:hallway",
+          "name": "Hallway",
+          "x": 0.0,
+          "z": 1.9,
+          "width_m": 6.4,
+          "depth_m": 3.8,
+          "floor_colour": "#b99e7e",
+          "wall_colour": "#efe7da"
+        },
+        {
+          "id": "kitchen",
+          "concept_id": "urn:strata:concept:kitchen",
+          "name": "Kitchen",
+          "x": 0.0,
+          "z": -1.9,
+          "width_m": 6.4,
+          "depth_m": 3.8,
+          "floor_colour": "#d7d2c6",
+          "wall_colour": "#e5e9e2"
+        }
+      ],
+      "walls": [
+        {
+          "id": "wall_north",
+          "x": 0.0,
+          "y": 1.5,
+          "z": -3.8,
+          "width_m": 6.4,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_west",
+          "x": -3.2,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.0,
+          "depth_m": 7.6,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_east",
+          "x": 3.2,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.0,
+          "depth_m": 7.6,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_south_l",
+          "x": -1.9,
+          "y": 1.5,
+          "z": 3.8,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_south_r",
+          "x": 1.9,
+          "y": 1.5,
+          "z": 3.8,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_south_lintel",
+          "x": 0.0,
+          "y": 2.575,
+          "z": 3.8,
+          "width_m": 1.2,
+          "height_m": 0.8500000000000001,
+          "depth_m": 0.16,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_part_l",
+          "x": -1.9,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.14,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_part_r",
+          "x": 1.9,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.14,
+          "colour": "#efe7da"
+        },
+        {
+          "id": "wall_part_lintel",
+          "x": 0.0,
+          "y": 2.575,
+          "z": 0.0,
+          "width_m": 1.2,
+          "height_m": 0.8500000000000001,
+          "depth_m": 0.14,
+          "colour": "#efe7da"
+        }
+      ],
+      "furniture": [
+        {
+          "id": "cabinet_4201",
+          "instance_id": "urn:strata:instance:cabinet-4201",
+          "concept_id": "urn:strata:concept:cabinet",
+          "name": "Oak Cutlery Cabinet",
+          "room_id": "kitchen",
+          "kind": "cabinet",
+          "x": 0.0,
+          "y": 0.45,
+          "z": -3.25,
+          "width_m": 0.9,
+          "height_m": 0.9,
+          "depth_m": 0.6,
+          "colour": "#9e764e",
+          "trim_colour": "#ded7ca",
+          "drawer_instance_id": "urn:strata:instance:drawer-4201",
+          "drawer_concept_id": "urn:strata:concept:drawer",
+          "joint": {
+            "joint_id": "drawer_4201_slide",
+            "kind": "prismatic",
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "lower_limit": 0.0,
+            "upper_limit": 0.35,
+            "default_openness": 0.4
+          },
+          "usable_volume": {
+            "center": [
+              0.0,
+              0.24,
+              0.0
+            ],
+            "size": [
+              0.76,
+              0.16,
+              0.46
+            ]
+          },
+          "contents_known": true
+        },
+        {
+          "id": "counter_4201",
+          "instance_id": "urn:strata:instance:counter-4201",
+          "concept_id": "urn:strata:concept:counter",
+          "name": "Side Counter",
+          "room_id": "kitchen",
+          "kind": "counter",
+          "x": 1.55,
+          "y": 0.45,
+          "z": -3.25,
+          "width_m": 2.0,
+          "height_m": 0.9,
+          "depth_m": 0.6,
+          "colour": "#7b8783",
+          "trim_colour": "#f0ebe2",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        },
+        {
+          "id": "table_4201",
+          "instance_id": "urn:strata:instance:table-4201",
+          "concept_id": "urn:strata:concept:table",
+          "name": "Kitchen Table",
+          "room_id": "kitchen",
+          "kind": "table",
+          "x": -1.65,
+          "y": 0.38,
+          "z": -1.6,
+          "width_m": 1.4,
+          "height_m": 0.76,
+          "depth_m": 0.9,
+          "colour": "#a57d56",
+          "trim_colour": "#755336",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        }
+      ],
+      "items": [
+        {
+          "instance_id": "urn:strata:instance:fork-7841",
+          "concept_id": "urn:strata:concept:fork",
+          "name": "Stainless Fork #1",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:drawer-4201",
+          "relation": "inside",
+          "local_pos": [
+            -0.25,
+            0.22,
+            0.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.18
+          ],
+          "colour": "#c6ced6",
+          "shape": "fork"
+        },
+        {
+          "instance_id": "urn:strata:instance:fork-7842",
+          "concept_id": "urn:strata:concept:fork",
+          "name": "Stainless Fork #2",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:drawer-4201",
+          "relation": "inside",
+          "local_pos": [
+            -0.15,
+            0.22,
+            0.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.18
+          ],
+          "colour": "#c6ced6",
+          "shape": "fork"
+        },
+        {
+          "instance_id": "urn:strata:instance:fork-7843",
+          "concept_id": "urn:strata:concept:fork",
+          "name": "Stainless Fork #3",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:drawer-4201",
+          "relation": "inside",
+          "local_pos": [
+            -0.04999999999999999,
+            0.22,
+            0.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.18
+          ],
+          "colour": "#c6ced6",
+          "shape": "fork"
+        },
+        {
+          "instance_id": "urn:strata:instance:fork-7844",
+          "concept_id": "urn:strata:concept:fork",
+          "name": "Stainless Fork #4",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:drawer-4201",
+          "relation": "inside",
+          "local_pos": [
+            0.050000000000000044,
+            0.22,
+            0.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.18
+          ],
+          "colour": "#c6ced6",
+          "shape": "fork"
+        },
+        {
+          "instance_id": "urn:strata:instance:fork-7845",
+          "concept_id": "urn:strata:concept:fork",
+          "name": "Stainless Fork #5",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:drawer-4201",
+          "relation": "inside",
+          "local_pos": [
+            0.15000000000000002,
+            0.22,
+            0.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.18
+          ],
+          "colour": "#c6ced6",
+          "shape": "fork"
+        },
+        {
+          "instance_id": "urn:strata:instance:fork-7846",
+          "concept_id": "urn:strata:concept:fork",
+          "name": "Stainless Fork #6",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:drawer-4201",
+          "relation": "inside",
+          "local_pos": [
+            0.25,
+            0.22,
+            0.0
+          ],
+          "size": [
+            0.03,
+            0.02,
+            0.18
+          ],
+          "colour": "#c6ced6",
+          "shape": "fork"
+        },
+        {
+          "instance_id": "urn:strata:instance:mug-7850",
+          "concept_id": "urn:strata:concept:mug",
+          "name": "Ceramic Mug",
+          "room_id": "kitchen",
+          "parent_instance_id": "urn:strata:instance:table-4201",
+          "relation": "ontop",
+          "local_pos": [
+            0.25,
+            0.44,
+            0.05
+          ],
+          "size": [
+            0.1,
+            0.12,
+            0.1
+          ],
+          "colour": "#c46d4c",
+          "shape": "mug"
+        }
+      ],
+      "game_slug": null,
+      "notes": "Six stainless forks sit inside drawer-4201 (limits 0.00-0.35 m; 40% open = 0.14 m)."
+    },
+    "house_43": {
+      "world_id": "market-town",
+      "world_revision": "v1",
+      "building_id": "house_43",
+      "building_instance_id": "urn:strata:instance:bldg-house-43",
+      "name": "43 Market Row",
+      "frame": {
+        "up_axis": "Y",
+        "handedness": "right",
+        "meters_per_unit": 1.0,
+        "front_axis": "+Z"
+      },
+      "width_m": 6.4,
+      "depth_m": 7.6,
+      "height_m": 3.0,
+      "contents_known": true,
+      "exit_door_pos": [
+        0.0,
+        0.0,
+        3.8
+      ],
+      "spawn_pos": [
+        0.0,
+        1.55,
+        2.7
+      ],
+      "spawn_yaw_deg": 0.0,
+      "rooms": [
+        {
+          "id": "hallway",
+          "concept_id": "urn:strata:concept:hallway",
+          "name": "Hallway",
+          "x": 0.0,
+          "z": 1.9,
+          "width_m": 6.4,
+          "depth_m": 3.8,
+          "floor_colour": "#b7a489",
+          "wall_colour": "#eef0e8"
+        },
+        {
+          "id": "kitchen",
+          "concept_id": "urn:strata:concept:kitchen",
+          "name": "Kitchen",
+          "x": 0.0,
+          "z": -1.9,
+          "width_m": 6.4,
+          "depth_m": 3.8,
+          "floor_colour": "#cfd5cc",
+          "wall_colour": "#e5eae2"
+        }
+      ],
+      "walls": [
+        {
+          "id": "wall_north",
+          "x": 0.0,
+          "y": 1.5,
+          "z": -3.8,
+          "width_m": 6.4,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_west",
+          "x": -3.2,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.0,
+          "depth_m": 7.6,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_east",
+          "x": 3.2,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.0,
+          "depth_m": 7.6,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_south_l",
+          "x": -1.9,
+          "y": 1.5,
+          "z": 3.8,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_south_r",
+          "x": 1.9,
+          "y": 1.5,
+          "z": 3.8,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_south_lintel",
+          "x": 0.0,
+          "y": 2.575,
+          "z": 3.8,
+          "width_m": 1.2,
+          "height_m": 0.8500000000000001,
+          "depth_m": 0.16,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_part_l",
+          "x": -1.9,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.14,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_part_r",
+          "x": 1.9,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 2.6,
+          "height_m": 3.0,
+          "depth_m": 0.14,
+          "colour": "#eef0e8"
+        },
+        {
+          "id": "wall_part_lintel",
+          "x": 0.0,
+          "y": 2.575,
+          "z": 0.0,
+          "width_m": 1.2,
+          "height_m": 0.8500000000000001,
+          "depth_m": 0.14,
+          "colour": "#eef0e8"
+        }
+      ],
+      "furniture": [
+        {
+          "id": "cabinet_4301",
+          "instance_id": "urn:strata:instance:cabinet-4301",
+          "concept_id": "urn:strata:concept:cabinet",
+          "name": "Painted Cutlery Cabinet",
+          "room_id": "kitchen",
+          "kind": "cabinet",
+          "x": 0.0,
+          "y": 0.45,
+          "z": -3.25,
+          "width_m": 0.8,
+          "height_m": 0.9,
+          "depth_m": 0.56,
+          "colour": "#5d7868",
+          "trim_colour": "#ebe7dc",
+          "drawer_instance_id": "urn:strata:instance:drawer-4301",
+          "drawer_concept_id": "urn:strata:concept:drawer",
+          "joint": {
+            "joint_id": "drawer_4301_slide",
+            "kind": "prismatic",
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "lower_limit": 0.0,
+            "upper_limit": 0.28,
+            "default_openness": 0.0
+          },
+          "usable_volume": {
+            "center": [
+              0.0,
+              0.24,
+              0.0
+            ],
+            "size": [
+              0.66,
+              0.16,
+              0.42
+            ]
+          },
+          "contents_known": true
+        }
+      ],
+      "items": [],
+      "game_slug": null,
+      "notes": "Known empty drawer (0 items, shorter 0.28 m rail) ready as the Milestone 1 fork-move destination."
+    },
+    "potion_shop": {
+      "world_id": "market-town",
+      "world_revision": "v1",
+      "building_id": "potion_shop",
+      "building_instance_id": "urn:strata:instance:bldg-potion-shop",
+      "name": "Bramble's Potion Shop",
+      "frame": {
+        "up_axis": "Y",
+        "handedness": "right",
+        "meters_per_unit": 1.0,
+        "front_axis": "+Z"
+      },
+      "width_m": 7.0,
+      "depth_m": 6.0,
+      "height_m": 3.2,
+      "contents_known": true,
+      "exit_door_pos": [
+        0.0,
+        0.0,
+        3.0
+      ],
+      "spawn_pos": [
+        0.0,
+        1.55,
+        2.0
+      ],
+      "spawn_yaw_deg": 0.0,
+      "rooms": [
+        {
+          "id": "shop_floor",
+          "concept_id": "urn:strata:concept:shop",
+          "name": "Shop Floor",
+          "x": 0.0,
+          "z": 0.0,
+          "width_m": 7.0,
+          "depth_m": 6.0,
+          "floor_colour": "#5b4636",
+          "wall_colour": "#4c4158"
+        }
+      ],
+      "walls": [
+        {
+          "id": "wall_north",
+          "x": 0.0,
+          "y": 1.6,
+          "z": -3.0,
+          "width_m": 7.0,
+          "height_m": 3.2,
+          "depth_m": 0.16,
+          "colour": "#4c4158"
+        },
+        {
+          "id": "wall_west",
+          "x": -3.5,
+          "y": 1.6,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.2,
+          "depth_m": 6.0,
+          "colour": "#4c4158"
+        },
+        {
+          "id": "wall_east",
+          "x": 3.5,
+          "y": 1.6,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.2,
+          "depth_m": 6.0,
+          "colour": "#4c4158"
+        },
+        {
+          "id": "wall_south_l",
+          "x": -2.05,
+          "y": 1.6,
+          "z": 3.0,
+          "width_m": 2.9,
+          "height_m": 3.2,
+          "depth_m": 0.16,
+          "colour": "#4c4158"
+        },
+        {
+          "id": "wall_south_r",
+          "x": 2.05,
+          "y": 1.6,
+          "z": 3.0,
+          "width_m": 2.9,
+          "height_m": 3.2,
+          "depth_m": 0.16,
+          "colour": "#4c4158"
+        },
+        {
+          "id": "wall_south_lintel",
+          "x": 0.0,
+          "y": 2.675,
+          "z": 3.0,
+          "width_m": 1.2,
+          "height_m": 1.0500000000000003,
+          "depth_m": 0.16,
+          "colour": "#4c4158"
+        }
+      ],
+      "furniture": [
+        {
+          "id": "potion_shelf",
+          "instance_id": "urn:strata:instance:shelf-potion-1",
+          "concept_id": "urn:strata:concept:shelf",
+          "name": "Apothecary Shelf",
+          "room_id": "shop_floor",
+          "kind": "shelf",
+          "x": -2.1,
+          "y": 0.95,
+          "z": -2.55,
+          "width_m": 2.0,
+          "height_m": 1.9,
+          "depth_m": 0.5,
+          "colour": "#614231",
+          "trim_colour": "#d7b97c",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        },
+        {
+          "id": "cauldron_bench",
+          "instance_id": "urn:strata:instance:bench-cauldron-1",
+          "concept_id": "urn:strata:concept:table",
+          "name": "Cauldron Bench",
+          "room_id": "shop_floor",
+          "kind": "cauldron_bench",
+          "x": 0.8,
+          "y": 0.45,
+          "z": -1.6,
+          "width_m": 2.4,
+          "height_m": 0.9,
+          "depth_m": 1.0,
+          "colour": "#554032",
+          "trim_colour": "#9a82b5",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        }
+      ],
+      "items": [
+        {
+          "instance_id": "urn:strata:instance:potion-9001",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Fizzy Green Vial",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:bench-cauldron-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.6,
+            0.56,
+            0.0
+          ],
+          "size": [
+            0.14,
+            0.24,
+            0.14
+          ],
+          "colour": "#56c77a",
+          "shape": "bottle"
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9002",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Starlight Blue Vial",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:bench-cauldron-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.0,
+            0.56,
+            0.0
+          ],
+          "size": [
+            0.14,
+            0.24,
+            0.14
+          ],
+          "colour": "#54a7de",
+          "shape": "bottle"
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9003",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Giggleberry Vial",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:bench-cauldron-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.6,
+            0.56,
+            0.0
+          ],
+          "size": [
+            0.14,
+            0.24,
+            0.14
+          ],
+          "colour": "#c66bd8",
+          "shape": "bottle"
+        }
+      ],
+      "game_slug": "potion-shop",
+      "notes": "Preview of Bramble's shop inside the master world; launch Potion Shop for the full game."
+    },
+    "bakery": {
+      "world_id": "market-town",
+      "world_revision": "v1",
+      "building_id": "bakery",
+      "building_instance_id": "urn:strata:instance:bldg-bakery",
+      "name": "Corner Bakery",
+      "frame": {
+        "up_axis": "Y",
+        "handedness": "right",
+        "meters_per_unit": 1.0,
+        "front_axis": "+Z"
+      },
+      "width_m": 7.2,
+      "depth_m": 6.8,
+      "height_m": 3.0,
+      "contents_known": true,
+      "exit_door_pos": [
+        0.0,
+        0.0,
+        3.4
+      ],
+      "spawn_pos": [
+        0.0,
+        1.55,
+        2.3
+      ],
+      "spawn_yaw_deg": 0.0,
+      "rooms": [
+        {
+          "id": "bakery_floor",
+          "concept_id": "urn:strata:concept:bakery",
+          "name": "Bakery Floor",
+          "x": 0.0,
+          "z": 0.0,
+          "width_m": 7.2,
+          "depth_m": 6.8,
+          "floor_colour": "#c8a982",
+          "wall_colour": "#f3e5cc"
+        }
+      ],
+      "walls": [
+        {
+          "id": "wall_north",
+          "x": 0.0,
+          "y": 1.5,
+          "z": -3.4,
+          "width_m": 7.2,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#f3e5cc"
+        },
+        {
+          "id": "wall_west",
+          "x": -3.6,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.0,
+          "depth_m": 6.8,
+          "colour": "#f3e5cc"
+        },
+        {
+          "id": "wall_east",
+          "x": 3.6,
+          "y": 1.5,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 3.0,
+          "depth_m": 6.8,
+          "colour": "#f3e5cc"
+        },
+        {
+          "id": "wall_south_l",
+          "x": -2.1,
+          "y": 1.5,
+          "z": 3.4,
+          "width_m": 3.0,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#f3e5cc"
+        },
+        {
+          "id": "wall_south_r",
+          "x": 2.1,
+          "y": 1.5,
+          "z": 3.4,
+          "width_m": 3.0,
+          "height_m": 3.0,
+          "depth_m": 0.16,
+          "colour": "#f3e5cc"
+        },
+        {
+          "id": "wall_south_lintel",
+          "x": 0.0,
+          "y": 2.575,
+          "z": 3.4,
+          "width_m": 1.2,
+          "height_m": 0.8500000000000001,
+          "depth_m": 0.16,
+          "colour": "#f3e5cc"
+        }
+      ],
+      "furniture": [
+        {
+          "id": "bakery_counter",
+          "instance_id": "urn:strata:instance:counter-bakery-1",
+          "concept_id": "urn:strata:concept:counter",
+          "name": "Display Counter",
+          "room_id": "bakery_floor",
+          "kind": "counter",
+          "x": 0.0,
+          "y": 0.48,
+          "z": -0.8,
+          "width_m": 3.0,
+          "height_m": 0.96,
+          "depth_m": 0.85,
+          "colour": "#b38354",
+          "trim_colour": "#f5ede0",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        },
+        {
+          "id": "bakery_shelf",
+          "instance_id": "urn:strata:instance:shelf-bakery-1",
+          "concept_id": "urn:strata:concept:shelf",
+          "name": "Bread Shelf",
+          "room_id": "bakery_floor",
+          "kind": "shelf",
+          "x": -1.9,
+          "y": 0.9,
+          "z": -2.8,
+          "width_m": 2.0,
+          "height_m": 1.8,
+          "depth_m": 0.5,
+          "colour": "#8c5f3b",
+          "trim_colour": "#e5d5bc",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        },
+        {
+          "id": "brick_oven",
+          "instance_id": "urn:strata:instance:oven-bakery-1",
+          "concept_id": "urn:strata:concept:oven",
+          "name": "Brick Oven",
+          "room_id": "bakery_floor",
+          "kind": "oven",
+          "x": 1.8,
+          "y": 0.95,
+          "z": -2.65,
+          "width_m": 1.8,
+          "height_m": 1.9,
+          "depth_m": 1.2,
+          "colour": "#9b5038",
+          "trim_colour": "#423b37",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true
+        }
+      ],
+      "items": [
+        {
+          "instance_id": "urn:strata:instance:loaf-8101",
+          "concept_id": "urn:strata:concept:bread",
+          "name": "Country Loaf",
+          "room_id": "bakery_floor",
+          "parent_instance_id": "urn:strata:instance:counter-bakery-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.7,
+            0.56,
+            0.0
+          ],
+          "size": [
+            0.28,
+            0.14,
+            0.18
+          ],
+          "colour": "#c78b46",
+          "shape": "loaf"
+        },
+        {
+          "instance_id": "urn:strata:instance:loaf-8102",
+          "concept_id": "urn:strata:concept:bread",
+          "name": "Seeded Bloomer",
+          "room_id": "bakery_floor",
+          "parent_instance_id": "urn:strata:instance:counter-bakery-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.45,
+            0.56,
+            0.0
+          ],
+          "size": [
+            0.3,
+            0.14,
+            0.18
+          ],
+          "colour": "#b97b38",
+          "shape": "loaf"
+        }
+      ],
+      "game_slug": null,
+      "notes": "Warm morning bakery across from the Clock Tower."
+    },
+    "cottage_1": {
+      "world_id": "market-town",
+      "world_revision": "v1",
+      "building_id": "cottage_1",
+      "building_instance_id": "urn:strata:instance:bldg-cottage-1",
+      "name": "Meadow Cottage",
+      "frame": {
+        "up_axis": "Y",
+        "handedness": "right",
+        "meters_per_unit": 1.0,
+        "front_axis": "+Z"
+      },
+      "width_m": 6.8,
+      "depth_m": 6.0,
+      "height_m": 2.8,
+      "contents_known": false,
+      "exit_door_pos": [
+        0.0,
+        0.0,
+        3.0
+      ],
+      "spawn_pos": [
+        0.0,
+        1.55,
+        2.0
+      ],
+      "spawn_yaw_deg": 0.0,
+      "rooms": [
+        {
+          "id": "hallway",
+          "concept_id": "urn:strata:concept:hallway",
+          "name": "Hallway",
+          "x": 0.0,
+          "z": 1.5,
+          "width_m": 6.8,
+          "depth_m": 3.0,
+          "floor_colour": "#b9a98d",
+          "wall_colour": "#ebe5d9"
+        },
+        {
+          "id": "main_room",
+          "concept_id": "urn:strata:concept:living_room",
+          "name": "Main Room",
+          "x": 0.0,
+          "z": -1.5,
+          "width_m": 6.8,
+          "depth_m": 3.0,
+          "floor_colour": "#c5b496",
+          "wall_colour": "#ebe5d9"
+        }
+      ],
+      "walls": [
+        {
+          "id": "wall_north",
+          "x": 0.0,
+          "y": 1.4,
+          "z": -3.0,
+          "width_m": 6.8,
+          "height_m": 2.8,
+          "depth_m": 0.16,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_west",
+          "x": -3.4,
+          "y": 1.4,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 2.8,
+          "depth_m": 6.0,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_east",
+          "x": 3.4,
+          "y": 1.4,
+          "z": 0.0,
+          "width_m": 0.16,
+          "height_m": 2.8,
+          "depth_m": 6.0,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_south_l",
+          "x": -2.0,
+          "y": 1.4,
+          "z": 3.0,
+          "width_m": 2.8,
+          "height_m": 2.8,
+          "depth_m": 0.16,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_south_r",
+          "x": 2.0,
+          "y": 1.4,
+          "z": 3.0,
+          "width_m": 2.8,
+          "height_m": 2.8,
+          "depth_m": 0.16,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_south_lintel",
+          "x": 0.0,
+          "y": 2.4749999999999996,
+          "z": 3.0,
+          "width_m": 1.2,
+          "height_m": 0.6499999999999999,
+          "depth_m": 0.16,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_part_l",
+          "x": -2.0,
+          "y": 1.4,
+          "z": 0.0,
+          "width_m": 2.8,
+          "height_m": 2.8,
+          "depth_m": 0.14,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_part_r",
+          "x": 2.0,
+          "y": 1.4,
+          "z": 0.0,
+          "width_m": 2.8,
+          "height_m": 2.8,
+          "depth_m": 0.14,
+          "colour": "#ebe5d9"
+        },
+        {
+          "id": "wall_part_lintel",
+          "x": 0.0,
+          "y": 2.4749999999999996,
+          "z": 0.0,
+          "width_m": 1.2,
+          "height_m": 0.6499999999999999,
+          "depth_m": 0.14,
+          "colour": "#ebe5d9"
+        }
+      ],
+      "furniture": [],
+      "items": [],
+      "game_slug": null,
+      "notes": "Unpopulated building shell: contents are unknown (distinct from an empty room)."
+    }
+  }
+}

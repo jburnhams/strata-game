@@ -20,11 +20,12 @@ import {
 } from '../../src/games/potion-shop/rules'
 import { LESSON, lesson, pressed, pressesFor } from '../../src/games/potion-shop/lesson'
 import { fitted } from '../../src/games/potion-shop/shop'
+import { LEVELS } from '../../src/games/potion-shop/chapters'
 import { LINES, PARTS } from '../../src/games/potion-shop/voice'
 import { asks, phrases, watch } from '../../src/games/potion-shop/words'
 
 const RUNS = made.runs.map(({ puzzles }) => puzzles.map(({ puzzle }) => puzzle as unknown as Order))
-const ORDERS = RUNS.flat()
+const ORDERS = [...RUNS.flat(), ...LEVELS]
 const SCOOPS: Scale = { top: 10, mark: 1, number: 1, step: 1, unit: 'scoops' }
 const PLAIN: Scale = { top: 8, mark: 8, number: 0, step: 1, unit: '' }
 const FINE: Scale = { top: 200, mark: 10, number: 50, step: 5, unit: 'ml' }

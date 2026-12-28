@@ -56,3 +56,10 @@ export function current(chapters: readonly Chapter[], standing: readonly Standin
   )
   return standing[last]!.left === 0 && last + 1 < chapters.length ? last + 1 : last
 }
+
+/** The levels of a chapter to play in a row. Its bonus ones are among them only for someone who picked one, or has done the
+ * rest. */
+export function levelsFrom<L extends ChapterLevel>({ main, bonus }: Standing<L>, done: readonly string[], from?: string): readonly L[] {
+  const extra = bonus.some(({ id }) => id === from) || main.every(({ id }) => done.includes(id))
+  return extra ? [...main, ...bonus] : main
+}

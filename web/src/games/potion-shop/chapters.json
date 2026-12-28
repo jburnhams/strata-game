@@ -1,0 +1,8 @@
+[
+  {"id": "line", "title": "The shop is open", "hint": "There are no numbers yet. Look how full the jug is.", "show": "line-half"},
+  {"id": "scoops", "title": "Count the scoops", "hint": "Now the jug has numbers, and some customers want two things at once.", "show": "scoops-ticklish"},
+  {"id": "millilitres", "title": "Up to a thousand", "hint": "Bigger numbers, and some of them have gone missing.", "show": "millilitres-storm"},
+  {"id": "warm", "title": "Wake the dragon", "hint": "Some potions have to be warm.", "show": "warm-nest"},
+  {"id": "fiddly", "title": "Fiddly orders", "hint": "Little marks and fussy customers. Look closely.", "show": "fiddly-stripes"},
+  {"id": "special", "title": "House specials", "hint": "Some people only want half of it, or a quarter.", "show": "special-wobble"}
+]

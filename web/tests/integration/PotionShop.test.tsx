@@ -5,11 +5,12 @@ import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/potion-shop/PotionShopView' // loaded ahead, so no test waits for the lazy import
 import type { RunOut } from '../../src/api'
+import { CHAPTERS, LEVELS } from '../../src/games/potion-shop/chapters'
 import type { Order } from '../../src/games/potion-shop/rules'
 import { LESSON } from '../../src/games/potion-shop/lesson'
-import { CALLED, HAPPY, SERVED } from '../../src/games/potion-shop/words'
+import { asks, CALLED, HAPPY, MIX, SERVED } from '../../src/games/potion-shop/words'
 import { LINGER } from '../../src/speech'
-import { mock, reportGoAfter, reportGoFails, reportGoFailsAt, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoFails, reportGoFailsAt, startRunFails, startRunWaits } from '../../src/mocks/handlers'
 import made from '../../src/mocks/potion-shop-runs.json'
 import { fakeAudio } from '../utils/audio'
 import { act, openApp, screen, waitFor } from '../utils/render'
@@ -37,6 +38,7 @@ vi.mock('@ignifx/core', async importOriginal => {
 
 let speech: ReturnType<typeof installFakeSpeech>
 beforeEach(() => {
+  localStorage.clear()
   for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:potion-shop:${player}`, 'yes') // Pip has tests of its own
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
   speech = installFakeSpeech()
@@ -77,12 +79,13 @@ async function open(orders: readonly Partial<Order>[], { level = 4, done = 0, qu
     ...one,
     tries: Number(at < done),
     done: at < done,
-    puzzle: { ...one.puzzle, start: 0, ...orders[at % orders.length] } as Order,
+    puzzle: { ...run.puzzles[0]!.puzzle, id: one.puzzle.id, start: 0, ...orders[at % orders.length] } as Order,
   }))
   mock.runs.set(9, { ...run, id: 9, puzzles })
   const opened = openApp(`/games/potion-shop?run=9${query}`, { user })
   const region = await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
   await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
+  if (query) fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
   await waitFor(() => expect(shut('Skip')).not.toBeNull(), SLOW) // somebody is on the way in
   play(2)
   return opened
@@ -92,12 +95,94 @@ const TWO: Partial<Order> = { parts: [{ thing: 'echo', amount: 2, asked: '2 scoo
 const THREE: Partial<Order> = { parts: [{ thing: 'cloud', amount: 3, asked: '3 scoops' }] }
 
 describe('Potion Shop', () => {
-  it('starts a run by itself, with nothing to choose first', async () => {
-    openApp('/games/potion-shop')
-    await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
-    for (const name of ['Enter', 'ArrowUp', 'ArrowDown', ' ']) key(name) // too soon, and nothing comes of it
-    await waitFor(() => expect(mock.runs.size).toBe(1), SLOW)
+  /** Opens the shop on its first splash screen. */
+  const enter = async (query = '') => {
+    const opened = openApp(`/games/potion-shop${query}`)
+    await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    return opened
+  }
+  /** The orders of a chapter one after another, as they are asked for, by pouring exactly that. */
+  const serve = (order: Order) => {
+    expect(status()).toBe(asks(order))
+    for (const { thing, amount } of order.parts) {
+      const jar = `Pour ${thing[0]!.toUpperCase()}${thing.slice(1)}`
+      if (order.start > amount) press('Take some out', (order.start - amount) / order.jug.step)
+      else press(jar, (amount - order.start) / order.jug.step)
+    }
+    press('Pull the lever')
+    play(PAST)
+    play(3)
+  }
+
+  it('acts out a chapter behind its title, and has its orders one after another, then the map', async () => {
+    const { user } = await enter()
+    expect(screen.getByRole('heading', { name: CHAPTERS[0]!.title })).toBeInTheDocument()
+    for (const name of ['Enter', 'ArrowUp', 'ArrowDown', ' ', 'w']) key(name) // too soon, and nothing comes of it
+    play(40) // over and over
+    expect(shut('Pull the lever')).toBeNull()
+    await user.click(button('Let’s go!'))
+    play(2)
+    const first = LEVELS.filter(({ chapter }) => chapter === CHAPTERS[0]!.id)
+    for (const order of first.slice(0, 4)) serve(order)
+    expect(status()).toMatch(/^Hooray!/)
+    expect(mock.runs.size).toBe(0)
+    expect(button('Next chapter')).toBeInTheDocument()
+    await user.click(button(`Bonus level, ${first[4]!.name}`))
+    play(2)
+    serve(first[4]!)
+    expect(button(`Bonus level, ${first[4]!.name}, done`)).toBeInTheDocument()
+
+    await user.click(button(`Level 2, ${first[1]!.name}, done`)) // once more, for fun
+    play(2)
+    press('Pull the lever') // an empty jug
+    serve(first[1]!)
+    expect(status()).toMatch(/^Hooray!/)
+  })
+
+  it('goes on from a wrong order, and skips back to one that was left', async () => {
+    const { user } = await enter('?player=2')
+    await user.click(button('Chapters'))
+    await user.click(button(`Level 4, ${LEVELS[3]!.name}`))
+    play(2)
+    press('Pour Wobble')
+    press('Pull the lever')
+    play(PAST)
+    expect(status()).toBe(asks(LEVELS[3]!)) // the same customer again
+    press('Pour Wobble')
+    press('Pull the lever')
+    play(PAST)
+    play(3)
+    expect(status()).toBe(asks(LEVELS[0]!))
+  })
+
+  it('has surprise orders of a chapter, which go back to the map, and lets anything be mixed', async () => {
+    const { user } = await enter()
+    await user.click(button('Chapters'))
+    play(2)
+    expect(button('Chapters')).toBeDisabled()
+    const surprise = `Surprise levels of ${CHAPTERS[0]!.title}`
+    server.use(startRunFails)
+    await user.click(button(surprise))
+    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('The surprises did not arrive.')
+    fireEvent.pointerDown(screen.getByRole('alert')) // pokes nothing behind it
+    server.resetHandlers()
+    await user.click(button(surprise))
+    await waitFor(() => expect(status()).not.toMatch(/Pick a chapter/), SLOW)
     expect(mock.runs.get(1)!.level).toBe(1)
+    play(2)
+    expect(status()).toMatch(/please!$/)
+    await user.click(button('Chapters'))
+    play(3)
+    expect(status()).toMatch(/Pick a chapter/)
+
+    fireEvent.pointerDown(screen.getByRole('list', { name: 'All chapters' })) // pokes nothing behind it
+    await user.click(button('Just mix'))
+    play(2)
+    expect(status()).toBe(MIX)
+    await user.click(button('Chapters'))
+    server.use(startRunWaits)
+    await user.click(button(surprise))
+    await waitFor(() => expect(button('Just mix')).toBeDisabled())
   })
 
   it('shows its picture and how far it has got until the shop is there to be seen', async () => {
@@ -125,7 +210,7 @@ describe('Potion Shop', () => {
       play(0.1)
       expect(screen.queryByRole('meter')).toBeNull()
     }, SLOW)
-    expect(await screen.findByRole('button', { name: 'Skip' }, SLOW)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
   })
 
   it('has a wrong potion put right by the same customer', async () => {
@@ -266,7 +351,7 @@ describe('Potion Shop', () => {
     }
   })
 
-  it('puts the shop back when another level is chosen in the middle of a joke, and counts nothing', async () => {
+  it('puts the shop back when the map is opened in the middle of a joke, and counts nothing', async () => {
     const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
     const { user } = await open([{ parts: [...TWO.parts!, ...THREE.parts!], stove, warmth: 30 }])
     press('Pour Echo', 2)
@@ -274,32 +359,25 @@ describe('Potion Shop', () => {
     press('Pull the lever')
     play(3)
     expect(app!.time.timeScale).toBe(0.45) // too cold, so all of it is slow
-    fireEvent.click(button(/^Level/), { detail: 0 })
-    await user.click(button('Harder'))
-    await waitFor(() => expect(app!.time.timeScale).toBe(1))
-    expect(status()).toBe('')
+    await user.click(button('Chapters'))
+    expect(app!.time.timeScale).toBe(1)
     play(PAST)
-    expect(status()).toMatch(/please!$/)
+    expect(status()).toMatch(/Pick a chapter/)
     expect(goes()[0]).toEqual({ tries: 0, done: false, helped: false })
   })
 
-  it('lets anything be made once everyone is served, and opens again at the next level', async () => {
-    await open([TWO], { done: 4 })
+  it('lets anything be made once everyone from Flashtap is served', async () => {
+    await open([TWO], { done: 4, query: '&from=flashtap' })
     press('Pour Echo', 2)
     press('Pull the lever')
     play(PAST)
-    await waitFor(() => expect(shut('More customers')).not.toBeNull())
-    expect(status()).toBe(SERVED)
+    await waitFor(() => expect(status()).toBe(SERVED))
     expect(shut('Show me')).toBeNull() // there is nothing to show
     expect(shut('Ask Bramble for help')).toBeNull()
     key(' ')
     for (const name of ['ArrowUp', 'ArrowUp', 'Enter']) key(name)
     play(PAST)
     expect(goes()[4]).toEqual({ tries: 1, done: true, helped: false }) // it counts for nothing
-    fireEvent.pointerDown(button('More customers').parentElement!) // pressing beside a button pokes nothing
-    press('More customers')
-    await waitFor(() => expect(mock.runs.size).toBe(2))
-    expect(mock.runs.get(2)!.level).toBe(5)
   })
 
   it('can be played again when a finished run is opened, and counts nothing', async () => {
@@ -308,7 +386,7 @@ describe('Potion Shop', () => {
     press('Pour Echo', 2)
     press('Pull the lever')
     play(PAST)
-    expect(shut('More customers')).not.toBeNull()
+    expect(status()).toMatch(/Pick a chapter/)
     expect(goes()).toEqual(before)
   })
 
@@ -379,28 +457,10 @@ describe('Potion Shop', () => {
     expect(status()).toBe(LESSON.stuck)
   })
 
-  it('goes easier or harder when the level is held', async () => {
-    const { user, router } = await open([TWO])
-    const hold = () => fireEvent.click(button(/^Level/), { detail: 0 }) // as a screen reader does it
-    hold()
-    expect(button('Easier')).toBeEnabled()
-    hold()
-    expect(shut('Easier')).toBeNull()
-    hold()
-    await user.click(button('Harder'))
-    await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
-    hold()
-    await user.click(button('Easier'))
-    await waitFor(() => expect(mock.runs.get(3)?.level).toBe(4))
-    mock.runs.set(8, { ...(made.runs[6] as unknown as RunOut), id: 8 })
-    await act(() => router.navigate('/games/potion-shop?run=8')) // another run, from a link
-    await screen.findByRole('button', { name: 'Level 7' })
-  })
-
   it('plays a run for Flashtap: no way out or choice of level, and says when it is over', async () => {
     const told = vi.spyOn(window.parent, 'postMessage')
     await open([TWO, THREE], { done: 3, query: '&from=flashtap' })
-    for (const name of ['Games', /^Level/]) expect(screen.queryByRole('button', { name })).toBeNull()
+    for (const name of ['Games', 'Chapters']) expect(screen.queryByRole('button', { name })).toBeNull()
     press('Pour Cloud', 3)
     press('Pull the lever')
     play(PAST)
@@ -413,7 +473,6 @@ describe('Potion Shop', () => {
     play(PAST)
     await waitFor(() => expect(told).toHaveBeenCalledWith({ type: 'strata-game:finished', run: 9 }, '*'))
     expect(told).toHaveBeenCalledOnce()
-    expect(shut('More customers')).toBeNull()
     expect(mock.runs.size).toBe(1) // Flashtap makes the next one
   })
 
@@ -426,15 +485,7 @@ describe('Potion Shop', () => {
     expect(mock.runs.size).toBe(1)
   })
 
-  it('says so when the orders do not come, or one is not saved', async () => {
-    server.use(startRunFails)
-    const { user, unmount } = openApp('/games/potion-shop')
-    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('The orders did not come.')
-    server.resetHandlers()
-    await user.click(button('Try again'))
-    await waitFor(() => expect(mock.runs.size).toBe(1))
-    unmount()
-
+  it('says so when an order is not saved', async () => {
     server.use(reportGoFails)
     await open([TWO])
     press('Pour Echo', 2)
@@ -519,40 +570,9 @@ describe('Potion Shop', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 
-  it('opens again only once the last order is saved, as the next level comes from it', async () => {
-    let save = () => {}
-    server.use(reportGoAfter(new Promise<void>(done => (save = done))))
-    await open([TWO], { done: 4 })
-    mock.runs.set(9, { ...mock.runs.get(9)!, next_level: 4 })
-    press('Pour Echo', 2)
-    press('Pull the lever')
-    play(PAST)
-    press('More customers')
-    expect(button('More customers')).toBeDisabled()
-    expect(mock.runs.size).toBe(1)
-    act(() => save())
-    await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
-  })
-
-  it('does not open again when the last order could not be saved, until it is', async () => {
-    server.use(reportGoFails)
-    await open([TWO], { done: 4 })
-    press('Pour Echo', 2)
-    press('Pull the lever')
-    play(PAST)
-    press('More customers')
-    await screen.findByText('That order was not saved.', {}, SLOW)
-    expect(mock.runs.size).toBe(1)
-    server.resetHandlers()
-    press('Save it again')
-    await waitFor(() => expect(shut('More customers')).toBeEnabled())
-    press('More customers')
-    await waitFor(() => expect(mock.runs.get(2)?.level).toBe(5))
-  })
-
   it('lets the things in the shop be poked, and the sound be turned off', async () => {
     const { user } = await open([TWO])
-    const main = screen.getByRole('main')
+    const main = screen.getByRole('region', { name: 'Potion Shop' }).parentElement!
     fireEvent.pointerDown(button('Games').parentElement!)
     fireEvent.pointerDown(main, { clientX: 1, clientY: 1 }) // nothing there
     picture(app!, 1, 1)
