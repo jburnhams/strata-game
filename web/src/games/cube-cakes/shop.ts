@@ -278,16 +278,16 @@ export function openCakeShop(room: Room): Shop {
       instead: on => {
         const pink = '#f3a9bd'
         room.add('box', { on, colour: pink, at: [0, 0.005, 0], size: [0.34, 0.01, 0.34] })
-        room.add('box', { on, colour: pink, at: [0, 0.04, 0.17], size: [0.34, 0.08, 0.01] })
+        room.add('box', { on, colour: pink, at: [0, 0.04, -0.17], size: [0.34, 0.08, 0.01] })
         for (const x of [-0.17, 0.17]) room.add('box', { on, colour: pink, at: [x, 0.04, 0], size: [0.01, 0.08, 0.34] })
-        lid = room.add('box', { on, colour: pink, at: [0, 0.34, 0], size: [0.35, 0.02, 0.35] })
+        lid = room.add('box', { on, colour: pink, at: [0, 0.09, 0], size: [0.35, 0.02, 0.35] })
         lid.visible(false)
       },
     })
     const close = (shut: number) => {
       model.pose('open', 0.999 * (1 - shut))
       lid?.visible(shut > 0)
-      lid?.place(0, 0.34 + (1 - shut) * 0.2, 0)
+      lid?.place(0, 0.09 + (1 - shut) * 0.4, 0)
     }
     all.visible(false)
     return { all, close }

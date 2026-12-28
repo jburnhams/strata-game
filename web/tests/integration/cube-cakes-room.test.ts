@@ -37,20 +37,13 @@ describe('the cake shop with no models', () => {
     opened = await openPhysicsApp()
     let shop: Shop | null = null
     const room = openRoom(opened.app, dt => shop?.step(dt), ROOM)
-    // What each model is asked to do, by its address, and whether the boxes are there to be seen.
+    // What each model is asked to do, by its address.
     const moves: string[] = []
-    const groups: { shown: boolean | null }[] = []
     shop = openCakeShop({
       ...room,
       model: (url, options) => {
         const made = room.model(url, options)
         return { ...made, pose: (clip, t) => (moves.push(`${decodeURIComponent(url).split('variant=')[1]} ${clip}`), made.pose(clip, t)) }
-      },
-      group: on => {
-        const made = room.group(on)
-        const seen = { shown: null as boolean | null }
-        groups.push(seen)
-        return { ...made, visible: shown => ((seen.shown = shown), made.visible(shown)) }
       },
     })
     const atOnce = standing()
