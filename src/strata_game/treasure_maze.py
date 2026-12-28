@@ -30,6 +30,7 @@ class Recipe:
     zooms: int | None = None  # looks from above on the way; None for as many as liked
     overview: bool = True  # the little map in the corner
     trail: int | None = None  # steps the trail lasts; None for the whole go
+    gate: bool = False  # a locked gate on the way, with its key down a side path
 
 
 class Spot(ApiModel):
@@ -54,6 +55,8 @@ class MazeOut(ApiModel):
     zooms: int | None
     overview: bool
     trail: int | None
+    key: Spot | None = None
+    gate: Spot | None = None
 
 
 def _start(name: str, size: int, choices: int) -> Recipe:
@@ -69,6 +72,11 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Mind the mud", 4, 2, traps=1),
         Recipe("Sticky corners", 4, 3, traps=2),
         Recipe("Bog", 5, 3, traps=3),
+    ),
+    "keys": (
+        Recipe("The garden gate", 4, 2, gate=True),
+        Recipe("Fetch it first", 4, 3, gate=True),
+        Recipe("Key in the mud", 5, 3, traps=1, gate=True),
     ),
     "close": (
         Recipe("A closer look", 5, 3, camera="near"),
@@ -117,6 +125,28 @@ def lay_traps(grid: list[str], start: maze.Cell, goal: maze.Cell, count: int, rn
     return traps
 
 
+def lay_gate(
+    grid: list[str], start: maze.Cell, goal: maze.Cell, traps: list[maze.Cell], rng: random.Random
+) -> tuple[maze.Cell, maze.Cell] | None:
+    """A gate that shuts the only safe way, and a key down a dead end on this side of it: `(gate, key)`, or None.
+
+    The gate stands in a passage between two rooms, as far along as leaves somewhere to hide the key."""
+    walk = maze.shortest_path(grid, start, goal, set(traps)) or []
+    # Cells with one odd and one even number are the passages between rooms. Not the first, so there is room to set off.
+    passages = [c for c in walk[2:] if sum(c) % 2]
+    off_the_way = [c for c in maze.rooms(len(grid) // 2) if c not in walk and c not in traps]
+    for gate in reversed(passages):
+        shut = {gate, *traps}
+        if maze.shortest_path(grid, start, goal, shut):
+            continue  # there is a way round
+        ends = [
+            c for c in off_the_way if len(maze.neighbours(grid, c)) == 1 and maze.shortest_path(grid, start, c, shut)
+        ]
+        if ends:
+            return gate, rng.choice(ends)
+    return None
+
+
 def make(level: int, seed: int) -> MazeOut:
     """A maze for this level: always the same one for the same two numbers."""
     if not 1 <= level <= len(LADDER):
@@ -130,7 +160,8 @@ def make(level: int, seed: int) -> MazeOut:
         if made.error:
             continue
         traps = lay_traps(made.grid, made.start, made.goal, recipe.traps, rng)
-        if len(traps) == recipe.traps:
+        lock = lay_gate(made.grid, made.start, made.goal, traps, rng) if recipe.gate else None
+        if len(traps) == recipe.traps and (lock is not None or not recipe.gate):
             return MazeOut(
                 id=f"made-{level}-{seed}",
                 name=recipe.name,
@@ -146,5 +177,7 @@ def make(level: int, seed: int) -> MazeOut:
                 zooms=recipe.zooms,
                 overview=recipe.overview,
                 trail=recipe.trail,
+                gate=_spot(lock[0]) if lock else None,
+                key=_spot(lock[1]) if lock else None,
             )
     raise RuntimeError(f"No maze for level {level}, seed {seed}.")

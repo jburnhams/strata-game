@@ -1,7 +1,7 @@
 import { type Level, type Spot, isOpen } from './rules'
 
 /** The little map in the corner: the hedges, the mud, the treasure and where the hero is. */
-export function MiniMap({ level, hero }: { level: Level; hero: Spot }) {
+export function MiniMap({ level, hero, unlocked = false }: { level: Level; hero: Spot; unlocked?: boolean }) {
   const side = level.grid.length
   return (
     <svg viewBox={`0 0 ${side} ${side}`} role="img" aria-label="Map" className="size-28 rounded-control bg-card shadow-md">
@@ -13,6 +13,10 @@ export function MiniMap({ level, hero }: { level: Level; hero: Spot }) {
       {level.traps.map(({ x, y }) => (
         <circle key={`${x},${y}`} cx={x + 0.5} cy={y + 0.5} r="0.45" fill="#6d4c41" />
       ))}
+      {!unlocked && level.gate && <rect data-testid="map-gate" x={level.gate.x} y={level.gate.y} width="1" height="1" fill="#8d5524" />}
+      {!unlocked && level.key && (
+        <path data-testid="map-key" d={`M${level.key.x + 0.5} ${level.key.y} l0.4 0.5 l-0.4 0.5 l-0.4 -0.5 Z`} fill="#fdd835" />
+      )}
       <rect x={level.treasure.x + 0.15} y={level.treasure.y + 0.2} width="0.7" height="0.6" fill="#ffb300" />
       <circle data-testid="map-hero" cx={hero.x + 0.5} cy={hero.y + 0.5} r="0.45" fill="#e53935" />
     </svg>

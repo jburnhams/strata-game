@@ -1,6 +1,6 @@
 // The Treasure Maze: look at it, then walk to the treasure. Later chapters bring the camera down into the hedges, time
 // the look and ration what helps (learning-research `games/treasure-maze/README.md`).
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, LayoutGrid, Volume2, VolumeX } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, LayoutGrid, ScanEye, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { type BlockScene, EngineStage, useSounds } from '../../engine'
@@ -14,9 +14,24 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { ChapterShow } from './ChapterShow'
 import { CHAPTERS } from './chapters'
-import { glide, type Pose, poseFor, toWorld } from './camera'
+import { glide, type Pose, poseFor, toWorld, type View } from './camera'
 import { MiniMap } from './MiniMap'
-import { follow, type Heading, headingOf, hop, LEVELS, type Level, reach, type Spot, towards, type Turn, type Walk } from './rules'
+import {
+  follow,
+  type Heading,
+  headingOf,
+  hop,
+  LEVELS,
+  type Level,
+  locked,
+  reach,
+  same,
+  type Spot,
+  step,
+  towards,
+  type Turn,
+  type Walk,
+} from './rules'
 import { buildMaze, type Maze } from './scene'
 import { LESSON, LINES, SAY } from './words'
 
@@ -43,9 +58,12 @@ type GameProps = {
   play: (name: SoundName) => void
   lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
+  /** Looking through the hero's eyes, wherever a level watches from behind. */
+  firstPerson: boolean
+  onFirstPerson: (on: boolean) => void
 }
 
-function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable }: GameProps) {
+function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable, firstPerson, onFirstPerson }: GameProps) {
   const page = useRef<HTMLElement>(null)
   const behind = level.camera === 'behind'
   const [at, setAt] = useState(level.start)
@@ -57,6 +75,9 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const [left, setLeft] = useState(level.study)
   const [said, setSaid] = useState<string>(behind ? SAY.look : SAY.walk)
   const [found, setFound] = useState(false)
+  const [hasKey, setHasKey] = useState(false)
+  // Until the key is found the gate walks as hedge.
+  const ground = hasKey ? level : locked(level)
   const [open, setOpen] = useState(lesson !== undefined && !lesson.taught)
   const [moved, setMoved] = useState(false)
 
@@ -67,7 +88,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const pose = useRef<Pose | null>(null)
 
   // From behind, the camera looks from above until the hero sets off, and again whenever asked.
-  const mode = above || found || !set ? 'whole' : level.camera
+  const mode: View = above || found || !set ? 'whole' : behind && firstPerson ? 'first' : level.camera
 
   useSayOnShow(open ? null : said, { muted })
 
@@ -85,10 +106,11 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     if (counting && left === 0) setOff()
   }, [left])
 
-  const start = (next: Walk) => {
+  const start = (next: Walk, way: Heading) => {
     if (next.end === 'wall') {
       play('bump')
-      setSaid(SAY.wall)
+      const gate = level.gate
+      setSaid(!hasKey && gate && same(step(at, way), gate) ? SAY.locked : SAY.wall)
       return
     }
     if (!set) setOff()
@@ -102,12 +124,13 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const busy = going || found || (behind && !set)
   const press = (arrow: (typeof ARROWS)[number]) => {
     if (busy) return
-    start(behind ? follow(level, at, headingOf(facing, arrow.turn)) : hop(level, at, arrow.way))
+    const way = behind ? headingOf(facing, arrow.turn) : arrow.way
+    start(behind ? follow(ground, at, way) : hop(ground, at, way), way)
   }
   const tap = (spot: Spot) => {
     if (busy || !level.point) return
-    const next = reach(level, at, spot)
-    if (next) start(next)
+    const next = reach(ground, at, spot)
+    if (next) start(next, next.facing)
   }
   const lookUp = () => {
     if (above) return setAbove(false)
@@ -139,6 +162,13 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     }
     setFacing(now.facing)
     setAt(last)
+    const key = level.key
+    if (!hasKey && key && now.cells.some(cell => same(cell, key))) {
+      play('cheer')
+      setSaid(SAY.key)
+      setHasKey(true)
+      maze.current!.unlock()
+    }
     if (now.end !== 'found') return
     play('cheer')
     setSaid(SAY.found)
@@ -172,6 +202,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       if (whole === now.cells.length) arrive(now)
     }
     built.stand(place, heading)
+    built.hero.visible(mode !== 'first')
     built.trail(trail.current, level.trail)
     const goal = poseFor(mode, place, heading, side, open3d.aspect())
     pose.current = pose.current ? glide(pose.current, goal, dt) : goal
@@ -226,7 +257,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
         {level.point && <PressGrid level={level} onPress={tap} scene={scene} />}
         {level.overview && mode !== 'whole' && (
           <div className="absolute end-2 top-2">
-            <MiniMap level={level} hero={at} />
+            <MiniMap level={level} hero={at} unlocked={hasKey} />
           </div>
         )}
       </div>
@@ -251,6 +282,12 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
               </Button>
             ))}
           </div>
+        )}
+        {behind && set && !found && (
+          <Button size="lg" variant="outline" aria-pressed={firstPerson} onClick={() => onFirstPerson(!firstPerson)}>
+            <ScanEye aria-hidden />
+            Hero’s eyes
+          </Button>
         )}
         {level.camera !== 'whole' && set && !found && (
           <Button size="lg" variant="outline" disabled={going || (!above && looks === 0)} onClick={lookUp}>
@@ -301,6 +338,7 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
   // Flashtap's run opens with its chapter's splash screen. Surprise mazes from the map do not: that has been seen.
   const [opened, setOpened] = useState(!flashtap)
   const [muted, setMuted] = useState(false)
+  const [firstPerson, setFirstPerson] = useState(false)
   const [taught, setTaught] = useTaught('treasure-maze', playerId)
   const play = useSounds(soundUrls, muted)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number) => (
@@ -312,6 +350,8 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
       play={play}
       lesson={chapter === 0 && number === 1 && level.point ? { taught, onTaught: setTaught } : undefined}
       webgpuAvailable={webgpuAvailable}
+      firstPerson={firstPerson}
+      onFirstPerson={setFirstPerson}
     />
   )
   const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} webgpuAvailable={webgpuAvailable} />

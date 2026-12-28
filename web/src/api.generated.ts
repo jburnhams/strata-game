@@ -859,10 +859,12 @@ export interface components {
              * @enum {string}
              */
             facing: "north" | "east" | "south" | "west";
+            gate: components["schemas"]["Spot"] | null;
             /** Grid */
             grid: string[];
             /** Id */
             id: string;
+            key: components["schemas"]["Spot"] | null;
             /** Name */
             name: string;
             /** Overview */

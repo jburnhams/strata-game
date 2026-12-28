@@ -9,6 +9,8 @@ export type Maze = {
   readonly stand: (at: readonly [number, number, number], facing: Heading) => void
   /** Shows the trail over these cells, the newest last; `lasting` of them, or all when null. */
   readonly trail: (cells: readonly Spot[], lasting: number | null) => void
+  /** Takes the key up and swings the gate away. */
+  readonly unlock: () => void
   /** Pops the treasure chest open. */
   readonly open: () => void
 }
@@ -37,6 +39,25 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
     scene.add('post', { colour: '#6d4c41', at: at(trap, 0.04), size: [0.9, 0.08, 0.9] })
     scene.add('ball', { colour: '#8d6e63', at: at(trap, 0.08), size: [0.25, 0.15, 0.25] })
   }
+  const locks = scene.group()
+  if (level.gate) {
+    const gate = at(level.gate, 0)
+    // Bars across the passage, whichever way it runs.
+    const across = isOpen(level.grid, { x: level.gate.x - 1, y: level.gate.y }) ? 'z' : 'x'
+    for (const offset of [-0.33, 0, 0.33]) {
+      const post = across === 'x' ? [gate[0] + offset, 0.35, gate[2]] : [gate[0], 0.35, gate[2] + offset]
+      scene.add('post', { colour: '#8d5524', at: [post[0]!, post[1]!, post[2]!], size: [0.14, 0.7, 0.14], on: locks })
+    }
+    const rail: [number, number, number] = across === 'x' ? [1, 0.1, 0.08] : [0.08, 0.1, 1]
+    scene.add('box', { colour: '#a0672f', at: [gate[0], 0.5, gate[2]], size: rail, on: locks })
+  }
+  if (level.key) {
+    const [x, , z] = at(level.key, 0)
+    scene.add('ball', { colour: '#ffd54f', at: [x - 0.15, 0.3, z], size: [0.26, 0.26, 0.12], glow: 0.5, on: locks })
+    scene.add('box', { colour: '#ffd54f', at: [x + 0.14, 0.3, z], size: [0.36, 0.08, 0.08], glow: 0.5, on: locks })
+    scene.add('box', { colour: '#ffd54f', at: [x + 0.24, 0.22, z], size: [0.08, 0.12, 0.08], glow: 0.5, on: locks })
+  }
+
   const chest = scene.group()
   chest.place(...at(level.treasure, 0))
   scene.add('box', { colour: '#8d5524', at: [0, 0.2, 0], size: [0.6, 0.4, 0.45], on: chest })
@@ -61,6 +82,7 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
       for (const dot of trail.values()) dot.visible(false)
       for (const cell of lasting === null ? cells : cells.slice(-lasting)) trail.get(`${cell.x},${cell.y}`)!.visible(true)
     },
+    unlock: () => locks.visible(false),
     open: () => lid.turn(0, 70),
   }
 }
