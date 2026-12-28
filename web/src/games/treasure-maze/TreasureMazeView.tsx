@@ -92,6 +92,9 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const pose = useRef<Pose | null>(null)
   const mapHero = useRef<SVGCircleElement>(null)
   const holding = useRef(false) // Ahead is being held down
+  // Seconds into what Hazel is doing now, and whether she has just come out of the mud.
+  const doing = useRef(0)
+  const muddy = useRef(false)
   const pace = behind ? STRIDE : PACE
 
   // From behind, the camera looks from above until the hero sets off, and again whenever asked.
@@ -128,6 +131,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     setMoved(true)
     play('tap')
     walk.current = { ...next, from: at, back: at, time: 0, seen: 0 }
+    muddy.current = false
   }
   const busy = going || found || (behind && !set)
   const press = (arrow: (typeof ARROWS)[number]) => {
@@ -180,6 +184,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const last = now.cells[now.cells.length - 1]!
     if (now.end === 'trapped') {
       play('splash')
+      muddy.current = true
+      doing.current = 0
       setSaid(SAY.mud)
       setAt(now.back)
       setGoing(false)
@@ -206,7 +212,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     play('cheer')
     setSaid(SAY.found)
     setFound(true)
-    maze.current?.open()
+    doing.current = 0
     onFound()
   }
 
@@ -235,6 +241,14 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       if (whole === now.cells.length) arrive(now)
     }
     built.stand(place, heading)
+    // She hops at her treat, shivers after mud, walks while she walks, and peers about when left waiting.
+    doing.current += dt
+    const waited = !found && !walk.current
+    built.move(
+      found ? 'jump' : !waited ? 'walk' : muddy.current && doing.current < 2 ? 'shiver' : doing.current % 9 > 6 ? 'peer' : 'idle',
+      doing.current,
+    )
+    if (found) built.raise(doing.current)
     // The map follows each frame, not each arrival: cells back from the scene's metres.
     mapHero.current?.setAttribute('cx', String(place[0] + side / 2))
     mapHero.current?.setAttribute('cy', String(side / 2 - place[2]))

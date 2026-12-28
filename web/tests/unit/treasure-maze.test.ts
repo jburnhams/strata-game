@@ -115,13 +115,31 @@ describe('the maze rules', () => {
   it('bars the passage whichever way it runs', () => {
     const bars = (gate: { x: number; y: number }) => {
       const sizes: unknown[] = []
-      const block = { place: () => {}, turn: () => {}, visible: () => {} }
-      const scene = { add: (_: string, spec: { size: unknown }) => (sizes.push(spec.size), block), group: () => block }
+      const block = { place: () => {}, turn: () => {}, visible: () => {}, pose: () => {} }
+      const scene = {
+        add: (_: string, spec: { size: unknown }) => (sizes.push(spec.size), block),
+        group: () => block,
+        model: () => block,
+      }
       buildMaze(scene as unknown as BlockScene, { ...level, gate })
       return sizes
     }
     expect(bars({ x: 2, y: 1 })).toContainEqual([0.08, 0.1, 1])
     expect(bars({ x: 3, y: 2 })).toContainEqual([1, 0.1, 0.08])
+  })
+
+  it('stands plain shapes in for Hazel and her treat while Etch cannot give them', () => {
+    const shapes: string[] = []
+    const block = { place: () => {}, turn: () => {}, visible: () => {}, pose: () => {}, scale: () => {} }
+    const scene = {
+      add: (kind: string) => (shapes.push(kind), block),
+      group: () => block,
+      model: (_: string, spec: { instead: (on: unknown) => void }) => (spec.instead(block), block),
+    }
+    const maze = buildMaze(scene as unknown as BlockScene, level)
+    maze.move('walk', 1)
+    maze.raise(2)
+    expect(shapes).toContain('ball')
   })
 
   it('has a line for every chapter, and a sound by number', () => {

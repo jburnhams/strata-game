@@ -1,6 +1,8 @@
-// The maze built from blocks: hedges, grass, the hero, the treasure, mud and the trail of where the hero has been.
+// The maze built from blocks: hedges, grass, Hazel, the treat, mud and the trail of where the hero has been.
 import type { Block, BlockScene } from '../../engine'
 import { toWorld } from './camera'
+import { addHazel, addTreat, type Move, MOVES, TREATS } from './cast'
+import { CHAPTERS } from './chapters'
 import { type Heading, HEADINGS, isOpen, type Level, type Spot } from './rules'
 
 export type Maze = {
@@ -11,8 +13,10 @@ export type Maze = {
   readonly trail: (cells: readonly Spot[], lasting: number | null) => void
   /** Takes the key up and swings the gate away. */
   readonly unlock: () => void
-  /** Pops the treasure chest open. */
-  readonly open: () => void
+  /** Holds Hazel at this many seconds into one of her moves. */
+  readonly move: (name: Move, seconds: number) => void
+  /** Lifts the treat up and turns it, this many seconds after it was found. */
+  readonly raise: (seconds: number) => void
 }
 
 export function buildMaze(scene: BlockScene, level: Level): Maze {
@@ -58,19 +62,13 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
     scene.add('box', { colour: '#ffd54f', at: [x + 0.24, 0.22, z], size: [0.08, 0.12, 0.08], glow: 0.5, on: locks })
   }
 
-  const chest = scene.group()
-  chest.place(...at(level.treasure, 0))
-  scene.add('box', { colour: '#8d5524', at: [0, 0.2, 0], size: [0.6, 0.4, 0.45], on: chest })
-  const lid = scene.group(chest)
-  lid.place(0, 0.4, 0.22)
-  scene.add('box', { colour: '#a0672f', at: [0, 0.08, -0.22], size: [0.62, 0.16, 0.47], on: lid })
-  scene.add('box', { colour: '#ffd54f', at: [0, 0.3, -0.24], size: [0.12, 0.16, 0.04], glow: 0.4, on: chest })
+  const treasure = scene.group()
+  treasure.place(...at(level.treasure, 0))
+  const chapter = CHAPTERS.findIndex(({ id }) => id === level.chapter)
+  const treat = addTreat(scene, TREATS[Math.max(0, chapter) % TREATS.length]!, treasure)
 
   const hero = scene.group()
-  scene.add('post', { colour: '#e53935', at: [0, 0.3, 0], size: [0.45, 0.45, 0.45], on: hero })
-  scene.add('ball', { colour: '#ffcc80', at: [0, 0.68, 0], size: [0.4, 0.4, 0.4], on: hero })
-  // A nose, so the way the hero faces can be seen from above.
-  scene.add('ball', { colour: '#ff8a65', at: [0, 0.66, 0.22], size: [0.14, 0.14, 0.14], on: hero })
+  const hazel = addHazel(scene, hero)
 
   return {
     hero,
@@ -83,6 +81,12 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
       for (const cell of lasting === null ? cells : cells.slice(-lasting)) trail.get(`${cell.x},${cell.y}`)!.visible(true)
     },
     unlock: () => locks.visible(false),
-    open: () => lid.turn(0, 70),
+    move: (name, seconds) => hazel.pose(name, (seconds % MOVES[name]) / MOVES[name]),
+    raise: seconds => {
+      const up = Math.min(1, seconds / 0.8)
+      treat.place(0, up * 0.7, 0)
+      treat.scale(1 + up * 0.4, 1 + up * 0.4, 1 + up * 0.4)
+      treat.turn(seconds * 60)
+    },
   }
 }
