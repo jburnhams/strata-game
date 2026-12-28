@@ -101,7 +101,10 @@ def test_a_game_with_no_moving_picture_stops_it(http_server, tmp_path):
 
 
 def test_the_committed_manifest_reads():
-    assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == ["post-island", "treasure-maze"]
+    assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == [
+        "post-island",
+        "treasure-maze",
+    ]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-in gh is a script with a shebang")
