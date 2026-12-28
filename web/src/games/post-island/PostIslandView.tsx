@@ -18,6 +18,9 @@ import {
   Minimize,
   Redo2,
   Repeat,
+  Split,
+  BrickWall,
+  Waves,
   type LucideIcon,
   Play,
   RotateCcw,
@@ -53,6 +56,7 @@ import {
   leftOf,
   type Level,
   LEVELS,
+  ifAt,
   loopAt,
   maxCards,
   moved,
@@ -81,12 +85,18 @@ const ICONS: Record<Card, LucideIcon> = {
   loop_2: Repeat,
   loop_3: Repeat,
   loop_4: Repeat,
+  until: Repeat,
+  if_low: Split,
 }
 
-/** What is drawn on a card: its picture, and for a loop how many times. */
+/** What a card looks out for, in its corner. */
+const LOOKS: Partial<Record<Card, LucideIcon>> = { until: BrickWall, if_low: Waves }
+
+/** What is drawn on a card: its picture, and for a loop how many times or what stops it. */
 function Face({ card, className }: { card: Card; className?: string }) {
   const Icon = ICONS[card]
-  const times = timesOf(card)
+  const Looks = LOOKS[card]
+  const times = Looks ? undefined : timesOf(card)
   return (
     <>
       <Icon aria-hidden className={className} />
@@ -95,6 +105,7 @@ function Face({ card, className }: { card: Card; className?: string }) {
           {times}
         </span>
       )}
+      {Looks && <Looks aria-hidden className="absolute end-0.5 bottom-0.5 size-4!" />}
     </>
   )
 }
@@ -120,6 +131,8 @@ const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
     j: 'jump',
   },
 }
+
+const CLEVER: Partial<Record<string, Card>> = { u: 'until', i: 'if_low' }
 
 type Show = { readonly run: Run; readonly story: Sequence<Pose>; readonly head: Playhead }
 
@@ -283,7 +296,13 @@ const LOOP = 'border-[#7c3aed] bg-[#ede9fe] text-[#4c1d95]'
 /** The squares of a loop, whose edges meet, so they are seen to go together. */
 const LOOPED = 'bg-[#c4b5fd] shadow-[0_0_0_4px_#c4b5fd]'
 
-const lookOf = (card: Card, paper = false) => `${CARD} ${timesOf(card) ? LOOP : isHers(card) ? HERS : paper ? PAPER : PLAIN}`
+/** An if, the orange card, and its squares, inside a loop's or not. */
+const IF = 'border-[#c2410c] bg-[#ffedd5] text-[#7c2d12]'
+const CHOICE = 'bg-[#fdba74] shadow-[0_0_0_4px_#fdba74]'
+/** Hers, a loop, an if, or none of those. */
+const paintOf = (card: Card, plain: string) => (timesOf(card) ? LOOP : card === 'if_low' ? IF : isHers(card) ? HERS : plain)
+
+const lookOf = (card: Card, paper = false) => `${CARD} ${paintOf(card, paper ? PAPER : PLAIN)}`
 
 /** A card in the hand, and the gap it leaves when it is laid. Those of a kind lie over each other. */
 const DEALT =
@@ -328,12 +347,12 @@ function HandOfCards({
               className={`${DEALT} ${wide ? 'landscape:h-[clamp(2.5rem,10.5dvh,5rem)]' : ''} ${
                 index < gone
                   ? 'border-dashed border-border opacity-50'
-                  : `${timesOf(card) ? LOOP : isHers(card) ? HERS : PAPER} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-hover:-translate-y-1`
+                  : `${paintOf(card, PAPER)} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-hover:-translate-y-1`
               }`}
             >
               {index >= gone && (
                 <>
-                  {!timesOf(card) && <Corner aria-hidden className="absolute start-1 top-1 size-3" />}
+                  {!timesOf(card) && card !== 'if_low' && <Corner aria-hidden className="absolute start-1 top-1 size-3" />}
                   <Face card={card} className="size-8" />
                 </>
               )}
@@ -554,7 +573,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const plain = KEYS[level.cards][event.key]
     // Shift makes a step a big one, and a number is the loop that goes round so many times.
-    const card = (event.shiftKey && plain ? `${plain}_two` : (plain ?? `loop_${event.key}`)) as Card
+    const card = (event.shiftKey && plain ? `${plain}_two` : (plain ?? CLEVER[event.key] ?? `loop_${event.key}`)) as Card
     if (locked || keepsKey(event.target, event.key) || (watching && asked !== (event.key === 'Enter' ? 'go' : card))) return
     if ((level.hand?.length ? level.hand : deckOf(level)).includes(card)) add(card)
     else if (event.key === 'Backspace' && plan.length > 0) remove()
@@ -570,7 +589,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
 
   // The parcels given by the moment on show.
   const pose = show?.story.sample(time)
-  const squareLook = (index: number) => `${SQUARE} ${wide ? SIZED : ''} ${loopAt(level, plan, index) === undefined ? '' : LOOPED}`
+  const squareLook = (index: number) =>
+    `${SQUARE} ${wide ? SIZED : ''} ${ifAt(level, plan, index) !== undefined ? CHOICE : loopAt(level, plan, index) !== undefined ? LOOPED : ''}`
   const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
 
   const visits = level.stops || (!locked && level.answer) // the doors to go to, where they have colours

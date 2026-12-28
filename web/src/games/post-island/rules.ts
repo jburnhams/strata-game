@@ -7,9 +7,10 @@ export type Heading = 'up' | 'right' | 'down' | 'left'
 export type Basic = Heading | 'forward' | 'turn_left' | 'turn_right' | 'jump'
 /** Two squares at once. */
 export type Big = `${Heading}_two`
-/** Does the card or cards after it so many times. */
-export type Loop = 'loop_2' | 'loop_3' | 'loop_4'
-export type Card = Basic | Big | Loop
+/** Does the card or cards after it so many times, or until something is in the way. */
+export type Loop = 'loop_2' | 'loop_3' | 'loop_4' | 'until'
+/** `if_low` does the first card after it with water or a log ahead of her, and otherwise the second. */
+export type Card = Basic | Big | Loop | 'if_low'
 export type What = 'ok' | 'bump' | 'splash' | 'too soon' | 'caught'
 export type End = 'delivered' | 'stopped short' | 'bump' | 'splash' | 'too soon' | 'caught'
 
@@ -114,45 +115,50 @@ export function leftOf(level: Level, plan: readonly Card[]): readonly Card[] {
 }
 /** Whether there are cards in the hand that have to be laid before she sets off. */
 export const unplayed = (level: Level, plan: readonly Card[]) => level.use_all === true && leftOf(level, plan).length > 0
-const TIMES: Partial<Record<Card, number>> = { loop_2: 2, loop_3: 3, loop_4: 4 }
+const TIMES: Partial<Record<Card, number>> = { loop_2: 2, loop_3: 3, loop_4: 4, until: Infinity }
 /** How many times a loop goes round, or undefined for any other card. */
 export const timesOf = (card: Card) => TIMES[card]
-/** The first square after a card and all that goes with it: for a loop, the cards in it, one of which may be another loop. */
-function endOf(level: Level, plan: readonly Card[], at: number): number {
-  const card = plan[at]
-  if (!card || !timesOf(card)) return at + 1
-  let end = at + 1
-  for (let inside = 0; inside < (level.body ?? 1); inside += 1) end = endOf(level, plan, end)
-  return end
-}
-/** Which loop each square of a plan is in, by the square of its card, which counts as in it too. */
-export function loopAt(level: Level, plan: readonly Card[], index: number): number | undefined {
-  for (let at = 0; at <= index; at = endOf(level, plan, at)) if (plan[at] && timesOf(plan[at]) && index < endOf(level, plan, at)) return at
-  return undefined
-}
-const isBig = (card: Card): card is Big => card.endsWith('_two')
+/** How many cards go with this one. */
+const roomOf = ({ body = 1 }: Level, card: Card) => (timesOf(card) ? body : card === 'if_low' ? 2 : 0)
 
-/** The plan as she does it, one square or turn at a time. A loop with too few cards after it repeats what it has. */
-export function acts({ body = 1 }: Level, plan: readonly Card[]): Act[] {
+/** A card at its place in the plan, with those that go with it. The last may not have them all yet. */
+type Unit = { readonly card: Card; readonly at: number; readonly inside: readonly Unit[] }
+function unitsOf(level: Level, plan: readonly Card[]): readonly Unit[] {
   let next = 0
-  // What the next so many cards come to, a loop counting as one with all that is in it.
-  const read = (count: number): Act[] => {
-    const found: Act[] = []
-    for (let left = count; left > 0 && next < plan.length; left -= 1) {
+  const read = (count: number): Unit[] => {
+    const found: Unit[] = []
+    while (found.length < count && next < plan.length) {
       const [card, at] = [plan[next]!, next]
-      const times = timesOf(card)
       next += 1
-      if (times !== undefined) {
-        const inside = read(body)
-        for (let pass = 1; pass <= times; pass += 1) found.push(...inside.map(act => ({ ...act, loop: at, pass })))
-      } else if (isBig(card)) {
-        const small = card.slice(0, -4) as Heading
-        found.push({ card: small, at }, { card: small, at })
-      } else found.push({ card: card as Basic, at })
+      found.push({ card, at, inside: read(roomOf(level, card)) })
     }
     return found
   }
   return read(plan.length)
+}
+
+/** The first square after a card and all that goes with it, laid or not. */
+function endOf(level: Level, plan: readonly Card[], at: number): number {
+  let end = at + 1
+  for (let room = at < plan.length ? roomOf(level, plan[at]!) : 0; room > 0; room -= 1) end = endOf(level, plan, end)
+  return end
+}
+const groupAt = (level: Level, plan: readonly Card[], index: number, starts: (card: Card) => boolean) => {
+  const at = plan.findIndex((card, square) => square <= index && starts(card) && index < endOf(level, plan, square))
+  return at < 0 ? undefined : at
+}
+/** Which loop each square of a plan is in, by the square of its card, which counts as in it too. */
+export const loopAt = (level: Level, plan: readonly Card[], index: number) =>
+  groupAt(level, plan, index, card => timesOf(card) !== undefined)
+/** The same for an if. */
+export const ifAt = (level: Level, plan: readonly Card[], index: number) => groupAt(level, plan, index, card => card === 'if_low')
+
+const isBig = (card: Card): card is Big => card.endsWith('_two')
+/** The squares or turns that a card with none inside it comes to. */
+const stepsOf = (card: Card): readonly Basic[] => {
+  if (!isBig(card)) return [card as Basic]
+  const small = card.slice(0, -4) as Heading
+  return [small, small]
 }
 /** Whether a card is from her own point of view. */
 const HERS: readonly Card[] = ['forward', 'turn_left', 'turn_right', 'jump']
@@ -223,27 +229,56 @@ export function run(level: Level, plan: readonly Card[]): Run {
   const wild = level.map.flatMap((row, y) => row.split('').flatMap((kind, x) => (isHazard(kind) ? [{ x, y, kind }] : [])))
   const moves: Move[] = []
   let place = start
-  for (const act of acts(level, plan)) {
-    const move = { ...step(level, place, act.card), ...act }
-    moves.push(move)
-    place = move.to
-    if (move.what !== 'ok') return { start, moves, place, end: move.what, mat: tileAt(level, place.x, place.y), wild }
+  /** The one of its two cards that an if comes to here, or any other card itself. */
+  const picked = (unit: Unit | undefined): Unit | undefined => {
+    if (unit?.card !== 'if_low') return unit
+    const [dx, dy] = STEP[place.heading]
+    return picked(unit.inside['~L'.includes(tileAt(level, place.x + dx, place.y + dy)) ? 0 : 1])
   }
+  const stuck = (unit: Unit) => {
+    const now = picked(unit)
+    return now !== undefined && !timesOf(now.card) && step(level, place, stepsOf(now.card)[0]!).what === 'bump'
+  }
+  /** Does one, and says whether she can go on after. */
+  const go = (unit: Unit | undefined, round?: { readonly loop: number; readonly pass: number }): boolean => {
+    const now = picked(unit)
+    if (!now) return true
+    const times = timesOf(now.card)
+    if (times === undefined)
+      return stepsOf(now.card).every(card => {
+        const move = { ...step(level, place, card), at: now.at, ...round }
+        moves.push(move)
+        place = move.to
+        return move.what === 'ok'
+      })
+    const been = new Set<string>() // going round and round for ever is no use to anyone
+    for (let pass = 1; pass <= times; pass += 1) {
+      if (times === Infinity && been.size === been.add(JSON.stringify(place)).size) return true
+      for (const inside of now.inside) {
+        if (times === Infinity && stuck(inside)) return true
+        if (!go(inside, round ?? { loop: now.at, pass })) return false
+      }
+    }
+    return true
+  }
+  const through = unitsOf(level, plan).every(unit => go(unit))
   const mat = tileAt(level, place.x, place.y)
+  if (!through) return { start, moves, place, end: moves.at(-1)!.what as End, mat, wild }
   const home = level.stops ? level.stops.includes(mat) && place.got.length === level.stops.length : mat === (level.answer || 'G')
   return { start, moves, place, end: home ? 'delivered' : 'stopped short', mat, wild }
 }
 
-/** What can be laid next, all at once: a card, or a loop with every way to fill it. */
-function parts(level: Level, left: readonly Card[]): Card[][] {
-  const fill = (from: readonly Card[], more: number): Card[][] =>
-    more === 0
-      ? [[]]
-      : [...new Set(from)].flatMap(card => fill(from.toSpliced(from.indexOf(card), 1), more - 1).map(rest => [card, ...rest]))
-  return [...new Set(left)].flatMap(card =>
-    timesOf(card) ? fill(left.toSpliced(left.indexOf(card), 1), level.body ?? 1).map(inside => [card, ...inside]) : [[card]],
-  )
+/** Every way to lay so many of these cards, each with all that goes with it. */
+function parts(level: Level, left: readonly Card[], count: number): Card[][] {
+  if (count === 0) return [[]]
+  return [...new Set(left)].flatMap(card => {
+    const rest = without(left, [card])
+    return parts(level, rest, roomOf(level, card)).flatMap(inside =>
+      parts(level, without(rest, inside), count - 1).map(more => [card, ...inside, ...more]),
+    )
+  })
 }
+const without = (cards: readonly Card[], laid: readonly Card[]) => laid.reduce((left, card) => left.toSpliced(left.indexOf(card), 1), cards)
 
 /** One shortest plan that delivers, or null when the strip is too short for any. */
 export function solve(level: Level): Card[] | null {
@@ -259,7 +294,7 @@ export function solve(level: Level): Card[] | null {
       const key = `${place.x},${place.y},${place.heading},${place.open},${place.got},${place.kit},${left.join()}`
       if (!['stopped short', 'delivered'].includes(end) || seen.has(key)) continue
       seen.add(key)
-      for (const part of parts(level, left)) reached[plan.length + part.length]?.push([...plan, ...part])
+      for (const part of parts(level, left, 1)) reached[plan.length + part.length]?.push([...plan, ...part])
     }
   }
   return null

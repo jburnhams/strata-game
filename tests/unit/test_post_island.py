@@ -1,3 +1,5 @@
+import random
+
 import post_island_runs
 import pytest
 
@@ -11,11 +13,11 @@ from strata_game.post_island import (
     Place,
     Recipe,
     deck_of,
-    expand,
     make,
     run,
     solve,
     step,
+    trace,
 )
 
 LEVELS = range(1, len(LADDER) + 1)
@@ -157,6 +159,7 @@ def test_every_map_fits_its_recipe(level: int):
         assert sum(card in post_island.BIG for card in plan) >= recipe.big
         assert sum(card in post_island.LOOPS for card in plan) == bool(recipe.loops)
         assert made.body == recipe.body
+        assert plan.count("if_low") == recipe.choose
         if recipe.facing_up:
             assert made.facing == "up"
 
@@ -226,12 +229,16 @@ def test_a_hand_is_laid_once_each_and_to_the_last_card_if_it_must_be():
     assert not list(post_island.plays(grid, start, ["right", "right"], post_island.ONE_DOOR, False))
 
 
+def does(*plan: post_island.Card, body: int = 1) -> list[post_island.Basic]:
+    return trace(("." * 15,) * 15, Place(7, 7, 1), plan, body=body)[2]
+
+
 def test_big_steps_and_loops():
-    assert expand(["up_two", "right"]) == ["up", "up", "right"]
-    assert expand(["loop_3", "right", "up"]) == ["right"] * 3 + ["up"]
-    assert expand(["loop_2", "right", "up_two", "down"], 2) == ["right", "up", "up"] * 2 + ["down"]
-    assert expand(["loop_2"]) == []  # nothing in it yet
-    assert expand(["loop_2", "loop_3", "right", "up"]) == ["right"] * 6 + ["up"]  # one in another
+    assert does("up_two", "right") == ["up", "up", "right"]
+    assert does("loop_3", "right", "up") == ["right"] * 3 + ["up"]
+    assert does("loop_2", "right", "up_two", "down", body=2) == ["right", "up", "up"] * 2 + ["down"]
+    assert does("loop_2") == []  # nothing in it yet
+    assert does("loop_2", "loop_3", "right", "up") == ["right"] * 6 + ["up"]  # one in another
     grid = ("S...G",)
     start = Place(0, 0, 1)
     assert run(grid, start, ["loop_4", "right"])[1] == "delivered"
@@ -243,6 +250,34 @@ def test_big_steps_and_loops():
     assert ways == [["right", "loop_4", "right"], ["loop_4", "right", "right"]]
 
 
-def test_there_are_sixty_five_levels():
-    with pytest.raises(ValueError, match="levels 1 to 65, not 66"):
-        make(66, 0)
+@pytest.mark.parametrize(
+    ("cells", "plan", "x", "end"),
+    [
+        ("S...T", ["until", "right"], 3, "stopped short"),
+        ("S...", ["until", "right"], 3, "stopped short"),  # the edge is in the way too
+        ("S..~", ["until", "right"], 3, "splash"),  # water is not
+        ("S.GH", ["until", "right"], 2, "delivered"),
+        ("S..", ["until"], 0, "stopped short"),
+        ("S..", ["until", "turn_left"], 0, "stopped short"),  # round and round, but not for ever
+        ("S..", ["until", "loop_2", "turn_left"], 0, "stopped short"),
+        ("S.~.L.GH", ["until", "if_low", "jump", "forward"], 6, "delivered"),
+        ("S~G", ["if_low", "jump", "forward"], 2, "delivered"),
+        ("S.G", ["if_low", "jump"], 0, "stopped short"),  # the second card is not there yet
+        ("S.G", ["until", "if_low", "jump"], 0, "stopped short"),
+    ],
+)
+def test_until_and_if(cells: str, plan: list[post_island.Card], x: int, end: str):
+    at, how = run((cells,), Place(0, 0, 1), plan)
+    assert (at.x, how) == (x, end)
+
+
+def test_a_way_with_no_room_for_a_lane_still_starts_somewhere():
+    recipe = Recipe("Tight", 2, 2, "turn", (4, 4), jump=True, choose=True, loops=("until",))
+    for seed in range(20):
+        draft = post_island._scatter(recipe, random.Random(seed))  # noqa: S311  # pyright: ignore[reportPrivateUsage]
+        assert "".join(draft.grid).count("S") == 1
+
+
+def test_there_are_seventy_five_levels():
+    with pytest.raises(ValueError, match="levels 1 to 75, not 76"):
+        make(76, 0)

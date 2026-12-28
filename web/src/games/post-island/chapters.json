@@ -42,6 +42,12 @@
     "plan": ["loop_4", "right"]
   },
   {
+    "id": "until", "title": "Keep going!",
+    "hint": "On and on she goes. What will make her stop?",
+    "show": {"cards": "point", "facing": "right", "map": ["S....H", "T.~..G"]},
+    "plan": ["until", "right", "down", "right"]
+  },
+  {
     "id": "eyes", "title": "Through her eyes",
     "hint": "New cards! Now she goes the way she is looking.",
     "show": {"cards": "turn", "facing": "right", "map": ["T.GH", "S..T"], "compass": true},
@@ -58,6 +64,12 @@
     "hint": "Logs and puddles cannot stop her now.",
     "show": {"cards": "turn", "facing": "right", "map": ["SL.~GH", "T....."], "jump": true},
     "plan": ["jump", "jump"]
+  },
+  {
+    "id": "if", "title": "Hop or step?",
+    "hint": "One card can look ahead, and choose what to do!",
+    "show": {"cards": "turn", "facing": "right", "map": ["S.~.L.GH", "..T...~."], "jump": true},
+    "plan": ["until", "if_low", "jump", "forward"]
   },
   {
     "id": "gate", "title": "The shut gate",
