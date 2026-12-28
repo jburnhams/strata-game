@@ -1,8 +1,13 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from strata_game import silly_theatre
 from strata_game.silly_theatre import BLANK
+
+CHAPTERS = Path(__file__).parents[2] / "web" / "src" / "games" / "silly-theatre" / "chapters.json"
 
 
 def test_make_all_levels_deterministic_blanks_hints_and_no_punctuation():
@@ -35,6 +40,22 @@ def test_make_all_levels_deterministic_blanks_hints_and_no_punctuation():
 def test_make_rejects_out_of_range_levels(bad_level: int):
     with pytest.raises(ValueError, match="levels 1 to 10"):
         silly_theatre.make(bad_level, 1)
+
+
+def test_each_chapter_has_its_words_and_its_little_show():
+    chapters = json.loads(CHAPTERS.read_text(encoding="utf-8"))
+    assert [chapter["id"] for chapter in chapters] == list(silly_theatre.CHAPTERS)
+    for chapter in chapters:
+        assert chapter["title"]
+        assert chapter["hint"]
+        assert chapter["plan"]
+
+
+@pytest.mark.parametrize(("chapter", "levels"), [("curtain", {1, 2, 3}), ("two", {9})])
+def test_fresh_requests_come_from_the_chapter_asked_for(client: TestClient, chapter: str, levels: set[int]):
+    run = client.post("/api/games/silly-theatre/runs", json={"chapter": chapter, "seed": 3}).json()
+    assert run["chapters"][run["chapter"]]["id"] == chapter
+    assert {one["level"] for one in run["puzzles"]} == levels
 
 
 def test_runs_api_serves_silly_theatre_ladder(client: TestClient):

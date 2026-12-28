@@ -5,7 +5,8 @@ import { installFakeSpeech, renderWithStrata } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { RunOut, TheatreRequestOut } from '../../src/api'
 import { loadTheatreAssets } from '../../src/games/silly-theatre/assets'
-import { REQUESTS } from '../../src/games/silly-theatre/requests'
+import { CHAPTERS } from '../../src/games/silly-theatre/chapters'
+import { LEVELS } from '../../src/games/silly-theatre/requests'
 import { SillyTheatreView } from '../../src/games/silly-theatre/SillyTheatreView'
 import { TheatreStage3D } from '../../src/games/silly-theatre/TheatreStage3D'
 import { clearWorldCatalogCache } from '../../src/games/world'
@@ -33,6 +34,8 @@ vi.mock('@ignifx/core', async importOriginal => {
 })
 
 beforeEach(() => {
+  app = null
+  localStorage.clear()
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
 })
 
@@ -53,6 +56,33 @@ const play = (seconds: number) =>
   })
 const rest = () => act(() => new Promise(done => setTimeout(done, REST + 300)))
 
+type User = ReturnType<typeof openApp>['user']
+
+/** Past the splash screen, onto the stage: each has a picture of its own. */
+async function enter(user: User) {
+  const go = await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+  await waitFor(() => expect(app).not.toBeNull(), SLOW)
+  const before = app
+  await user.click(go)
+  await waitFor(() => expect(app).not.toBe(before), SLOW)
+}
+
+/** By way of the map, to this request. */
+async function goTo(user: User, id: string) {
+  const level = LEVELS.find(one => one.id === id)!
+  const chapter = CHAPTERS.find(one => one.id === level.chapter)!
+  const number = LEVELS.filter(one => one.chapter === chapter.id).indexOf(level) + 1
+  await user.click(screen.getByRole('button', { name: 'Chapters' }))
+  const levels = within(screen.getByRole('group', { name: `Levels of ${chapter.title}` }))
+  const before = app
+  await user.click(levels.getByRole('button', { name: `Level ${number}, ${level.name}` }))
+  await waitFor(() => expect(app).not.toBe(before), SLOW)
+  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(`${number}. ${level.name}`)
+}
+
+const openAll = () =>
+  localStorage.setItem('chapters:silly-theatre:guest', JSON.stringify({ done: [], opened: CHAPTERS.map(({ id }) => id) }))
+
 function answerFor(req: TheatreRequestOut): string[] {
   const g = req.goal
   if (g.kind === 'actor-verb') return ['the', g.actor!, g.verb!]
@@ -66,16 +96,17 @@ function answerFor(req: TheatreRequestOut): string[] {
 describe('SillyTheatre', () => {
   it('starts with big-picture fill-in-the-blank, plays right/wrong without full-stop policing, and walks all modes', async () => {
     const speech = installFakeSpeech()
+    openAll()
     try {
       const { user } = openApp('/games/silly-theatre')
       expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+      await enter(user)
       expect(await screen.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
-      await waitFor(() => expect(app).not.toBeNull(), SLOW)
       play(0.1)
 
       // Shared Narration speaks Request 1's prompt on show and SayAgain replays it.
       await waitFor(() => expect(speech.clips().length).toBeGreaterThanOrEqual(1), SLOW)
-      await user.click(screen.getByRole('button', { name: new RegExp(`^Say: ${REQUESTS[0]!.ask.slice(0, 10)}`) }))
+      await user.click(screen.getByRole('button', { name: new RegExp(`^Say: ${LEVELS[0]!.ask.slice(0, 10)}`) }))
       expect(speech.clips().length).toBeGreaterThanOrEqual(2)
 
       // Fixed template words speak when tapped; picture tiles carry images; Go stays disabled until blank is filled.
@@ -124,14 +155,11 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'Go' }))
       play(4.0)
       expect(await screen.findByText(/You did it!/)).toBeInTheDocument()
-      expect(screen.getByText('1 of 10 played')).toBeInTheDocument()
+      expect(screen.getByText('1 of 4 played')).toBeInTheDocument()
       await waitFor(() => expect(speech.clips().length).toBeGreaterThan(beforeRight + 1), SLOW)
 
-      // Navigate to Request 4 (two blanks) to exercise selecting, swapping, and Backspace on blanks.
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/4\. Who and what\?/)).toBeInTheDocument()
+      // Go to the second chapter (two blanks) to exercise selecting, swapping, and Backspace on blanks.
+      await goTo(user, 'who-and-what')
 
       // Backspace on empty blanks is a no-op; Enter on incomplete blanks is a no-op.
       fireEvent.keyDown(document.body, { key: 'Backspace' })
@@ -186,13 +214,12 @@ describe('SillyTheatre', () => {
       play(4.0)
       place.mockRestore()
 
-      // Walk through mixed (5–6), words-only reading (7–8), and free-build (9–10).
+      // Pictures beside words, then words only, then sentences to build.
       await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/5\. Slow, fast, loud, quiet/)).toBeInTheDocument()
+      expect(screen.getByText(/2\. Slow, fast, loud, quiet/)).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/6\. A blue hat/)).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/7\. Read the words!/)).toBeInTheDocument()
+      expect(screen.getByText(/3\. A blue hat/)).toBeInTheDocument()
+      await goTo(user, 'read-and-pick')
       expect(screen.getByText('Hover or tap any word to hear it.')).toBeInTheDocument()
       const wordsDeck = screen.getByRole('group', { name: 'Add a word' })
       expect(wordsDeck.querySelectorAll('img').length).toBe(0)
@@ -205,10 +232,8 @@ describe('SillyTheatre', () => {
       await user.click(within(wordsDeck).getByRole('button', { name: 'happy' }))
       expect(screen.getByRole('button', { name: 'Blank 1, happy' })).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      expect(screen.getByText(/10\. Rainy day \(check\)/)).toBeInTheDocument()
+      await goTo(user, 'weather-check')
+      expect(screen.getByText(/2\. Rainy day \(check\)/)).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'duck' }))
       await user.click(screen.getByRole('button', { name: 'Sound' }))
@@ -217,15 +242,15 @@ describe('SillyTheatre', () => {
 
       // Back button works.
       await user.click(screen.getByRole('button', { name: 'Back' }))
-      expect(screen.getByText(/9\. Two things at once/)).toBeInTheDocument()
+      expect(screen.getByText(/1\. Why did it happen/)).toBeInTheDocument()
 
       // Free stage: Tense, TileStrip highlight/replace/clear, keyboard shortcuts, drag reorder, 12-tile replace, chair crash.
-      await user.click(screen.getByRole('radio', { name: 'Free stage' }))
+      await user.click(screen.getByRole('button', { name: 'Free stage' }))
       expect(screen.getByRole('group', { name: 'Who' })).toBeInTheDocument()
       expect(screen.getByText(/Add an actor or prop/)).toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: 'Backspace' })
       fireEvent.keyDown(document.body, { key: 'Enter' })
-      fireEvent.keyDown(screen.getByRole('radio', { name: 'Requests' }), { key: 'Backspace' })
+      fireEvent.keyDown(screen.getByRole('radio', { name: 'Now' }), { key: 'Backspace' })
       fireEvent.keyDown(screen.getByRole('button', { name: 'Clear' }), { key: 'Enter' })
       fireEvent.keyDown(document.body, { key: 'x' })
 
@@ -294,9 +319,8 @@ describe('SillyTheatre', () => {
       expect(screen.getByRole('button', { name: 'Word 1, !' })).toBeInTheDocument()
       place2.mockRestore()
 
-      // Switch back to Requests mode and hide facts.
-      await user.click(screen.getByRole('radio', { name: 'Requests' }))
-      expect(screen.getByText(/1\. Pick the animal/)).toBeInTheDocument()
+      // Back to the chapters, and hide the facts.
+      await goTo(user, 'make-sad')
       await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
       expect(screen.queryByRole('region', { name: 'Real-world facts' })).not.toBeInTheDocument()
     } finally {
@@ -345,6 +369,7 @@ describe('SillyTheatre', () => {
     )
     const { user } = openApp('/games/silly-theatre')
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+    await enter(user)
     await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
     expect(await screen.findByText(/Live strata-taxonomy & strata-etch facts/)).toBeInTheDocument()
   })
@@ -353,6 +378,7 @@ describe('SillyTheatre', () => {
     server.use(http.get('*/api/etch/v1/models/:name/meta', () => new HttpResponse(null, { status: 404 })))
     const { user } = openApp('/games/silly-theatre')
     expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
+    await enter(user)
     await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
     expect(await screen.findByText(/Live strata-taxonomy facts \(Etch metadata unavailable\)/)).toBeInTheDocument()
   })
@@ -511,7 +537,7 @@ describe('SillyTheatre', () => {
     const retryBtn = await screen.findByRole('button', { name: /retry|try again/i }, SLOW)
     server.resetHandlers()
     await user.click(retryBtn)
-    expect(await screen.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Curtain up!' }, SLOW)).toBeInTheDocument()
   })
 
   it('uses /game/api/taxonomy/* without double-prefixing under <base href="/game/">', async () => {
@@ -543,7 +569,7 @@ describe('SillyTheatre', () => {
     )
     try {
       renderWithStrata(<SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />)
-      expect(await screen.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Curtain up!' }, SLOW)).toBeInTheDocument()
       await waitFor(() => expect(seen.some(u => u.includes('/game/api/taxonomy/v1/colouring'))).toBe(true), SLOW)
       expect(seen.some(u => u.includes('/game/api/taxonomy/v1/concepts'))).toBe(true)
       expect(seen.filter(u => u.includes('/game/game/'))).toEqual([])
@@ -659,26 +685,42 @@ describe('SillyTheatre', () => {
     expect(colouringRequested).toBe(false)
   })
 
-  it('plays server-backed Levels via useRun and RunRound, reports tries, handles Flashtap framing, and resumes ?run=', async () => {
+  it('acts out what is new on the splash screen, over and over, and keeps the next chapter for later', async () => {
+    const { user } = openApp('/games/silly-theatre')
+    await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    play(15)
+    expect(screen.getByRole('heading', { name: 'Curtain up!' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    expect(screen.getByRole('button', { name: 'Chapter 2, How does it go?' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Chapters' })).toBeDisabled()
+  })
+
+  it('plays fresh requests of a chapter, reports tries, and opens on the splash screen from Flashtap', async () => {
     server.use(startRunWaits)
+    const fresh = 'Surprise levels of Curtain up!'
     const waiting = openApp('/games/silly-theatre')
-    await waiting.user.click(await waiting.findByRole('radio', { name: 'Levels' }, SLOW))
+    await waiting.user.click(await waiting.findByRole('button', { name: 'Chapters' }, SLOW))
+    await waiting.user.click(await waiting.findByRole('button', { name: fresh }, SLOW))
     expect(await waiting.findByText('Setting the stage…')).toBeInTheDocument()
     waiting.unmount()
 
     server.use(startRunFails)
     const failing = openApp('/games/silly-theatre')
-    await failing.user.click(await failing.findByRole('radio', { name: 'Levels' }, SLOW))
+    await failing.user.click(await failing.findByRole('button', { name: 'Chapters' }, SLOW))
+    await failing.user.click(await failing.findByRole('button', { name: fresh }, SLOW))
     expect(await failing.findByRole('alert')).toHaveTextContent('Could not start a new show. Try again.')
     failing.unmount()
 
     server.resetHandlers()
     const levels = openApp('/games/silly-theatre?player=2')
     const { user } = levels
-    await user.click(await screen.findByRole('radio', { name: 'Levels' }, SLOW))
-    expect(await screen.findByText('Level 1 of 10: Pick the animal')).toBeInTheDocument()
-    expect(screen.getByText('0 of 5 played')).toBeInTheDocument()
-    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    const before = app
+    await user.click(await screen.findByRole('button', { name: fresh }, SLOW))
+    expect(await screen.findByText('0 of 5 played', {}, SLOW)).toBeInTheDocument()
+    await waitFor(() => expect(app).not.toBe(before), SLOW)
 
     // Wrong animal reports an incomplete try; right animal completes it.
     const firstReq = mock.runs.get(1)!.puzzles[0]!.puzzle as TheatreRequestOut
@@ -698,18 +740,16 @@ describe('SillyTheatre', () => {
     await waitFor(() => expect(mock.runs.get(1)!.puzzles[0]!.done).toBe(true))
     expect(screen.getByText('1 of 5 played')).toBeInTheDocument()
 
-    // Navigate Harder/Easier and return to Requests.
-    await user.click(screen.getByRole('button', { name: 'Harder' }))
-    expect(await screen.findByText('Level 2 of 10: How do they feel?')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Easier' }))
-    expect(await screen.findByText('Level 1 of 10: Pick the animal')).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'Requests' }))
-    expect(await screen.findByText('0 of 10 played')).toBeInTheDocument()
+    // Back to the map, which puts the run away.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
     levels.unmount()
 
     // Flashtap framing hides header controls and places Sound in RunRound.
     mock.runs.set(7, { ...(sillyRuns.runs[6] as RunOut), id: 7 })
     const framed = openApp('/games/silly-theatre?run=7&from=flashtap')
+    expect(await framed.findByRole('heading', { name: 'Read all about it' }, SLOW)).toBeInTheDocument()
+    await enter(framed.user)
     expect(await framed.findByText('Hover or tap any word to hear it.', {}, SLOW)).toBeInTheDocument()
     expect(framed.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
     await framed.user.click(framed.getByRole('button', { name: 'Sound' }))
@@ -719,8 +759,8 @@ describe('SillyTheatre', () => {
 
   it('auto-advances after REST', async () => {
     const auto = openApp('/games/silly-theatre')
-    expect(await auto.findByText(/1\. Pick the animal/, {}, SLOW)).toBeInTheDocument()
-    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    await enter(auto.user)
+    expect(screen.getByText(/1\. Pick the animal/)).toBeInTheDocument()
     await auto.user.click(within(screen.getByRole('group', { name: 'Add a word' })).getByRole('button', { name: 'frog' }))
     await auto.user.click(screen.getByRole('button', { name: 'Go' }))
     play(4.0)

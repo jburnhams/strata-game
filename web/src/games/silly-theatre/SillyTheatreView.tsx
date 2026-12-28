@@ -1,4 +1,4 @@
-import { Info, Play, Volume2, VolumeX } from 'lucide-react'
+import { Info, LayoutGrid, Play, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
   Button,
@@ -17,15 +17,18 @@ import {
   useSayOnShow,
 } from 'strata-react'
 import { etchPictureUrl, type TheatreRequestOut } from '../../api'
+import { Book, ChapterSplash, useBook } from '../../chapters'
 import { createPlayhead, type Playhead, useSounds } from '../../engine'
-import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
+import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { Narration, SayButtons } from '../../speech'
 import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
 import { loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls } from './assets'
+import { ChapterShow } from './ChapterShow'
+import { CHAPTERS } from './chapters'
 import { direct, type Performance, type Verdict } from './director'
 import { parseScript } from './parser'
-import { BLANK, matchRequest, REQUESTS } from './requests'
+import { BLANK, LEVELS, matchRequest } from './requests'
 import { TheatreStage3D } from './TheatreStage3D'
 import { displayWord, formatSentence, TRAY_GROUPS, type VerbTense, wordById, type WordDef, wordPicture } from './vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, sayWord, splitTheatreSpeech } from './words'
@@ -39,7 +42,6 @@ const EMPTY_ASSETS: TheatreAssets = {
   live: false,
 }
 
-const STARTERS = REQUESTS.map(puzzle => ({ puzzle, tries: 0, done: false }))
 const GHOST_TILE =
   'inline-flex rotate-3 items-center gap-1.5 rounded-control border-2 border-primary bg-background px-3 py-1.5 type-label shadow-lg'
 
@@ -92,9 +94,13 @@ export function SillyTheatreView(props: GameComponentProps) {
   )
 }
 
-function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvailable }: GameComponentProps) {
+/** The requests made by hand, in chapters, fresh ones from the server (`silly_theatre.py`), or a stage to build anything on. */
+function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', webgpuAvailable }: GameComponentProps) {
   const run = useRun('silly-theatre', playerId)
   const flashtap = useFromFlashtap()
+  const book = useBook({ slug: 'silly-theatre', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Flashtap's run opens with its chapter's splash screen. Fresh requests from the map do not: that has been seen.
+  const [opened, setOpened] = useState(!flashtap)
   const [freeStage, setFreeStage] = useState(false)
   const [muted, setMuted] = useState(false)
   const [showFacts, setShowFacts] = useState(false)
@@ -108,20 +114,16 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
 
   useEffect(() => () => stopSpeaking(), [])
 
-  const mode = freeStage ? 'free' : run.id === null ? 'requests' : 'levels'
-  const switchMode = (nextMode: string) => {
-    if (nextMode === 'free') {
-      run.close()
-      setFreeStage(true)
-    } else if (nextMode === 'levels') {
-      setFreeStage(false)
-      run.start()
-    } else {
-      setFreeStage(false)
-      run.close()
-    }
+  const toMap = () => {
+    run.close()
+    setFreeStage(false)
+    book?.goTo({ on: 'map' })
   }
-
+  const toFreeStage = () => {
+    run.close()
+    setFreeStage(true)
+  }
+  const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} assets={assets} webgpuAvailable={webgpuAvailable} />
   const draw = (request: TheatreRequestOut, number: number, onTry: (done: boolean) => void) => (
     <TheatreAct
       request={request}
@@ -163,16 +165,13 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
             <>
               <HoldButton onHold={onExit}>Games</HoldButton>
               <h1 className="type-heading">The Silly Theatre</h1>
-              <ToggleGroup
-                label="Stage mode"
-                value={mode}
-                onChange={switchMode}
-                options={[
-                  { value: 'requests', label: 'Requests' },
-                  { value: 'levels', label: 'Levels' },
-                  { value: 'free', label: 'Free stage' },
-                ]}
-              />
+              <Button size="sm" variant="outline" disabled={!freeStage && run.id === null && book?.page.on === 'map'} onClick={toMap}>
+                <LayoutGrid aria-hidden />
+                Chapters
+              </Button>
+              <Button size="sm" variant="outline" aria-pressed={freeStage} onClick={toFreeStage}>
+                Free stage
+              </Button>
               {run.starting && (
                 <p role="status" className="type-body-sm">
                   Setting the stage…
@@ -198,7 +197,7 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
           )}
         </header>
 
-        <main className="grid gap-3">
+        <div className="grid gap-3 *:grid">
           <DataView
             state={assetsLoad}
             isEmpty={loaded => loaded.world.length === 0}
@@ -223,15 +222,47 @@ function TheatrePlay({ onExit, playerId, defaultLook = 'child-vivid', webgpuAvai
                   webgpuAvailable={webgpuAvailable}
                 />
               ) : run.id === null ? (
-                <Round turns={STARTERS} doneWord="played" draw={draw} />
+                book && (
+                  <Book
+                    book={book}
+                    doneWord="played"
+                    draw={draw}
+                    picture={picture}
+                    onFresh={run.startChapter}
+                    busy={run.starting}
+                    muted={muted}
+                    wide={false}
+                  />
+                )
               ) : (
-                <RunRound<TheatreRequestOut> id={run.id} doneWord="played" draw={draw} onStart={run.start} busy={run.starting}>
+                <RunRound<TheatreRequestOut>
+                  id={run.id}
+                  doneWord="played"
+                  draw={(request, number, onTry, made) =>
+                    opened ? (
+                      draw(request, number, onTry)
+                    ) : (
+                      <ChapterSplash
+                        chapter={CHAPTERS[made.chapter!]!}
+                        at={made.chapter!}
+                        muted={muted}
+                        wide={false}
+                        onGo={() => setOpened(true)}
+                      >
+                        {picture(made.chapter!)}
+                      </ChapterSplash>
+                    )
+                  }
+                  onStart={run.start}
+                  onEnd={toMap}
+                  busy={run.starting}
+                >
                   {flashtap && soundButton}
                 </RunRound>
               )
             }
           </DataView>
-        </main>
+        </div>
       </div>
     </SayButtons>
   )

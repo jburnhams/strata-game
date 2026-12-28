@@ -6,6 +6,7 @@ import { type Card, ifAt, leftOf, type Level, LEVELS, loopAt, maxCards, run, sol
 import data from '../../src/games/post-island/levels.json'
 import { opening } from '../../src/chapters/words'
 import { CHAPTERS } from '../../src/games/post-island/chapters'
+import { MODELS, TREES } from '../../src/games/post-island/assets'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
 import { ask, ending, guessed, LINES, NOT_YET } from '../../src/games/post-island/words'
@@ -577,6 +578,32 @@ describe('the island', () => {
     expect(where()).toEqual(rest)
     app.dispose()
     clock.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('stands many kinds of tree on a strong device, and the two plain ones by turns on a weak one', async () => {
+    const wood = { ...LEVELS[0]!, map: LEVELS[0]!.map.map(row => row.replaceAll('.', 'T')) }
+    const trees = async () => {
+      const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+      const asked: string[] = []
+      vi.spyOn(app.assets, 'loadAsync').mockImplementation(url => {
+        asked.push(url as string)
+        return new Promise(() => undefined) as never
+      })
+      buildIsland(
+        openBlockScene(app, () => undefined),
+        wood,
+      )
+      app.dispose()
+      const ids = TREES.map(name => `/instances/${MODELS[name].id}/`)
+      return asked.flatMap(url => ids.filter(id => url.includes(id)))
+    }
+    vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
+    expect(new Set(await trees()).size).toBeGreaterThan(5)
+    vi.stubGlobal('location', { search: '?quality=low' })
+    const plain = await trees()
+    expect(new Set(plain).size).toBe(2)
+    for (const [i, id] of plain.slice(0, 4).entries()) if (i) expect(id).not.toBe(plain[i - 1])
     vi.unstubAllGlobals()
   })
 
