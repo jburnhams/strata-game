@@ -8,11 +8,9 @@ import gzip
 import hashlib
 import io
 import json
-import re
 import subprocess
 import tarfile
 import tempfile
-import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -35,7 +33,6 @@ class Game(ApiModel):
     painted: list[str] = Field(default_factory=list)  # a model repainted by Etch, as `number#rrggbb`
     sounds: list[int]
     lines: list[str]
-    asks: list[str] = Field(default_factory=list)  # asked of Etch by name, as the game's server is asked
 
 
 class Manifest(ApiModel):
@@ -84,7 +81,9 @@ def _mp3(wav: bytes) -> bytes:
     return subprocess.run(command, input=wav, capture_output=True, check=True).stdout  # noqa: S603 - our own arguments
 
 
-def _checked(kind: str, ident: int | str, meta: dict[str, Any]) -> dict[str, Any]:
+def _credit(etch: str, kind: str, ident: int) -> dict[str, Any]:
+    address = f"{etch}/api/v1/instances/{ident}/model/meta" if kind == "model" else f"{etch}/api/v1/sounds/{ident}/meta"
+    meta = json.loads(_get(address))
     licence = str(meta.get("licence") or "")
     if licence not in OPEN_LICENCES:
         raise ValueError(f"Etch {kind} {ident} has licence {licence or 'none'}, which is not one to publish.")
@@ -92,38 +91,6 @@ def _checked(kind: str, ident: int | str, meta: dict[str, Any]) -> dict[str, Any
     if meta.get("author"):
         credit["author"] = str(meta["author"])
     return credit
-
-
-def _credit(etch: str, kind: str, ident: int) -> dict[str, Any]:
-    address = f"{etch}/api/v1/instances/{ident}/model/meta" if kind == "model" else f"{etch}/api/v1/sounds/{ident}/meta"
-    return _checked(kind, ident, json.loads(_get(address)))
-
-
-def filed(path: str) -> str:
-    """Where an answer to `path` is kept: the same name as `filed` in `web/src/api.ts`."""
-    ending = next(
-        (end for mark, end in (("/model.glb", "glb"), (".wav", "mp3"), ("/pictures/", "svg")) if mark in path), "json"
-    )
-    return f"api/{re.sub(r'[^a-zA-Z0-9]+', '_', path.removeprefix('/api/'))}.{ending}"
-
-
-def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
-    """The answer to a model or sound asked for by name, and the credit for it."""
-    if not path.startswith("/api/etch/"):
-        raise ValueError(f"{path} is not one of Etch's, so it cannot be published.")
-    address = f"{etch}/api/{path.removeprefix('/api/etch/')}"
-    asked = urllib.parse.urlsplit(address)
-    if asked.path.endswith("/model.glb"):
-        variant = urllib.parse.parse_qs(asked.query).get("variant", [""])[0]
-        meta = f"{address.partition('/model.glb')[0]}/meta?variant={urllib.parse.quote(variant)}"
-        return _get(address), _checked("model", path, json.loads(_get(meta)))
-    if asked.path.endswith("/sounds/best.wav"):
-        matches = json.loads(_get(f"{etch}/api/v1/sounds?{asked.query}"))
-        if not matches:
-            raise ValueError(f"Etch has no sound for {path}.")
-        meta = json.loads(_get(f"{etch}/api/v1/sounds/{matches[0]['id']}/meta"))
-        return _get(address), _checked("sound", path, meta)
-    raise ValueError(f"{path} is neither a model nor a sound.")
 
 
 def _clips(spoken: speech.Speech, lines: list[str]) -> dict[str, Path]:
@@ -160,11 +127,6 @@ def build(
         for ident in game.sounds:
             credits.append(_credit(etch, "sound", ident))
             files[f"etch/sounds/{ident}.mp3"] = encode(_get(f"{etch}/api/v1/sounds/{ident}.wav"))
-        for path in game.asks:
-            answer, credit = _asked(etch, path)
-            if credit not in credits:
-                credits.append(credit)
-            files[filed(path)] = encode(answer) if ".wav" in path else answer
         for line, clip in _clips(spoken, game.lines).items():
             name = f"speech/{clip.stem}.mp3"
             said[line] = name
