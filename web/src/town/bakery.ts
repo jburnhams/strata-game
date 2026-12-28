@@ -161,10 +161,10 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
       instead: on => room.add('ball', { on, colour: '#c9883c', at: [0, 0.08, 0], size: [0.28, 0.16, 0.2] }),
     })
     loaf.visible(false)
-    return { spec, root, loaf, animT: 0 }
+    return { spec, root, loaf }
   })
 
-  let bakerT = 0
+  let idleT = 0
   let puffTimer = 0
 
   const updateActors = (minutes: number, mode: BakeryMode, progress: number, dt: number) => {
@@ -195,7 +195,6 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
       })
     }
 
-    const advance = (current: number, period: number) => (current + dt / period) % 1
     const attachLoaf = (s: (typeof shoppers)[number], shown: boolean) => {
       s.loaf.visible(shown)
       if (!shown) return
@@ -209,8 +208,7 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
       baker.place(bx, 0, frontZ + 1.05)
       baker.turn(0)
       const clip = progress < 0.55 ? 'peer' : 'grumpy'
-      bakerT = advance(bakerT, clip === 'peer' ? 2.8 : 2.5)
-      baker.pose(clip, bakerT)
+      baker.pose(clip, (progress * 2) % 1)
       for (const s of shoppers) {
         s.root.visible(false)
         s.loaf.visible(false)
@@ -225,8 +223,7 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
         s.root.place(bx + s.spec.queuePos[0], 0, frontZ + s.spec.queuePos[1])
         s.root.turn(180)
         attachLoaf(s, false)
-        s.animT = advance(s.animT, 2.2)
-        s.root.pose('impatient', (s.animT + idx * 0.31) % 1)
+        s.root.pose('impatient', (progress * 2.2 + idx * 0.31) % 1)
       }
       return
     }
@@ -236,8 +233,7 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
       baker.place(counterX, 0, frontZ - 0.05)
       baker.turn(0)
       const bakerClip = progress < 0.72 ? 'serve' : 'pleased'
-      bakerT = advance(bakerT, 2.0)
-      baker.pose(bakerClip, bakerT)
+      baker.pose(bakerClip, (progress * 2.4) % 1)
       for (const [idx, s] of shoppers.entries()) {
         s.root.visible(true)
         const offsetX = (idx - 1) * 0.75
@@ -245,8 +241,7 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
           s.root.place(bx + offsetX, 0, frontZ + 4.2)
           s.root.turn(180)
           attachLoaf(s, false)
-          s.animT = advance(s.animT, 4.0)
-          s.root.pose('idle', s.animT)
+          s.root.pose('idle', (progress * 1.2 + idx * 0.25) % 1)
         } else if (progress < s.spec.leaveStart) {
           const walkT = clamp01((progress - s.spec.buyStart) / 0.14)
           const z = lerp(frontZ + 4.2, frontZ + 1.35, walkT)
@@ -255,8 +250,7 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
           const bought = progress >= s.spec.buyStart + 0.17
           attachLoaf(s, bought)
           const clip = walkT < 1 ? 'walk' : bought ? 'pleased' : 'talk'
-          s.animT = advance(s.animT, walkT < 1 ? 1.0 : 2.0)
-          s.root.pose(clip, s.animT)
+          s.root.pose(clip, walkT < 1 ? (walkT * 2) % 1 : (progress * 2.4) % 1)
         } else {
           const leaveT = clamp01((progress - s.spec.leaveStart) / 0.28)
           const z = lerp(frontZ + 1.35, frontZ + 4.6, leaveT)
@@ -265,27 +259,25 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
           s.root.turn(0)
           attachLoaf(s, true)
           const clip = leaveT < 1 ? 'carry_walk' : 'carry_idle'
-          s.animT = advance(s.animT, leaveT < 1 ? 1.0 : 3.0)
-          s.root.pose(clip, s.animT)
+          s.root.pose(clip, leaveT < 1 ? (leaveT * 2.4) % 1 : (progress * 1.6) % 1)
         }
       }
       return
     }
 
     // Idle mode while the player turns the clock before pulling the lever.
+    idleT = (idleT + dt / 4.0) % 1
     baker.visible(isIdleOpen)
     baker.place(counterX, 0, frontZ - 0.05)
     baker.turn(0)
-    bakerT = advance(bakerT, 4.0)
-    baker.pose(isIdleOpen ? 'idle' : 'sleep', bakerT)
+    baker.pose(isIdleOpen ? 'idle' : 'sleep', idleT)
     for (const [idx, s] of shoppers.entries()) {
       const showIdleCustomer = isIdleOpen && idx === 0
       s.root.visible(showIdleCustomer)
       s.root.place(bx + s.spec.queuePos[0], 0, frontZ + 1.6)
       s.root.turn(180)
       attachLoaf(s, false)
-      s.animT = advance(s.animT, 4.0)
-      s.root.pose('idle', s.animT)
+      s.root.pose('idle', idleT)
     }
   }
 

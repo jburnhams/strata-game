@@ -69,16 +69,16 @@ const moodOf = (kind: OutcomeKind): Mood => {
   return 'grumpy'
 }
 
-const bakeryModeOf = (kind: OutcomeKind): BakeryMode => {
-  if (kind === 'right') return 'on_time'
-  if (kind === 'early') return 'too_early'
+const bakeryModeOf = (o: BellOutcome): BakeryMode => {
+  if (o.kind === 'right') return 'on_time'
+  if (o.offBy < 0) return 'too_early'
   return 'too_late'
 }
 
 const lineFor = (o: BellOutcome): string => {
   if (o.placeId === 'bakery') {
     if (o.kind === 'right') return 'The bakery opens: warm bread for everyone!'
-    if (o.kind === 'early') return 'The bakery opens: too dark and empty — the baker is cross!'
+    if (o.offBy < 0) return 'The bakery opens: too dark and empty — the baker is cross!'
     return 'The bakery opens: hungry customers queuing outside — it’s still shut!'
   }
   if (o.kind === 'right') return `${o.job}: right on time!`
@@ -118,7 +118,7 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument, f
           minutes: startMin + (endMin - startMin) * Math.min(1, progress * (isBakery ? 2.2 : 1.4)),
           focus: place.id,
           ...(isBakery
-            ? { bakery: { mode: bakeryModeOf(item.kind), progress } }
+            ? { bakery: { mode: bakeryModeOf(item), progress } }
             : {
                 walker: {
                   fromNode,

@@ -360,9 +360,13 @@ export function skyAt(rawMinutes: number, location: SkyLocation = SKY_PRESETS.sp
   const moonHorizontal = equatorialToHorizontal(moonRaHours, moonDecDeg, lstDeg, location.latitudeDeg)
   const illuminatedFraction = (1 - Math.cos(phaseRad)) * 0.5
 
-  // Screen-space bright limb direction points from the moon disc toward the sun across the sky dome.
-  const dAzRad = wrapDeg(sunAzDeg - moonHorizontal.azimuthDeg + 180) - 180
-  const brightLimbAngleRad = Math.atan2(sunAltDeg - moonHorizontal.altitudeDeg, dAzRad * Math.cos(moonHorizontal.altitudeDeg * DEG))
+  // Project Sun direction onto the Moon's local horizontal tangent basis (azimuth Eastward, altitude upward).
+  const [sx, sy, sz] = sun.direction
+  const mAltRad = moonHorizontal.altitudeDeg * DEG
+  const mAzRad = moonHorizontal.azimuthDeg * DEG
+  const sDotAz = sx * -Math.cos(mAzRad) + sz * Math.sin(mAzRad)
+  const sDotAlt = sx * Math.sin(mAzRad) * Math.sin(mAltRad) + sy * Math.cos(mAltRad) + sz * Math.cos(mAzRad) * Math.sin(mAltRad)
+  const brightLimbAngleRad = Math.atan2(sDotAlt, sDotAz)
 
   const horizonFade = smoothstep(-0.5, 8, moonHorizontal.altitudeDeg)
   const dayContrast = 1 - smoothstep(-6, 18, sunAltDeg) * 0.68

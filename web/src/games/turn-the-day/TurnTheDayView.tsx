@@ -47,7 +47,7 @@ type ShowState = {
 const MORNING = 480
 
 const keepsKey = (target: EventTarget | null, key: string) =>
-  target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
+  target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a, select' : 'input, select, [role=radiogroup]') !== null
 
 export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Day, Level>({ slug: 'turn-the-day', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
@@ -206,8 +206,8 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
 
   const onFrame = useCallback(
     (dt: number) => {
-      town?.step(dt)
       if (demo) {
+        town?.step(dt)
         if (demo.head.tick(dt)) demo.head.play() // over and over, without a sound
         const { beat } = demo.story.sample(demo.head.time)
         town?.poseBeat(beat.bakery ? beat : { ...beat, focus: 'overview' }) // the whole town, where there is no scene to see
@@ -215,6 +215,8 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
       }
       const head = headRef.current
       const story = storyRef.current
+      const paused = Boolean(head && story && !head.playing)
+      town?.step(paused ? 0 : dt)
       if (!head || !story || !head.playing) return
       const before = head.time
       const ended = head.tick(dt)

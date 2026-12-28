@@ -6,12 +6,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **Turn the Day is told in chapters, on the shared chapter map**, so every game with levels now is. Asked: "move the other two as well".
 
-- Six chapters: "What time is it?", "Morning and evening", "One after another", "Five at a time", "Get ready first" and "The busy town". Thirty days made by hand (`tests/utils/turn_the_day_levels.py`), four and a bonus one in each, with the clues the maker gives and held to its rules.
-- Behind a chapter's title the town itself has a day of that kind, from morning to evening, over and over.
-- The dice bring surprise days of one chapter. The ladder has the same twelve levels in the same order, so its version stays 1.
+- Six chapters: "What time is it?", "Morning and evening", "One after another", "Five at a time", "Get ready first" and "The busy town". Thirty days made by hand (`tests/utils/turn_the_day_levels.py`), four and a bonus one in each, with the clues the maker gives and held to its rules. The 7am bakery (`opening`) is the very first.
+- Behind a chapter's title the town itself has a day of that kind, from morning to evening, over and over. Behind the first it is the bakery opening.
+- The dice bring surprise days of one chapter. The ladder has the same twelve levels in the same order.
 - "Free day" is a button on the map, and no longer only what comes after the last day of a run.
 - **removed** Easier, Harder and "New set" from `RunRound`, and `start` from `useRun`: every game now has the map instead.
 - The whole town is there from the start. A day could name a place that was not built yet when the town was opened for the day before.
+- **fixed** `openTown` takes away the buildings in front of a place while the camera is there. With the library built, the bakery's close-up was the inside of its wall.
 
 ## 2026-12-28 (Potion Shop: chapters)
 
@@ -136,7 +137,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `web/src/town/sky.ts`: `createSkyRig()` rendering the equirectangular atmospheric gradient, azimuth-wrapped sunrise/sunset glow, Belt of Venus, moonlight scatter halo, catalog stars, solar billboard, and phased lunar billboard with maria texture and earthshine.
 - **new** `web/src/town/bakery.ts`: `createBakeryStage()` populating the Bakery bay with oven + ember glow + rising baking puffs, scaled `shop counter`, Etch baked goods (`bread`, `baguette bread`, `croissant`, `bagel`, `cupcake`, `bread roll` crate), dynamic `OPEN`/`CLOSED` sign, Baker Cow (`cow`, `standing`), and 3 Potion Shop customers (`goat`, `fox`, `hedgehog`, `shopper`) carrying loaves attached to `carry.two` across `idle`, `on_time`, `too_early`, and `too_late` modes.
 - `web/src/town/{layout,scene,index}.ts`: fixed Bakery front-facing camera (`[-6.2, 3.8, -0.8] -> [-10, 1.5, -8.5]`), added horizon ground skirt (`260 × 260m`), `CAMERA_PRESETS` (`overview`, `east`, `west`, `sky`), `scale: 0.72` for the real Bakery model, `setLocation`, `setView`, `orbit`, `step`, and `TownBeat.bakery`.
-- `src/strata_game/turn_the_day.py`, `tests/unit/test_turn_the_day.py`, `web/src/mocks/turn-the-day-runs.json`: Level 1 opening puzzle (`seed % 5 == 0`) starts at 5:00 am with the single 7:00 am Bakery bell (`halves: true`, `step: 60`).
+- `src/strata_game/turn_the_day.py`, `src/strata_game/ladders.py`, `tests/unit/test_turn_the_day.py`, `web/src/mocks/turn-the-day-runs.json`: Level 1 opening puzzle (`seed % 5 == 0`) starts at 5:00 am with the single 7:00 am Bakery bell (`halves: true`, `step: 60`); bumped `turn-the-day` ladder version from 1 to 2.
 - `web/src/games/turn-the-day/{story,words,TurnTheDayView}.ts(x)`: 4.8s bakery choreography & headlines, pointer-drag look-around, camera view buttons (`Town`, `Bakery`, `Sunrise`, `Sunset`, `Sky`), season selector, live sunrise/sunset/phase caption, and `dayAt(300)` initial room lighting.
 
 ## 2026-12-27 (Post Island: big steps and loops)
