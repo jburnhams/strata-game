@@ -100,7 +100,7 @@ describe('vocab, parser, and words', () => {
     expect(sayWord(wordById('jump')!, 'past')).toBe('jumped')
     expect(sayWord(wordById('hold')!, 'past')).toBe('held')
     expect(splitTheatreSpeech('')).toEqual([])
-    expect(splitTheatreSpeech('...')).toEqual(['...'])
+    expect(splitTheatreSpeech('...')).toEqual([])
     expect(splitTheatreSpeech(LEVELS[0]!.ask)).toEqual([LEVELS[0]!.ask])
     expect(splitTheatreSpeech('The bear jumps slowly.')).toEqual(['the bear', 'jumps slowly'])
     expect(splitTheatreSpeech('The duck wears a blue hat.')).toEqual(['the duck', 'wears', 'a blue hat'])
@@ -166,6 +166,22 @@ describe('vocab, parser, and words', () => {
       const perf = direct(parseScript(sample), baseAssets, sample.includes('it-rains') ? 'rainy' : 'sunny')
       checkSpoken(perf.notes.join(' '), `sample:${sample.join(' ')}`)
     }
+
+    // Anything can be built on the free stage: the same jumble of tiles each time, so a miss can be found again.
+    let seed = 5
+    const pick = (n: number) => (seed = (seed * 48_271) % 2_147_483_647) % n
+    const missed = new Set<string>()
+    const hear = (text: string) => {
+      for (const chunk of splitTheatreSpeech(text)) if (!known.has(chunk)) missed.add(chunk)
+    }
+    for (let at = 0; at < 4000; at += 1) {
+      const tiles = Array.from({ length: 1 + pick(8) }, () => WORDS[pick(WORDS.length)]!.id)
+      const tense = (['present', 'past', 'progressive'] as const)[at % 3]!
+      hear(formatSentence(tiles, tense))
+      const summary = direct(parseScript(tiles), baseAssets, at % 2 ? 'sunny' : 'rainy', tense).notes.join(' ')
+      hear(summary)
+    }
+    expect([...missed].slice(0, 40)).toEqual([])
   })
 
   it('parses clauses forgivingly including adjectives, adverbs, connectors, and rain conditions', () => {

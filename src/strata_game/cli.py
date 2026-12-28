@@ -61,6 +61,7 @@ def cmd_export(args: argparse.Namespace) -> int:
     built = publish.build(
         publish.read_manifest(Path(args.manifest)),
         etch=settings.etch_url(),
+        taxonomy=settings.taxonomy_url(),
         spoken=speech.Speech(lambda: home / "speech"),
         cards=Path(args.cards) if args.cards else home / "cards",
         out=Path(args.out),

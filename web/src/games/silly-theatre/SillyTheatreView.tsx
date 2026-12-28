@@ -22,9 +22,10 @@ import { createPlayhead, type Playhead, useSounds } from '../../engine'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { FLOATING, useImmersive, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
+import { STATIC } from '../../publish'
 import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
-import { loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls } from './assets'
+import { loadTheatreAssets, type TheatreAssets, type TheatreSoundName, theatreSoundUrls, PUBLISHED_LOOK } from './assets'
 import { ChapterShow } from './ChapterShow'
 import { CHAPTERS } from './chapters'
 import { direct, type Performance, type Verdict } from './director'
@@ -107,7 +108,8 @@ export function SillyTheatreView(props: GameComponentProps) {
 }
 
 /** The requests made by hand, in chapters, fresh ones from the server (`silly_theatre.py`), or a stage to build anything on. */
-function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', webgpuAvailable }: GameComponentProps) {
+function TheatrePlay({ onExit, playerId, storage, defaultLook: chosen = PUBLISHED_LOOK, webgpuAvailable }: GameComponentProps) {
+  const defaultLook = STATIC ? PUBLISHED_LOOK : chosen // one look of each picture is published
   const run = useRun('silly-theatre', playerId)
   const flashtap = useFromFlashtap()
   const book = useBook({ slug: 'silly-theatre', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
@@ -194,7 +196,14 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
         >
           {!flashtap && (
             <>
-              <HoldButton onHold={onExit}>Games</HoldButton>
+              {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
+              {STATIC ? (
+                <Button size="sm" variant="outline" onClick={onExit}>
+                  Games
+                </Button>
+              ) : (
+                <HoldButton onHold={onExit}>Games</HoldButton>
+              )}
               <h1 className={full ? 'sr-only' : 'type-heading'}>The Silly Theatre</h1>
               <Button
                 size="sm"
@@ -258,7 +267,8 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
                     doneWord="played"
                     draw={draw}
                     picture={picture}
-                    onFresh={run.startChapter}
+                    // Fresh requests are made by the server, which the static edition does without.
+                    onFresh={STATIC ? undefined : run.startChapter}
                     busy={run.starting}
                     muted={muted}
                     wide={full}

@@ -57,11 +57,12 @@ const OUTCOME_LINES: readonly string[] = [
     `The ${a} snoozes peacefully.`,
     `${cap(indefinite(a))} cannot eat!`,
   ]),
-  ...PROPS.flatMap(({ id, label: p }) => [
-    `${cap(indefinite(p))} is not a hat!`,
-    `You cannot eat ${id === 'glasses' ? 'glasses' : indefinite(p)}!`,
-    `The ${p} floats right up!`,
+  // On the free stage anything can be put on a head, or in a mouth.
+  ...[...ACTORS, ...PROPS].flatMap(({ id, label }) => [
+    `${cap(indefinite(label))} is not a hat!`,
+    `You cannot eat ${id === 'glasses' ? 'glasses' : indefinite(label)}!`,
   ]),
+  ...PROPS.map(({ label }) => `The ${label} floats right up!`),
 ]
 
 /** Whole lines generated at normal edge trimming (`edge = None`). */
@@ -171,7 +172,6 @@ function tokenizeVocab(text: string): string[] | null {
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-  if (words.length === 0) return null
   const out: string[] = []
   let i = 0
   while (i < words.length) {
@@ -217,11 +217,10 @@ function splitSentence(sentence: string): string[] {
 /** Splits whole prompts intact, multi-sentence prose per sentence, and vocab sentences into greedy 3/2/1-token chunks. */
 export function splitTheatreSpeech(text: string): string[] {
   const trimmed = text.trim()
-  if (!trimmed) return []
   if (PROMPT_SET.has(trimmed)) return [trimmed]
   return trimmed
     .split(/(?<=[.!?])\s+/)
     .map(part => part.trim())
-    .filter(Boolean)
+    .filter(part => /[a-z0-9]/i.test(part)) // nothing but punctuation says nothing
     .flatMap(splitSentence)
 }
