@@ -127,6 +127,27 @@ export const between = ({ number, mark }: Scale, below: number) =>
   `From ${below} to ${below + number} there are ${number / mark} spaces. So each space is ${mark}.`
 export const extraOf = (thing: Thing) => `Nobody asked for ${thing}. Take it out with the ladle.`
 
+/** What Bramble adds to an order on an early jug: what so much of it comes to, or is the same as. */
+export const FACTS: Readonly<Record<string, string>> = {
+  'a quarter of a jug': 'One quarter is half of a half.',
+  'half a jug': 'A half is the same as two quarters.',
+  'two quarters of a jug': 'Two quarters is the same as a half.',
+  'three quarters of a jug': 'Three quarters is a half and one more quarter.',
+  'four quarters of a jug': 'Four quarters make one whole jug.',
+  'a full jug': 'Two halves make one whole jug.',
+  'a third of a jug': 'Three thirds make a whole. This is one of them.',
+  'two thirds of a jug': 'Two thirds leaves one third empty.',
+  'three thirds of a jug': 'Three thirds make one whole jug.',
+  'a fifth of a jug': 'Five fifths make a whole. This is one of them.',
+  'two fifths of a jug': 'Two fifths is one fifth and one more.',
+  'three fifths of a jug': 'Three fifths leaves two fifths empty.',
+  'four fifths of a jug': 'Four fifths leaves one fifth empty.',
+  'five fifths of a jug': 'Five fifths make one whole jug.',
+}
+
+/** Said with the order on a jug that has lines and no numbers, which is where fractions are being learnt. */
+export const factsFor = (order: Order) => (marked(order.jug) ? order.parts.flatMap(({ asked }) => FACTS[asked] ?? []).join(' ') : '')
+
 export const sizes = (tap: number, ladle: number) => `One tap pours ${tap}. The ladle takes ${ladle}.`
 
 export const ready: Help = { say: 'That looks right to me. Pull the lever.', on: 'jug', hint: {} }
