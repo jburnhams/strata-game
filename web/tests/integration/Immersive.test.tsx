@@ -240,18 +240,18 @@ describe('full screen', () => {
     expect(document.querySelector('[data-full]')).not.toBeNull()
     await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
     expect(screen.getByRole('heading', { name: '1. Pick the animal' })).toBeInTheDocument()
-    expect(screen.getByRole('status').closest('.sr-only')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Let the frog jump!')
     expect(screen.queryByRole('button', { name: 'Real-world facts' })).not.toBeInTheDocument()
-    // Editing hides the prompt to keep the stage clear; Clear sits directly beside Go.
+    // Editing updates the strip while Clear sits directly beside Go.
     await user.click(screen.getByRole('button', { name: 'frog' }))
-    expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Blank 1, frog' })).toBeInTheDocument()
     const clearBtn = screen.getByRole('button', { name: 'Clear' })
     const goBtn = screen.getByRole('button', { name: 'Go' })
     expect(clearBtn).toHaveTextContent('')
     expect(clearBtn.nextElementSibling).toBe(goBtn)
     await user.click(goBtn)
     expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
-    expect(screen.getByRole('status').closest('.sr-only')).toBeNull()
+    expect(screen.getByRole('status')).toBeInTheDocument()
     // Reading level in full screen hides the hover-to-hear helper line.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     fireEvent.click(within(screen.getByRole('listitem', { name: 'Read all about it' })).getByRole('button', { name: 'Open' }), {
