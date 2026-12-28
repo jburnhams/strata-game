@@ -34,3 +34,15 @@ it('goes on to the next level when the last puzzle is done, or to another set wh
   await user.click(screen.getByRole('button', { name: 'Do it' }))
   await waitFor(() => expect(onStart).toHaveBeenCalledTimes(2), { timeout: 10_000 })
 })
+
+it('goes one level easier or harder when asked', async () => {
+  mock.runs.set(7, { ...(made.runs[0] as RunOut), id: 7, level: 3 })
+  const onStart = vi.fn<(level: number) => void>()
+  const user = userEvent.setup()
+  renderRoutes([{ path: '/', element: <RunRound id={7} busy={false} doneWord="done" onStart={onStart} draw={() => null} /> }], {
+    route: '/',
+  })
+  await user.click(await screen.findByRole('button', { name: 'Easier' }, { timeout: 20_000 }))
+  await user.click(screen.getByRole('button', { name: 'Harder' }))
+  expect(onStart.mock.calls).toEqual([[2], [4]])
+})

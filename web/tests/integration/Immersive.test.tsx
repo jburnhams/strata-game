@@ -142,6 +142,11 @@ describe('full screen', () => {
     fireEvent.click(within(screen.getByRole('listitem', { name: 'A hand of cards' })).getByRole('button', { name: 'Open' }), { detail: 0 })
     await user.click(screen.getByRole('button', { name: 'Level 1, Shuffled cards' }))
     expect(screen.getByRole('group', { name: 'Your hand' })).toBeInTheDocument()
+    // And so do the stacks of cards after that.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    fireEvent.click(within(screen.getByRole('listitem', { name: 'The shut gate' })).getByRole('button', { name: 'Open' }), { detail: 0 })
+    await user.click(screen.getByRole('button', { name: 'Level 3, There and back' }))
+    expect(screen.getByRole('button', { name: 'Forward, 6 left' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
   }, 60_000)

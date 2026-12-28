@@ -2,12 +2,20 @@
 import { useEffect, useState } from 'react'
 import manifest from '../../publish.json'
 import { etchInstanceUrl, etchSoundUrl } from '../api'
+import { lowSpec } from '../engine/quality'
+import { RICH_IDS } from '../games/post-island/assets'
 import { findGame } from '../games/registry'
 
 /** The game's code, models and sounds, counted off as each arrives. One that fails is counted too: the game has stand-ins. */
 export function usePreload(slug: string): { done: number; total: number } {
   const wanted = manifest.games.find(game => game.slug === slug)!
-  const files = [...wanted.models.map(etchInstanceUrl), ...wanted.sounds.map(etchSoundUrl)]
+  const skipped = new Set(lowSpec() ? RICH_IDS : [])
+  const repainted = wanted.painted.map(file => {
+    const [id, colour] = file.split('#')
+    return [Number(id), `#${colour}`] as const
+  })
+  const models = [...wanted.models.map(id => [id, undefined] as const), ...repainted].filter(([id]) => !skipped.has(id))
+  const files = [...models.map(([id, colour]) => etchInstanceUrl(id, colour)), ...wanted.sounds.map(etchSoundUrl)]
   const [done, setDone] = useState(0)
   useEffect(() => {
     let gone = false

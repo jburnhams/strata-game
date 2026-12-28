@@ -2,10 +2,11 @@ import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
-import { type Card, ifAt, leftOf, type Level, LEVELS, loopAt, run, solve, unplayed } from '../../src/games/post-island/rules'
+import { type Card, ifAt, leftOf, type Level, LEVELS, loopAt, maxCards, run, solve, unplayed } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { opening } from '../../src/chapters/words'
 import { CHAPTERS } from '../../src/games/post-island/chapters'
+import { MODELS, TREES } from '../../src/games/post-island/assets'
 import { buildIsland, waiting } from '../../src/games/post-island/scene'
 import { ENDINGS, SEA, tell, tickling } from '../../src/games/post-island/story'
 import { ask, ending, guessed, LINES, NOT_YET } from '../../src/games/post-island/words'
@@ -83,6 +84,24 @@ describe('the rules', () => {
     expect(solve({ ...all, use_all: false })).toEqual(cards('right right right'))
     expect(solve({ ...all, hand: cards('right right') })).toBeNull()
     for (const line of [NOT_YET, ask(all), ask({ ...all, use_all: false }), ask({ ...all, stops: 'AB' })]) expect(LINES).toContain(line)
+  })
+
+  it('says what matters on the island rather than that there are cards to spare', () => {
+    const hand = cards('right right right right up')
+    const some = small(['T.T..', 'S..GH', '~T.~.'], { hand, stacks: true })
+    expect(ask(some)).toMatch(/^You have more cards than you need\./)
+    expect(ask({ ...some, map: ['TRT..', 'S..GH'] })).toMatch(/^Keep away from the dragon/)
+    expect(ask({ ...some, stops: 'AB', in_order: true })).toMatch(/^Take the parcels in this order/)
+    expect(ask({ ...some, compass: true })).toMatch(/^These cards are from where Tuppence is looking/)
+  })
+
+  it('has stacks from the hand of cards on, and room for no more than the strip holds', () => {
+    const from = CHAPTERS.findIndex(({ id }) => id === 'hand')
+    for (const one of LEVELS) {
+      expect([one.id, one.stacks === true]).toEqual([one.id, CHAPTERS.findIndex(({ id }) => id === one.chapter) > from])
+      if (one.hand?.length && !one.use_all) expect(maxCards(one)).toBeLessThanOrEqual(12)
+    }
+    expect(maxCards(level('village-3'))).toBe(8)
   })
 
   it('green-12 goes to the wrong door as given, and one card mends it', () => {
@@ -562,25 +581,54 @@ describe('the island', () => {
     vi.unstubAllGlobals()
   })
 
+  it('stands many kinds of tree on a strong device, and the two plain ones by turns on a weak one', async () => {
+    const wood = { ...LEVELS[0]!, map: LEVELS[0]!.map.map(row => row.replaceAll('.', 'T')) }
+    const trees = async () => {
+      const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+      const asked: string[] = []
+      vi.spyOn(app.assets, 'loadAsync').mockImplementation(url => {
+        asked.push(url as string)
+        return new Promise(() => undefined) as never
+      })
+      buildIsland(
+        openBlockScene(app, () => undefined),
+        wood,
+      )
+      app.dispose()
+      const ids = TREES.map(name => `/instances/${MODELS[name].id}/`)
+      return asked.flatMap(url => ids.filter(id => url.includes(id)))
+    }
+    vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
+    expect(new Set(await trees()).size).toBeGreaterThan(5)
+    vi.stubGlobal('location', { search: '?quality=low' })
+    const plain = await trees()
+    expect(new Set(plain).size).toBe(2)
+    for (const [i, id] of plain.slice(0, 4).entries()) if (i) expect(id).not.toBe(plain[i - 1])
+    vi.unstubAllGlobals()
+  })
+
   it('leaves the grass and the cliffs bare on a weak device', async () => {
     const [width, near] = [LEVELS[0]!.map[0]!.length, (size: number, want: number) => Math.abs(size - want) < 1e-4]
-    /** How many blades of grass and layers of earth there are, which are boxes of a size of their own. */
+    /** How many models there are, and layers of earth, which are boxes of a size of their own. */
     const count = async () => {
       const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+      vi.spyOn(app.assets, 'loadAsync').mockReturnValue(new Promise(() => undefined) as never)
       buildIsland(
         openBlockScene(app, () => undefined),
         LEVELS[0]!,
       )
       const sizes = app.world.findAllByName('box').map(box => box.transform.localScale)
+      const found = [app.world.findAllByName('model').length, sizes.filter(size => near(size.x, width + 0.02)).length]
       app.dispose()
-      return [sizes.filter(size => near(size.x, 0.015)).length, sizes.filter(size => near(size.x, width + 0.02)).length]
+      return found
     }
     vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
-    const [blades, layers] = await count()
-    expect(blades).toBeGreaterThan(0)
+    const [full, layers] = await count()
     expect(layers).toBe(3)
     vi.stubGlobal('location', { search: '?quality=low' })
-    expect(await count()).toEqual([0, 0])
+    const [bare, none] = await count()
+    expect(none).toBe(0)
+    expect(full! - bare!).toBeGreaterThan(30) // the plants, stones, boats and wings
     vi.unstubAllGlobals()
   })
 
@@ -684,5 +732,5 @@ describe('the island', () => {
     expect(drop().localScale.x).toBeGreaterThan(pond)
     app.dispose()
     vi.unstubAllGlobals()
-  })
+  }, 30_000) // all seventy-five levels, which takes longer than most tests are given on a busy machine
 })

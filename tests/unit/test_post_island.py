@@ -147,7 +147,11 @@ def test_every_map_fits_its_recipe(level: int):
             assert recipe.lacks not in plan
             other = "turn_left" if recipe.lacks == "turn_right" else "turn_right"
             assert ",".join([other] * 3) in ",".join(plan)
-        assert (bool(made.hand), made.use_all) == (recipe.hand != "", recipe.hand in ("order", "all"))
+        assert (bool(made.hand), made.use_all) == (recipe.hand != "" or recipe.stock, recipe.hand in ("order", "all"))
+        if recipe.stock:
+            assert not made.given
+            assert len(made.hand) > length
+            assert all(made.hand.count(card) >= plan.count(card) for card in plan)
         if recipe.hand:
             ways = list(post_island.plays(grid, start, made.hand, goal, made.use_all, recipe.body))
             assert ways
@@ -186,8 +190,16 @@ def test_a_map_far_from_its_recipe_scores_worse():
     assert unreachable > easy > 0
 
 
-def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers():
-    assert post_island_runs.FILE.read_text(encoding="utf-8") == post_island_runs.text(), (
+def test_the_file_the_browser_is_held_to_has_every_level_and_nothing_else():
+    levels = post_island_runs.written()
+    assert len(levels) == len(LADDER)
+    assert post_island_runs.FILE.read_text(encoding="utf-8") == post_island_runs.text(levels)
+
+
+# A level at a time, so that the slow work of finding the shortest plans is shared out and one level's is all a test does.
+@pytest.mark.parametrize("level", range(1, len(LADDER) + 1))
+def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers(level: int):
+    assert post_island_runs.written()[level - 1] == post_island_runs.lines(level), (
         "Run `uv run python tests/utils/post_island_runs.py`."
     )
 
@@ -227,6 +239,17 @@ def test_a_hand_is_laid_once_each_and_to_the_last_card_if_it_must_be():
     assert ["right"] * 3 in some
     assert {len(way) for way in every} == {5}
     assert not list(post_island.plays(grid, start, ["right", "right"], post_island.ONE_DOOR, False))
+
+
+def test_cards_come_in_stacks_once_a_hand_has_been_dealt():
+    last = post_island.STACKS
+    assert LADDER[last - 1] == post_island.CHAPTERS["hand"][-1]
+    assert [make(level, 1).stacks for level in (last, last + 1)] == [False, True]
+    for seed in range(9):
+        cards = post_island.stock(("up", "right", "down"), ("up", "right", "right"), random.Random(seed))  # noqa: S311
+        assert all(cards.count(card) >= least for card, least in (("up", 1), ("right", 2), ("down", 1)))
+        assert len(cards) > 3
+    assert post_island.stock(("up",), ("up",), random.Random(1)).count("up") > 1  # noqa: S311
 
 
 def does(*plan: post_island.Card, body: int = 1) -> list[post_island.Basic]:

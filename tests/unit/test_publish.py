@@ -34,7 +34,7 @@ def _etch(server, licence: str) -> None:
 
 
 def _manifest() -> publish.Manifest:
-    game = publish.Game(slug="post-island", models=[1], sounds=[2], lines=["Hello"])
+    game = publish.Game(slug="post-island", models=[1], painted=["1#aabbcc"], sounds=[2], lines=["Hello"])
     return publish.Manifest(format="publish@1", games=[game])
 
 
@@ -57,8 +57,18 @@ def test_bundle_holds_what_is_listed_and_nothing_else(http_server, tmp_path):
         assert {(m.uid, m.mtime, m.uname) for m in tar.getmembers()} == {(0, 0, "")}
     clip = said["Hello"]
     assert sorted(names) == sorted(
-        ["cards/post-island.jpg", "credits.json", "etch/models/1.glb", "etch/sounds/2.mp3", clip, "speech.json"]
+        [
+            "cards/post-island.jpg",
+            "credits.json",
+            "etch/models/1-aabbcc.glb",
+            "etch/models/1.glb",
+            "etch/sounds/2.mp3",
+            clip,
+            "speech.json",
+        ]
     )
+    asked = [(r.path, r.query) for r in http_server.requests if r.path.endswith("model.glb")]
+    assert any("aabbcc" in str(query) for _, query in asked)  # the painted one was asked for in its colour
     assert sound[:2] in (b"\xff\xf3", b"\xff\xfb")  # an mp3 frame, with no tag before it
     assert _build(http_server, tmp_path).sha256 == first.sha256
 

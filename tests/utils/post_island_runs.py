@@ -64,7 +64,7 @@ def played(run: RunOut) -> list[dict[str, object]]:
         found = post_island.solve(grid, start, deck, goal, body=one.puzzle.body)
         assert found, one.puzzle.id
         best = found[2]
-        if one.puzzle.hand:
+        if LADDER[one.level - 1].hand:  # a stock was counted out for this very plan
             best = min(
                 post_island.plays(grid, start, one.puzzle.hand, goal, one.puzzle.use_all, one.puzzle.body), key=len
             )
@@ -93,12 +93,27 @@ def played(run: RunOut) -> list[dict[str, object]]:
     return rows
 
 
-def text() -> str:
-    bags = [made(level) for level in range(1, len(LADDER) + 1)]
-    lines = [bag.model_dump_json() for bag in bags]
-    rows = [json.dumps(row, separators=(",", ":")) for bag in bags for row in played(bag)]
-    return '{\n"runs": [\n' + ",\n".join(lines) + '\n],\n"played": [\n' + ",\n".join(rows) + "\n]\n}\n"
+def lines(level: int) -> tuple[str, list[str]]:
+    """What the file says of one level: its run, and the plans played on its maps."""
+    run = made(level)
+    return run.model_dump_json(), [json.dumps(row, separators=(",", ":")) for row in played(run)]
+
+
+def text(levels: list[tuple[str, list[str]]]) -> str:
+    """The whole file, from the lines of every level in order."""
+    bags, rows = [bag for bag, _ in levels], [row for _, rows in levels for row in rows]
+    return '{\n"runs": [\n' + ",\n".join(bags) + '\n],\n"played": [\n' + ",\n".join(rows) + "\n]\n}\n"
+
+
+def written() -> list[tuple[str, list[str]]]:
+    """The lines the file holds now, level by level."""
+    bags, _, rest = FILE.read_text(encoding="utf-8").removeprefix('{\n"runs": [\n').partition('\n],\n"played": [\n')
+    rows = rest.removesuffix("\n]\n}\n").split(",\n")
+    by_level: dict[int, list[str]] = {}
+    for row in rows:
+        by_level.setdefault(json.loads(row)["level"], []).append(row)
+    return [(bag, by_level[json.loads(bag)["level"]]) for bag in bags.split(",\n")]
 
 
 if __name__ == "__main__":
-    FILE.write_text(text(), encoding="utf-8")
+    FILE.write_text(text([lines(level) for level in range(1, len(LADDER) + 1)]), encoding="utf-8")

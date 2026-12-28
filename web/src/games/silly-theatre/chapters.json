@@ -1,0 +1,7 @@
+[
+  {"id": "curtain", "title": "Curtain up!", "hint": "The show needs you. Pick a picture to fill the gap.", "plan": ["the", "duck", "jump"]},
+  {"id": "how", "title": "How does it go?", "hint": "Slow or fast? A hat or a crown? Now there is more to choose.", "plan": ["the", "fox", "wear", "a", "red", "hat"]},
+  {"id": "read", "title": "Read all about it", "hint": "The pictures have gone. Now the words tell you.", "plan": ["the", "bear", "wear", "the", "cake"]},
+  {"id": "two", "title": "Two at once", "hint": "Two actors can share the stage. Join them up with a little word.", "plan": ["the", "fox", "jump", "and", "the", "cat", "sing"]},
+  {"id": "why", "title": "Why and when", "hint": "Things happen for a reason, and sometimes it rains.", "plan": ["the", "penguin", "hold", "an", "umbrella", "when", "it-rains"]}
+]

@@ -1,4 +1,6 @@
+import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -6,7 +8,7 @@ from fastapi.testclient import TestClient
 from strata_python.clients import models
 
 from strata_game import speech
-from strata_game.speech import Speech
+from strata_game.speech import Speech, SpeechIn
 
 
 def test_a_line_is_made_once_and_served(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
@@ -127,7 +129,11 @@ def test_parts_use_tight_edge_and_distinct_hashes(client: TestClient, monkeypatc
     res = client.post("/api/speech", json={"lines": ["Hi!"], "parts": ["blue hat"]})
     assert res.status_code == 200
     assert res.json()["making"] == 2
-    # Wait briefly for background thread or ensure invalid long part is refused.
+    # Both are made before the test ends, or the background thread would go on into the next one.
+    deadline = time.monotonic() + 10
+    while client.post("/api/speech", json={"lines": ["Hi!"], "parts": ["blue hat"]}).json()["making"]:
+        assert time.monotonic() < deadline, "the lines were never made"
+        time.sleep(0.01)
     assert client.post("/api/speech", json={"parts": ["x" * 201]}).status_code == 422
 
     # Custom single-arg speak still handles parts without calling models.speak.
@@ -135,3 +141,10 @@ def test_parts_use_tight_edge_and_distinct_hashes(client: TestClient, monkeypatc
     assert custom.clips([], ["frog"]).making == 1
     custom.wait(10)
     assert list(custom.clips([], ["frog"]).clips) == ["frog"]
+
+
+def test_every_published_line_can_be_said():
+    """One line that is too long and the whole list is refused, so the game has no voice at all."""
+    published = json.loads((Path(__file__).parents[2] / "web" / "publish.json").read_text(encoding="utf-8"))
+    for game in published["games"]:
+        SpeechIn(lines=game["lines"])

@@ -12,7 +12,8 @@ import {
 import { fetchVariedSoundUrls, modelVariantOf, theatreSoundUrls, type TheatreAssets } from '../../src/games/silly-theatre/assets'
 import { direct } from '../../src/games/silly-theatre/director'
 import { parseScript } from '../../src/games/silly-theatre/parser'
-import { matchRequest, REQUESTS } from '../../src/games/silly-theatre/requests'
+import { CHAPTERS } from '../../src/games/silly-theatre/chapters'
+import { BLANK, LEVELS, matchRequest } from '../../src/games/silly-theatre/requests'
 import { FALLBACK_CURTAIN_Z, STAGE_Z, stageCamera } from '../../src/games/silly-theatre/TheatreStage3D'
 import { displayWord, formatSentence, wordById, wordPicture, WORDS } from '../../src/games/silly-theatre/vocab'
 import { FREE_STAGE_PROMPT, PHRASE_LINES, PROMPT_LINES, sayWord, splitTheatreSpeech } from '../../src/games/silly-theatre/words'
@@ -100,7 +101,7 @@ describe('vocab, parser, and words', () => {
     expect(sayWord(wordById('hold')!, 'past')).toBe('held')
     expect(splitTheatreSpeech('')).toEqual([])
     expect(splitTheatreSpeech('...')).toEqual(['...'])
-    expect(splitTheatreSpeech(REQUESTS[0]!.ask)).toEqual([REQUESTS[0]!.ask])
+    expect(splitTheatreSpeech(LEVELS[0]!.ask)).toEqual([LEVELS[0]!.ask])
     expect(splitTheatreSpeech('The bear jumps slowly.')).toEqual(['the bear', 'jumps slowly'])
     expect(splitTheatreSpeech('The duck wears a blue hat.')).toEqual(['the duck', 'wears', 'a blue hat'])
     expect(splitTheatreSpeech('The duck holds an umbrella when it is raining.')).toEqual([
@@ -671,7 +672,19 @@ describe('director and requests', () => {
     ).toBe('snail')
   })
 
-  it('matches all 10 starter requests and agrees with every Python ladder run fixture', () => {
+  it('has four requests and a bonus in every chapter, each with its own name', () => {
+    for (const { id } of CHAPTERS) {
+      const own = LEVELS.filter(level => level.chapter === id)
+      expect(
+        own.map(({ bonus }) => bonus ?? false),
+        id,
+      ).toEqual([false, false, false, false, true])
+    }
+    expect(new Set(LEVELS.map(({ name }) => name)).size).toBe(LEVELS.length)
+  })
+
+  it('can answer every request made by hand and agrees with every Python ladder run fixture', () => {
+    const byId = (id: string) => LEVELS.find(level => level.id === id)!
     const samples: Record<string, string[]> = {
       'pick-animal': ['the', 'frog', 'jump'],
       'make-sad': ['the', 'bear', 'is', 'sad'],
@@ -683,19 +696,37 @@ describe('director and requests', () => {
       'silly-wear': ['the', 'cat', 'wear', 'the', 'cake'],
       'join-and': ['the', 'bear', 'dance', 'and', 'the', 'duck', 'sing'],
       'weather-check': ['the', 'duck', 'hold', 'an', 'umbrella', 'when', 'it-rains'],
+      'out-walking': ['the', 'cat', 'walk'],
+      'surprise-frog': ['the', 'frog', 'is', 'surprised'],
+      'sing-loudly': ['the', 'bear', 'sing', 'loudly'],
+      'red-crown': ['the', 'penguin', 'wear', 'a', 'red', 'crown'],
+      'read-who': ['the', 'duck', 'dance'],
+      'too-heavy': ['the', 'elephant', 'sit', 'on', 'the', 'chair'],
+      'silly-fox': ['the', 'fox', 'wear', 'the', 'apple'],
+      'but-fox': ['the', 'frog', 'sleep', 'but', 'the', 'fox', 'sing', 'loudly'],
+      'and-cat': ['the', 'frog', 'jump', 'and', 'the', 'cat', 'walk'],
+      'but-dragon': ['the', 'dragon', 'sleep', 'but', 'the', 'cat', 'sing', 'loudly'],
+      'and-penguin': ['the', 'fox', 'dance', 'and', 'the', 'penguin', 'jump'],
+      'because-bear': ['the', 'bear', 'is', 'sad', 'because', 'the', 'bear', 'drop', 'a', 'cake'],
+      'because-frog': ['the', 'frog', 'is', 'surprised', 'because', 'the', 'frog', 'drop', 'a', 'balloon'],
+      'rain-fox': ['the', 'fox', 'hold', 'an', 'umbrella', 'when', 'it-rains'],
+      'because-penguin': ['the', 'penguin', 'is', 'sad', 'because', 'the', 'duck', 'drop', 'a', 'cake'],
     }
-    for (const req of REQUESTS) {
+    for (const req of LEVELS) {
       const script = parseScript(samples[req.id]!)
       const perf = direct(script, baseAssets, req.weather)
       expect(matchRequest(req, script, perf.outcomes), req.id).toBe(true)
+      // The gaps are filled, or the sentence built, from the words on offer.
+      const gaps = samples[req.id]!.filter((_, at) => req.given.length === 0 || req.given[at] === BLANK)
+      for (const word of gaps) expect(req.deck, req.id).toContain(word)
     }
     // Flexible short phrasing still matches alongside proper grammar.
     const shortRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when', 'it-rains'])
-    expect(matchRequest(REQUESTS.at(-1)!, shortRain, direct(shortRain, baseAssets, 'rainy').outcomes)).toBe(true)
+    expect(matchRequest(byId('weather-check'), shortRain, direct(shortRain, baseAssets, 'rainy').outcomes)).toBe(true)
     const shortHat = parseScript(['the', 'duck', 'wear', 'blue', 'hat'])
-    expect(matchRequest(REQUESTS[5]!, shortHat, direct(shortHat, baseAssets, 'sunny').outcomes)).toBe(true)
+    expect(matchRequest(byId('describe-and-wear'), shortHat, direct(shortHat, baseAssets, 'sunny').outcomes)).toBe(true)
     const rainCheckIf = parseScript(['the', 'duck', 'wear', 'umbrella', 'if', 'it-rains'])
-    expect(matchRequest(REQUESTS.at(-1)!, rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
+    expect(matchRequest(byId('weather-check'), rainCheckIf, direct(rainCheckIf, baseAssets, 'rainy').outcomes)).toBe(true)
     const heavyReq = sillyRuns.runs[7]!.puzzles.find(p => p.puzzle.goal.kind === 'chair-weight')?.puzzle as TheatreRequestOut | undefined
     expect(heavyReq).toBeDefined()
     const comfySit = parseScript(['the', 'frog', 'sit', 'chair'])
@@ -707,7 +738,7 @@ describe('director and requests', () => {
     const noFeeling = parseScript(['the', 'bear', 'drop', 'cake', 'because', 'the', 'bear', 'drop', 'balloon'])
     expect(matchRequest(becauseReq!, noFeeling, [])).toBe(false)
     const missingRain = parseScript(['the', 'duck', 'wear', 'umbrella', 'when'])
-    expect(matchRequest(REQUESTS.at(-1)!, missingRain, ['dry'])).toBe(false)
+    expect(matchRequest(byId('weather-check'), missingRain, ['dry'])).toBe(false)
 
     // Cross-language agreement with `tests/utils/silly_theatre_runs.py`.
     for (const ask of sillyRuns.asks) expect(PROMPT_LINES, ask).toContain(ask)

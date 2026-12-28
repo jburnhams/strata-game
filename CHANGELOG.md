@@ -11,6 +11,73 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - From behind the hero, "Hero's eyes" looks out of their eyes (`camera.ts` `first`). It is a preference, not a level, and scores the same.
 - `levels.json`, `chapters.json`, `web/openapi.json`, `api.generated.ts` and tests to match.
 
+## 2026-12-28 (Post Island: fuller houses)
+
+**The three houses have much more detail, with the same shapes and colours.** Asked: "Improve house models - I think keep them same tho; that's key part of design and keep the wire frame as is".
+
+- `assets.ts`: `storybook` variants of house, cottage and cabin (scripts: strata-threedee `made/models/storybook_houses.py`): lapped roofs, framed windows, flower boxes, stone footings. The see-through frame house is unchanged.
+
+## 2026-12-28 (Post Island: more trees and bushes)
+
+**Eleven kinds of tree and bush stand on the island instead of two.** Asked: "Have more and higher poly big tree / bush models".
+
+- `assets.ts`, `scene.ts`: oak, birch, willow, poplar, apple, spruce and three bushes from Etch (scripts: strata-agent `made/models/trees_1.py`), dealt in turn, with their own shades.
+- A weak device keeps the two plain trees and does not fetch the rest (`preload.ts`).
+
+## 2026-12-28 (The Silly Theatre: chapters)
+
+**The Silly Theatre is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all".
+
+- Five chapters: "Curtain up!", "How does it go?", "Read all about it", "Two at once" and "Why and when". Each opens on a splash screen where the cast act out a sentence of the new kind.
+- Fifteen more requests made by hand, so each chapter has four and a bonus one. Three of the four open the next.
+- The dice bring fresh requests of one chapter from the server. The ladder has the same ten levels in the same order, so its version stays 3.
+- "Requests" and "Levels" are gone from the top, for a Chapters button. The free stage has a button beside it.
+
+## 2026-12-28 (Post Island: plants and trees in many colours and sizes)
+
+**Trees, grasses, flowers and mushrooms vary in shade and size.** Asked: "Same for plants and trees - vary colours and sizes too".
+
+- `assets.ts` (`SHADES`, `shadeUrl`): Etch repaints of leaves, petals and caps, including autumn and blossom trees. The same square always looks the same.
+- `scene.ts`: a wider spread of plant sizes, and trees from three quarters to a fifth over their old size.
+
+## 2026-12-28 (Post Island: birds that come and go)
+
+**Six kinds of bird wander across the sky.** Asked: "Have a few different birds and give them random or sufficiently complex paths including that go offscreen then can replace them with different types / sizes with probabilities... Use etch colour / material functionality to vary their shades".
+
+- **new** `birds.ts`: gulls, terns, puffins, geese, parrots and pelicans; four in the air, weaving paths from out of sight to out of sight, then another by chance.
+- `assets.ts`, `api.ts`: shades are Etch repaints (`?colour=`). `publish.py`, `publish.json` (`painted`): the static edition carries them.
+
+## 2026-12-28 (Post Island: cards stay in stacks)
+
+**Once a hand of cards has been met, the cards to add are always in stacks and never buttons again.** Asked: "perhaps we keep that once crossed - ie instead of buttons then stack cards, with a number of each available (could be large or no number for infinite). same way as we stick with relative directions once established".
+
+- `stacks` on a level is set for every chapter after "A hand of cards". A stack has a number where its cards can run out, and none where there is no end of them.
+- Eleven maps made by hand and twelve kinds of made-up level now have a number of each card: what the shortest plan needs, and up to two to spare (`stock` in `post_island.py`). They have the same names and order, so the ladder's version stays.
+- What is said there is about the island, such as the dragon, before the cards. The strip still holds eight or twelve.
+- The first hand is still spread out, as it is the new thing there.
+- The made-up levels with an if come much sooner: shorter searches begun more often, and a step on the same map is worked out once. A bag of the slowest took over a minute.
+- The length of the published lines is now checked against the speech service's own limit, in `test_speech.py`.
+
+## 2026-12-28 (Potion Shop is light to draw)
+
+**The shop asks much less of the graphics card and looks the same.** Asked: "It was noticeably demanding for my m4 MacBook Pro to display! [...] cheat by pre-rendering the background and then have limited live stuff on top [...] Make all this reusable code for other stuff". All of it is in `web/src/engine/`, so every game has it.
+
+- `room.ts`: what is out of focus is photographed until the blur is there, and then the camera looks no further than the photograph, so nothing behind it is drawn. It is taken again only when a loose thing moves, the lamps change a board is drawn again or something comes or goes. Before, it was taken eight times a second for ever, with everything behind it drawn as well.
+- While nothing stirs behind the photograph, all that is wholly behind it is left out of the picture and of the shadows too. With the next line, the pouring view takes 247 draws for a picture and not 665 to 885.
+- **new** `upkeep.ts`, for every 3D game: the lamps take turns to draw their shadows, half of them each picture. It also mends a fault: changing the size of the window, or turning a phone, stopped the picture for good in a game with a painted look, because the engine set up again a paint that it had thrown away.
+- **new** `pace.ts`, used by `block-scene.ts`: at most about 60 pictures a second on a screen that would show 120.
+- `paint.post.wgsl`: the brush reads 17 dots for each one it paints and not 65, by reading between dots.
+- `quality.ts`: a painted picture is drawn at no more than one and a half pixels for each CSS pixel, as the brush is wider than that.
+- Tests: **new** `pace.test.ts` and `upkeep.test.ts`; `room.test.ts` and `quality.test.ts`.
+- `tests/unit/test_post_island.py`, `tests/utils/post_island_runs.py`: the browser's maps are checked a level at a time and not all in one test, which ran past its five minutes on a busy CI machine. The two longest web tests are given longer for the same reason.
+
+## 2026-12-28 (Post Island: a meadow of many plants, all from Etch)
+
+**The ground has many kinds of grass, flowers, mushrooms and stones, and the boats, gulls, butterflies and cliff stones are models too.** Asked: "Need far more varied little flowers and grass etc on the ground; similar total amount. Ensure all assets in and fetched from etch".
+
+- `assets.ts`, `scene.ts`, `ambient.ts`: 28 new Etch models (scripts: strata-agent `made/models/ground_1.py`). A weak device draws none of them, as before.
+- Still drawn from code: the board itself (tiles, cliffs, water, holes), gates, buttons, mats, flags and planks.
+
 ## 2026-12-28 (The Treasure Maze: chapter map and bonus mazes)
 
 **The maze uses the shared chapter map.** Asked: "Chapters and levels need to be common strata game code", then "Deploy and continue work".

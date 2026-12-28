@@ -20,7 +20,7 @@ LEVEL = "green-15"  # the dragon, the feather that tickles it and the pond
 # Number and scale of each model, as in `games/post-island/assets.ts`.
 MODELS = {
     "tuppence": (5336, 1.1),
-    "house": (4559, 0.1),
+    "house": (5627, 0.1),
     "tree": (4132, 0.15),
     "pine": (4193, 0.14),
     "duck": (4169, 0.7),

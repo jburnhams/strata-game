@@ -113,6 +113,7 @@ class Recipe:
     # Cards are dealt, and each can be laid once: those of the shortest plan to put in order, two more than are needed, or
     # two more that have to be played as well.
     hand: Hand = ""
+    stock: bool = False  # so many of each card, with a few to spare, where the plan could be anything
     plays: int = 0  # with a hand to play to the last card, the most ways there may be to do that
     big: int = 0  # there are big steps, and the shortest plan has at least this many
     loops: tuple[Card, ...] = ()  # there are these loops, and the shortest plan has one of them
@@ -153,9 +154,11 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     "danger": (
         Recipe("Beware of the dragon", 5, 4, "point", (4, 6), turns=(1, 4), hazards="R"),
         Recipe("Mend it quickly", 5, 4, "point", (4, 6), turns=(1, 4), hazards="P", mend=True),
-        Recipe("Two doors and a dragon", 6, 5, "point", (5, 8), turns=(1, 5), routes=4, doors=2, hazards="R"),
+        Recipe(
+            "Two doors and a dragon", 6, 5, "point", (5, 8), turns=(1, 5), routes=4, doors=2, hazards="R", stock=True
+        ),
         Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
-        Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4),
+        Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4, stock=True),
     ),
     "big": (
         Recipe("One big step", 5, 3, "point", (2, 3), turns=(0, 1), big=1, hand="order", plays=2),
@@ -167,8 +170,8 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     ),
     "tools": (
         Recipe("Put out the fire", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F"),
-        Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R"),
-        Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True),
+        Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R", stock=True),
+        Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True, stock=True),
         Recipe("Two jobs", 6, 5, "point", (7, 12), turns=(2, 8), fetch="FR", routes=4, clutter=0.45),
         Recipe("The quickest round", 6, 5, "point", (7, 10), turns=(3, 7), routes=4, doors=3, squares=True),
     ),
@@ -226,13 +229,13 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     "eyes": (
         Recipe("Two kinds of card", 5, 4, "both", (3, 5), turns=(1, 2), compass=True),
         Recipe("On the spot", 4, 4, "turn", (3, 4), turns=(1, 1), facing_up=True, compass=True),
-        Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2), compass=True),
-        Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4),
+        Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2), compass=True, stock=True),
+        Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4, stock=True),
         Recipe("Which door now?", 6, 5, "turn", (4, 6), turns=(1, 2), others=3, predict=True, clutter=0.4),
         Recipe("Mend the turns", 5, 5, "turn", (5, 7), turns=(1, 3), others=1, mend=True),
     ),
     "round": (
-        Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35),
+        Recipe("Two turns", 5, 5, "turn", (6, 7), turns=(2, 2), routes=1, clutter=0.35, stock=True),
         Recipe("Only left turns", 5, 4, "turn", (6, 9), turns=(3, 4), lacks="turn_right"),
         Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
         Recipe("A hand of turns", 5, 5, "turn", (6, 8), turns=(2, 3), hand="order", plays=2),
@@ -244,8 +247,8 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
         Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
         Recipe("The muddled jump", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, mend=True),
-        Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1),
-        Recipe("Mind the hole", 5, 5, "turn", (6, 9), turns=(2, 4), fetch="P"),
+        Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1, stock=True),
+        Recipe("Mind the hole", 5, 5, "turn", (6, 9), turns=(2, 4), fetch="P", stock=True),
     ),
     "if": (
         Recipe("Hop or step", 8, 3, "turn", (4, 4), jump=True, choose=True, loops=(UNTIL,), hand="order", plays=1),
@@ -293,16 +296,18 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     "gate": (
         Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
         Recipe("The muddled gate", 5, 5, "turn", (6, 8), turns=(1, 3), button=True, mend=True),
-        Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35),
+        Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35, stock=True),
         Recipe("Two behind the gate", 6, 5, "turn", (7, 11), turns=(1, 5), routes=4, doors=2, button=True),
     ),
     "tour": (
         Recipe("Everything at once", 6, 6, "turn", (8, 8), turns=(2, 4), button=True, jump=True, routes=1, clutter=0.4),
         Recipe("The clever round", 6, 5, "turn", (9, 12), turns=(2, 6), doors=3, squares=True),
-        Recipe("Dragon island", 6, 6, "turn", (9, 12), turns=(2, 6), fetch="MR", routes=4, clutter=0.45),
-        Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True),
+        Recipe("Dragon island", 6, 6, "turn", (9, 12), turns=(2, 6), fetch="MR", routes=4, clutter=0.45, stock=True),
+        Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True, stock=True),
     ),
 }
+# The levels with buttons, or a hand spread out. After them the cards to add are always in stacks.
+STACKS = len(CHAPTERS["start"] + CHAPTERS["parcels"] + CHAPTERS["hand"])
 LADDER: tuple[Recipe, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
 
 
@@ -323,6 +328,7 @@ class MapOut(ApiModel):
     compass: bool = False
     lacks: Literal["", "turn_left", "turn_right"] = ""
     squares: int = 0  # the most cards the plan may have, or 0 for as many as the strip holds
+    stacks: bool = False  # the cards to add are in stacks: as many of each as the hand has, or no end of them
     hand: list[Card]  # the cards dealt, each to be laid once, or none for as many of any as are wanted
     use_all: bool = False  # she does not set off until every card of the hand is laid
     body: int = 1  # how many of the cards after a loop are in it
@@ -362,6 +368,7 @@ def _read(plan: Sequence[Card], at: int, count: int, body: int) -> tuple[tuple[U
     return tuple(found), at
 
 
+@lru_cache(maxsize=1 << 16)  # looking for a plan asks the same thing of a map again and again
 def step(
     grid: Grid, at: Place, card: Basic, goal: Goal = ONE_DOOR
 ) -> tuple[Place, Literal["ok", "bump", "splash", "too soon", "caught"]]:
@@ -655,10 +662,19 @@ def hands(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[Card]
     return [hand for hand, count in zip(dealt, ways, strict=True) if 1 <= count <= recipe.plays]
 
 
+def stock(deck: Sequence[Card], plan: Sequence[Card], rng: random.Random) -> list[Card]:
+    """What this plan needs and up to two more of each card, with always one to spare, in the order of the deck."""
+    spare = [rng.randint(0 if card in plan else 1, 2) for card in deck]
+    spare[0] += not any(spare)
+    return [card for card, more in zip(deck, spare, strict=True) for _ in range(plan.count(card) + more)]
+
+
 def fault(recipe: Recipe, draft: Draft) -> float:
     """How far a map is from its recipe: 0 when it fits exactly. The parts add up, so the search can feel its way."""
     grid, start, goal = draft.grid, draft.start, draft.goal
-    found = solve(grid, start, deck_of(recipe), goal, body=recipe.body)
+    # A plan far longer than wanted is as bad as none, and with an if there are a great many to look through.
+    most = recipe.length[1] + 1 if recipe.choose else None
+    found = solve(grid, start, deck_of(recipe), goal, most, recipe.body)
     cells = "".join(grid)
     clutter = 1 - cells.count(OPEN) / len(cells)
     untidy = 4 * max(0.0, abs(clutter - recipe.clutter) - 0.12) + max(0, cells.count(GATE) - 2)
@@ -842,7 +858,7 @@ def _changed(recipe: Recipe, draft: Draft, rng: random.Random) -> Draft | None:
 def drafts(recipe: Recipe, rng: random.Random, iters: int = 1500) -> Iterator[Draft]:
     """Maps that fit, one from each walk that finds one. A walk stops as soon as it has."""
     if recipe.choose:
-        iters //= 4  # it starts from nearly there, or not at all
+        iters //= 16  # it starts from nearly there, or not at all
     for _ in range(WALKS):
         fits: list[Draft] = []
 
@@ -881,7 +897,11 @@ def make(level: int, seed: int) -> MapOut:
     if recipe.mend:
         astray, others = mistakes(draft, deck_of(recipe), plan, recipe.body)
         given = rng.choice(astray or others)
-    hand = rng.choice(hands(recipe, draft, plan)) if recipe.hand else []
+    hand: list[Card] = []
+    if recipe.hand:
+        hand = rng.choice(hands(recipe, draft, plan))
+    elif recipe.stock:
+        hand = stock(deck_of(recipe), plan, rng)
     return MapOut(
         id=f"made-{level}-{seed}",
         name=recipe.name,
@@ -897,6 +917,7 @@ def make(level: int, seed: int) -> MapOut:
         compass=recipe.compass,
         lacks=recipe.lacks,
         squares=length if recipe.squares else 0,
+        stacks=level > STACKS,
         hand=hand,
         use_all=recipe.hand in ("order", "all"),
         body=recipe.body,
