@@ -96,6 +96,8 @@ export type RoomOptions = {
   /** The colour of what is not lit by any lamp. */
   readonly dusk?: string
   readonly duskStrength?: number
+  /** How far what is out of focus is blurred, in the photo's pixels, when not as far as usual. */
+  readonly blur?: number
   /** How the whole picture is finished, so that each game has a look of its own. Painted unless said. */
   readonly finish?: 'painted' | 'icing'
   /** A light through the window: from where, and what colour. */
@@ -293,7 +295,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     spoilt = 0
     if (look !== looks) return
     photos += 1
-    const pixels = blurred(data, PHOTO.wide, PHOTO.tall, PHOTO.blur, Math.min(1, photos / PHOTO.over))
+    const pixels = blurred(data, PHOTO.wide, PHOTO.tall, options.blur ?? PHOTO.blur, Math.min(1, photos / PHOTO.over))
     const tall = 2 * far * half
     const size = [(tall * PHOTO.wide) / PHOTO.tall, tall] as const
     if (shown) shown.update(pixels)

@@ -45,7 +45,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
 
   const say = (text: string) => {
     setSaid(before => ({ text, n: before.n + 1 }))
-    if (text) shop?.act('batch', 'talk')
+    if (text && !muted) shop?.act('batch', 'talk')
   }
   const change = (next: Tin) => {
     setTin(next)
@@ -99,12 +99,11 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
         seconds: 1.2,
         start: () => {
           if (loud) sound('bell')
-          into.act('hedgehog', 'pleased')
           into.act('batch', 'pleased')
         },
         step: t => into.cheer(t),
       })
-    else if (made < cake.mice) acted.push({ seconds: 0.6, start: () => (into.act('hedgehog', 'startled'), loud && sound('gasp')) })
+    else if (made < cake.mice) acted.push({ seconds: 0.6, start: () => loud && sound('gasp') })
     return acted
   }
 
@@ -117,7 +116,6 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     into.welcome(cake, first)
     into.look('tin', 0.5)
     into.act('batch', 'idle')
-    into.act('hedgehog', 'idle')
     into.act('goat', 'idle')
     setPhase('setting')
     // Pip's words are about three mice and one lever, which the first order of all is.

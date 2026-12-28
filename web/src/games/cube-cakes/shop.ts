@@ -2,7 +2,8 @@
 // The room itself is the shared one (../../bakery). Metres; x to the right, z towards the back wall, the floor at 0.
 import { batch, furnish, type Placing, shell } from '../../bakery'
 import { type Block, type Board, fitted, type Framed, openPuffs, type Room, type RoomOptions, type Spot } from '../../engine'
-import { GOAT, HEDGEHOG, piece } from './assets'
+import { etchModelUrl } from '../../api'
+import { GOAT, piece } from './assets'
 import { depths, type Order, rows, type Tin, widths } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -21,7 +22,15 @@ const FRONT = 0.5
 const MOST_CUBES = 30
 const MOST_MICE = 12
 const BOXES = Math.ceil(MOST_MICE / FAMILY)
-const BATCH: Place = [-0.85, 0, 1.75]
+/** Everything further back than this z is out of focus, so that the shelves do not take the eye. */
+const SHARP = 2.3
+/** Each of the bread shelf's boards, and what lies along it. The shelf is the plan's, turned round. */
+const LOAVES: readonly (readonly [y: number, wares: readonly string[]])[] = [
+  [0.5, ['bread', 'baguette bread', 'bread', 'bagel', 'bread']],
+  [1.13, ['bagel', 'bread', 'croissant', 'bread', 'baguette bread']],
+  [1.81, ['bread', 'croissant', 'bread', 'bagel', 'bread']],
+]
+const SHELF = { x: 1.9, z: 2.8 } as const
 /** Each row its own sponge and icing, so that the rows can be seen in the cake. Colour is never the only sign: see `top`. */
 const SPONGES = ['#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a'] as const
 const ICINGS = ['#f6a5c0', '#a8d8a0', '#b9c4ee', '#ffd98a', '#e4b3e6', '#9fdcd6'] as const
@@ -34,6 +43,9 @@ type Layout = {
   readonly handle: Place
   readonly mouse: (n: number, of: number) => Place
   readonly ticket: Place
+  readonly batch: Place
+  /** Where the goat stands when there is cake left over. */
+  readonly goat: Place
 }
 
 /** How wide a family of this many is, from the grown one's ear to the last little one's. */
@@ -55,22 +67,26 @@ const inFamilies =
   }
 
 const BROAD: Layout = {
-  view: { from: [0, 2.5, -2.2], at: [0, 0.82, 0.5], fov: 34, across: 2.4 },
-  party: { from: [0, 2.1, -3], at: [0, 0.82, 0.4], fov: 36, across: 3 },
+  view: { from: [0, 2.5, -2.2], at: [0, 0.82, 0.5], fov: 34, across: 2.4, sharpAsFarAs: SHARP },
+  party: { from: [0, 2.1, -3], at: [0, 0.82, 0.4], fov: 36, across: 3, sharpAsFarAs: SHARP },
   wide: [0.64, COUNTER, 0.5],
   deep: [-0.64, COUNTER, 0.5],
   handle: [0.94, COUNTER, 0.55],
   mouse: inFamilies(0.42, 0.02),
   ticket: [0, 1.95, 1.3],
+  batch: [-0.85, 0, 1.75],
+  goat: [1.3, 0, 1.65],
 }
 const TALL: Layout = {
-  view: { from: [0, 2.9, -4.2], at: [0, 1.02, 0.55], fov: 34, across: 1.35 },
-  party: { from: [0, 2.5, -4.8], at: [0, 1.05, 0.45], fov: 36, across: 1.8 },
+  view: { from: [0, 2.9, -4.2], at: [0, 1.02, 0.55], fov: 34, across: 1.35, sharpAsFarAs: SHARP },
+  party: { from: [0, 2.5, -4.8], at: [0, 1.05, 0.45], fov: 36, across: 1.8, sharpAsFarAs: SHARP },
   wide: [0.3, 0.3, 0.1],
   deep: [-0.3, 0.3, 0.1],
   handle: [0, 0.36, -0.15],
-  mouse: inFamilies(1.3, 1.45),
-  ticket: [0, 2.08, 1.3],
+  mouse: inFamilies(1.62, 1.45),
+  ticket: [0, 2.18, 1.3],
+  batch: [-0.5, 0, 1.75],
+  goat: [0.55, 0, 1.75],
 }
 /** A picture narrower than this is a phone held upright. */
 const UPRIGHT = 0.8
@@ -81,10 +97,11 @@ export const ROOM: RoomOptions = {
   duskStrength: 0.7,
   moon: { from: [-4, 3, -3], colour: '#ffe2ad', strength: 2.2 },
   finish: 'icing',
+  blur: 2, // the shelves are still to be seen for what they are
 }
 
 export type Look = 'tin' | 'party'
-export type Person = 'batch' | 'hedgehog' | 'goat'
+export type Person = 'batch' | 'goat'
 
 export type Shop = {
   readonly room: Room
@@ -141,23 +158,31 @@ export function openCakeShop(room: Room): Shop {
   room.lamp({ at: [1.8, 2.2, 1.6], colour: '#ffc4d8', strength: 4, reach: 6 })
   const puffs = openPuffs(room)
 
-  const baker = batch(room, BATCH, 180)
-  const customer = (url: string, at: Place, coat: string, body: string) =>
-    room.model(url, {
-      at,
-      turn: 180,
-      unique: true,
-      instead: on => {
-        room.add('post', { on, colour: coat, at: [0, 0.4, 0], size: [0.34, 0.6, 0.3] })
-        room.add('ball', { on, colour: body, at: [0, 0.82, 0], size: [0.34, 0.34, 0.32] })
-      },
+  for (const [y, wares] of LOAVES)
+    wares.forEach((ware, n) => {
+      room.model(etchModelUrl(ware), {
+        at: [SHELF.x + (n - 2) * 0.37, y, SHELF.z],
+        turn: 180 + (n % 2 ? 20 : -15),
+        scale: ware === 'baguette bread' ? 0.95 : 1.4,
+        instead: on => room.add('ball', { on, colour: '#c78b46', at: [0, 0.07, 0], size: [0.3, 0.14, 0.2] }),
+      })
     })
-  const hedgehog = customer(HEDGEHOG, [-1.42, 0, -0.15], '#3f5a45', '#d9b585')
-  const goat = customer(GOAT, [1.55, 0, 0.0], '#7a3f1c', '#ebd3aa')
-  const people = { batch: baker, hedgehog, goat }
+
+  const baker = batch(room, BROAD.batch, 180)
+  // Out of sight until there is cake left over.
+  const goat = room.model(GOAT, {
+    at: BROAD.goat,
+    turn: 180,
+    unique: true,
+    instead: on => {
+      room.add('post', { on, colour: '#7a3f1c', at: [0, 0.4, 0], size: [0.34, 0.6, 0.3] })
+      room.add('ball', { on, colour: '#ebd3aa', at: [0, 0.82, 0], size: [0.34, 0.34, 0.32] })
+    },
+  })
+  goat.visible(false)
+  const people = { batch: baker, goat }
   const moves: Record<Person, { clip: string; t: number }> = {
     batch: { clip: 'idle', t: 0 },
-    hedgehog: { clip: 'idle', t: 0.3 },
     goat: { clip: 'idle', t: 0.6 },
   }
   let fed = 0
@@ -414,6 +439,8 @@ export function openCakeShop(room: Room): Shop {
     handle.place(...layout.handle)
     ledge.visible(layout === TALL)
     ticket.block.place(...layout.ticket)
+    baker.place(...layout.batch)
+    goat.place(...layout.goat)
     const [, seat, along] = layout.mouse(0, 1)
     bench.place(0, seat - 0.13, along)
     mice.forEach(({ all }, n) => {
@@ -437,6 +464,7 @@ export function openCakeShop(room: Room): Shop {
       ordered = next.mice
       fed = 0
       goat.scale(1, 1, 1)
+      goat.visible(false)
       // Nothing is left half worked from the order before.
       for (const [thing, move] of worked) thing.pose(move.clip, 0)
       worked.clear()
@@ -457,9 +485,14 @@ export function openCakeShop(room: Room): Shop {
     },
     feed: (tin, first, t) => {
       const count = cake.filter((_, n) => n >= first && n < tin.wide * rows(order!, tin))
+      // Up it comes from behind the counter.
+      const [gx, gy, gz] = layout.goat
+      goat.visible(true)
+      goat.place(gx, gy - Math.max(0, 1 - t * 4), gz)
       for (const { all, n } of count) {
         const [fx, fy, fz] = place(order!, n, tin.wide)
-        all.place(fx + (1.55 - fx) * t, fy + (0.75 - fy) * t + Math.sin(t * Math.PI) * 0.6, fz + (0 - fz) * t)
+        const [mx, my, mz] = [gx, gy + 0.95, gz - 0.2]
+        all.place(fx + (mx - fx) * t, fy + (my - fy) * t + Math.sin(t * Math.PI) * 0.6, fz + (mz - fz) * t)
         all.visible(t < 1)
       }
       fed = t * count.length
@@ -489,9 +522,15 @@ export function openCakeShop(room: Room): Shop {
         thing.pose(move.clip, over ? 0 : move.t)
         if (over) worked.delete(thing)
       }
-      for (const who of ['batch', 'hedgehog', 'goat'] as const) {
+      for (const who of ['batch', 'goat'] as const) {
         const move = moves[who]
-        move.t = (move.t + dt / 2.4) % 1
+        const idle = move.clip === 'idle'
+        move.t += dt / (idle ? 5 : 2.4)
+        // A move is made once, and then they stand quietly again.
+        if (move.t >= 1) {
+          move.t %= 1
+          if (!idle) move.clip = 'idle'
+        }
         people[who].pose(move.clip, move.t)
       }
     },
@@ -505,7 +544,7 @@ export function openCakeShop(room: Room): Shop {
         ...knobs('wide', layout.wide),
         ...knobs('deep', layout.deep),
         ['handle', [hx, hy + 0.3, hz], [0.3, 0.55]],
-        ['batch', [BATCH[0], 1.2, BATCH[2]], [0.6, 0.8]],
+        ['batch', [layout.batch[0], 1.2, layout.batch[2]], [0.6, 0.8]],
         ['ticket', layout.ticket, [0.6, 0.34]],
       ]
     },

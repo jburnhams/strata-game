@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Cube Cakes: a quieter bakery)
+
+**Fuller shelves out of focus, nobody cut off at the edges, and a Batch who stops when he has spoken.** Asked: "The
+shelves in background should be fuller ... slightly blurred or faded. The other two customers half on screen - unless
+purpose. Badger moving too much, seems like talking but no dialogue."
+
+- Loaves along every board of the bread shelf, and all that stands far back is a little out of focus (`RoomOptions.blur`). On a phone the mice sit higher, clear of the faces.
+- The hedgehog, who only looked on, has gone. The goat comes up behind the counter when there is cake to spare.
+- A move is made once and then they stand; Batch does not mouth words with the sound off. On a phone he stands further in.
+
 ## 2026-12-28 (Cube Cakes: first play)
 
 **The rows lever works, the levers and handle move, the mice come in families and the cake is boxed.** Asked: "The lever
