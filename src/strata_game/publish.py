@@ -62,6 +62,12 @@ def _get(url: str) -> bytes:
         return answer.read()
 
 
+def _best(url: str) -> tuple[bytes, str]:
+    """A best sound, and the number of the take that Etch chose."""
+    with urllib.request.urlopen(url, timeout=60) as answer:  # noqa: S310 - the operator's own Etch
+        return answer.read(), answer.headers.get("x-etch-sound-id", "")
+
+
 def _mp3(wav: bytes) -> bytes:
     """A wav as a small mp3, which every browser can play."""
     command = ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-ac", "1", "-b:a", BITRATE]
@@ -123,11 +129,11 @@ def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
         meta = f"{address.partition('/model.glb')[0]}/meta?variant={urllib.parse.quote(variant)}"
         return _get(address), _checked("model", path, json.loads(_get(meta)))
     if asked.path.endswith("/sounds/best.wav"):
-        matches = json.loads(_get(f"{etch}/api/v1/sounds?{asked.query}"))
-        if not matches:
+        # The take that was served, not another of the same name, is the one whose licence counts.
+        wav, take = _best(address)
+        if not take:
             raise ValueError(f"Etch has no sound for {path}.")
-        meta = json.loads(_get(f"{etch}/api/v1/sounds/{matches[0]['id']}/meta"))
-        return _get(address), _checked("sound", path, meta)
+        return wav, _checked("sound", path, json.loads(_get(f"{etch}/api/v1/sounds/{take}/meta")))
     raise ValueError(f"{path} is neither a model nor a sound.")
 
 

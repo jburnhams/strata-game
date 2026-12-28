@@ -53,7 +53,7 @@ export function profileProblem(name: string): string | undefined {
 export const filed = (path: string) => {
   const ending = path.includes('/model.glb') ? 'glb' : path.includes('.wav') ? 'mp3' : path.includes('/pictures/') ? 'svg' : 'json'
   // A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
-  const hash = [...path].reduce((all, letter) => Math.imul(all ^ letter.charCodeAt(0), 16_777_619) >>> 0, 2_166_136_261)
+  const hash = new TextEncoder().encode(path).reduce((all, byte) => Math.imul(all ^ byte, 16_777_619) >>> 0, 2_166_136_261)
   const name = path.replace(/^\/api\//, '').replaceAll(/[^a-zA-Z0-9]+/g, '_')
   return `api/${name.slice(0, 70)}_${hash.toString(16).padStart(8, '0')}.${ending}`
 }

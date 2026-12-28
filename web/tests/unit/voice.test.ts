@@ -18,7 +18,8 @@ describe('every line a game can say has a clip', () => {
         const plan = [...(at % 2 ? level.given : []), ...Array.from({ length: 1 + pick(8) }, () => deck[pick(deck.length)]!)]
         hear(ending(level, run(level, level.squares ? plan.slice(0, level.squares) : plan)))
       }
-      if (level.kind === 'predict') for (const door of 'ABCD') hear(guessed(door, level.answer!))
+      // Where the plan is there to be read, what is said of an answer, right and wrong.
+      if (level.kind === 'predict') for (const right of [true, false]) hear(guessed(level, right, run(level, level.given)))
     }
     expect([...missed]).toEqual([])
   })

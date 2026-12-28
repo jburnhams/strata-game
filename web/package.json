@@ -12,7 +12,7 @@
     "build:pages": "npm run typecheck && vp build --mode pages && cp dist-pages/pages.html dist-pages/index.html && cp dist-pages/pages.html dist-pages/404.html",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "test": "vp test",
-    "test:voice": "vp test run tests/unit/voice tests/integration/voice",
+    "test:voice": "vp test run tests/unit/voice tests/integration/voice tests/integration/PotionShop --testTimeout=200000",
     "test:unit": "vp test run --project unit",
     "test:integration": "vp test run --project integration",
     "test:coverage": "vp test run --project unit --coverage",

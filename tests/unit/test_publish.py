@@ -157,9 +157,9 @@ def test_what_is_asked_by_name_is_kept_under_the_name_the_page_looks_for(http_se
     meta = {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"}
     http_server.route("GET", "/api/v1/models/potion%20shop/model.glb", b"glb")
     http_server.route("GET", "/api/v1/models/potion%20shop/meta", meta)
-    http_server.route("GET", "/api/v1/sounds/best.wav", _silence())
-    http_server.route("GET", "/api/v1/sounds", [{"id": 2}])
-    http_server.route("GET", "/api/v1/sounds/2/meta", meta)
+    # The best take is not the first one of its name: its own number says whose licence to read.
+    http_server.route("GET", "/api/v1/sounds/best.wav", _silence(), headers={"x-etch-sound-id": "3"})
+    http_server.route("GET", "/api/v1/sounds/3/meta", meta)
     (tmp_path / "cards").mkdir()
     (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
     built = publish.build(
@@ -186,7 +186,7 @@ def test_what_is_asked_by_name_is_kept_under_the_name_the_page_looks_for(http_se
     ],
 )
 def test_what_cannot_be_published_by_name_stops_it(http_server, tmp_path, asked, why):
-    http_server.route("GET", "/api/v1/sounds", [])
+    http_server.route("GET", "/api/v1/sounds/best.wav", _silence())
     with pytest.raises(ValueError, match=why):
         publish.build(
             _named([asked]),
