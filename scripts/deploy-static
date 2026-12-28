@@ -13,7 +13,8 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-(cd web && npm ci && PAGES_BASE=/ npm run build:pages)
+# Nothing goes out while a game can say something that has no clip: the browser's voice would cover it unnoticed.
+(cd web && npm ci && npm run test:voice && PAGES_BASE=/ npm run build:pages)
 # A copy of its own, so that another build in this checkout cannot change what was checked.
 site="$work/site"
 cp -R web/dist-pages "$site"

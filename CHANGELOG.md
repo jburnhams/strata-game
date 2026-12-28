@@ -3,6 +3,13 @@
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
 
+## 2026-12-28 (Voice: every line is checked)
+
+**A line with no clip fails the tests, and stops publishing.** Asked: "an automated check as to all possible speech in every game and then that all sound clips are made before it will publish".
+
+- `speech/unlisted.ts` notes anything said that the game does not list; every component test fails on it, and `npm run test:voice` visits each chapter and level. `scripts/deploy-static` runs that first.
+- **fixed** what it found: the clock's hour and minute buttons, and "Try again" in Silly Theatre.
+
 ## 2026-12-28 (Games site: Potion Shop)
 
 **The Potion Shop is on the games site, under "Draft games".** Asked: "Draft games - potion shop, maze, silly stage".
