@@ -18,7 +18,7 @@ import { TreasureMazeView } from '../../src/games/treasure-maze/TreasureMazeView
 import { LINES as MAZE_LINES } from '../../src/games/treasure-maze/words'
 import { spokenName } from '../../src/speech/SayButtons'
 import { listening } from '../../src/speech/unlisted'
-import { screen } from '../utils/render'
+import { screen, waitFor } from '../utils/render'
 import { server } from '../utils/server'
 
 type Game = {
@@ -73,7 +73,11 @@ describe('every line a game can say has a clip', () => {
     expect(count).toBeGreaterThan(levels.length)
     for (let at = 0; at < count; at += 1) {
       const all = screen.getByRole('list', { name: 'All chapters' }).querySelectorAll<HTMLButtonElement>('button[aria-label]')
+      const surprise = all[at]!.ariaLabel!.startsWith('Surprise')
       fireEvent.click(all[at]!)
+      // Surprise levels are made by the server, so the map stays until they come. Going back to it before then would find
+      // the old one, which they then replace.
+      if (surprise) await waitFor(() => expect(screen.queryByRole('list', { name: 'All chapters' })).not.toBeInTheDocument(), SLOW)
       names()
       await map()
     }
