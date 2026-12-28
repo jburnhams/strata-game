@@ -1,7 +1,7 @@
-// Populated 7am Bakery stage: oven with warm glow & steam puffs, loaded shop counter, OPEN/CLOSED sign,
-// Baker Cow (shopkeeper), and 3 Potion Shop customers (goat, fox, hedgehog) who buy & carry bread on `carry.two`.
+// Populated 7am Bakery stage: the shared bakery (`../bakery`) with its oven glowing, the OPEN/CLOSED sign, Batch and 3 Potion Shop customers (goat, fox, hedgehog) who buy & carry bread on `carry.two`.
 
 import { etchModelUrl } from '../api'
+import { BAKERY, batch, furnish, type Placing, placed, shell } from '../bakery'
 import { type Block, openPuffs, type Room } from '../engine'
 import type { PlacedBuilding } from './layout'
 
@@ -10,6 +10,9 @@ export type BakeryMode = 'idle' | 'on_time' | 'too_early' | 'too_late'
 export type BakeryStage = {
   readonly update: (minutes: number, mode: BakeryMode, progress: number, dt: number) => void
 }
+
+/** Metres of the square for each metre of the bakery. */
+const SCALE = 0.75
 
 const drawSign = (pen: CanvasRenderingContext2D, isOpen: boolean) => {
   pen.clearRect(0, 0, 256, 102)
@@ -81,71 +84,36 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryStage {
   const bx = building.x
-  const frontZ = building.z + 3.4 // front bay clear of the scaled 0.72× Etch bakery wall
+  // The one bakery, its front open to the square, small enough for the plot the town gives it.
+  const placing: Placing = { at: [bx, 0, building.z + 1], scale: SCALE }
+  shell(room, placing)
+  furnish(room, placing)
+  const [, , counterZ] = placed(placing, BAKERY.fixtures[0]!.at)
+  const counterX = bx
+  const frontZ = counterZ - 0.5 // where the baker stands, just behind the counter
   const puffs = openPuffs(room)
 
-  // Baking oven beside the counter with glowing ember window and warm interior lamp.
-  room.model(etchModelUrl('oven'), {
-    at: [bx - 2.0, 0, frontZ + 0.15],
-    scale: 1.15,
-    instead: on => {
-      room.add('box', { on, colour: '#b8422b', at: [0, 0.52, 0], size: [1.0, 1.04, 0.95] })
-      room.add('box', { on, colour: '#343a40', at: [0, 0.42, 0.48], size: [0.72, 0.46, 0.08] })
-    },
-  })
+  const oven = placed(placing, BAKERY.fixtures[2]!.at)
+  const mouthZ = oven[2] + 0.5
   const ember = room.add('box', {
     colour: '#ff8a2a',
-    at: [bx - 2.0, 0.48, frontZ + 0.68],
+    at: [oven[0], 0.48, mouthZ],
     size: [0.5, 0.28, 0.06],
     glow: 2.0,
     unlit: true,
     castShadows: false,
     receiveShadows: false,
   })
-  const ovenLamp = room.lamp({ at: [bx - 2.0, 0.95, frontZ + 1.0], colour: '#ff9b42', strength: 0, reach: 9 })
-
-  // Shop counter loaded with real approved Etch baked goods.
-  const counterX = bx - 0.1
-  const counterZ = frontZ + 0.5
-  room.model(etchModelUrl('shop counter'), {
-    at: [counterX, 0, counterZ],
-    scale: 0.58,
-    turn: 180,
-    instead: on => room.add('box', { on, colour: '#8f5d38', at: [0, 0.34, 0], size: [2.4, 0.68, 0.6] }),
-  })
-  const counterTop = 0.68
-  const wares: readonly [string, number, number, number, string][] = [
-    ['bread', counterX - 0.8, counterZ, 1.0, '#c9883c'],
-    ['baguette bread', counterX - 0.25, counterZ + 0.04, 0.72, '#d1984a'],
-    ['croissant', counterX + 0.32, counterZ - 0.04, 1.25, '#cf8f3c'],
-    ['bagel', counterX + 0.7, counterZ + 0.06, 1.15, '#c27e35'],
-    ['cupcake', counterX + 0.95, counterZ - 0.05, 1.6, '#e87ca0'],
-  ]
-  for (const [name, wx, wz, scale, fallbackColour] of wares) {
-    room.model(etchModelUrl(name), {
-      at: [wx, counterTop, wz],
-      scale,
-      instead: on => room.add('ball', { on, colour: fallbackColour, at: [0, 0.1, 0], size: [0.22, 0.14, 0.18] }),
-    })
-  }
-  room.model(etchModelUrl('bread roll', 'crate'), {
-    at: [bx + 1.65, 0, counterZ],
-    scale: 0.9,
-    instead: on => room.add('box', { on, colour: '#8f6234', at: [0, 0.14, 0], size: [0.68, 0.28, 0.68] }),
-  })
+  const ovenLamp = room.lamp({ at: [oven[0], 0.95, mouthZ + 0.3], colour: '#ff9b42', strength: 0, reach: 9 })
 
   // Hanging OPEN / CLOSED sign facing the +Z bakery camera.
   let signOpen = false
   const sign = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen))
-  sign.block.place(bx, 2.38, frontZ + 0.22)
+  sign.block.place(bx, 2.55, counterZ + 0.3)
   sign.block.turn(180)
 
-  // Baker Cow (shopkeeper) behind the counter, stepping forward to peer out when opened too early.
-  const baker = room.model(etchModelUrl('cow', 'standing'), {
-    at: [counterX, 0, frontZ - 0.05],
-    unique: true,
-    instead: on => fallbackAnimal(room, on, '#ede0c4', '#5d7a78'),
-  })
+  // Batch behind the counter, stepping forward to peer out when opened too early.
+  const baker = batch(room, [counterX, 0, frontZ - 0.05])
 
   // Three Potion Shop customers, each carrying an Etch loaf/baguette/croissant on `carry.two` after purchasing.
   const shoppers = CUSTOMERS.map(spec => {
@@ -184,7 +152,7 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
     if (warming && puffTimer >= 0.45) {
       puffTimer = 0
       puffs.burst({
-        at: [bx - 2.0, 1.15, frontZ + 0.15],
+        at: [oven[0], oven[1] + 1.4, oven[2]],
         colour: '#f5efe6',
         count: 1,
         speed: 0.25,

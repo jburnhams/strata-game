@@ -9,6 +9,17 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `scripts/render_card.py --board` renders the post office sign alone, hung on chains, on a transparent background. The
   two cards are frames filmed in the game with the board laid over them.
 
+## 2026-12-28 (Cube Cakes, and one bakery for every game)
+
+**A new game, Cube Cakes (chapters 1 to 4), and one Corner Bakery in place of the two that did not match.** Asked: "start building cube cakes - look to reuse common code and assets and contribute them as well. Take best and newest features from our other games" and "we want to replace our other bakeries with this new one". The spec is in learning-research `games/cube-cakes/`.
+
+- **New** `src/strata_game/cube_cakes.py` (orders, judging, four chapters, surprise recipes) on the ladder in `ladders.py`; **new** `web/src/games/cube-cakes/` with its scene, words, help and Pip's lesson; levels and mock runs written by **new** `tests/utils/cube_cakes_levels.py` and `cube_cakes_runs.py`; tests in **new** `tests/unit/test_cube_cakes.py`, `web/tests/unit/cube-cakes.test.ts`, (and `TurnTheDay.test.tsx` asks `room.add`’s calls directly, since the bigger bakery made the matcher’s miss messages use up its wait) `web/tests/integration/CubeCakes.test.tsx` and `cube-cakes-room.test.ts`; shelf and new game screenshot baselines; a story in `web/stories/play.stories.tsx`; `registry.ts`, `mocks/handlers.ts`, `openapi.json`.
+- **New** `src/strata_game/bakery.json` and `web/src/bakery/`: the bakery's size, colours, furniture and bread, used by `world.py` (Market World) and `web/src/town/` (Turn the Day). In Turn the Day, Batch the badger is the baker where the cow was.
+- The room engine takes a `finish`: **new** `web/src/engine/icing.post.wgsl`, the sugar-paste look, beside the painted one.
+- Moved out of Potion Shop so that both games use them: **new** `engine/fitted.ts`, `engine/spots.ts`, `speech/Spoken.tsx`, so `PotionShopView.tsx`, `potion-shop/shop.ts`, its unit test, `engine/index.ts` and `speech/index.ts` changed with them. `api.generated.ts` follows `openapi.json`, and `ladders.py` and `README.md` list the new game.
+- The game has the one layout (`screens/GamePage.tsx`).
+- Not yet: the new 3D models and the sounds are not approved in Etch, so plain shapes stand in; the chapters after the fourth.
+
 ## 2026-12-28 (Every game: one layout)
 
 **All the games have the one look Post Island has: the picture fills the window and the controls float over it.** Asked, of The Silly Theatre having two layouts: "Yes all our games should".

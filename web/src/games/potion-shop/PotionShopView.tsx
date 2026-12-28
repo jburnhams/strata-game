@@ -2,14 +2,14 @@
 // picture, and an unseen button lies over each so that keys and screen readers can press it too.
 import { FlaskConical, Hand } from 'lucide-react'
 import { type PointerEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, useClips } from 'strata-react'
+import { Button } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
-import { createActs, type Act, type Room, RoomStage, useSounds } from '../../engine'
+import { createActs, type Act, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
 import { STATIC } from '../../publish'
 import { GamePage } from '../../screens/GamePage'
 import { Loading } from '../../screens/Loading'
 import { Notice } from '../../screens/Notice'
-import { Narration, SayButtons, SayThings } from '../../speech'
+import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
@@ -94,7 +94,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
   const [acts] = useState(createActs)
   const holding = useRef<{ again: () => void; seconds: number; times: number } | null>(null)
   const named = useRef<(name: string) => void>(null)
-  const spots = useRef(new Map<string, HTMLElement>())
+  const spots = useSpots()
   const order = useMemo(() => (closed === null ? play.puzzle : closedOrder(closed)), [closed, play.puzzle])
   /** The page over the shop, if there is one, and then whose splash screen it is. */
   const over = closed === null && shop && play.on !== 'levels' ? play.on : null
@@ -349,32 +349,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
       }
     }
     shop?.step(dt)
-    shop?.spots().forEach(place(shop.room))
-  }
-
-  /** Puts each unseen button over the thing it presses. */
-  const place =
-    (room: Room) =>
-    ([name, [x, y, z], [wide, tall]]: ReturnType<Shop['spots']>[number]) => {
-      const button = spots.current.get(name)
-      if (!button) return
-      const [a, b] = [room.onPicture(x - wide / 2, y + tall / 2, z), room.onPicture(x + wide / 2, y - tall / 2, z)]
-      if (!a || !b) return
-      const { style } = button
-      style.left = `${a[0] * 100}%`
-      style.top = `${a[1] * 100}%`
-      if (button.tagName !== 'BUTTON') {
-        // What is said stays in the picture, whoever says it.
-        const [across, box] = [button.parentElement!.clientWidth, button.firstElementChild!.clientWidth]
-        style.left = `${Math.max(12, Math.min(across - box - 12, a[0] * across))}px`
-        return
-      }
-      style.width = `${(b[0] - a[0]) * 100}%`
-      style.height = `${(b[1] - a[1]) * 100}%`
-    }
-  const spot = (name: string) => (element: HTMLElement | null) => {
-    if (element) spots.current.set(name, element)
-    else spots.current.delete(name)
+    if (shop) spots.place(shop.room, shop.spots())
   }
 
   // What is held goes on being done, by whatever the jug has come to since.
@@ -493,7 +468,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               {jars.map((thing, n) => (
                 <button
                   key={thing}
-                  ref={spot(thing)}
+                  ref={spots.ref(thing)}
                   type="button"
                   aria-label={`Pour ${NAMES[thing]}`}
                   data-say={NAMES[thing]}
@@ -508,7 +483,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
                 />
               ))}
               <button
-                ref={spot('ladle')}
+                ref={spots.ref('ladle')}
                 type="button"
                 aria-label="Take some out"
                 data-say={CALLED.ladle}
@@ -519,7 +494,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               {order?.stove && (
                 <>
                   <button
-                    ref={spot('dragon')}
+                    ref={spots.ref('dragon')}
                     type="button"
                     aria-label="Warmer"
                     data-say={CALLED.dragon}
@@ -528,7 +503,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
                     className={SPOT}
                   />
                   <button
-                    ref={spot('penguin')}
+                    ref={spots.ref('penguin')}
                     type="button"
                     aria-label="Colder"
                     data-say={CALLED.penguin}
@@ -540,7 +515,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               )}
               {closed === null && (
                 <button
-                  ref={spot('help')}
+                  ref={spots.ref('help')}
                   type="button"
                   aria-label="Ask Bramble for help"
                   data-say={CALLED.bramble}
@@ -554,7 +529,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
           )}
           {pouring && closed === null && (
             <button
-              ref={spot('sign')}
+              ref={spots.ref('sign')}
               type="button"
               aria-label="Hear the order again"
               data-speaks=""
@@ -564,7 +539,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
           )}
           {phase !== 'opening' && (
             <button
-              ref={spot('lever')}
+              ref={spots.ref('lever')}
               type="button"
               aria-label={pouring ? 'Pull the lever' : 'Skip'}
               data-say={pouring ? CALLED.lever : undefined}
@@ -575,7 +550,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             />
           )}
           {!watching && said.text && (said.by === 'bramble' || !pouring) && (
-            <div ref={spot(said.by === 'bramble' ? 'bramble' : 'face')} className="pointer-events-none absolute">
+            <div ref={spots.ref(said.by === 'bramble' ? 'bramble' : 'face')} className="pointer-events-none absolute">
               <p className="absolute bottom-0 left-0 w-max max-w-64 rounded-surface bg-card px-4 py-2 type-heading">{said.text}</p>
             </div>
           )}
@@ -627,27 +602,10 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
   )
 }
 
-const SPOT = 'absolute touch-none rounded-surface border-transparent focus-visible:outline-warning'
-
 /** What the customer makes of a potion that is not what they asked for. */
 function grumble(wrong: ReturnType<typeof judge>, nth: number): string {
   const [name, fault] = Object.entries(wrong)[0]!
   if (name === 'warmth') return (fault === 'too cold' ? COLD : HOT)[nth % 2]!
   const { little, much } = GRUMBLES[name as Thing]
   return (fault === 'too little' ? little : much)[nth % 2]!
-}
-
-/** Says a line once, when it is shown. */
-function Spoken({ text, muted }: { text: string; muted: boolean }) {
-  const clips = useClips()
-  const done = useRef(false)
-  const speak = useEffectEvent(() => {
-    if (done.current || !text || muted) return
-    done.current = true
-    clips.say(text)
-  })
-  useEffect(() => {
-    if (clips.ready) speak()
-  }, [clips.ready])
-  return null
 }

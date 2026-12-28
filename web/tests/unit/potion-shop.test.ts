@@ -19,7 +19,7 @@ import {
   warm,
 } from '../../src/games/potion-shop/rules'
 import { LESSON, lesson, pressed, pressesFor } from '../../src/games/potion-shop/lesson'
-import { fitted } from '../../src/games/potion-shop/shop'
+import { fitted } from '../../src/engine/fitted'
 import { LEVELS } from '../../src/games/potion-shop/chapters'
 import { LINES, PARTS } from '../../src/games/potion-shop/voice'
 import { asks, phrases, watch, slices } from '../../src/games/potion-shop/words'

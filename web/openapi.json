@@ -58,6 +58,58 @@
     "title": "Bell",
     "type": "object"
    },
+   "CakeOrder": {
+    "properties": {
+     "begun": {
+      "title": "Begun",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "bake",
+       "finish"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mice": {
+      "title": "Mice",
+      "type": "integer"
+     },
+     "most_deep": {
+      "title": "Most Deep",
+      "type": "integer"
+     },
+     "most_wide": {
+      "title": "Most Wide",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "wide": {
+      "title": "Wide",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "mice",
+     "most_wide",
+     "most_deep",
+     "wide",
+     "begun"
+    ],
+    "title": "CakeOrder",
+    "type": "object"
+   },
    "ChapterOut": {
     "description": "A chapter of a game's levels. The game has its title, by the id.",
     "properties": {
@@ -1045,6 +1097,9 @@
        },
        {
         "$ref": "#/components/schemas/MazeOut"
+       },
+       {
+        "$ref": "#/components/schemas/CakeOrder"
        }
       ],
       "title": "Puzzle"

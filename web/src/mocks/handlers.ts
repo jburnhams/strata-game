@@ -1,4 +1,5 @@
 import { delay, HttpResponse, http, type PathParams } from 'msw'
+import cubeCakes from './cube-cakes-runs.json'
 import mazeLevels from '../games/treasure-maze/levels.json'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
@@ -106,6 +107,7 @@ const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
   'treasure-maze': mazeRuns,
   'post-island': postIsland.runs as RunOut[],
   'potion-shop': potionShop.runs as RunOut[],
+  'cube-cakes': cubeCakes.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],
   'turn-the-day': turnTheDay.runs as RunOut[],
 }
