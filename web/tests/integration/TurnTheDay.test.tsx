@@ -353,7 +353,9 @@ describe('Turn the Day', () => {
       await vi.waitFor(() => {
         fresh.step(0.1)
         expect(addSpy.mock.calls.length).toBeGreaterThan(afterSync + 15)
-        expect(addSpy).toHaveBeenCalledWith('box', expect.objectContaining({ colour: '#dfd5c2' }))
+        // Asked of the calls directly: each miss of toHaveBeenCalledWith writes out every call so far, which with this many
+        // shapes took seconds a poll and used up the wait.
+        expect(addSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#dfd5c2')).toBe(true)
       }, SLOW)
       // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
       stage.setLocation(SKY_PRESETS.winter)
