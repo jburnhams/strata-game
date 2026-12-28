@@ -277,7 +277,8 @@ describe('Turn the Day', () => {
 
     // A run that did not come can be asked for again.
     server.use(http.get('*/api/runs/:id', () => new HttpResponse(null, { status: 503 })))
-    const loadErr = openApp('/games/turn-the-day?run=12')
+    // Beside the first app, which has the toasts.
+    const loadErr = openApp('/games/turn-the-day?run=12', { toasts: false })
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
     server.resetHandlers()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
