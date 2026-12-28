@@ -10,6 +10,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - Each game has `cards/<slug>.mp4` beside its picture, rendered by `scripts/render_card.py --animate`. It is fetched only when a card is hovered or focused, and not for people who ask for reduced motion.
 - The home page no longer shows the credits text. `credits.json` still ships in the bundle.
 
+## 2026-12-28 (Levels go on by themselves)
+
+**Levels, chapter screens and chapters now follow one another without a press.** Asked: "Levels should auto advance to next - should be common strata game code".
+
+- `web/src/runs/`: **new** `useUnlessPressed.ts`; `Round.tsx` uses it, so tapping the picture or pressing arrows after winning no longer holds the next level back.
+- `web/src/chapters/`: **new** `useCountdown.ts`; `ChapterSplash.tsx` counts three, two, one on "Let's go!" and starts. `useBook.ts` goes from a finished chapter to the next one's splash screen; `ChapterMap.tsx` and `words.ts` lose the "Next chapter" button and its line. `publish.json` to match.
+- Turn the Day still waits for "Next day", so a day can be watched again.
+- `web/tests/integration/`: **new** `auto-advance.test.tsx`; Post Island and Potion Shop tests to match.
+
 ## 2026-12-28 (Turn the Day: chapters)
 
 **Turn the Day is told in chapters, on the shared chapter map**, so every game with levels now is. Asked: "move the other two as well".
@@ -23,6 +32,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **fixed** `openTown` takes away the buildings in front of a place while the camera is there. With the library built, the bakery's close-up was the inside of its wall.
 
 ## 2026-12-28
+
+**The maze climbs far more gently, over many more levels.** Asked: a much more gradual increase from chapter five, more chapters and lots more levels, and the small map kept for far longer.
+
+- `src/strata_game/treasure_maze.py`: twelve chapters after the first four instead of three, each with a set way length that rises level by level; the nearest of the tries to that length is kept. The small map is gone only in the last chapter, From memory.
+- `web/src/games/treasure-maze/{levels.json,chapters.json}`: written again by `tests/utils/treasure_maze_levels.py`; the first four chapters are unchanged. Ticks saved for later levels no longer match their mazes.
+- `web/tests/integration/TreasureMaze.test.tsx`: the countdown test takes a maze without the map.
+- `web/tests/integration/TurnTheDay.test.tsx`: the town is given 20 seconds to appear, not 10; CI on a busy runner failed on main and here before every building was in.
 
 **From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
 

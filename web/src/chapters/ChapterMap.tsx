@@ -1,16 +1,16 @@
-import { ArrowRight, Check, Dices, Lock, Star } from 'lucide-react'
+import { Check, Dices, Lock, Star } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { HoldButton } from '../screens/HoldButton'
 import { FLOATING } from '../screens/immersive'
 import type { BookState } from './useBook'
-import { ALL_DONE, NEXT_OPEN, PICK } from './words'
+import { ALL_DONE, PICK } from './words'
 
 const SPOT = 'relative size-11 min-w-0 rounded-full px-0'
 
 type ChapterMapProps = {
   book: BookState
-  /** The chapter whose last levels have just been done, if any. */
+  /** The last chapter, when its last levels have just been done. */
   praise?: number
   muted: boolean
   /** Whether the game has the whole window. */
@@ -24,8 +24,8 @@ type ChapterMapProps = {
 /** Every chapter with its levels, to go to any of them. A chapter that is not open yet can be opened by holding its button. */
 export function ChapterMap({ book, praise, muted, wide, onFresh, busy }: ChapterMapProps) {
   const { chapters, standing, done, goTo } = book
-  const last = praise === chapters.length - 1
-  const says = praise === undefined ? PICK : last ? ALL_DONE : NEXT_OPEN
+  // A chapter before the last goes straight on to the next, so only the last is praised here.
+  const says = praise === undefined ? PICK : ALL_DONE
   useSayOnShow(says, { muted })
   const here = useRef<HTMLLIElement>(null)
   useEffect(() => {
@@ -41,12 +41,6 @@ export function ChapterMap({ book, praise, muted, wide, onFresh, busy }: Chapter
           {says}
         </p>
         <SayAgain text={says} />
-        {praise !== undefined && !last && (
-          <Button size="lg" variant="default" autoFocus className="ms-auto" onClick={() => goTo({ on: 'splash', chapter: praise + 1 })}>
-            Next chapter
-            <ArrowRight aria-hidden />
-          </Button>
-        )}
         {book.unsaved && (
           <p role="alert" className="type-body-sm text-danger">
             Your ticks could not be saved. They will be with the next one, if the connection is back.

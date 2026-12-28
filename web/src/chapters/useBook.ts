@@ -18,7 +18,8 @@ export type BookState<L extends ChapterLevel = ChapterLevel> = {
   readonly turn: number
   readonly unsaved: boolean
   readonly goTo: (page: Page) => void
-  /** On to the map, with praise if the last levels of this chapter have just been done. */
+  /** Away from a chapter's levels. With its last just done, on to the next chapter's splash screen, or after the very last to
+   * the map with praise; otherwise to the map. */
   readonly leave: (chapter: number, praised: boolean) => void
   readonly finish: (level: string) => void
   /** Opens a chapter before its time. */
@@ -56,7 +57,10 @@ export function useBook<L extends ChapterLevel>({ slug, chapters, levels, player
     turn: now.turn,
     unsaved,
     goTo,
-    leave: (chapter, praised) => goTo({ on: 'map', praise: praised ? chapter : undefined }),
+    leave: (chapter, praised) => {
+      if (praised && chapter + 1 < chapters.length) goTo({ on: 'splash', chapter: chapter + 1 })
+      else goTo({ on: 'map', praise: praised ? chapter : undefined })
+    },
     finish: level => change(before => ({ ...before, done: [...new Set([...before.done, level])] })),
     unlock: chapter => change(before => ({ ...before, opened: [...before.opened, chapters[chapter]!.id] })),
   }
