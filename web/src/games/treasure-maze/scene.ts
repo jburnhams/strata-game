@@ -3,6 +3,7 @@ import type { Block, BlockScene } from '../../engine'
 import { toWorld } from './camera'
 import { addHazel, addTreat, type Move, MOVES, TREATS } from './cast'
 import { CHAPTERS } from './chapters'
+import { plantHedge } from './hedge'
 import { type Heading, HEADINGS, isOpen, type Level, type Spot } from './rules'
 
 export type Maze = {
@@ -17,6 +18,8 @@ export type Maze = {
   readonly move: (name: Move, seconds: number) => void
   /** Lifts the treat up and turns it, this many seconds after it was found. */
   readonly raise: (seconds: number) => void
+  /** Lets the leaves and the creatures move on by this many seconds. */
+  readonly live: (seconds: number) => void
 }
 
 export function buildMaze(scene: BlockScene, level: Level): Maze {
@@ -34,8 +37,6 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
         const dot = scene.add('post', { colour: '#ffe082', at: at(spot, 0.02), size: [0.28, 0.04, 0.28] })
         dot.visible(false)
         trail.set(`${x},${y}`, dot)
-      } else {
-        scene.add('box', { colour: (x + y) % 2 ? '#2e7d32' : '#33691e', at: at(spot, 0.4), size: [1, 0.8, 1] })
       }
     }
   })
@@ -69,9 +70,11 @@ export function buildMaze(scene: BlockScene, level: Level): Maze {
 
   const hero = scene.group()
   const hazel = addHazel(scene, hero)
+  const hedge = plantHedge(scene, level.grid)
 
   return {
     hero,
+    live: hedge.live,
     stand: (place, facing) => {
       hero.place(...place)
       hero.turn(HEADINGS.indexOf(facing) * 90)
