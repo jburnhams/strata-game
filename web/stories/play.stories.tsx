@@ -47,6 +47,8 @@ export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...HAND_RUN, id: 1 }),
   render: () => postIsland('/?run=1'),
 }
+/** Upright, Go is beside the cards to pick from, along the bottom. */
+export const PostIslandBagPhone: Story = { ...PostIslandBag, tags: ['visual-phone'] }
 export const PostIslandPhoneLandscape: Story = {
   tags: ['visual-phone-landscape'],
   beforeEach: () => {
