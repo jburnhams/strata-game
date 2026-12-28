@@ -10,7 +10,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `levels.json`, `chapters.json`: the reading levels moved into the new chapters and more added from the map maker. Progress is kept by level id, so ticks stay.
 - `Answers.tsx`: each answer is a big picture with its name small under it. `PostIslandView.tsx`, `lesson.ts` (`intro`): Pip brings in each question the first time, and a card can be taken out of the plan.
 - `words.ts`: fixed a line that could say "That is the blue door. The parcel is for the blue door." of a plan that leaves a door out.
-- Tests, `post-island-runs.json`, `publish.json` if changed, and visual baselines updated. The baselines were written with the machine's Chromium 159, not the pinned one.
+- `publish.json` gains the new lines Pip and the chapters say. Tests, `post-island-runs.json` and visual baselines updated. The baselines were written with the machine's Chromium 159, not the pinned one.
 
 ## 2026-12-28 (A game that goes wrong says so and can be started again; a clean console in tests)
 
