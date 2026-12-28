@@ -1,5 +1,4 @@
 import {
-  ArrowBigUpDash,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -7,24 +6,12 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ChevronsDown,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUp,
   Hand,
   House,
   LayoutGrid,
   Maximize,
   Minimize,
-  Redo2,
-  Repeat,
-  Split,
-  BrickWall,
-  Waves,
-  type LucideIcon,
   Play,
-  RotateCcw,
-  RotateCw,
   Trash2,
   Volume2,
   VolumeX,
@@ -48,7 +35,8 @@ import { CHAPTERS } from './chapters'
 import { ChapterShow } from './ChapterShow'
 import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
-import { answerTo } from './reading'
+import { Face, ICONS } from './Face'
+import { answerTo, filled } from './reading'
 import {
   type Card,
   deckOf,
@@ -68,47 +56,6 @@ import {
 import { buildIsland, type DoorMark, DOORS, type Island, LOOK, waiting } from './scene'
 import { type Pose, tell } from './story'
 import { ask, ending, guessed, LINES, NOT_YET } from './words'
-
-const ICONS: Record<Card, LucideIcon> = {
-  up: ArrowUp,
-  right: ArrowRight,
-  down: ArrowDown,
-  left: ArrowLeft,
-  forward: ArrowBigUpDash,
-  turn_left: RotateCcw,
-  turn_right: RotateCw,
-  jump: Redo2,
-  up_two: ChevronsUp,
-  right_two: ChevronsRight,
-  down_two: ChevronsDown,
-  left_two: ChevronsLeft,
-  loop_2: Repeat,
-  loop_3: Repeat,
-  loop_4: Repeat,
-  until: Repeat,
-  if_low: Split,
-}
-
-/** What a card looks out for, in its corner. */
-const LOOKS: Partial<Record<Card, LucideIcon>> = { until: BrickWall, if_low: Waves }
-
-/** What is drawn on a card: its picture, and for a loop how many times or what stops it. */
-function Face({ card, className }: { card: Card; className?: string }) {
-  const Icon = ICONS[card]
-  const Looks = LOOKS[card]
-  const times = Looks ? undefined : timesOf(card)
-  return (
-    <>
-      <Icon aria-hidden className={className} />
-      {times && (
-        <span aria-hidden className="absolute end-1 bottom-0 text-lg leading-tight font-bold">
-          {times}
-        </span>
-      )}
-      {Looks && <Looks aria-hidden className="absolute end-0.5 bottom-0.5 size-4!" />}
-    </>
-  )
-}
 
 const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
   point: { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left' },
@@ -524,13 +471,13 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const binOnly = !locked && spaces === 0 && plan.length > 0
   // On a phone held sideways there is room for only a few cards between the buttons in the corners, so more go below.
   const crowded = phone && plan.length + (binOnly ? 1 : spaces) > 4
-  const go = () => {
+  const go = (cards = plan) => {
     if (plan.length === 0) return
     if (waits) {
       setUntouched(false)
       return setEarly(true)
     }
-    const result = run(level, plan)
+    const result = run(level, cards)
     const story = tell(result, goes.current)
     goes.current += 1
     const head = createPlayhead(story.duration)
@@ -557,8 +504,10 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     if (finished) onTry(true)
   }
   const answer = (id: string) => {
+    const cards = filled(level, id)
     setGuess(id)
-    go()
+    setPlan(cards)
+    go(cards)
   }
   const look = (to: number) => {
     show!.head.seek(to)
@@ -630,7 +579,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
 
   // The doors to go to, where they have colours and are not themselves the answer.
-  const visits = locked ? level.asks === 'works' && level.answer : level.stops || level.answer
+  const visits = (!locked || level.asks === 'works' || level.asks === 'gap') && (level.stops || level.answer)
 
   const said = () => {
     if (early) return NOT_YET
@@ -730,7 +679,32 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           )}
         >
           <div className={wide ? 'contents' : 'flex flex-wrap items-center gap-3'}>
-            {locked && level.asks === 'card' ? (
+            {level.asks === 'gap' ? (
+              <ol aria-label="Cards in order" inert={watching} className={stripLook}>
+                {plan.map((card, index) => (
+                  <li key={index} className={slotLook(index)}>
+                    {index === level.gap && guess === null ? (
+                      <span
+                        role="img"
+                        aria-label={`Card ${index + 1}, missing`}
+                        className={`grid size-14 place-items-center rounded-control border-3 border-dashed border-primary bg-info-subtle type-title text-foreground ${wide ? FITS : ''}`}
+                      >
+                        ?
+                      </span>
+                    ) : (
+                      <span
+                        role="img"
+                        aria-label={`Card ${index + 1}, ${CARD_NAMES[card]}`}
+                        aria-current={doing?.at === index ? 'step' : undefined}
+                        className={`${cardLook(card)} ${index === level.gap ? 'outline-3 outline-primary outline-dashed' : ''}`}
+                      >
+                        {drawn(card, index)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            ) : level.asks === 'card' ? (
               // The strip's own locked cards are only pictures, and here one of them is the answer.
               <ol aria-label="Cards in order" inert={watching} className={stripLook}>
                 {plan.map((card, index) => (
@@ -778,7 +752,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 // It looks shut until the whole hand is played, and says why when pressed.
                 aria-disabled={waits || undefined}
                 data-say={waits ? '' : undefined}
-                onClick={go}
+                onClick={() => go()}
               >
                 <Play aria-hidden />
                 {!phone && (show ? (wide ? 'Again' : 'Go again') : 'Go')}

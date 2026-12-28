@@ -28,8 +28,8 @@ Card = Literal[
 Cards = Literal["point", "both", "turn"]
 Hand = Literal["", "order", "spare", "all"]
 # What can be asked of a plan that is only to be read: which door it stops at, whether it gets to the one it is for, how it
-# ends, which card it goes wrong at, or which door it leaves out.
-Asks = Literal["", "door", "works", "end", "card", "miss"]
+# ends, which card it goes wrong at, which door it leaves out, or which card belongs in the gap.
+Asks = Literal["", "door", "works", "end", "card", "miss", "gap"]
 End = Literal["delivered", "stopped short", "bump", "splash", "too soon", "caught"]
 Grid = tuple[str, ...]
 
@@ -51,6 +51,9 @@ THERE_AND_BACK: tuple[tuple[Card, ...], ...] = (("up", "down"), ("right", "left"
 OPEN, START, MAT, HOUSE, TREE, WATER, LOG, BUTTON, GATE = ".", "S", "G", "H", "T", "~", "L", "o", "X"
 COLOURS = "ABCD"  # the doormats when there are several doors: red, blue, yellow and purple
 MATS = frozenset((MAT, *COLOURS))
+# Cards that say more than a step does, so a gap is best where one of them was.
+TELLING: tuple[Collection[Card], ...] = (LOOPS, BIG, ("turn_left", "turn_right", "jump"))
+CHOICES = 4  # the most cards there are to choose from for a gap
 # What ends a go for whoever arrives without the thing that deals with it, which waits on a square of its own. Whoever has
 # the thing keeps it, and deals with every hazard of that kind.
 DRAGON, FIRE, HOLE, SLIME = "R", "F", "P", "M"
@@ -134,6 +137,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Will she get there?", 5, 4, "point", (3, 4), turns=(1, 2), asks="works"),
         Recipe("Round the corner", 5, 4, "point", (3, 4), turns=(1, 1)),
         Recipe("The right colour", 5, 4, "point", (3, 5), turns=(1, 2), others=2, clutter=0.45),
+        Recipe("One card is missing", 5, 4, "point", (3, 5), turns=(1, 2), asks="gap"),
         Recipe("Mend the plan", 5, 4, "point", (3, 5), turns=(1, 2), mend=True),
         Recipe("Where will it stop?", 6, 5, "point", (4, 5), turns=(1, 2), others=3, asks="door", clutter=0.4),
         Recipe("What will happen?", 5, 4, "point", (4, 5), turns=(1, 3), asks="end", clutter=0.4),
@@ -145,6 +149,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe(
             "Just enough squares", 5, 4, "point", (5, 6), turns=(2, 4), detour=2, routes=1, clutter=0.4, squares=True
         ),
+        Recipe("Fill the gap", 6, 5, "point", (4, 6), turns=(1, 3), others=2, asks="gap", clutter=0.4),
         Recipe("This one, then that one", 5, 4, "point", (5, 8), turns=(1, 4), routes=4, doors=2, in_order=True),
         Recipe("The wrong door", 6, 5, "point", (5, 7), turns=(2, 4), others=2, mend=True, clutter=0.4),
         Recipe(
@@ -166,6 +171,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Put them in order", 5, 4, "point", (3, 5), turns=(1, 2), hand="order", plays=3),
         Recipe("Are these the right cards?", 5, 4, "point", (4, 6), turns=(1, 3), asks="works", clutter=0.4),
         Recipe("Two to spare", 5, 4, "point", (4, 5), turns=(1, 3), hand="spare"),
+        Recipe("The card that got away", 5, 4, "point", (5, 6), turns=(2, 4), asks="gap", clutter=0.4),
         Recipe("Play them all", 5, 4, "point", (3, 4), turns=(0, 2), hand="all", plays=8),
         Recipe("Read them all", 5, 4, "point", (5, 6), turns=(2, 4), asks="end", clutter=0.4),
         Recipe("A hand for two doors", 5, 4, "point", (4, 6), turns=(1, 4), doors=2, hand="order", plays=4),
@@ -180,6 +186,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
             "Two doors and a dragon", 6, 5, "point", (5, 8), turns=(1, 5), routes=4, doors=2, hazards="R", stock=True
         ),
         Recipe("Where does it go wrong?", 6, 5, "point", (5, 8), turns=(1, 5), hazards="FPM", asks="card"),
+        Recipe("Which way past?", 6, 5, "point", (5, 8), turns=(1, 5), hazards="RF", asks="gap"),
         Recipe("Slime, fire and holes", 6, 5, "point", (6, 8), turns=(2, 5), hazards="FPM"),
         Recipe("The long way", 6, 5, "point", (6, 8), turns=(2, 5), detour=2, routes=1, clutter=0.4, stock=True),
     ),
@@ -189,12 +196,14 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Not too far", 6, 4, "point", (3, 4), turns=(1, 3), big=1, hand="spare"),
         Recipe("Where do big steps go?", 6, 5, "point", (3, 5), turns=(1, 3), big=1, others=3, asks="door"),
         Recipe("One step too far", 6, 5, "point", (4, 6), turns=(2, 4), big=2, asks="card", clutter=0.4),
+        Recipe("Big step or small?", 6, 5, "point", (3, 5), turns=(1, 3), big=1, asks="gap"),
         Recipe("Big steps to two doors", 6, 5, "point", (4, 6), turns=(1, 4), big=2, doors=2, hand="order", plays=4),
         Recipe("Every big step", 6, 5, "point", (4, 5), turns=(2, 4), big=2, hand="all", plays=3),
     ),
     "tools": (
         Recipe("Put out the fire", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F"),
         Recipe("Has she got the bucket?", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F", asks="works"),
+        Recipe("Find the way to the bucket", 5, 4, "point", (4, 7), turns=(1, 4), fetch="F", asks="gap"),
         Recipe("Tickle the dragon", 6, 5, "point", (6, 9), turns=(2, 5), fetch="R", stock=True),
         Recipe("One, two, three", 6, 5, "point", (8, 12), turns=(3, 8), routes=4, doors=3, in_order=True, stock=True),
         Recipe(
@@ -218,6 +227,9 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("And then some", 6, 4, "point", (3, 4), turns=(1, 2), loops=("loop_3",), hand="order", plays=1),
         Recipe("Which one again?", 6, 5, "point", (4, 5), turns=(1, 3), loops=("loop_3",), hand="spare"),
         Recipe("Enough times?", 6, 5, "point", (3, 5), turns=(1, 3), loops=("loop_3",), asks="works"),
+        Recipe(
+            "How many times?", 6, 5, "point", (3, 5), turns=(1, 3), loops=("loop_2", "loop_3", "loop_4"), asks="gap"
+        ),
         Recipe("Up the steps", 6, 5, "point", (3, 4), turns=(3, 6), loops=("loop_3",), body=2, hand="order", plays=1),
         Recipe(
             "Where will it end?", 6, 5, "point", (3, 5), turns=(1, 7), loops=("loop_2",), body=2, others=3, asks="door"
@@ -251,6 +263,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
             hand="order",
             plays=1,
         ),
+        Recipe("Keep going which way?", 6, 5, "point", (3, 5), turns=(1, 4), loops=(UNTIL,), asks="gap"),
         Recipe("On and on to what?", 6, 5, "point", (3, 5), turns=(1, 4), loops=(UNTIL,), asks="end", clutter=0.4),
         Recipe(
             "On and on to two doors",
@@ -272,6 +285,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Any which way", 5, 4, "turn", (5, 6), turns=(1, 2), compass=True, stock=True),
         Recipe("Is she looking the right way?", 5, 5, "turn", (4, 6), turns=(1, 2), compass=True, asks="works"),
         Recipe("Turn to the colour", 5, 5, "turn", (4, 6), turns=(1, 2), others=2, clutter=0.4, stock=True),
+        Recipe("Which way does she turn?", 5, 5, "turn", (4, 6), turns=(1, 2), compass=True, asks="gap"),
         Recipe("Which door now?", 6, 5, "turn", (4, 6), turns=(1, 2), others=3, asks="door", clutter=0.4),
         Recipe("Mend the turns", 5, 5, "turn", (5, 7), turns=(1, 3), others=1, mend=True),
     ),
@@ -281,6 +295,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Mop it up", 5, 4, "turn", (5, 8), turns=(1, 3), fetch="M"),
         Recipe("The wrong turn", 5, 5, "turn", (6, 8), turns=(2, 3), asks="card", clutter=0.4),
         Recipe("A hand of turns", 5, 5, "turn", (6, 8), turns=(2, 3), hand="order", plays=2),
+        Recipe("The missing turn", 5, 5, "turn", (6, 8), turns=(2, 3), asks="gap", clutter=0.4),
         Recipe("The same again", 5, 5, "turn", (3, 5), turns=(2, 4), loops=("loop_3",), body=2, hand="order", plays=1),
         Recipe("Round to which door?", 6, 5, "turn", (6, 8), turns=(2, 3), others=3, asks="door", clutter=0.45),
         Recipe("Only right turns", 5, 5, "turn", (8, 12), turns=(4, 6), lacks="turn_left", clutter=0.4),
@@ -290,6 +305,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Over the log", 5, 4, "turn", (3, 5), turns=(0, 1), jump=True),
         Recipe("Will she clear it?", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, asks="works"),
         Recipe("The short cut", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, routes=1, squares=True),
+        Recipe("Step, turn or jump?", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, asks="gap"),
         Recipe("The muddled jump", 5, 5, "turn", (4, 6), turns=(1, 2), jump=True, mend=True),
         Recipe("Jump and turn", 5, 5, "turn", (6, 7), turns=(2, 3), jump=True, routes=1, stock=True),
         Recipe("Hop, splash or bump?", 5, 5, "turn", (5, 7), turns=(1, 3), jump=True, asks="end", clutter=0.4),
@@ -326,6 +342,18 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
             clutter=0.4,
         ),
         Recipe(
+            "The card that looks lost",
+            8,
+            3,
+            "turn",
+            (4, 6),
+            turns=(0, 1),
+            jump=True,
+            choose=True,
+            loops=(UNTIL,),
+            asks="gap",
+        ),
+        Recipe(
             "Will hopping do it?",
             8,
             3,
@@ -354,6 +382,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("The gate", 5, 4, "turn", (5, 7), turns=(0, 2), button=True),
         Recipe("Is the gate open?", 5, 4, "turn", (5, 8), turns=(0, 3), button=True, asks="works"),
         Recipe("The muddled gate", 5, 5, "turn", (6, 8), turns=(1, 3), button=True, mend=True),
+        Recipe("One card to the gate", 5, 4, "turn", (5, 8), turns=(0, 3), button=True, asks="gap"),
         Recipe("There and back", 6, 5, "turn", (7, 8), turns=(2, 4), button=True, routes=1, clutter=0.35, stock=True),
         Recipe("The gate, or not?", 6, 5, "turn", (5, 9), turns=(0, 4), button=True, asks="end", clutter=0.4),
         Recipe("Two behind the gate", 6, 5, "turn", (7, 11), turns=(1, 5), routes=4, doors=2, button=True),
@@ -363,6 +392,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe(
             "Spot the trouble", 6, 5, "turn", (7, 11), turns=(1, 5), button=True, routes=4, asks="card", clutter=0.4
         ),
+        Recipe("The last piece", 6, 5, "turn", (8, 12), turns=(2, 6), routes=4, doors=2, jump=True, asks="gap"),
         Recipe("The clever round", 6, 5, "turn", (9, 12), turns=(2, 6), doors=3, squares=True),
         Recipe("Dragon island", 6, 6, "turn", (9, 12), turns=(2, 6), fetch="MR", routes=4, clutter=0.45, stock=True),
         Recipe(
@@ -399,6 +429,9 @@ class MapOut(ApiModel):
     kind: Literal["deliver", "fix", "predict"]
     asks: Asks = ""  # the question about a plan to read
     answer: str = ""  # the colour of the door for the parcel, when it is one of several, or of the one left out
+    # The square whose card is missing, where that is the question; `given` has the card that belongs there.
+    gap: int = 0
+    choices: tuple[Card, ...] = ()  # the cards to choose from for it, of which only that one delivers
     stops: str = ""  # the doors to visit when there are several, in their order if they have one
     in_order: bool = False
     compass: bool = False
@@ -731,10 +764,47 @@ def left_out(draft: Draft, plan: Sequence[Card]) -> str:
     return other
 
 
+def _offered(recipe: Recipe, card: Card, rng: random.Random) -> list[Card]:
+    """The cards to choose from where this one is missing: how many times, for a loop, or else steps and turns, so many at most."""
+    deck = deck_of(recipe)
+    if card in LOOPS:
+        return [one for one in deck if one in LOOPS and one != UNTIL]
+    plain: list[Card] = [one for one in deck if one not in LOOPS and one != IF]
+    if len(plain) <= CHOICES:
+        return plain
+    twins = [one for one in plain if one != card and BIG.get(one, one) == BIG.get(card, card)]  # as far again, or half
+    rest = [one for one in plain if one != card and one not in twins]
+    keep = {card, *twins, *rng.sample(rest, CHOICES - 1 - len(twins))}
+    return [one for one in plain if one in keep]
+
+
+def _with(plan: Sequence[Card], at: int, card: Card) -> list[Card]:
+    return [*plan[:at], card, *plan[at + 1 :]]
+
+
+def gaps(recipe: Recipe, draft: Draft, plan: Sequence[Card], rng: random.Random) -> list[tuple[int, list[Card]]]:
+    """The squares that could be left empty, each with the cards to choose from, where only the plan's own delivers.
+
+    Those whose card the recipe is about (a loop, a big step, a turn or a jump) are the only ones where there are any.
+    """
+    found: list[tuple[int, list[Card]]] = []
+    for at, card in enumerate(plan):
+        if card in (UNTIL, IF):
+            continue  # there is nothing like it to choose instead
+        choices = _offered(recipe, card, rng)
+        ends = [run(draft.grid, draft.start, _with(plan, at, one), draft.goal, recipe.body)[1] for one in choices]
+        if len(choices) > 1 and ends.count("delivered") == 1:
+            found.append((at, choices))
+    for telling in TELLING:
+        if any(plan[at] in telling for at, _ in found):
+            return [(at, choices) for at, choices in found if plan[at] in telling]
+    return found
+
+
 def readings(recipe: Recipe, draft: Draft, plan: Sequence[Card]) -> list[list[list[Card]]]:
     """The plans that could be shown for what a recipe asks, sorted by how they end, so that no ending is rare."""
     grid, start, goal, body = draft.grid, draft.start, draft.goal, recipe.body
-    if recipe.asks in ("door", "miss"):
+    if recipe.asks in ("door", "miss", "gap"):
         return [[list(plan)]]
     ends: dict[str, list[list[Card]]] = {}
     astray, others = mistakes(draft, deck_of(recipe), plan, body)
@@ -856,6 +926,8 @@ def fault(recipe: Recipe, draft: Draft) -> float:
             bad += 2 * (not readings(recipe, draft, plan))
         elif recipe.asks == "miss":
             bad += 2 * (left_out(draft, plan) == "")
+        elif recipe.asks == "gap":
+            bad += 2 * (not gaps(recipe, draft, plan, random.Random(0)))  # noqa: S311  (any will do to see that there is one)
         if recipe.mend and recipe.others:
             bad += 2 * (not mistakes(draft, deck_of(recipe), plan, recipe.body)[0])
         if recipe.hazards:  # they stand in the way, or they might as well not be there
@@ -1039,6 +1111,7 @@ def make(level: int, seed: int) -> MapOut:
     given: list[Card] = []
     if recipe.asks:
         given = rng.choice(rng.choice(readings(recipe, draft, plan)))
+    gap, choices = rng.choice(gaps(recipe, draft, plan, rng)) if recipe.asks == "gap" else (0, ())
     if recipe.mend:
         astray, others = mistakes(draft, deck_of(recipe), plan, recipe.body)
         given = rng.choice(astray or others)
@@ -1058,6 +1131,8 @@ def make(level: int, seed: int) -> MapOut:
         kind="fix" if recipe.mend else "predict" if recipe.asks else "deliver",
         asks=recipe.asks,
         answer=left_out(draft, plan) if recipe.asks == "miss" else draft.goal.to if recipe.others else "",
+        gap=gap,
+        choices=tuple(choices),
         stops=draft.goal.stops,
         in_order=draft.goal.in_order,
         compass=recipe.compass,
