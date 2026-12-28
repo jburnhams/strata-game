@@ -104,7 +104,12 @@ def filed(path: str) -> str:
     ending = next(
         (end for mark, end in (("/model.glb", "glb"), (".wav", "mp3"), ("/pictures/", "svg")) if mark in path), "json"
     )
-    return f"api/{re.sub(r'[^a-zA-Z0-9]+', '_', path.removeprefix('/api/'))}.{ending}"
+    # A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
+    number = 2_166_136_261
+    for byte in path.encode():
+        number = ((number ^ byte) * 16_777_619) % 2**32
+    name = re.sub(r"[^a-zA-Z0-9]+", "_", path.removeprefix("/api/"))
+    return f"api/{name[:70]}_{number:08x}.{ending}"
 
 
 def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:

@@ -52,7 +52,10 @@ export function profileProblem(name: string): string | undefined {
 /** Where the static edition keeps what the server answers at `path`: the same name as `publish.py`'s `filed`. */
 export const filed = (path: string) => {
   const ending = path.includes('/model.glb') ? 'glb' : path.includes('.wav') ? 'mp3' : path.includes('/pictures/') ? 'svg' : 'json'
-  return `api/${path.replace(/^\/api\//, '').replaceAll(/[^a-zA-Z0-9]+/g, '_')}.${ending}`
+  // A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
+  const hash = [...path].reduce((all, letter) => Math.imul(all ^ letter.charCodeAt(0), 16_777_619) >>> 0, 2_166_136_261)
+  const name = path.replace(/^\/api\//, '').replaceAll(/[^a-zA-Z0-9]+/g, '_')
+  return `api/${name.slice(0, 70)}_${hash.toString(16).padStart(8, '0')}.${ending}`
 }
 /** An answer from the server, or in the static edition the file of it that was published. */
 export const served = (path: string) => (STATIC ? bundled(filed(path)) : api.url(path))

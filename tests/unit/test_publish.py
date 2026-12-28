@@ -172,8 +172,8 @@ def test_what_is_asked_by_name_is_kept_under_the_name_the_page_looks_for(http_se
     with tarfile.open(built.path) as tar:
         names = tar.getnames()
         credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
-    assert "api/etch_v1_models_potion_20shop_model_glb_variant_jar.glb" in names
-    assert "api/etch_v1_sounds_best_wav_name_potion_shop_action_tap.mp3" in names
+    assert "api/etch_v1_models_potion_20shop_model_glb_variant_jar_1c41ca90.glb" in names
+    assert "api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3" in names
     assert {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"} in credits
 
 
