@@ -11,6 +11,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `tests/utils/potion_shop_levels.py`, `chapters.json`, `levels.json`, `potion-shop-runs.json`: their orders.
 - `help.ts`, `voice.ts`: which line to count to, and what each part of a jug comes to or is the same as. On the jugs with lines and no numbers Bramble adds such a line to every order ("One quarter is half of a half"), asked then as "on easier levels add additional help to all". Every new line recorded; tests to match.
 
+## 2026-12-28 (Games site: finished games and drafts)
+
+**The home page has two sections: the finished games, then "Draft games".** Asked: "top unnamed section for ready games - post island. Then Draft games - potion shop, maze, silly stage".
+
+- `static/shelf.ts` marks each game as a draft or not.
+
 ## 2026-12-28 (Turn the Day: the tower tells the time)
 
 **The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.
