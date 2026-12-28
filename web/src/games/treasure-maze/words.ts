@@ -3,16 +3,16 @@ import { chapterLines } from '../../chapters'
 import { CHAPTERS } from './chapters'
 
 export const LESSON = {
-  maze: 'This is the maze. The treasure is in it.',
+  maze: 'This is Hazel. She hid a treat in the maze, and forgot where!',
   arrow: 'Press an arrow to walk.',
-  go: 'Now find the treasure!',
+  go: 'Now help Hazel find it!',
 } as const
 
 export const SAY = {
   look: 'Have a good look. Then press go.',
-  walk: 'Find the treasure.',
+  walk: 'Find Hazel’s treat.',
   mud: 'Splash! Mud. Back you go.',
-  found: 'You found the treasure!',
+  found: 'You found Hazel’s treat!',
   locked: 'The gate is locked. Find the key first.',
   key: 'You got the key! The gate is open.',
 } as const
