@@ -11,6 +11,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/potion-shop/{help,voice}.ts`, `chapters.json`, `levels.json`, `web/src/games/registry.ts`, `README.md`: help, spoken lines, words and orders for them.
 - `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_levels.py`, `web/src/mocks/potion-shop-runs.json`, `web/tests/integration/PotionShop.test.tsx`: held to the above.
 
+## 2026-12-28 (Games site: finished games and drafts)
+
+**The home page has two sections: the finished games, then "Draft games".** Asked: "top unnamed section for ready games - post island. Then Draft games - potion shop, maze, silly stage".
+
+- `static/shelf.ts` marks each game as a draft or not.
+
 ## 2026-12-28 (Turn the Day: the tower tells the time)
 
 **The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.
