@@ -481,7 +481,6 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
                   </ChapterSplash>
                 )
               }
-              onStart={run.start}
               onEnd={toMap}
               busy={run.starting}
             />

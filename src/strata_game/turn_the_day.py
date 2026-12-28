@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import itertools
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from strata_python.contracts import ApiModel
 
@@ -102,43 +103,55 @@ class Recipe:
 
 
 FIVES = tuple(range(0, 60, 5))
-LADDER: tuple[Recipe, ...] = (
-    Recipe("O'clock", 2, 60, (0,)),
-    Recipe("Half past", 2, 30, (0, 30, 30)),
-    Recipe("Quarters", 3, 15, (15, 45, 30)),
-    Recipe("Morning and evening", 3, 30, (0, 30), halves=True),
-    Recipe("And an hour later", 2, 30, (0, 30), linked=1, gaps=(60, 120)),
-    Recipe("One thing after another", 3, 30, (0, 30), linked=2, gaps=(30, 60, 90, 120)),
-    Recipe("Five minutes", 3, 5, FIVES, halves=True),
-    Recipe("Get ready first", 3, 15, (0, 15, 30, 45), linked=2, ways=("before",), gaps=(15, 30, 45, 60, 90)),
-    Recipe(
-        "Tickets",
-        3,
-        5,
-        FIVES,
-        halves=True,
-        linked=1,
-        ways=("after", "before"),
-        gaps=(10, 15, 20, 30),
-        ticket=True,
+# Each chapter brings in one new thing. `web/src/games/turn-the-day/chapters.json` has their words, by the same ids.
+CHAPTERS: dict[str, tuple[Recipe, ...]] = {
+    "time": (
+        Recipe("O'clock", 2, 60, (0,)),
+        Recipe("Half past", 2, 30, (0, 30, 30)),
+        Recipe("Quarters", 3, 15, (15, 45, 30)),
     ),
-    Recipe("Past the hour", 3, 5, FIVES, linked=2, ways=("after", "before"), gaps=(15, 20, 25, 30, 35, 40), cross=True),
-    Recipe(
-        "Muddled up", 4, 5, FIVES, linked=3, ways=("after", "before"), gaps=(15, 20, 30, 45, 60, 75, 90), mixed=True
+    "halves": (Recipe("Morning and evening", 3, 30, (0, 30), halves=True),),
+    "later": (
+        Recipe("And an hour later", 2, 30, (0, 30), linked=1, gaps=(60, 120)),
+        Recipe("One thing after another", 3, 30, (0, 30), linked=2, gaps=(30, 60, 90, 120)),
     ),
-    Recipe(
-        "A busy day",
-        5,
-        5,
-        FIVES,
-        halves=True,
-        linked=3,
-        ways=("after", "before"),
-        gaps=(20, 25, 35, 40, 50, 70, 80, 90),
-        ticket=True,
-        mixed=True,
+    "fives": (Recipe("Five minutes", 3, 5, FIVES, halves=True),),
+    "ready": (
+        Recipe("Get ready first", 3, 15, (0, 15, 30, 45), linked=2, ways=("before",), gaps=(15, 30, 45, 60, 90)),
+        Recipe(
+            "Tickets",
+            3,
+            5,
+            FIVES,
+            halves=True,
+            linked=1,
+            ways=("after", "before"),
+            gaps=(10, 15, 20, 30),
+            ticket=True,
+        ),
     ),
-)
+    "busy": (
+        Recipe(
+            "Past the hour", 3, 5, FIVES, linked=2, ways=("after", "before"), gaps=(15, 20, 25, 30, 35, 40), cross=True
+        ),
+        Recipe(
+            "Muddled up", 4, 5, FIVES, linked=3, ways=("after", "before"), gaps=(15, 20, 30, 45, 60, 75, 90), mixed=True
+        ),
+        Recipe(
+            "A busy day",
+            5,
+            5,
+            FIVES,
+            halves=True,
+            linked=3,
+            ways=("after", "before"),
+            gaps=(20, 25, 35, 40, 50, 70, 80, 90),
+            ticket=True,
+            mixed=True,
+        ),
+    ),
+}
+LADDER: tuple[Recipe, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
 
 
 def spoken(time: int) -> str:
@@ -241,39 +254,24 @@ def _clue(day_halves: bool, ticket: bool, job: str, answer: int) -> tuple[str, s
     return f"{_says(job)} at {spoken(answer)}" + (f" {part(answer)}." if day_halves else "."), ""
 
 
-def _draft(level: int, seed: int, recipe: Recipe, rng: random.Random) -> Day | None:
-    made: list[tuple[str, int, int | None, int]] = []
-    tickets = recipe.ticket
-    for number in range(recipe.bells):
-        free = recipe.bells - number > recipe.linked
-        left = [job for job in JOBS if job not in {m[0] for m in made}]
-        if free:
-            job = rng.choice(left)
-            first, last = JOBS[job]
-            times = [t for hour in range(24) for m in recipe.minutes if first <= (t := hour * 60 + m) <= last]
-            if not times:
-                return None
-            made.append((job, rng.choice(times), None, 0))
-        else:
-            to = rng.randrange(max(0, len(made) - 2), len(made))
-            gap = rng.choice(recipe.gaps) * (1 if rng.choice(recipe.ways) == "after" else -1)
-            time = made[to][1] + gap
-            fair = [job for job in left if JOBS[job][0] <= time <= JOBS[job][1]]
-            if not fair:
-                return None
-            made.append((rng.choice(fair), time, to, gap))
-    order = list(range(len(made)))
-    if recipe.mixed:
-        rng.shuffle(order)
+class Planned(NamedTuple):
+    job: str
+    time: int
+    to: int | None = None  # which one planned before it this is worked out from
+    gap: int = 0  # how long after that, or below 0 before it
+
+
+def tell(id: str, name: str, recipe: Recipe, made: Sequence[Planned], order: Sequence[int]) -> Day:
+    """The day as it is said to the learner: a clue for each bell, given in this order."""
     place = {old: new for new, old in enumerate(order)}
     bells: list[Bell] = []
     for old in order:
         job, time, to, gap = made[old]
         if to is None:
-            says, ticket = _clue(recipe.halves, tickets and old == 0, job, time)
+            says, ticket = _clue(recipe.halves, recipe.ticket and old == 0, job, time)
             bells.append(Bell(job=job, says=says, answer=time, ask="at", ticket=ticket))
         else:
-            other = made[to][0]
+            other = made[to].job
             other = other[0].lower() + other[1:]
             ask: AskKind = "after" if gap > 0 else "before"
             says = f"{_says(job)} {long(abs(gap))} {ask} {other}."
@@ -282,16 +280,41 @@ def _draft(level: int, seed: int, recipe: Recipe, rng: random.Random) -> Day | N
     def depth(bell: Bell) -> int:
         return 1 if bell.to is None else 1 + depth(bells[bell.to])
 
-    start = 12 * 60 if recipe.halves else 0
     return Day(
-        id=f"made-{level}-{seed}",
-        name=recipe.name,
+        id=id,
+        name=name,
         bells=bells,
         step=recipe.step,
         halves=recipe.halves,
-        start=start,
+        start=HALF if recipe.halves else 0,
         steps=max(depth(b) for b in bells),
     )
+
+
+def _draft(level: int, seed: int, recipe: Recipe, rng: random.Random) -> Day | None:
+    made: list[Planned] = []
+    for number in range(recipe.bells):
+        free = recipe.bells - number > recipe.linked
+        left = [job for job in JOBS if job not in {m.job for m in made}]
+        if free:
+            job = rng.choice(left)
+            first, last = JOBS[job]
+            times = [t for hour in range(24) for m in recipe.minutes if first <= (t := hour * 60 + m) <= last]
+            if not times:
+                return None
+            made.append(Planned(job, rng.choice(times)))
+        else:
+            to = rng.randrange(max(0, len(made) - 2), len(made))
+            gap = rng.choice(recipe.gaps) * (1 if rng.choice(recipe.ways) == "after" else -1)
+            time = made[to].time + gap
+            fair = [job for job in left if JOBS[job][0] <= time <= JOBS[job][1]]
+            if not fair:
+                return None
+            made.append(Planned(rng.choice(fair), time, to, gap))
+    order = list(range(len(made)))
+    if recipe.mixed:
+        rng.shuffle(order)
+    return tell(f"made-{level}-{seed}", recipe.name, recipe, made, order)
 
 
 def fits(recipe: Recipe, day: Day) -> bool:
@@ -318,29 +341,20 @@ def fits(recipe: Recipe, day: Day) -> bool:
     return True
 
 
+def opening(id: str, name: str) -> Day:
+    """The very first day: one 7am Bakery bell, starting in the dark pre-dawn sky at 5am."""
+    says = "The bakery opens at seven o'clock in the morning."
+    bell = Bell(job="The bakery opens", says=says, answer=420, ask="at")
+    return Day(id=id, name=name, bells=[bell], step=60, halves=True, start=300, steps=1)
+
+
 def make(level: int, seed: int) -> Day:
     """The day for a level (from 1) and a seed; the same two always give the same one."""
     if not 1 <= level <= len(LADDER):
         raise ValueError(f"Turn the Day has levels 1 to {len(LADDER)}, not {level}.")
     recipe, rng = LADDER[level - 1], random.Random(f"day:{level}:{seed}")  # noqa: S311 - deterministic puzzle RNG
-    # Opening puzzle of a Level 1 run: one focused 7am Bakery bell starting in the dark pre-dawn sky at 5am.
-    if level == 1 and seed % 5 == 0:
-        return Day(
-            id=f"made-{level}-{seed}",
-            name=recipe.name,
-            bells=[
-                Bell(
-                    job="The bakery opens",
-                    says="The bakery opens at seven o'clock in the morning.",
-                    answer=420,
-                    ask="at",
-                )
-            ],
-            step=60,
-            halves=True,
-            start=300,
-            steps=1,
-        )
+    if level == 1 and seed % 5 == 0:  # the first of a run
+        return opening(f"made-{level}-{seed}", recipe.name)
     while True:
         day = _draft(level, seed, recipe, rng)
         if day and fits(recipe, day):

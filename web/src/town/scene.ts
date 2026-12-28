@@ -115,10 +115,16 @@ const BUILDING_SCALE: Readonly<Record<string, number>> = {
   bakery: 0.72,
 }
 
-/** Open a miniature 3D town inside `room`. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
-export function openTown(room: Room, town: TownDocument, unlockedLevel: number, requiredPlaces: readonly string[] = []): TownStage {
-  const requiredBuildings = new Set(requiredPlaces.map(id => town.places[id]?.target_id).filter(Boolean))
+/** Whether a building would stand in front of the camera, or round it. The models are wider than their plots. */
+function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Vec3): boolean {
+  const reach = Math.max(w, d) * 0.8
+  return [0, 0.25, 0.5, 0.75, 1].some(
+    t => Math.abs(from[0] + (to[0] - from[0]) * t - x) < reach && Math.abs(from[2] + (to[2] - from[2]) * t - z) < reach,
+  )
+}
 
+/** Open a miniature 3D town inside `room`, with the buildings there are by a level, or all of them. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
+export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinity): TownStage {
   // Wide unshadowed countryside ground skirt so terrain meets the sky dome cleanly at the horizon.
   room.add('box', {
     colour: '#4d6a3c',
@@ -136,14 +142,22 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
     })
   }
 
+  const standing: { b: PlacedBuilding; model: Block }[] = []
   for (const b of town.buildings) {
-    if (b.unlock_level > unlockedLevel && !requiredBuildings.has(b.id)) continue
-    room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
+    if (b.unlock_level > unlockedLevel) continue
+    const model = room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
       at: [b.x, b.y, b.z],
       turn: b.yaw_deg,
       scale: BUILDING_SCALE[b.building_type] ?? 1,
       instead: on => buildFallbackBuilding(room, b, on),
     })
+    if (b.building_type !== 'clock_tower') standing.push({ b, model }) // that one has the clock on it
+  }
+
+  /** Takes away what is in front of a place while the camera is there, and puts it back. */
+  const clearFor = (place?: TownDocument['places'][string]) => {
+    for (const { b, model } of standing)
+      model.visible(!place || b.id === place.target_id || !inTheWay(b, place.camera_spot, place.camera_look_at))
   }
 
   const skyRig = createSkyRig(room)
@@ -241,10 +255,12 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
 
   const focusPlace = (placeId: string, seconds = 0.5) => {
     if (placeId === 'overview') {
+      clearFor()
       lookAtView(OVERVIEW, seconds)
       return
     }
     const place = town.places[placeId]
+    clearFor(place)
     if (!place) {
       lookAtView(OVERVIEW, seconds)
       return
@@ -257,6 +273,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
       focusPlace('bakery', seconds)
       return
     }
+    clearFor()
     lookAtView(CAMERA_PRESETS[preset], seconds)
   }
 
@@ -325,6 +342,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
     walker.turn(0, 0)
     walker.pose('idle', 0)
     hideBeacons()
+    clearFor()
     storyFocus = 'overview'
     lookAtView(OVERVIEW, 0)
     bakeryStage.update(currentMinutes, 'idle', 0, 0)
