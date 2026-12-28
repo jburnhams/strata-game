@@ -114,6 +114,8 @@ export type Block = {
 export type ModelBlock = Block & {
   /** Swings the named part of the model about a point in the model's own metres, anticlockwise as seen from its front. */
   readonly swing: (part: string, about: readonly [x: number, y: number], degrees: number) => void
+  /** Turns the named part of the model about its own origin and one of its axes, anticlockwise looking back along the axis. */
+  readonly turnPart: (part: string, axis: 'x' | 'z', degrees: number) => void
   /** Paints its parts with these colours in turn, or with none leaves its own, and has it shine by itself by `glow`. Only a
    * `unique` model can be painted, as others share their colours. Up to `parts` of them, when not all. */
   readonly paint: (colours: readonly string[], glow: number, parts?: number) => void
@@ -362,6 +364,12 @@ export function swing(part: Part | undefined, x: number, y: number, degrees: num
   const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
   part.rotationQuaternion.set(0, 0, Math.sin(angle / 2), Math.cos(angle / 2))
   part.position.set(x - (x * cos - y * sin), y - (x * sin + y * cos), 0)
+}
+
+/** Turns a part that has its own origin, as a clock's hand has. There is nothing to turn until the model has loaded. */
+export function turnPart(part: Pick<Part, 'rotationQuaternion'> | undefined, axis: 'x' | 'z', degrees: number) {
+  const half = (degrees * Math.PI) / 360
+  part?.rotationQuaternion.set(axis === 'x' ? Math.sin(half) : 0, 0, axis === 'z' ? Math.sin(half) : 0, Math.cos(half))
 }
 
 export function openBlockScene(app: App, onFrame: (dt: number) => void, options: BlockSceneOptions = {}): BlockScene {
@@ -630,6 +638,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       return {
         ...block,
         swing: (part, [x, y], degrees) => swing(state.model?.nodes.get(part), x, y, degrees),
+        turnPart: (part, axis, degrees) => turnPart(state.model?.nodes.get(part), axis, degrees),
         paint: (colours, glow, parts = Infinity) => {
           state.paint = () => {
             for (const [n, { material, own, shine, lit }] of state.coats.entries()) {

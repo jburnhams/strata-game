@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Turn the Day: the tower tells the time)
+
+**The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.
+
+- `web/src/engine/block-scene.ts`: models have **new** `turnPart`, which turns a named part about its own origin.
+- `web/src/town/scene.ts`: turns the hands on all four sides of the tower, and lights its clock at night. The plain clock is only drawn on the plain tower. Buildings are scaled to their plots, and the tower too is taken away when it is in front of a place.
+- `web/src/town/layout.ts`: cameras stand in front of the doors. **New** `props`: a pond with ducks, goals, an owl by its oak, a ferry and a train, where there was only grass or water.
+- `web/tests/`: tests to match.
+
 ## 2026-12-28 (Games site: the maze, and cards that move)
 
 **The Treasure Maze is on the games site, and title cards grow and play under the mouse.** Asked: "render animated pic for the game to show on home page on mouse over", "Remove credits text from homepage. Add maze game".

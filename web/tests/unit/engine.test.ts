@@ -25,7 +25,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
-import { standBack, swing, syncJointNodes } from '../../src/engine/block-scene'
+import { standBack, swing, syncJointNodes, turnPart } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
 
 const GAMES = join(import.meta.dirname, '../../src/games')
@@ -167,6 +167,16 @@ describe('openBlockScene', () => {
     app.dispose()
   })
 
+  it('turns a part about its own origin, once there is one', () => {
+    const rotationQuaternion = { set: vi.fn() }
+    turnPart({ rotationQuaternion } as never, 'z', 180)
+    turnPart({ rotationQuaternion } as never, 'x', 180)
+    const [aboutZ, aboutX] = rotationQuaternion.set.mock.calls.map(call => call.map(n => Math.round(n * 1000) / 1000))
+    expect(aboutZ).toEqual([0, 0, 1, 0])
+    expect(aboutX).toEqual([1, 0, 0, 0])
+    expect(() => turnPart(undefined, 'x', 90)).not.toThrow()
+  })
+
   it('swings a part about its joint, once there is one', () => {
     const [position, rotationQuaternion] = [{ set: vi.fn() }, { set: vi.fn() }]
     swing({ position, rotationQuaternion } as never, 2, 1, 90)
@@ -197,6 +207,7 @@ describe('openBlockScene', () => {
     const body = app.world.findByName('body')!
     expect(body.getComponent(Model)).not.toBeNull()
     expect(() => there.swing('left arm', [0, 0], 30)).not.toThrow() // an empty model has no parts
+    expect(() => there.turnPart('hand', 'z', 30)).not.toThrow()
     expect(body.transform.localScale.x).toBe(2)
     expect(there.entity.transform.position.x).toBe(1)
 
