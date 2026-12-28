@@ -118,6 +118,15 @@ def test_every_map_fits_its_recipe(level: int):
             if recipe.asks in ("door", "miss"):  # it works, and there is a door of every colour to choose from
                 assert end == "delivered"
                 assert set(post_island.COLOURS) <= set("".join(grid))
+            if recipe.asks == "gap":  # one of the cards to choose from delivers, and it is the one that was taken out
+                ends = {
+                    card: run(
+                        grid, start, [*made.given[: made.gap], card, *made.given[made.gap + 1 :]], goal, recipe.body
+                    )[1]
+                    for card in made.choices
+                }
+                assert [card for card, came in ends.items() if came == "delivered"] == [made.given[made.gap]]
+                assert 1 < len(made.choices) <= post_island.CHOICES
             if recipe.asks == "card":
                 assert end in ("bump", "splash", "caught")
             if recipe.asks == "miss":
@@ -252,6 +261,22 @@ def test_plans_to_read_keep_their_loop_and_it_goes_somewhere():
     assert not post_island._whole(spins, 1)  # pyright: ignore[reportPrivateUsage]
 
 
+def test_a_gap_is_where_only_one_card_will_do_and_best_where_a_card_says_most():
+    rng = random.Random(1)  # noqa: S311
+    row = post_island.Draft(("S...G",), 1)
+    counted = Recipe("t", 5, 1, "point", (2, 2), loops=("loop_2", "loop_3", "loop_4"), asks="gap")
+    assert post_island.gaps(counted, row, ["loop_4", "right"], rng) == [(0, ["loop_2", "loop_3", "loop_4"])]
+    ((at, choices),) = post_island.gaps(
+        Recipe("t", 5, 1, "point", (3, 3), big=1), row, ["right_two", "right", "right"], rng
+    )
+    assert at == 0
+    assert {"right", "right_two"} <= set(choices)
+    assert len(choices) == post_island.CHOICES
+    # There is nothing like `until` to choose instead.
+    until = Recipe("t", 5, 1, "point", (2, 2), loops=("until",), asks="gap")
+    assert [at for at, _ in post_island.gaps(until, row, ["until", "right"], rng)] == [1]
+
+
 def test_a_door_that_is_walked_over_is_not_left_out():
     goal = Goal("AB")
     assert post_island.left_out(post_island.Draft(("ASBC",), 1, goal), ["left", "right", "right"]) == "C"
@@ -356,5 +381,5 @@ def test_a_way_with_no_room_for_a_lane_still_starts_somewhere():
 
 
 def test_there_are_ninety_eight_levels():
-    with pytest.raises(ValueError, match="levels 1 to 98, not 99"):
+    with pytest.raises(ValueError, match="levels 1 to 112, not 113"):
         make(99, 0)

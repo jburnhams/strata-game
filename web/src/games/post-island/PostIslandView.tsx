@@ -1,8 +1,5 @@
 import {
-  ArrowDown,
-  ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Check,
   ChevronLeft,
   ChevronRight,

@@ -135,12 +135,16 @@ describe('full screen', () => {
     expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
-    for (let i = 0; i < 4; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
+    for (let i = 0; i < 5; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     // So do the endings to choose from.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
-    await user.click(screen.getByRole('button', { name: 'Level 7, What will happen?' }))
+    await user.click(screen.getByRole('button', { name: 'Level 8, What will happen?' }))
     expect(within(screen.getByRole('group', { name: 'What will happen?' })).getByRole('button', { name: 'Splash!' })).toBeInTheDocument()
+    // And the cards for a gap in the plan.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    await user.click(screen.getByRole('button', { name: 'Level 5, One card is missing' }))
+    expect(screen.getByRole('img', { name: 'Card 4, missing' })).toBeInTheDocument()
     // A hand of cards stands where the cards to add do.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     fireEvent.click(within(screen.getByRole('listitem', { name: 'A hand of cards' })).getByRole('button', { name: 'Open' }), { detail: 0 })

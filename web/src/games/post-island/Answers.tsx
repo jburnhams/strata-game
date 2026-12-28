@@ -1,7 +1,7 @@
 import { BrickWall, Check, Flame, Footprints, House, type LucideIcon, Waves, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CARD_NAMES } from './cards'
-import { ICONS } from './Face'
+import { Face } from './Face'
 import { type Guessable, outcomesFor } from './reading'
 import type { Level } from './rules'
 import { DOOR_COLOURS, type DoorMark, DOORS } from './scene'
@@ -26,11 +26,15 @@ function choicesFor(level: Level): readonly Choice[] {
       const Picture = PICTURES[id]
       return { id, name: OUTCOME_NAMES[id], picture: <Picture aria-hidden /> }
     })
-  // The name of a loop says how many times, so its number is not drawn again.
   if (level.asks === 'gap')
     return level.choices!.map(id => {
-      const Picture = ICONS[id]
-      return { id, name: CARD_NAMES[id], picture: <Picture aria-hidden /> }
+      // As on the card itself, with how many times for a loop.
+      const picture = (
+        <span className="relative grid size-12 shrink-0 place-items-center [&>svg]:size-7">
+          <Face card={id} />
+        </span>
+      )
+      return { id, name: CARD_NAMES[id], picture }
     })
   return (Object.keys(DOORS) as DoorMark[]).map(mark => ({ id: mark, name: DOORS[mark], style: paint(mark) }))
 }

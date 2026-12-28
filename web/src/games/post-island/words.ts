@@ -37,7 +37,7 @@ const question = ({ asks, answer, stops }: Level) =>
     miss: MISSED,
     door: PREDICT,
     gap: stops ? GAP_ALL : gapFor(home(answer)),
-  })[asks || 'door']
+  })[asks as Exclude<Level['asks'], '' | undefined>]
 /** The answers, on their buttons. */
 export const YES_NO = ['Yes', 'No'] as const
 export const OUTCOME_NAMES: Record<Guessable, string> = {
