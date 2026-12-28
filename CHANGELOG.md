@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-28
 
+**The maze's small map moves as you walk, and is there from the start.** Asked: the overview map should update smoothly, not in jumps, and be present from the start of a level.
+
+- `web/src/games/treasure-maze/{MiniMap.tsx,TreasureMazeView.tsx}`: the hero's dot is moved every frame; the map stays up while studying and looking from above, on every level that has one and comes down into the maze; presses go through it.
+- `web/tests/integration/TreasureMaze.test.tsx`: both.
+
 **Spoken clips for buttons, and no line for walking into a hedge.** Asked: some bits of dialogue had no audio clip; do not say "That way is a hedge", as it comes of holding a direction.
 
 - `web/src/games/treasure-maze/{TreasureMazeView.tsx,words.ts}`: the line is gone; button names are recorded; counted labels are said without the count; the press-the-maze area says nothing.

@@ -269,15 +269,35 @@ describe('The Treasure Maze', () => {
     const number = numberOf(level => level.camera === 'behind' && level.study === null)
     await goTo(number)
     expect(said()).toBe(SAY.look)
+    // The map is there before setting off, and stays while looking from above.
+    expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
     fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // not before going
     press('Go')
     pass(1)
-    expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
     press('Look from above')
-    expect(screen.queryByRole('img', { name: 'Map' })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
     press('Come down')
     solve(LEVELS[number - 1]!)
     expect(said()).toBe(SAY.found)
+  })
+
+  it('moves the hero on the map while walking, not only on arriving', async () => {
+    await open()
+    const number = numberOf(level => level.camera === 'behind' && level.study === null && level.overview)
+    const level = LEVELS[number - 1]!
+    await goTo(number)
+    press('Go')
+    const spot = () => {
+      const dot = screen.getByTestId('map-hero')
+      return [Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy'))] as const
+    }
+    const [x, y] = spot()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Arrows' })).getByRole('button', { name: firstTurn(level) }))
+    pass(PACE / 2)
+    const [midX, midY] = spot()
+    const moved = Math.abs(midX - x) + Math.abs(midY - y)
+    expect(moved).toBeGreaterThan(0)
+    expect(moved).toBeLessThan(1)
   })
 
   it('keeps the gate shut until the key is fetched', async () => {
@@ -330,6 +350,14 @@ describe('The Treasure Maze', () => {
     pass(PACE * 40)
   })
 })
+
+/** A turn that leads somewhere from the start. */
+function firstTurn(level: Level): string {
+  const turn = (Object.keys(TURNS) as Turn[]).find(
+    turn => follow(locked(level), level.start, headingOf(level.facing, turn)).cells.length > 0,
+  )!
+  return TURNS[turn]
+}
 
 /** Arrow presses, without the key, up to and into the shut gate. */
 function toTheGate(level: Level): string[] {

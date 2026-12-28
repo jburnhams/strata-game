@@ -86,6 +86,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const walk = useRef<Going | null>(null)
   const trail = useRef<Spot[]>([level.start])
   const pose = useRef<Pose | null>(null)
+  const mapHero = useRef<SVGCircleElement>(null)
 
   // From behind, the camera looks from above until the hero sets off, and again whenever asked.
   const mode: View = above || found || !set ? 'whole' : behind && firstPerson ? 'first' : level.camera
@@ -203,6 +204,9 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       if (whole === now.cells.length) arrive(now)
     }
     built.stand(place, heading)
+    // The map follows each frame, not each arrival: cells back from the scene's metres.
+    mapHero.current?.setAttribute('cx', String(place[0] + side / 2))
+    mapHero.current?.setAttribute('cy', String(side / 2 - place[2]))
     built.hero.visible(mode !== 'first')
     built.trail(trail.current, level.trail)
     const goal = poseFor(mode, place, heading, side, open3d.aspect())
@@ -256,9 +260,10 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
         />
         {/* Over the picture, so a child can press the maze itself where the chapter allows it. */}
         {level.point && <PressGrid level={level} onPress={tap} scene={scene} />}
-        {level.overview && mode !== 'whole' && (
-          <div className="absolute end-2 top-2">
-            <MiniMap level={level} hero={at} unlocked={hasKey} />
+        {/* From the start, wherever the view comes down into the maze. It lets presses through to the maze under it. */}
+        {level.overview && level.camera !== 'whole' && (
+          <div className="pointer-events-none absolute end-2 top-2">
+            <MiniMap level={level} hero={at} unlocked={hasKey} dot={mapHero} />
           </div>
         )}
       </div>
