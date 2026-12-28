@@ -1,3 +1,5 @@
+import { etchModelUrl } from '../../src/api'
+import { TREATS } from '../../src/games/treasure-maze/cast'
 import { describe, expect, it } from 'vite-plus/test'
 import { soundUrls } from '../../src/games/treasure-maze/assets'
 import { glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
@@ -115,13 +117,55 @@ describe('the maze rules', () => {
   it('bars the passage whichever way it runs', () => {
     const bars = (gate: { x: number; y: number }) => {
       const sizes: unknown[] = []
-      const block = { place: () => {}, turn: () => {}, visible: () => {} }
-      const scene = { add: (_: string, spec: { size: unknown }) => (sizes.push(spec.size), block), group: () => block }
+      const block = { place: () => {}, turn: () => {}, visible: () => {}, pose: () => {} }
+      const scene = {
+        add: (_: string, spec: { size: unknown }) => (sizes.push(spec.size), block),
+        group: () => block,
+        model: () => block,
+      }
       buildMaze(scene as unknown as BlockScene, { ...level, gate })
       return sizes
     }
     expect(bars({ x: 2, y: 1 })).toContainEqual([0.08, 0.1, 1])
     expect(bars({ x: 3, y: 2 })).toContainEqual([1, 0.1, 0.08])
+  })
+
+  const staged = (built: Level) => {
+    const shapes: string[] = []
+    const asked: string[] = []
+    const calls: unknown[][] = []
+    const note =
+      (what: string) =>
+      (...args: unknown[]) =>
+        calls.push([what, ...args])
+    const block = { place: note('place'), turn: note('turn'), visible: () => {}, pose: note('pose'), scale: note('scale') }
+    const scene = {
+      add: (kind: string) => (shapes.push(kind), block),
+      group: () => block,
+      model: (url: string, spec: { instead: (on: unknown) => void }) => (asked.push(url), spec.instead(block), block),
+    }
+    return { maze: buildMaze(scene as unknown as BlockScene, built), shapes, asked, calls }
+  }
+
+  it('stands plain shapes in for Hazel and her treat, poses her and lifts the treat', () => {
+    const { maze, shapes, calls } = staged(level)
+    expect(shapes).toContain('ball')
+    calls.length = 0
+    maze.move('walk', 1)
+    expect(calls).toEqual([['pose', 'walk', expect.closeTo(0.25)]])
+    calls.length = 0
+    maze.raise(0.8)
+    expect(calls).toEqual([
+      ['place', 0, 0.7, 0],
+      ['scale', 1.4, 1.4, 1.4],
+      ['turn', 48],
+    ])
+  })
+
+  it('hides a different treat for each chapter, going round again after the last', () => {
+    const treat = (chapter: string) => staged({ ...level, chapter }).asked[0]
+    CHAPTERS.forEach(({ id }, at) => expect(treat(id)).toBe(etchModelUrl(TREATS[at % TREATS.length]!)))
+    expect(treat('no such chapter')).toBe(etchModelUrl(TREATS[0]!))
   })
 
   it('has a line for every chapter, and a sound by number', () => {

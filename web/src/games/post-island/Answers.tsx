@@ -12,9 +12,8 @@ const PICTURES: Record<Guessable, LucideIcon> = { there: House, short: Footprint
 
 type Choice = { readonly id: string; readonly name: string; readonly picture?: LucideIcon; readonly style?: CSSProperties }
 
-/** What there is to choose from. Where the answer is a card, it is one of the plan's own. */
+/** What there is to choose from. */
 function choicesFor(level: Level): readonly Choice[] {
-  if (level.asks === 'card') return []
   if (level.asks === 'works')
     return [
       { id: 'yes', name: YES_NO[0], picture: Check, style: { backgroundColor: '#15803d', color: '#ffffff' } },
@@ -26,7 +25,7 @@ function choicesFor(level: Level): readonly Choice[] {
 
 const GROUPS = { door: 'Which door?', miss: 'Which door?', works: 'Yes or no?', end: 'What will happen?' }
 
-/** The answers to a question about a plan, each a button. */
+/** The answers to a question about a plan, each a button. Where the answer is a card, it is one of the plan's own. */
 export function Answers({
   level,
   guess,

@@ -465,6 +465,8 @@ describe('Post Island', () => {
     expect(plan()).toHaveLength(7)
     key('ArrowRight')
     await user.click(button('Card 1, Up'))
+    key('ArrowDown') // replaces the picked card in place
+    expect(plan()[0]).toBe('Down')
     key('Backspace') // the picked one, not the last
     expect(plan().at(-1)).toBe('Right')
   })
@@ -1027,6 +1029,8 @@ describe('Post Island', () => {
     mock.runs.set(1, made.runs[0] as RunOut)
     const { user } = openApp('/games/post-island?run=1')
     await stage('Delivery 1, Next door')
+    // The server gives 0 for no set number of squares, and there is still one for the next card.
+    expect(button('Next card')).toBeInTheDocument()
     await user.click(button('Up'))
     await user.click(button('Go'))
     play(7)

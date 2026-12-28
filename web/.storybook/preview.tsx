@@ -38,6 +38,7 @@ const preview: Preview = {
     }),
   ],
   beforeEach: () => {
+    localStorage.removeItem('strata-game.fullscreen')
     resetMock()
   },
   globalTypes: {

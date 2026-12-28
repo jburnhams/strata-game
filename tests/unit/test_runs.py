@@ -183,7 +183,7 @@ def test_a_bag_of_one_chapter_has_all_kinds_of_its_levels_and_what_was_missed_th
     bag = compose_chapter(range(12, 18), [3, 14], seed=1)
     levels = [slot.level for slot in bag]
     assert levels == sorted(set(levels))
-    assert set(levels) <= set(range(16, 24))
+    assert set(levels) <= set(range(12, 18))
     assert [slot.level for slot in bag if slot.back] == [14]
     assert bag != compose_chapter(range(12, 18), [3, 14], seed=2)
     assert [slot.level for slot in compose_chapter(range(4, 6), [], seed=1)].count(4) in (2, 3)
