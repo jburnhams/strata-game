@@ -417,7 +417,7 @@ describe('WorldExplorerView', () => {
     expect((await simpleRes.json()).town.props).toHaveLength(6)
     const seeded = await (await fetch('/api/world/town?seed=27')).json()
     expect([seeded.seed, seeded.town.seed]).toEqual([27, 27])
-    for (const seed of ['-1', '2147483648', 'x']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)
+    for (const seed of ['-1', '2147483648', 'x', '', '1e2']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)
     const badRes = await fetch('/api/world/town?complexity=99')
     expect(badRes.status).toBe(400)
     const extRes = await fetch('/api/world/buildings/clock_tower/interior')

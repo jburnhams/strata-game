@@ -328,8 +328,9 @@ export const handlers = [
   http.get(at(paths.worldTown), ({ request }) => {
     const asked = new URL(request.url).searchParams
     const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
-    const seed = Number(asked.get('seed') ?? 0)
-    if (!Number.isInteger(seed) || seed < 0 || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
+    const said = asked.get('seed') ?? '0'
+    const seed = Number(said)
+    if (!/^\d+$/.test(said) || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
     const towns = worldFixtures.towns as Record<string, { town: object }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
