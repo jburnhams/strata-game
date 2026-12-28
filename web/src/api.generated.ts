@@ -737,6 +737,28 @@ export interface components {
             /** To */
             to: number | null;
         };
+        /** CakeOrder */
+        CakeOrder: {
+            /** Begun */
+            begun: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bake" | "finish";
+            /** Mice */
+            mice: number;
+            /** Most Deep */
+            most_deep: number;
+            /** Most Wide */
+            most_wide: number;
+            /** Name */
+            name: string;
+            /** Wide */
+            wide: number;
+        };
         /**
          * ChapterOut
          * @description A chapter of a game's levels. The game has its title, by the id.
@@ -1119,7 +1141,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"] | components["schemas"]["CakeOrder"];
             /** Score */
             score: number | null;
             /** Tries */

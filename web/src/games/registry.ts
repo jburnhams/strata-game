@@ -62,6 +62,16 @@ export const GAMES: readonly GameDefinition[] = [
     load: () => import('./potion-shop'),
   },
   {
+    slug: 'cube-cakes',
+    title: 'Cube Cakes',
+    summary: 'Set the tin, pull the handle, and see whether every mouse gets one cube of cake.',
+    coverName: 'cake',
+    modes: [{ id: 'bakery', title: 'Four chapters' }],
+    packs: [{ id: 'corner', title: 'The Corner Bakery' }],
+    launchActions: [{ label: 'Play Cube Cakes', mode: 'bakery', pack: 'corner' }],
+    load: () => import('./cube-cakes'),
+  },
+  {
     slug: 'treasure-maze',
     title: 'The Treasure Maze',
     summary: 'Look at the maze, then find your way to the treasure, from above and later from inside the hedges.',

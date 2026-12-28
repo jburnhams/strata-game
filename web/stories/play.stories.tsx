@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
+import { CubeCakesView } from '../src/games/cube-cakes/CubeCakesView'
 import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
 import { TurnTheDayView } from '../src/games/turn-the-day/TurnTheDayView'
@@ -81,6 +82,13 @@ const chapterMap = () => (
 export const Chapters: Story = { render: chapterMap }
 export const ChaptersPhone: Story = { tags: ['visual-phone'], render: chapterMap }
 
+export const CubeCakesFallback: Story = {
+  render: () => (
+    <MemoryRouter>
+      <CubeCakesView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
 export const PotionShopFallback: Story = {
   render: () => (
     <MemoryRouter>

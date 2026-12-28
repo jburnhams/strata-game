@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Cube Cakes, and one bakery for every game)
+
+**A new game, Cube Cakes (chapters 1 to 4), and one Corner Bakery in place of the two that did not match.** Asked: "start building cube cakes - look to reuse common code and assets and contribute them as well. Take best and newest features from our other games" and "we want to replace our other bakeries with this new one". The spec is in learning-research `games/cube-cakes/`.
+
+- **New** `src/strata_game/cube_cakes.py` (orders, judging, four chapters, surprise recipes) on the ladder in `ladders.py`; **new** `web/src/games/cube-cakes/` with its scene, words, help and Pip's lesson; levels and mock runs written by **new** `tests/utils/cube_cakes_levels.py` and `cube_cakes_runs.py`; tests in **new** `tests/unit/test_cube_cakes.py`, `web/tests/unit/cube-cakes.test.ts`, `web/tests/integration/CubeCakes.test.tsx` and `cube-cakes-room.test.ts`; shelf and new game screenshot baselines; a story in `web/stories/play.stories.tsx`; `registry.ts`, `mocks/handlers.ts`, `openapi.json`.
+- **New** `src/strata_game/bakery.json` and `web/src/bakery/`: the bakery's size, colours, furniture and bread, used by `world.py` (Market World) and `web/src/town/` (Turn the Day). In Turn the Day, Batch the badger is the baker where the cow was.
+- The room engine takes a `finish`: **new** `web/src/engine/icing.post.wgsl`, the sugar-paste look, beside the painted one.
+- Moved out of Potion Shop so that both games use them: **new** `engine/fitted.ts`, `engine/spots.ts`, `speech/Spoken.tsx`, `screens/Notice.tsx`.
+- Not yet: the new 3D models and the sounds are not approved in Etch, so plain shapes stand in; the chapters after the fourth.
+
 ## 2026-12-28 (Post Island: one layout, with big cards)
 
 **Post Island always has the look it had in full screen, and the cards of the plan are as big as there is room for.** Asked: "lets just have the one view / layout - ie the full screen look. keep the full screen button as a toggle for actual full screen. keep mobile layouts. make the cards list a lot bigger where possible - ie shrink it as number increases".
