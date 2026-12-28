@@ -375,7 +375,7 @@ describe('The Treasure Maze', () => {
 
   it('counts down the look, and only allows so many more', async () => {
     await open()
-    const number = numberOf(level => level.study !== null)
+    const number = numberOf(level => level.study !== null && !level.overview)
     const level = LEVELS[number - 1]!
     vi.useFakeTimers({ shouldAdvanceTime: true }) // before the maze is drawn, so its countdown is on this clock
     try {

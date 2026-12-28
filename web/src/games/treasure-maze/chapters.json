@@ -3,7 +3,16 @@
   {"id": "arrows", "title": "Just the arrows", "hint": "Now only the arrows will move you.", "show": "arrows-4", "plan": ["west", "west"]},
   {"id": "mud", "title": "Mind the mud", "hint": "Mud sends you back. Find a way round it.", "show": "mud-7", "plan": ["east", "east", "east", "south", "south", "south"]},
   {"id": "keys", "title": "Lock and key", "hint": "The gate is locked. Find its key first.", "show": "keys-10", "plan": ["east", "north", "north", "north", "west", "south", "south", "north", "north", "west", "west", "south", "east"]},
-  {"id": "close", "title": "A closer look", "hint": "You can't see it all at once. Zoom out when you need to.", "show": "close-13", "plan": ["north", "west", "north", "north", "west", "north", "east", "east", "east", "south", "east", "south"]},
-  {"id": "inside", "title": "Down inside", "hint": "Look first. Then you do the turning.", "show": "inside-16", "plan": ["north", "north"]},
-  {"id": "quick", "title": "Look quickly", "hint": "The map will not wait, and your trail fades.", "show": "quick-19", "plan": ["east", "north", "north", "north"]}
+  {"id": "close", "title": "A closer look", "hint": "You can't see it all at once. Zoom out when you need to.", "show": "close-13", "plan": ["west", "south", "west", "north"]},
+  {"id": "close-mud", "title": "Mud up close", "hint": "Now there is mud to spot as well.", "show": "close-mud-18", "plan": ["west", "north", "north", "north", "west"]},
+  {"id": "close-keys", "title": "Keys up close", "hint": "Find the key, then the gate, close up.", "show": "close-keys-22", "plan": ["west", "west", "south", "south", "south", "east"]},
+  {"id": "big", "title": "Bigger gardens", "hint": "The gardens grow. The little map will help.", "show": "big-26", "plan": ["east", "east", "east", "east", "south", "south", "west", "west"]},
+  {"id": "inside", "title": "Down inside", "hint": "Look first. Then you do the turning.", "show": "inside-31", "plan": ["east", "south"]},
+  {"id": "turns", "title": "Left or right", "hint": "More turnings. The map shows where you are.", "show": "turns-36", "plan": ["south", "south", "east", "south", "east", "north"]},
+  {"id": "inside-mud", "title": "Mud inside", "hint": "Mud again, and now you are down among it.", "show": "inside-mud-40", "plan": ["east", "east", "east", "south", "south", "south"]},
+  {"id": "inside-keys", "title": "Keys inside", "hint": "A locked gate, down inside the hedges.", "show": "inside-keys-44", "plan": ["south", "west", "north", "north", "west", "north"]},
+  {"id": "trail", "title": "Fading trail", "hint": "Your trail fades now. The map still helps.", "show": "trail-48", "plan": ["north", "east", "south", "east", "east", "north", "west"]},
+  {"id": "looks", "title": "Few looks", "hint": "You only get a few looks from above.", "show": "looks-52", "plan": ["south", "west", "north", "west", "north", "west", "south", "south"]},
+  {"id": "quick", "title": "Look quickly", "hint": "The first look is timed now.", "show": "quick-56", "plan": ["east", "east", "south", "south", "south", "west"]},
+  {"id": "memory", "title": "From memory", "hint": "No little map now. Remember the way.", "show": "memory-60", "plan": ["west", "north", "north", "east"]}
 ]
