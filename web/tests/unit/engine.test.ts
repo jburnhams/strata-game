@@ -20,11 +20,11 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { acquireTexture, releaseTexture, type Texture2D } from '@babylonjs/lite'
-import { Camera, createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
+import { Camera, createApp, createManualClock, InstancedMeshRenderer, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
+import { type Block, createPlayhead, openBlockScene, openSounds, packed, sequence } from '../../src/engine'
 import { standBack, swing, syncJointNodes, turnPart } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
 
@@ -664,5 +664,44 @@ describe('openSounds', () => {
     const sounds = openSounds({ bell: 'bell' })
     sounds.play('bell')
     sounds.close()
+  })
+})
+
+describe('scenery of a game’s own', () => {
+  it('draws a mesh once, or many times over, sharing what it is made of', async () => {
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined)
+    const triangle = packed({
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      colours: Array.from({ length: 12 }, () => 1),
+      indices: [0, 1, 2],
+    })
+    expect(scene.surface(triangle).entity.isDestroyed).toBe(false)
+    const placed = vi.spyOn(InstancedMeshRenderer.prototype, 'setMatrices')
+    const dirtied = vi.spyOn(InstancedMeshRenderer.prototype, 'markDirty')
+    const matrices = new Float32Array(32)
+    scene.scatter(triangle, matrices).moved()
+    scene.scatter(triangle, matrices, { far: triangle, beyond: 3, over: 1, castShadows: true }).moved()
+    expect(placed.mock.calls).toEqual([
+      [matrices, 2],
+      [matrices, 2],
+    ])
+    expect(dirtied).toHaveBeenCalledTimes(2)
+    const [plain, layered] = dirtied.mock.contexts as InstancedMeshRenderer[]
+    expect(plain!.lod).toBeNull()
+    expect(layered!.lod).toMatchObject({ distance: 3, band: 1 })
+    vi.restoreAllMocks()
+    const drawnOnce = vi.spyOn(app.assets, 'register')
+    const release = vi.fn()
+    scene.clear()
+    scene.surface(triangle)
+    // Cleared, the mesh is made again from the same data, and let go with the next clearing.
+    expect(drawnOnce).toHaveBeenCalledTimes(1)
+    const again = drawnOnce.mock.results[0]!.value as { release: () => void }
+    vi.spyOn(again, 'release').mockImplementation(release)
+    scene.clear()
+    expect(release).toHaveBeenCalledTimes(1)
+    app.dispose()
   })
 })
