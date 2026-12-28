@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { Button } from 'strata-react'
+import { FLOATING } from '../screens/immersive'
 import { useUnlessPressed } from './useUnlessPressed'
 
 /** A puzzle, and how it has gone so far. */
@@ -25,26 +26,14 @@ type RoundProps<P> = {
   onPast?: () => void
   /** The puzzle to start at, by its id, in place of the first that is not done. */
   from?: string
-  /** Set where the puzzle has the whole window: moving between them then floats in its bottom corner. */
-  floating?: boolean
-  /** The controls that choose which puzzles these are. */
+  /** What there is to say about saving. */
   children?: ReactNode
 }
 
 /** Milliseconds to enjoy a finished puzzle, and hear what is said about it, before the next. */
 export const REST = 2500
 
-export function Round<P extends { readonly id: string }>({
-  turns,
-  doneWord,
-  draw,
-  onGo,
-  onEnd,
-  onPast,
-  from,
-  floating = false,
-  children,
-}: RoundProps<P>) {
+export function Round<P extends { readonly id: string }>({ turns, doneWord, draw, onGo, onEnd, onPast, from, children }: RoundProps<P>) {
   const [record, setRecord] = useState(() => turns.map(({ tries, done }) => ({ tries, done })))
   // Someone coming back goes on from the first puzzle they have not done.
   const [position, setPosition] = useState(() =>
@@ -79,34 +68,29 @@ export function Round<P extends { readonly id: string }>({
     onGo?.({ position, helped, ...after })
   }
   return (
-    <div className={floating ? 'grid h-full min-h-0 grid-rows-[minmax(0,1fr)]' : 'grid h-full grid-rows-[auto_1fr] gap-3'}>
+    <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)]">
       <nav
         aria-label="Puzzles"
-        className={
-          floating
-            ? 'absolute end-2 top-2 z-10 flex items-center gap-1 rounded-surface border border-border bg-card/90 p-1 shadow-lg'
-            : 'flex flex-wrap items-center gap-2'
-        }
+        // In the top corner, across from the page's own controls.
+        className={`${FLOATING} absolute end-2 top-2 z-10 flex items-center gap-1 p-1 max-[380px]:gap-0 max-[380px]:[&_button]:px-2`}
       >
-        {children}
         <p className="type-caption ms-auto text-muted-foreground">
-          {floating && (
-            <span aria-hidden>
-              {record.filter(({ done }) => done).length}/{turns.length}
-            </span>
-          )}
-          <span className={floating ? 'sr-only' : ''}>{`${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}</span>
+          <span aria-hidden className="max-[380px]:hidden">
+            {record.filter(({ done }) => done).length}/{turns.length}
+          </span>
+          <span className="sr-only">{`${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}</span>
         </p>
         <Button size="sm" variant="outline" disabled={position === 0} onClick={() => setPosition(position - 1)}>
           <ChevronLeft aria-hidden />
-          <span className={floating ? 'sr-only' : ''}>Back</span>
+          <span className="sr-only">Back</span>
         </Button>
         <Button size="sm" variant="outline" disabled={last && !onPast} onClick={() => (last ? onPast?.() : setPosition(position + 1))}>
-          <span className={floating ? 'sr-only' : ''}>Next</span>
+          <span className="sr-only">Next</span>
           <ChevronRight aria-hidden />
         </Button>
       </nav>
-      <div key={puzzle.id} className={floating ? 'grid min-h-0 grid-rows-[minmax(0,1fr)]' : 'grid'}>
+      {children}
+      <div key={puzzle.id} className="grid min-h-0 grid-rows-[minmax(0,1fr)]">
         {draw(puzzle, position + 1, onTry)}
       </div>
     </div>

@@ -13,8 +13,6 @@ type ChapterMapProps = {
   /** The last chapter, when its last levels have just been done. */
   praise?: number
   muted: boolean
-  /** Whether the game has the whole window. */
-  wide: boolean
   /** Fresh levels of a chapter, by its id, where there is a server to make them. */
   onFresh?: (chapter: string) => void
   /** While they are on their way, there is nowhere else to go. */
@@ -22,7 +20,7 @@ type ChapterMapProps = {
 }
 
 /** Every chapter with its levels, to go to any of them. A chapter that is not open yet can be opened by holding its button. */
-export function ChapterMap({ book, praise, muted, wide, onFresh, busy }: ChapterMapProps) {
+export function ChapterMap({ book, praise, muted, onFresh, busy }: ChapterMapProps) {
   const { chapters, standing, done, goTo } = book
   // A chapter before the last goes straight on to the next, so only the last is praised here.
   const says = praise === undefined ? PICK : ALL_DONE
@@ -34,8 +32,8 @@ export function ChapterMap({ book, praise, muted, wide, onFresh, busy }: Chapter
   // The first that is open and not done, or the one just done, is brought into view.
   const near = praise ?? standing.findIndex(({ open, left }) => open && left > 0)
   return (
-    <main className={wide ? 'grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 pt-13' : 'grid content-start gap-3'}>
-      <div className={`flex flex-wrap items-center gap-2 ${wide ? `${FLOATING} p-2` : ''}`}>
+    <main className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 pt-14">
+      <div className={`${FLOATING} flex flex-wrap items-center gap-2 p-2`}>
         <h2 className="sr-only">Chapters</h2>
         <p role="status" className="type-heading">
           {says}

@@ -17,18 +17,16 @@ type BookProps<L extends ChapterLevel> = {
   onFresh?: (chapter: string) => void
   busy?: boolean
   muted: boolean
-  /** Whether the game has the whole window. */
-  wide: boolean
 }
 
 /** A game told in chapters, on whichever page `useBook` has open: the map of them all, a splash screen, or the levels. */
-export function Book<L extends ChapterLevel>({ book, doneWord, draw, picture, onFresh, busy, muted, wide }: BookProps<L>) {
+export function Book<L extends ChapterLevel>({ book, doneWord, draw, picture, onFresh, busy, muted }: BookProps<L>) {
   const { page, chapters, standing, done, turn } = book
-  if (page.on === 'map') return <ChapterMap book={book} praise={page.praise} muted={muted} wide={wide} onFresh={onFresh} busy={busy} />
+  if (page.on === 'map') return <ChapterMap book={book} praise={page.praise} muted={muted} onFresh={onFresh} busy={busy} />
   const { chapter } = page
   if (page.on === 'splash')
     return (
-      <ChapterSplash chapter={chapters[chapter]!} at={chapter} muted={muted} wide={wide} onGo={() => book.goTo({ on: 'levels', chapter })}>
+      <ChapterSplash chapter={chapters[chapter]!} at={chapter} muted={muted} onGo={() => book.goTo({ on: 'levels', chapter })}>
         {picture(chapter)}
       </ChapterSplash>
     )
@@ -39,7 +37,6 @@ export function Book<L extends ChapterLevel>({ book, doneWord, draw, picture, on
       done={done}
       from={page.level}
       doneWord={doneWord}
-      wide={wide}
       draw={(level, number, onTry) => draw(level, number, onTry, chapter)}
       onDone={book.finish}
       onLeave={praised => book.leave(chapter, praised)}
@@ -53,21 +50,19 @@ type LevelsProps<L extends ChapterLevel> = {
   /** The level to start at, by its id. */
   from?: string
   doneWord: string
-  wide: boolean
   draw: (level: L, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
   onDone: (level: string) => void
   onLeave: (praised: boolean) => void
 }
 
 /** The levels of one chapter in a row. */
-function Levels<L extends ChapterLevel>({ levels, done, from, doneWord, wide, draw, onDone, onLeave }: LevelsProps<L>) {
+function Levels<L extends ChapterLevel>({ levels, done, from, doneWord, draw, onDone, onLeave }: LevelsProps<L>) {
   const [turns] = useState(() => levelsFrom(levels, done, from).map(level => ({ puzzle: level, tries: 0, done: done.includes(level.id) })))
   return (
     <Round
       turns={turns}
       from={from}
       doneWord={doneWord}
-      floating={wide}
       draw={draw}
       onGo={go => {
         if (go.done) onDone(turns[go.position]!.puzzle.id)

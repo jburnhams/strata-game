@@ -3,14 +3,16 @@ import { useState } from 'react'
 import { Meter } from 'strata-react'
 import { cardUrl } from '../api'
 
-/** `share` is how much has come, from 0 to 1. A game with no picture yet shows its name. */
-export function Loading({ slug, title, share }: { slug: string; title: string; share: number }) {
+/** `share` is how much has come, from 0 to 1. A game with no picture yet shows its name.
+ * `inPage` where the game's page is round it, which has the heading. */
+export function Loading({ slug, title, share, inPage = false }: { slug: string; title: string; share: number; inPage?: boolean }) {
   const [plain, setPlain] = useState(false)
   const percent = Math.round(100 * share)
+  const Name = inPage ? 'p' : 'h1'
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-4">
       {plain ? (
-        <h1 className="type-title">{title}</h1>
+        <Name className="type-title">{title}</Name>
       ) : (
         <img
           src={cardUrl(slug)}

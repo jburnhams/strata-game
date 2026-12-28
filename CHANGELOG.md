@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Every game: one layout)
+
+**All the games have the one look Post Island has: the picture fills the window and the controls float over it.** Asked, of The Silly Theatre having two layouts: "Yes all our games should".
+
+- **New** `web/src/screens/GamePage.tsx`: the page of a game, with Games, Chapters, Sound and Full screen in the top corner, and room for a game's own controls. Post Island, Potion Shop, The Treasure Maze, Turn the Day, The Silly Theatre and Physics Playground 3D use it. Market World follows, since it is being changed elsewhere.
+- **New** `web/src/screens/Notice.tsx`: what went wrong, below the controls. It was Potion Shop's, and Turn the Day uses it too.
+- The Silly Theatre: its page look is gone, and so is "Hover or tap any word to hear it", which only that had. Its word tiles are bigger on a large screen.
+- The Treasure Maze: the words are along the top and the arrows down the side, or along the bottom of an upright screen, so nothing covers a turning. The chapter's hint is said on its splash screen and is not shown over each maze.
+- Turn the Day: the town is behind everything, with the bells down one side and the clock and lever down the other. An upright screen has both below the town.
+- Physics Playground 3D: its settings are in one panel beside the picture, or under it.
+- `useImmersive` and the `wide` and `floating` options of `Book`, `ChapterMap`, `ChapterSplash`, `Round` and `RunRound` are gone, as there is nothing to choose. In Flashtap's page Sound is in the same corner as everywhere.
+
 ## 2026-12-28 (Post Island: one layout, with big cards)
 
 **Post Island always has the look it had in full screen, and the cards of the plan are as big as there is room for.** Asked: "lets just have the one view / layout - ie the full screen look. keep the full screen button as a toggle for actual full screen. keep mobile layouts. make the cards list a lot bigger where possible - ie shrink it as number increases".
