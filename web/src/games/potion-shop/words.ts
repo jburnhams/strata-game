@@ -11,6 +11,17 @@ export function asks(order: Order): string {
 /** What Bramble says as she pours it herself. */
 export const watch = (order: Order) => `Watch. ${asks(order).replace(', please!', '.')}`
 
+const PARTS: Readonly<Record<string, number>> = { quarter: 4, third: 3, fifth: 5 }
+const COUNTS = ['a', 'two', 'three', 'four', 'five']
+
+/** A part that is asked for as a fraction, as so many of so many equal slices of a pie. Any other has none. */
+export function slices(asked: string): readonly [count: number, of: number] | null {
+  if (asked.startsWith('half ')) return [1, 2]
+  if (asked === 'a full jug') return [2, 2] // on the jug where it is learnt that two halves are the whole
+  const [, count, part] = /^(\w+) (quarter|third|fifth)s? of /.exec(asked) ?? []
+  return part ? [COUNTS.indexOf(count!) + 1, PARTS[part]!] : null
+}
+
 /** Units as they are said. */
 export const spoken = (text: string) => text.replace(/\bml\b/, 'millilitres')
 
