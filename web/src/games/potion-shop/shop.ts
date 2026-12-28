@@ -792,13 +792,13 @@ function buildJug(room: Room, order: Order): JugView {
         for (let value = mark; value <= top; value += mark) {
           const half = value * 2 === top || value === top
           for (const [style, thick] of [
-            ['#2a140a', 15],
-            [hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6', 8],
+            ['#2a140a', 30],
+            [hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6', 18],
           ] as const) {
             pen.strokeStyle = style
-            pen.lineWidth = half ? thick : thick * 0.8
+            pen.lineWidth = half ? thick : thick * 0.85
             pen.beginPath()
-            pen.moveTo(half ? w * 0.35 : w * 0.68, at(value))
+            pen.moveTo(half ? w * 0.2 : w * 0.45, at(value))
             pen.lineTo(w - 18, at(value))
             pen.stroke()
           }

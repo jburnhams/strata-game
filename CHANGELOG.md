@@ -8,6 +8,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - `words.ts`: **new** `slices`, the slices a request comes to. `shop.ts`: draws them on the sign, in the thing's colour. Drawn there rather than with strata-react's pie, because the sign is painted inside the 3D room.
 - `web/tests/unit/potion-shop.test.ts`: the slices.
+- `shop.ts`: the lines on the unnumbered jugs are twice as thick and longer, since they were faint ("yes please bolder lines").
 
 ## 2026-12-28 (Potion Shop: what parts of a jug come to)
 
