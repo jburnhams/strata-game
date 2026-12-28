@@ -5,7 +5,7 @@ Host app and arcade for internal Strata games built on [ignifx](https://github.c
 ## Current games
 
 - **Post Island** (`post-island`) — an early 3D trial in plain blocks: lay out cards to send a robot postie (Tuppence) to the right door, press Go, and rewind along the strip to see what happened.
-- **Potion Shop** (`potion-shop`) — a 3D shop at night: pour what an animal customer asks for up to the right mark on the jug, warm it if it says so, pull the lever, and see what it does to them.
+- **Potion Shop** (`potion-shop`) — a 3D shop at night: pour what an animal customer asks for up to the right mark on the jug, warm it if it says so, pull the lever, and see what it does to them. Thirty orders made by hand in six chapters on the shared chapter map, surprise orders from the server, and free mixing.
 - **The Silly Theatre** (`silly-theatre`) — a quick 3D puppet theatre: twenty requests made by hand in five chapters on the shared chapter map, each chapter with a bonus one, fresh requests from the server, and a free stage. Build a sentence from word tiles, raise the curtain, and watch actors obey words, punctuation, and real `strata-taxonomy` / `strata-etch` facts literally.
 - **The Treasure Maze** (`treasure-maze`): find the treasure in a hedge maze, 24 mazes made by hand in six chapters on the shared chapter map, each with a bonus maze, and surprise mazes from the server; later chapters bring the view down into the maze, time the first look and ration looks from above.
 - **Turn the Day** (`turn-the-day`) — set the town's clock for every bell (12 levels, AM/PM, chained clues, digital tickets), pull the lever, and watch the whole day unfold across Clock Tower Square.

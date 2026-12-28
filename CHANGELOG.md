@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Potion Shop: chapters)
+
+**Potion Shop is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all", then "move the other two as well".
+
+- Six chapters: "The shop is open", "Count the scoops", "Up to a thousand", "Wake the dragon", "Fiddly orders" and "House specials". Thirty orders made by hand (`tests/utils/potion_shop_levels.py`), four and a bonus one in each.
+- A splash screen's picture is the shop itself, where a customer is given a potion of that chapter over and over.
+- **new** `useBookPlay` in `chapters/`, for a game whose scene stays open while the levels change. `ChapterMap` can be drawn by itself.
+- The dice bring surprise orders of one chapter. The ladder has the same twelve levels in the same order, so its version stays 1.
+- The held Level button and "More customers" are gone. "Just mix", on the map, is where anything can be made. A run from Flashtap still ends that way.
+- Pip's lesson is as it was, in the first order.
+
 ## 2026-12-28 (Post Island: fuller houses)
 
 **The three houses have much more detail, with the same shapes and colours.** Asked: "Improve house models - I think keep them same tho; that's key part of design and keep the wire frame as is".

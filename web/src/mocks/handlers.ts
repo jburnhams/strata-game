@@ -337,11 +337,6 @@ export const startRunAfter = (sent: Promise<void>) =>
 export const storageFails = http.all(at(paths.storageKey), down)
 export const startRunWaits = http.post(at(paths.gameRuns), () => delay('infinite'))
 export const startRunFails = http.post(at(paths.gameRuns), down)
-export const reportGoAfter = (sent: Promise<void>) =>
-  http.put(at(paths.runPuzzle), async ({ params, request }) => {
-    await sent
-    return reportGo(params, request)
-  })
 /** Only the goes at one puzzle of a run. */
 export const reportGoFailsAt = (position: number) =>
   http.put(at(paths.runPuzzle), ({ params }) => (Number(params.position) === position ? down() : undefined))

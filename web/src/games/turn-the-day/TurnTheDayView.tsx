@@ -47,7 +47,7 @@ const keepsKey = (target: EventTarget | null, key: string) =>
 
 export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
   const { id, start, starting, failed } = useRun('turn-the-day', playerId)
-  const play = usePlay<Day>(id, start)
+  const play = usePlay<Day>(id)
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const [freeDay, setFreeDay] = useState(false)

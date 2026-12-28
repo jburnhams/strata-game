@@ -11,7 +11,7 @@ type Sent = Go & { readonly run: number }
  * A run for a game that fills the screen and draws everything itself, where `RunRound` draws a bar of buttons over a page.
  * The game says how each go went, and asks for the next puzzle when it has finished showing off about the last.
  */
-export function usePlay<P>(id: number | null, start: (level?: number) => void) {
+export function usePlay<P>(id: number | null) {
   const client = useQueryClient()
   const load = useQuery({
     queryKey: keys.run(id ?? 0),
@@ -39,11 +39,8 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
   // Each go says how its puzzle has gone so far, so the last one about a puzzle stands for those before it. One that is not
   // saved is kept here until it is, whatever is saved after it.
   const [owed, setOwed] = useState<readonly Sent[]>([])
-  const owing = useRef(owed) // the same, for somebody who waits for it
-  const settle = (go: Sent, ...still: Sent[]) => {
-    owing.current = [...owing.current.filter(({ run, position }) => run !== go.run || position !== go.position), ...still]
-    setOwed(owing.current)
-  }
+  const settle = (go: Sent, ...still: Sent[]) =>
+    setOwed(before => [...before.filter(({ run, position }) => run !== go.run || position !== go.position), ...still])
   const report = useMutation({
     mutationFn: ({ run, position, ...go }: Sent) =>
       api.put('/api/runs/{run_id}/puzzles/{position}', { path: { run_id: run, position }, json: go }),
@@ -56,10 +53,6 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       void client.invalidateQueries({ queryKey: keys.progress(after.profile_id) })
     },
   })
-  const saving = useRef<Promise<unknown>>(Promise.resolve())
-  const save = (go: Sent) => {
-    saving.current = report.mutateAsync(go).catch(() => undefined) // `unsaved` says so
-  }
   const place = now?.of === run?.id ? now : undefined
   // Flashtap hears that it is over once the last go is saved and the game has finished showing off about it.
   const flashtap = useFromFlashtap()
@@ -81,7 +74,7 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
     /** Flashtap opened this run and decides what comes next, so there is no way out, choice of level or other run. */
     flashtap,
     /** Goes that could not be saved, with a way to try them all again. */
-    unsaved: owed.length > 0 && !report.isPending ? () => owed.forEach(save) : null,
+    unsaved: owed.length > 0 && !report.isPending ? () => owed.forEach(go => report.mutate(go)) : null,
     /** The puzzle to play. */
     puzzle: run && place ? (run.puzzles[place.position]!.puzzle as unknown as P) : null,
     position: place?.position ?? 0,
@@ -93,7 +86,7 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       if (before.done) return // playing it again is for fun
       const after = { tries: before.tries + 1, done, helped: before.helped || helped }
       set({ ...place, record: place.record.with(place.position, after) })
-      save({ run: place.of, position: place.position, ...after })
+      report.mutate({ run: place.of, position: place.position, ...after })
     },
     /** On to the next puzzle that is not done. Answers false when there is none, and the run is over. */
     next: () => {
@@ -107,19 +100,7 @@ export function usePlay<P>(id: number | null, start: (level?: number) => void) {
       set({ ...place, position })
       return true
     },
-    /**
-     * Another run: at this level, or at the one that comes next. For Flashtap only the same one, asked for again.
-     * Answers false when it stays with this run, as the next level comes from its goes and one could not be saved.
-     */
-    again: async (level?: number) => {
-      if (flashtap) void load.refetch()
-      else if (level !== undefined) start(level)
-      else {
-        await saving.current
-        if (owing.current.length > 0) return false
-        start(client.getQueryData<RunOut>(keys.run(id ?? 0))?.next_level)
-      }
-      return true
-    },
+    /** Asks for the run again, when it did not come. */
+    retry: () => void load.refetch(),
   }
 }
