@@ -393,6 +393,9 @@
     "Games",
     "Skip",
     "Let’s go!",
+    "Open",
+    "Back",
+    "Next",
     "Up",
     "Right",
     "Down",
@@ -421,8 +424,6 @@
     "Earlier",
     "Later",
     "Take off",
-    "Back",
-    "Next",
     "Save it again",
     "Show me"
    ],
@@ -480,7 +481,10 @@
     "Chapters",
     "Games",
     "Skip",
-    "Let’s go!"
+    "Let’s go!",
+    "Open",
+    "Back",
+    "Next"
    ],
    "asks": []
   },
@@ -557,6 +561,9 @@
     "Games",
     "Skip",
     "Let’s go!",
+    "Open",
+    "Back",
+    "Next",
     "Exactly what I asked for.",
     "Oh, that is lovely.",
     "Perfect. I feel ridiculous.",

@@ -15,7 +15,11 @@ export function usePreload(slug: string): { done: number; total: number } {
     return [Number(id), `#${colour}`] as const
   })
   const models = [...wanted.models.map(id => [id, undefined] as const), ...repainted].filter(([id]) => !skipped.has(id))
-  const files = [...models.map(([id, colour]) => etchInstanceUrl(id, colour)), ...wanted.sounds.map(etchSoundUrl), ...wanted.asks.map(served)]
+  const files = [
+    ...models.map(([id, colour]) => etchInstanceUrl(id, colour)),
+    ...wanted.sounds.map(etchSoundUrl),
+    ...wanted.asks.map(served),
+  ]
   const [done, setDone] = useState(0)
   useEffect(() => {
     let gone = false

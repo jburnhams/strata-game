@@ -3,6 +3,14 @@
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
 
+## 2026-12-28 (Games site: Potion Shop)
+
+**The Potion Shop is on the games site, under "Draft games".** Asked: "Draft games - potion shop, maze, silly stage".
+
+- A game can list `asks` in `web/publish.json`: models and sounds it asks the server for by name. `game export` saves each answer, and the static edition reads it from the bundle (`served` in `web/src/api.ts`).
+- There, "Games" takes one tap and there are no surprise orders.
+- A card with no moving picture stays still.
+
 ## 2026-12-28 (Post Island & The Silly Theatre: shared TileStrip, full screen, and mobile layouts)
 
 **Post Island now runs on `strata-react`'s shared `TileStrip`, and The Silly Theatre shares Post Island's edge-aligned full-screen layout with mobile portrait and landscape checks.** Asked: "add hooks and migrate postisland / pip", "can you add the same full screen approach as post island? ie maximise game area, controls around the edge, remove surplus controls", and "think about / test mobile portrait and landscape".
@@ -12,6 +20,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/silly-theatre/SillyTheatreView.tsx`, `TheatreStage3D.tsx`, `ChapterShow.tsx`: added `useImmersive` + floating edge-aligned full-screen layout (`landscape:ms-66` track margin, `h-12` `Go` aligned beside `Clear`, `self-center landscape:self-end`); removed the `Real-world facts` toggle/panel, `request.skill`, duplicate sentence echo, and hover helper line on `wide || phone`.
 - `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
 - `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
+
+## 2026-12-28 (Recorded voice for the last buttons)
+
+**"Open", "Back", "Next" and "Let’s go!" with its count are said in the recorded voice.** Asked: "some voice clips are missing".
+
+- `chapters/words.ts` lists the three button names, so every game with chapters has their clips.
+- The splash screen's button names itself, so the number counting down is not said as part of it.
 
 ## 2026-12-28 (Games site: finished games and drafts)
 
