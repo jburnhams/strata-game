@@ -1,6 +1,7 @@
 import {
   acquireTexture,
   addAnimationGroup,
+  createMeshFromData,
   type AnimationGroup,
   type AnimationManager,
   createAnimationManager,
@@ -15,15 +16,18 @@ import {
   type Texture2D,
   updateAnimationManager,
 } from '@babylonjs/lite'
+import { failed, watchApp } from './trouble'
 import {
   type App,
   type AssetHandle,
   Camera,
   createMaterialAsset,
   type Entity,
+  InstancedMeshRenderer,
   Light,
   type LiteSceneNode,
   type MaterialAsset,
+  MESH_ASSET_TYPE,
   MeshAsset,
   MeshRenderer,
   Model,
@@ -34,6 +38,7 @@ import {
   type ScriptCallbacks,
   Vec3,
 } from '@ignifx/core'
+import type { MeshData } from './mesh-data'
 import { unhurried } from './pace'
 import { upkeep } from './upkeep'
 import { frameWatch, lowSpec } from './quality'
@@ -133,6 +138,20 @@ export type SunState = {
   readonly groundColour?: string
 }
 
+/** One mesh drawn in many places at once. */
+export type Scatter = {
+  /** Draws them where the matrices now say, after they have been written over. */
+  readonly moved: () => void
+}
+
+export type ScatterOptions = {
+  /** Drawn instead for those further than `beyond` metres from the camera; the two are dithered into each other over `over`. */
+  readonly far?: MeshData
+  readonly beyond?: number
+  readonly over?: number
+  readonly castShadows?: boolean
+}
+
 export type BlockScene = {
   /** What the picture is seen from. */
   readonly camera: Entity
@@ -141,6 +160,10 @@ export type BlockScene = {
   /** The picture's width over its height. */
   readonly aspect: () => number
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
+  /** A mesh of the game's own, coloured by its vertices. */
+  readonly surface: (mesh: MeshData) => Block
+  /** `mesh` drawn once for each of `matrices` (16 numbers each, column by column), which the caller keeps and may write over. */
+  readonly scatter: (mesh: MeshData, matrices: Float32Array, options?: ScatterOptions) => Scatter
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
   readonly model: (url: string, options: ModelOptions) => ModelBlock
   /** Loads a model that will be wanted, and keeps it. Settles either way: `model` copes with one that is missing. */
@@ -229,11 +252,12 @@ type GltfMixerGroup = AnimationGroup & {
   ]
 }
 
-type MixerState = {
+/** What plays a loaded model's clips. The clips belong to the model, not to any one copy of it on show, and Lite lets only one
+ * manager hold them, so every copy shares this. */
+type Mixer = {
   readonly manager: AnimationManager
   readonly groups: ReadonlyMap<string, AnimationGroup>
   readonly claimed: readonly AnimationGroup[]
-  readonly jointNodes: Map<number, LiteSceneNode>
 }
 
 function keyframeSpan(input: ArrayLike<number>, t: number, step: boolean): readonly [number, number, number] {
@@ -402,6 +426,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     eye.transform.localPosition.set(0, away * Math.sin(slope), -away * Math.cos(slope))
     eye.transform.lookAt({ x: 0, y: 0, z: 0 })
   }
+  watchApp(app)
   const low = lowSpec()
   const watch = frameWatch()
   const calm = unhurried(app, upkeep(app))
@@ -415,11 +440,16 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     }
   }
   eye.addComponent(FrameDriver).onFrame = dt => {
-    calm()
-    watch(dt)
-    fit()
-    turnEarly()
-    onFrame(dt)
+    // Caught here, as the engine would log the same failure on every picture from now on.
+    try {
+      calm()
+      watch(dt)
+      fit()
+      turnEarly()
+      onFrame(dt)
+    } catch (error) {
+      failed(error)
+    }
   }
   const sun = app.world.createEntity('sun')
   // In full the sun is lower, like late afternoon, so things throw longer shadows.
@@ -467,11 +497,41 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     return found
   }
 
+  const built = new Map<MeshData, AssetHandle<MeshAsset>>()
+  const geometry = (data: MeshData) => {
+    let found = built.get(data)
+    if (!found) {
+      const { positions, normals, colours, indices } = data
+      const engine = app.lite.engine
+      /* v8 ignore next -- tests run without a graphics card, so no mesh is ever uploaded in them */
+      const mesh =
+        app.isHeadless || !engine
+          ? null
+          : createMeshFromData(engine, 'own', positions, normals, indices, undefined, undefined, undefined, colours)
+      found = app.assets.register(new MeshAsset('own', mesh, app.lite.scene, null, engine), { type: MESH_ASSET_TYPE })
+      built.set(data, found)
+    }
+    return found
+  }
+  let leafy: AssetHandle<MaterialAsset> | null = null
+  const ownColours = () =>
+    (leafy ??= createMaterialAsset(
+      app,
+      pbrMaterialDefinition({
+        name: 'own colours',
+        baseColor: { r: 1, g: 1, b: 1, a: 1 },
+        roughness: 0.85,
+        metallic: 0,
+        doubleSided: false,
+      }),
+      [],
+    ))
+
   let roots: Entity[] = []
   let uniqueSeq = 0
-  let mixers: MixerState[] = []
+  const mixers = new Map<readonly AnimationGroup[], Mixer>()
 
-  const disposeMixer = (mixer: MixerState) => {
+  const disposeMixer = (mixer: Mixer) => {
     for (const group of mixer.claimed) {
       group.weight = 0
       stopAnimation(group)
@@ -481,7 +541,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
 
   type ModelState = {
     model: Model | null
-    mixer: MixerState | null
+    /** This copy's own parts that the clips move. */
+    jointNodes: Map<number, LiteSceneNode>
     pendingPose: { clip: string; t: number } | null
     pendingAttachments: Map<string, Block>
     attached: Map<string, Block>
@@ -489,11 +550,11 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     paint: (() => void) | null
   }
 
-  const ensureMixer = (state: ModelState): MixerState | null => {
-    if (state.mixer) return state.mixer
-    const comp = state.model
+  const ensureMixer = (comp: Model): Mixer | null => {
     const engine = app.lite.engine
-    if (!comp || !engine || comp.animations.length === 0) return null
+    if (!engine || comp.animations.length === 0) return null
+    let mixer = mixers.get(comp.animations)
+    if (mixer) return mixer
     const manager = createAnimationManager({ engine })
     enableAnimationBlending(manager)
     const groups = new Map<string, AnimationGroup>()
@@ -506,26 +567,27 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       groups.set(group.name, group)
       claimed.push(group)
     }
-    state.mixer = { manager, groups, claimed, jointNodes: new Map() }
-    mixers.push(state.mixer)
-    return state.mixer
+    mixer = { manager, groups, claimed }
+    mixers.set(comp.animations, mixer)
+    return mixer
   }
 
-  const ensureJointNodes = (comp: Model, mixer: MixerState) => {
-    if (mixer.jointNodes.size > 0 || comp.nodes.size === 0) return
+  const ensureJointNodes = (comp: Model, mixer: Mixer, jointNodes: Map<number, LiteSceneNode>) => {
+    if (jointNodes.size > 0 || comp.nodes.size === 0) return
     for (const group of mixer.claimed) {
       for (const ta of group.targetedAnimations) {
-        if (ta.nodeIndex === undefined || ta.targetName === undefined || mixer.jointNodes.has(ta.nodeIndex)) continue
+        if (ta.nodeIndex === undefined || ta.targetName === undefined || jointNodes.has(ta.nodeIndex)) continue
         const node = comp.nodes.get(ta.targetName)
-        if (node) mixer.jointNodes.set(ta.nodeIndex, node)
+        if (node) jointNodes.set(ta.nodeIndex, node)
       }
     }
   }
 
   const applyPose = (state: ModelState, clip: string, t: number) => {
     state.pendingPose = { clip, t }
-    const mixer = ensureMixer(state)
-    if (!mixer) return
+    const comp = state.model
+    const mixer = comp && ensureMixer(comp)
+    if (!comp || !mixer) return
     const target = mixer.groups.get(clip)
     if (!target) return
     for (const group of mixer.claimed) {
@@ -533,8 +595,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     }
     target.currentTime = clamp01(t) * target.duration
     updateAnimationManager(mixer.manager, 0)
-    ensureJointNodes(state.model!, mixer)
-    syncJointNodes(target, mixer.jointNodes)
+    ensureJointNodes(comp, mixer, state.jointNodes)
+    syncJointNodes(target, state.jointNodes)
   }
 
   const flushAttachments = (state: ModelState) => {
@@ -569,8 +631,13 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     },
     pose: (clip, t) => {
       if (!state) return
-      flushAttachments(state)
-      applyPose(state, clip, t)
+      // A pose is only how something looks, so one that cannot be struck must not stop the game's step partway.
+      try {
+        flushAttachments(state)
+        applyPose(state, clip, t)
+      } catch (error) {
+        failed(error)
+      }
     },
     attach: (bone, child) => {
       if (!state || child.entity.isDestroyed) return false
@@ -608,6 +675,25 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       })
       return block
     },
+    surface: data => {
+      const block = make('surface')
+      block.entity.addComponent(MeshRenderer, { mesh: geometry(data), materials: [ownColours()], castShadows: true, receiveShadows: true })
+      return block
+    },
+    scatter: (data, matrices, { far, beyond = 8, over = 2, castShadows = false } = {}) => {
+      const count = matrices.length / 16
+      const block = make('scatter')
+      const drawn = block.entity.addComponent(InstancedMeshRenderer, {
+        mesh: geometry(data),
+        materials: [ownColours()],
+        capacity: Math.max(1, count),
+        castShadows,
+        receiveShadows: true,
+        lod: far ? { mesh: geometry(far), distance: beyond, band: over } : null,
+      })
+      drawn.setMatrices(matrices, count)
+      return { moved: () => drawn.markDirty() }
+    },
     ready: url =>
       app.assets.loadAsync<ModelAsset>(new URL(url, document.baseURI).href, { type: MODEL_ASSET_TYPE }).then(
         () => undefined,
@@ -616,7 +702,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     model: (url, { scale = 1, at = [0, 0, 0], turn = 0, on, unique = false, onLoad, instead }) => {
       const state: ModelState = {
         model: null,
-        mixer: null,
+        jointNodes: new Map(),
         pendingPose: null,
         pendingAttachments: new Map(),
         attached: new Map(),
@@ -707,10 +793,13 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       if (fov !== undefined) camera.fov = fov
     },
     clear: () => {
-      for (const mixer of mixers) disposeMixer(mixer)
-      mixers = []
+      for (const mixer of mixers.values()) disposeMixer(mixer)
+      mixers.clear()
       for (const root of roots) root.destroy()
       roots = []
+      // The meshes of a game's own go with what was drawn from them.
+      for (const mesh of built.values()) mesh.release()
+      built.clear()
     },
   }
 }

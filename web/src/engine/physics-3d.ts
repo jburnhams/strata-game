@@ -1,4 +1,5 @@
 import { audio } from '@ignifx/audio'
+import { failed, watchApp } from './trouble'
 import {
   type App,
   Camera,
@@ -182,6 +183,7 @@ function hollowBoxParts(outerSize: Vec3Pos, wall: number): { parts: WallPart[]; 
 }
 
 export function openPhysicsScene3D(app: App, options?: { readonly onFrame?: (dt: number) => void }): PhysicsScene3D {
+  watchApp(app)
   app.registerComponents([PhysicsFrameDriver])
   const camera = app.world.createEntity('camera-3d')
   camera.addComponent(Camera, { fov: 38, far: 100, clearColor: { r: 0.88, g: 0.92, b: 0.96, a: 1 } })
@@ -279,8 +281,12 @@ export function openPhysicsScene3D(app: App, options?: { readonly onFrame?: (dt:
       app.physics.gravity = { x: 0, y: pendingGravity, z: 0 }
       pendingGravity = null
     }
-    for (const d of drawers) d.step(dt)
-    options?.onFrame?.(dt)
+    try {
+      for (const d of drawers) d.step(dt)
+      options?.onFrame?.(dt)
+    } catch (error) {
+      failed(error) // once, or the engine logs it on every picture
+    }
   }
 
   const removeEntity = (entity: Entity) => {

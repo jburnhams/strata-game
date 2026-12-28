@@ -20,11 +20,11 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { acquireTexture, releaseTexture, type Texture2D } from '@babylonjs/lite'
-import { Camera, createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
+import { Camera, createApp, createManualClock, InstancedMeshRenderer, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { type Block, createPlayhead, openBlockScene, openSounds, sequence } from '../../src/engine'
+import { type Block, createPlayhead, openBlockScene, openSounds, packed, sequence } from '../../src/engine'
 import { standBack, swing, syncJointNodes, turnPart } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
 
@@ -128,6 +128,23 @@ describe('openBlockScene', () => {
     openBlockScene(app, () => undefined, { skyColour: '#ffffff', sunColour: '#ffffff' })
     openBlockScene(app, () => undefined)
     expect(app.world.findAllByName('sun')).toHaveLength(2)
+    app.dispose()
+  })
+
+  it('says once that a game’s step has thrown, however many pictures follow', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const clock = createManualClock()
+    const app = await createApp({ headless: true, clock, logLevel: 'error' })
+    openBlockScene(app, () => {
+      throw new Error('a block step')
+    })
+    await app.start()
+    for (let picture = 0; picture < 30; picture += 1) {
+      clock.advance(16)
+      app.step(1 / 60)
+    }
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
     app.dispose()
   })
 
@@ -354,7 +371,8 @@ describe('openBlockScene', () => {
     }
     let nodesMap = new Map<string, object>()
     Object.defineProperty(app, 'lite', { get: () => ({ engine: {} }), configurable: true })
-    Object.defineProperty(modelComp, 'animations', { get: () => [walk, idle], configurable: true })
+    const clips = [walk, idle] // the model's own, the same list however many copies of it are on show
+    Object.defineProperty(modelComp, 'animations', { get: () => clips, configurable: true })
     Object.defineProperty(modelComp, 'nodes', { get: () => nodesMap, configurable: true })
     const attachSpy = vi.spyOn(modelComp, 'attachToNode').mockImplementation(bone => bone === 'head')
 
@@ -384,6 +402,32 @@ describe('openBlockScene', () => {
     expect(actor.attach('head', hat)).toBe(true) // already attached via flushAttachments
     expect(actor.attach('missing', hat)).toBe(false)
     expect(attachSpy).toHaveBeenCalledWith('head', hat.entity)
+
+    // Another copy of the model, posed after the first has gone. The engine lets only one manager hold a model's clips, so it
+    // must use the one that is there: a second would throw (the potions spilt after a mop-up).
+    actor.entity.destroy()
+    const again = scene.model('actor.glb', { instead: () => undefined })
+    asked[1]!.done(handle)
+    await vi.waitFor(() => expect(again.entity.children).toHaveLength(1))
+    const copy = again.entity.children[0]!.getComponent(Model)!
+    Object.defineProperty(copy, 'animations', { get: () => clips, configurable: true })
+    const second = { ...headNode, position: { ...headNode.position, set: vi.fn() } }
+    Object.defineProperty(copy, 'nodes', { get: () => new Map([['head', second]]), configurable: true })
+    headNode.position.set.mockClear()
+    again.pose('walk', 0.5)
+    expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
+    // It moves its own head, not the first copy's.
+    expect(second.position.set).toHaveBeenCalledWith(0, 2, 0)
+    expect(headNode.position.set).not.toHaveBeenCalled()
+
+    // A pose that cannot be struck says so and lets the game go on.
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    animMocks.updateAnimationManager.mockImplementationOnce(() => {
+      throw new Error('no pose')
+    })
+    expect(() => again.pose('walk', 0.5)).not.toThrow()
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
 
     // Keep camera fixed on step when fixedCamera was provided.
     const camZ = app.world.findByName('camera')!.transform.position.z
@@ -664,5 +708,44 @@ describe('openSounds', () => {
     const sounds = openSounds({ bell: 'bell' })
     sounds.play('bell')
     sounds.close()
+  })
+})
+
+describe('scenery of a game’s own', () => {
+  it('draws a mesh once, or many times over, sharing what it is made of', async () => {
+    const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    const scene = openBlockScene(app, () => undefined)
+    const triangle = packed({
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      colours: Array.from({ length: 12 }, () => 1),
+      indices: [0, 1, 2],
+    })
+    expect(scene.surface(triangle).entity.isDestroyed).toBe(false)
+    const placed = vi.spyOn(InstancedMeshRenderer.prototype, 'setMatrices')
+    const dirtied = vi.spyOn(InstancedMeshRenderer.prototype, 'markDirty')
+    const matrices = new Float32Array(32)
+    scene.scatter(triangle, matrices).moved()
+    scene.scatter(triangle, matrices, { far: triangle, beyond: 3, over: 1, castShadows: true }).moved()
+    expect(placed.mock.calls).toEqual([
+      [matrices, 2],
+      [matrices, 2],
+    ])
+    expect(dirtied).toHaveBeenCalledTimes(2)
+    const [plain, layered] = dirtied.mock.contexts as InstancedMeshRenderer[]
+    expect(plain!.lod).toBeNull()
+    expect(layered!.lod).toMatchObject({ distance: 3, band: 1 })
+    vi.restoreAllMocks()
+    const drawnOnce = vi.spyOn(app.assets, 'register')
+    const release = vi.fn()
+    scene.clear()
+    scene.surface(triangle)
+    // Cleared, the mesh is made again from the same data, and let go with the next clearing.
+    expect(drawnOnce).toHaveBeenCalledTimes(1)
+    const again = drawnOnce.mock.results[0]!.value as { release: () => void }
+    vi.spyOn(again, 'release').mockImplementation(release)
+    scene.clear()
+    expect(release).toHaveBeenCalledTimes(1)
+    app.dispose()
   })
 })

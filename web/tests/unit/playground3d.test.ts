@@ -375,6 +375,28 @@ describe('Playground3D headless Havok simulation', () => {
     app.dispose()
   })
 
+  it('says once that its step has thrown, however many pictures follow', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const clock = createManualClock()
+    const app = await createApp({
+      headless: true,
+      clock,
+      logLevel: 'error',
+      extensions: createPhysics3DExtensions({ wasmBinary: loadHavokWasm() }),
+    })
+    const scene = openPhysicsScene3D(app, {
+      onFrame: () => {
+        throw new Error('the playground step')
+      },
+    })
+    await app.start()
+    stepFrames(app, clock, 30)
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
+    scene.dispose()
+    app.dispose()
+  })
+
   it('arms catalog waiting from free preset and cancels pending reload on clear or free preset', async () => {
     vi.stubGlobal('document', { baseURI: 'http://game/app/', querySelector: () => null })
     const clock = createManualClock()
