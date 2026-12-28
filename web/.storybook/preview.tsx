@@ -38,6 +38,7 @@ const preview: Preview = {
     }),
   ],
   beforeEach: () => {
+    localStorage.clear()
     resetMock()
   },
   globalTypes: {
