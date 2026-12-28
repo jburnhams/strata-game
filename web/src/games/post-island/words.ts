@@ -93,7 +93,9 @@ export function ask(level: Level): string {
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
   const first = clever(level)
   if (kind === 'predict') return first + PREDICT
-  if (level.hand?.length) return first + dealt(level.use_all === true, Boolean(stops))
+  // With cards to spare there may be something that matters more to say.
+  const matters = in_order || answer || warn(level) || cardsAre(level)
+  if (level.hand?.length && (level.use_all || !matters)) return first + dealt(level.use_all === true, Boolean(stops))
   if (squares) return squaresFor(squares, Boolean(stops))
   if (!stops) return answer ? deliverTo(answer) : (warn(level) ?? cardsAre(level) + DELIVER)
   return in_order ? inOrder(stops.split('')) : DELIVER_ALL

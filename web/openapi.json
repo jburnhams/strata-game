@@ -361,6 +361,11 @@
       "title": "Squares",
       "type": "integer"
      },
+     "stacks": {
+      "default": false,
+      "title": "Stacks",
+      "type": "boolean"
+     },
      "stops": {
       "default": "",
       "title": "Stops",
@@ -387,6 +392,7 @@
      "compass",
      "lacks",
      "squares",
+     "stacks",
      "hand",
      "use_all",
      "body"

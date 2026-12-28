@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: cards stay in stacks)
+
+**Once a hand of cards has been met, the cards to add are always in stacks and never buttons again.** Asked: "perhaps we keep that once crossed - ie instead of buttons then stack cards, with a number of each available (could be large or no number for infinite). same way as we stick with relative directions once established".
+
+- `stacks` on a level is set for every chapter after "A hand of cards". A stack has a number where its cards can run out, and none where there is no end of them.
+- Eleven maps made by hand and twelve kinds of made-up level now have a number of each card: what the shortest plan needs, and up to two to spare (`stock` in `post_island.py`). They have the same names and order, so the ladder's version stays.
+- What is said there is about the island, such as the dragon, before the cards. The strip still holds eight or twelve.
+- The first hand is still spread out, as it is the new thing there.
+- The length of the published lines is now checked against the speech service's own limit, in `test_speech.py`.
+
 ## 2026-12-28 (Post Island has its voice back)
 
 **What the orange card does is said more shortly.** With what to do after it, it came to more than the 200 characters that the speech service takes, which refused the whole list, so nothing in the game was spoken aloud. A test now holds every published line to that length.

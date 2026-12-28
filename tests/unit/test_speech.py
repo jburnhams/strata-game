@@ -1,3 +1,4 @@
+import json
 import threading
 from pathlib import Path
 
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 from strata_python.clients import models
 
 from strata_game import speech
-from strata_game.speech import Speech
+from strata_game.speech import Speech, SpeechIn
 
 
 def test_a_line_is_made_once_and_served(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
@@ -135,3 +136,10 @@ def test_parts_use_tight_edge_and_distinct_hashes(client: TestClient, monkeypatc
     assert custom.clips([], ["frog"]).making == 1
     custom.wait(10)
     assert list(custom.clips([], ["frog"]).clips) == ["frog"]
+
+
+def test_every_published_line_can_be_said():
+    """One line that is too long and the whole list is refused, so the game has no voice at all."""
+    published = json.loads((Path(__file__).parents[2] / "web" / "publish.json").read_text(encoding="utf-8"))
+    for game in published["games"]:
+        SpeechIn(lines=game["lines"])

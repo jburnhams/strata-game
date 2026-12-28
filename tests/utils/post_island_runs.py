@@ -64,7 +64,7 @@ def played(run: RunOut) -> list[dict[str, object]]:
         found = post_island.solve(grid, start, deck, goal, body=one.puzzle.body)
         assert found, one.puzzle.id
         best = found[2]
-        if one.puzzle.hand:
+        if LADDER[one.level - 1].hand:  # a stock was counted out for this very plan
             best = min(
                 post_island.plays(grid, start, one.puzzle.hand, goal, one.puzzle.use_all, one.puzzle.body), key=len
             )
