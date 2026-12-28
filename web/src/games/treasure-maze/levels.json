@@ -92,6 +92,39 @@
     "trail": null
   },
   {
+    "id": "find-bonus",
+    "name": "One more",
+    "chapter": "find",
+    "grid": [
+      "#########",
+      "#...#...#",
+      "#.#.#.###",
+      "#.#.#...#",
+      "###.###.#",
+      "#.#...#.#",
+      "#.###.#.#",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 3,
+      "y": 7
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 7,
+      "y": 1
+    },
+    "traps": [],
+    "point": true,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null,
+    "bonus": true
+  },
+  {
     "id": "arrows-4",
     "name": "Arrows only",
     "chapter": "arrows",
@@ -188,6 +221,41 @@
     "zooms": null,
     "overview": true,
     "trail": null
+  },
+  {
+    "id": "arrows-bonus",
+    "name": "One more",
+    "chapter": "arrows",
+    "grid": [
+      "###########",
+      "#.....#...#",
+      "#####.#.#.#",
+      "#.#.#...#.#",
+      "#.#.#####.#",
+      "#.#.......#",
+      "#.#.#####.#",
+      "#.#.#.....#",
+      "#.###.###.#",
+      "#.....#...#",
+      "###########"
+    ],
+    "start": {
+      "x": 9,
+      "y": 3
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 3,
+      "y": 3
+    },
+    "traps": [],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null,
+    "bonus": true
   },
   {
     "id": "mud-7",
@@ -315,6 +383,54 @@
     "trail": null
   },
   {
+    "id": "mud-bonus",
+    "name": "One more",
+    "chapter": "mud",
+    "grid": [
+      "###########",
+      "#.....#...#",
+      "#.#.#.#.###",
+      "#.#.#...#.#",
+      "###.###.#.#",
+      "#...#.....#",
+      "#.###.###.#",
+      "#...#.....#",
+      "#.#.#.#.#.#",
+      "#.#.....#.#",
+      "###########"
+    ],
+    "start": {
+      "x": 7,
+      "y": 1
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 1,
+      "y": 3
+    },
+    "traps": [
+      {
+        "x": 5,
+        "y": 1
+      },
+      {
+        "x": 5,
+        "y": 3
+      },
+      {
+        "x": 9,
+        "y": 5
+      }
+    ],
+    "point": false,
+    "camera": "whole",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null,
+    "bonus": true
+  },
+  {
     "id": "close-10",
     "name": "A closer look",
     "chapter": "close",
@@ -433,6 +549,52 @@
     "trail": null
   },
   {
+    "id": "close-bonus",
+    "name": "One more",
+    "chapter": "close",
+    "grid": [
+      "#############",
+      "#.#...#...#.#",
+      "#.#.###.#.#.#",
+      "#.......#...#",
+      "#.###.#######",
+      "#...#.#.....#",
+      "###.#.#.###.#",
+      "#.....#...#.#",
+      "#.###.#.#.###",
+      "#.#...#.#...#",
+      "###.#.###.#.#",
+      "#.........#.#",
+      "#############"
+    ],
+    "start": {
+      "x": 1,
+      "y": 7
+    },
+    "facing": "east",
+    "treasure": {
+      "x": 11,
+      "y": 1
+    },
+    "traps": [
+      {
+        "x": 5,
+        "y": 7
+      },
+      {
+        "x": 5,
+        "y": 5
+      }
+    ],
+    "point": false,
+    "camera": "near",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null,
+    "bonus": true
+  },
+  {
     "id": "inside-13",
     "name": "Come down inside",
     "chapter": "inside",
@@ -530,6 +692,44 @@
     "zooms": null,
     "overview": true,
     "trail": null
+  },
+  {
+    "id": "inside-bonus",
+    "name": "One more",
+    "chapter": "inside",
+    "grid": [
+      "#########",
+      "#.......#",
+      "#.#####.#",
+      "#.#.....#",
+      "###.###.#",
+      "#...#...#",
+      "#.#.#####",
+      "#.......#",
+      "#########"
+    ],
+    "start": {
+      "x": 1,
+      "y": 7
+    },
+    "facing": "north",
+    "treasure": {
+      "x": 1,
+      "y": 3
+    },
+    "traps": [
+      {
+        "x": 7,
+        "y": 7
+      }
+    ],
+    "point": false,
+    "camera": "behind",
+    "study": null,
+    "zooms": null,
+    "overview": true,
+    "trail": null,
+    "bonus": true
   },
   {
     "id": "quick-16",
@@ -642,5 +842,49 @@
     "zooms": 1,
     "overview": false,
     "trail": 4
+  },
+  {
+    "id": "quick-bonus",
+    "name": "One more",
+    "chapter": "quick",
+    "grid": [
+      "###########",
+      "#.#.......#",
+      "#.#.#####.#",
+      "#.#.#.....#",
+      "#.#.###.###",
+      "#.......#.#",
+      "#.#####.#.#",
+      "#.#...#...#",
+      "#.#.#.###.#",
+      "#...#.....#",
+      "###########"
+    ],
+    "start": {
+      "x": 9,
+      "y": 5
+    },
+    "facing": "south",
+    "treasure": {
+      "x": 1,
+      "y": 1
+    },
+    "traps": [
+      {
+        "x": 7,
+        "y": 7
+      },
+      {
+        "x": 5,
+        "y": 5
+      }
+    ],
+    "point": false,
+    "camera": "behind",
+    "study": 20,
+    "zooms": 1,
+    "overview": false,
+    "trail": 4,
+    "bonus": true
   }
 ]

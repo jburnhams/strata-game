@@ -201,7 +201,7 @@ describe('what is far off', () => {
     expect(await more()).toBe(2)
     room.look(FAR)
     expect(lens.far).toBe(200)
-  })
+  }, 20_000) // some five hundred pictures and twenty photographs, one by one
 
   it('is taken out of the picture and its shadows while nothing there stirs', async () => {
     const room = await open()

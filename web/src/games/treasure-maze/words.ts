@@ -1,7 +1,6 @@
 // Every line the maze says, whole, so each has its clip.
-import chapters from './chapters.json'
-
-export const CHAPTERS: readonly { readonly id: string; readonly title: string; readonly hint: string }[] = chapters
+import { chapterLines } from '../../chapters'
+import { CHAPTERS } from './chapters'
 
 export const LESSON = {
   maze: 'This is the maze. The treasure is in it.',
@@ -17,9 +16,4 @@ export const SAY = {
   found: 'You found the treasure!',
 } as const
 
-export const opening = (id: string) => {
-  const { title, hint } = CHAPTERS.find(chapter => chapter.id === id)!
-  return `${title}. ${hint}`
-}
-
-export const LINES: readonly string[] = [...Object.values(LESSON), ...Object.values(SAY), ...CHAPTERS.map(({ id }) => opening(id))]
+export const LINES: readonly string[] = [...Object.values(LESSON), ...Object.values(SAY), ...chapterLines(CHAPTERS)]
