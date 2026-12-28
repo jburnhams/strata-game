@@ -14,11 +14,15 @@ LEVELS = WEB / "games" / "treasure-maze" / "levels.json"
 
 
 def made_by_hand() -> list[dict[str, object]]:
-    """One maze for each recipe, chapter by chapter."""
+    """One maze for each recipe, chapter by chapter, and after each chapter a bonus maze of its hardest kind."""
     out: list[dict[str, object]] = []
     for level in range(1, len(treasure_maze.LADDER) + 1):
         made = treasure_maze.make(level, 0).model_dump()
-        out.append({**made, "id": f"{made['chapter']}-{level}"})
+        chapter = made["chapter"]
+        out.append({**made, "id": f"{chapter}-{level}"})
+        if level == len(treasure_maze.LADDER) or treasure_maze.chapter_of(level + 1) != chapter:
+            extra = treasure_maze.make(level, 1).model_dump()
+            out.append({**extra, "id": f"{chapter}-bonus", "name": "One more", "bonus": True})
     return out
 
 
