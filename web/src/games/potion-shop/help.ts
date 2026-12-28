@@ -80,7 +80,7 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
     }
     // A jar and a ladle of different sizes: what each does is the thing to know.
     if (order.ladle !== scale.step) return { say: sizes(scale.step, order.ladle), on: 'jug', hint: { glow: around(scale, stop) } }
-    if (marked(scale)) return { say: lineFor(stop), on: 'jug', hint: { glow: [stop] } }
+    if (marked(scale)) return { say: lineFor(scale, stop), on: 'jug', hint: { glow: [stop] } }
     if (!scale.number) return { say: unmarked(stop), on: 'jug', hint: {} }
     return { say: lookFor(scale, stop, 'jug'), on: 'jug', hint: { glow: around(scale, stop) } }
   }
@@ -91,12 +91,14 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
 /** A jug with lines and no numbers: one at each quarter. */
 export const marked = ({ number, mark, top }: Scale) => !number && mark < top
 
+const ORDINALS = ['first', 'second', 'third', 'fourth']
+
 /** Which line to look for, on such a jug. */
-export function lineFor(eighths: number): string {
-  if (eighths === 8) return 'Fill it right to the top.'
-  if (eighths === 4) return 'Look for the long line in the middle. That is half.'
-  if (eighths === 2) return 'Look for the first line. That is a quarter.'
-  return eighths === 6 ? 'Look for the third line. That is three quarters.' : unmarked(eighths)
+export function lineFor(scale: Scale, value: number): string {
+  if (value === scale.top) return 'Fill it right to the top.'
+  // A jug in quarters has a long line half way, which is worth knowing by itself.
+  if (scale.top === 8 && value === 4) return 'Look for the long line in the middle. That is half.'
+  return `Count the lines from the bottom. Look for the ${ORDINALS[value / scale.mark - 1]} line.`
 }
 
 const nearest = (scale: Scale, value: number) => Math.max(scale.number, Math.round(value / scale.number) * scale.number)
@@ -124,6 +126,27 @@ export const between = ({ number, mark }: Scale, below: number) =>
   `From ${below} to ${below + number} there are ${number / mark} spaces. So each space is ${mark}.`
 export const extraOf = (thing: Thing) => `Nobody asked for ${thing}. Take it out with the ladle.`
 
+/** What Bramble adds to an order on an early jug: what so much of it comes to, or is the same as. */
+export const FACTS: Readonly<Record<string, string>> = {
+  'a quarter of a jug': 'One quarter is half of a half.',
+  'half a jug': 'A half is the same as two quarters.',
+  'two quarters of a jug': 'Two quarters is the same as a half.',
+  'three quarters of a jug': 'Three quarters is a half and one more quarter.',
+  'four quarters of a jug': 'Four quarters make one whole jug.',
+  'a full jug': 'Two halves make one whole jug.',
+  'a third of a jug': 'Three thirds make a whole. This is one of them.',
+  'two thirds of a jug': 'Two thirds leaves one third empty.',
+  'three thirds of a jug': 'Three thirds make one whole jug.',
+  'a fifth of a jug': 'Five fifths make a whole. This is one of them.',
+  'two fifths of a jug': 'Two fifths is one fifth and one more.',
+  'three fifths of a jug': 'Three fifths leaves two fifths empty.',
+  'four fifths of a jug': 'Four fifths leaves one fifth empty.',
+  'five fifths of a jug': 'Five fifths make one whole jug.',
+}
+
+/** Said with the order on a jug that has lines and no numbers, which is where fractions are being learnt. */
+export const factsFor = (order: Order) => (marked(order.jug) ? order.parts.flatMap(({ asked }) => FACTS[asked] ?? []).join(' ') : '')
+
 export const sizes = (tap: number, ladle: number) => `One tap pours ${tap}. The ladle takes ${ladle}.`
 
 export const ready: Help = { say: 'That looks right to me. Pull the lever.', on: 'jug', hint: {} }
@@ -144,7 +167,7 @@ export function reads(scale: Scale, value: number, what = 'The potion'): string 
   if (value === 0) return `${what} is at the bottom.`
   if (value === scale.top) return `${what} is at the top.`
   if (marked(scale) && value % scale.mark === 0 && value !== scale.top / 2)
-    return `${what} is at the ${value < scale.top / 2 ? 'first' : 'third'} line.`
+    return `${what} is at the ${ORDINALS[value / scale.mark - 1]} line.`
   if (!scale.number) return `${what} is ${value === scale.top / 2 ? '' : value < scale.top / 2 ? 'below ' : 'above '}half way up.`
   const below = Math.floor(value / scale.number) * scale.number
   const marks = (value - below) / scale.mark

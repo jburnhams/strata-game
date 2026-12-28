@@ -88,7 +88,7 @@ def test_orders_are_fresh_and_can_be_made_again():
 
 @pytest.mark.parametrize("level", [0, len(LADDER) + 1])
 def test_levels_that_are_not_there(level: int):
-    with pytest.raises(ValueError, match="levels 1 to 32"):
+    with pytest.raises(ValueError, match="levels 1 to 34"):
         make(level, 1)
 
 

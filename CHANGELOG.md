@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Potion Shop: thirds, fifths and the order read again)
+
+**The order can be tapped to hear it again, and there are chapters in thirds and fifths.** Asked: "allow clicking the order to read it out again. Also have asks for two and four quarters. Also have thirds and fifths", then "they should include ones equivalent to others ... so people learn that 3 thirds is a whole".
+
+- `web/src/games/potion-shop/PotionShopView.tsx`: a button over the order's sign says the order again.
+- `src/strata_game/potion_shop.py`: "Quarters" now asks for one to four quarters (two quarters is asked for as that, not as a half); new "Thirds" and "Fifths" after it, up to three thirds and five fifths. `ladders.py`: the ladder is version 3.
+- `tests/utils/potion_shop_levels.py`, `chapters.json`, `levels.json`, `potion-shop-runs.json`: their orders.
+- `help.ts`, `voice.ts`: which line to count to, and what each part of a jug comes to or is the same as. On the jugs with lines and no numbers Bramble adds such a line to every order ("One quarter is half of a half"), asked then as "on easier levels add additional help to all". Every new line recorded; tests to match.
+
 ## 2026-12-28 (Turn the Day: the tower tells the time)
 
 **The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.

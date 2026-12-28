@@ -72,7 +72,7 @@ LADDERS = {
         ),
         Ladder(
             "potion-shop",
-            2,
+            3,
             tuple(recipe.name for recipe in potion_shop.LADDER),
             potion_shop.make,
             _firsts({chapter: len(recipes) for chapter, recipes in potion_shop.CHAPTERS.items()}),

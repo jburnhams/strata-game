@@ -1,6 +1,8 @@
 [
   {"id": "halves", "title": "The shop is open", "hint": "Look for the lines on the jug.", "show": "halves-half"},
-  {"id": "quarters", "title": "Smaller sips", "hint": "There are more lines than you have used.", "show": "quarters-wobble"},
+  {"id": "quarters", "title": "Quarters", "hint": "One, two, three or four of them.", "show": "quarters-echo"},
+  {"id": "thirds", "title": "Thirds", "hint": "The jug is in three now.", "show": "thirds-two"},
+  {"id": "fifths", "title": "Fifths", "hint": "Five little parts.", "show": "fifths-two"},
   {"id": "already", "title": "Somebody has started", "hint": "The jug is not always empty.", "show": "already-cloud"},
   {"id": "unaided", "title": "On your own", "hint": "The helper line has gone to bed.", "show": "unaided-half"},
   {"id": "wider", "title": "Round jugs", "hint": "Deeper ones: wide, tall and dumpy.", "show": "wider-half"},
