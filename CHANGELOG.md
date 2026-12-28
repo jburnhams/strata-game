@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: a meadow of many plants, all from Etch)
+
+**The ground has many kinds of grass, flowers, mushrooms and stones, and the boats, gulls, butterflies and cliff stones are models too.** Asked: "Need far more varied little flowers and grass etc on the ground; similar total amount. Ensure all assets in and fetched from etch".
+
+- `assets.ts`, `scene.ts`, `ambient.ts`: 28 new Etch models (scripts: strata-agent `made/models/ground_1.py`). A weak device draws none of them, as before.
+- Still drawn from code: the board itself (tiles, cliffs, water, holes), gates, buttons, mats, flags and planks.
+
 ## 2026-12-28 (Post Island faces straight on again)
 
 **The island is no longer turned.** Asked: "I only meant isometric as a reference to art style, please put back with same orientation so up and left and right still have clear meanings". The long lens and richer colours stay.
