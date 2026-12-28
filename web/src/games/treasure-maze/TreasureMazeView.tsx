@@ -16,6 +16,7 @@ import { type SoundName, soundUrls } from './assets'
 import { ChapterShow } from './ChapterShow'
 import { CHAPTERS } from './chapters'
 import { glide, type Pose, poseFor, toWorld, type View } from './camera'
+import { type Move, MOVES } from './cast'
 import { MiniMap } from './MiniMap'
 import {
   type Heading,
@@ -95,6 +96,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   // Seconds into what Hazel is doing now, and whether she has just come out of the mud.
   const doing = useRef(0)
   const muddy = useRef(false)
+  // Which move she is in and when it began, so each clip plays from its start.
+  const playing = useRef<{ name: Move; since: number }>({ name: 'idle', since: 0 })
   const pace = behind ? STRIDE : PACE
 
   // From behind, the camera looks from above until the hero sets off, and again whenever asked.
@@ -244,10 +247,20 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     // She hops at her treat, shivers after mud, walks while she walks, and peers about when left waiting.
     doing.current += dt
     const waited = !found && !walk.current
-    built.move(
-      found ? 'jump' : !waited ? 'walk' : muddy.current && doing.current < 2 ? 'shiver' : doing.current % 9 > 6 ? 'peer' : 'idle',
-      doing.current,
-    )
+    // The shiver is three times its clip, and the peer window is exactly one of its own.
+    const name: Move = found
+      ? 'jump'
+      : !waited
+        ? 'walk'
+        : muddy.current && doing.current < 3 * MOVES.shiver
+          ? 'shiver'
+          : doing.current % 9 > 9 - MOVES.peer
+            ? 'peer'
+            : 'idle'
+    if (name !== playing.current.name || doing.current < playing.current.since) {
+      playing.current = { name, since: doing.current }
+    }
+    built.move(name, doing.current - playing.current.since)
     if (found) built.raise(doing.current)
     // The map follows each frame, not each arrival: cells back from the scene's metres.
     mapHero.current?.setAttribute('cx', String(place[0] + side / 2))

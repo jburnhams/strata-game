@@ -35,6 +35,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **Hazel the squirrel walks the maze, and digs up her treats.** Asked: a better model for the hero, with a name, a little backstory and personality, and treasure to match.
 
+- Review fixes: each of Hazel's moves starts from the beginning of its clip (`TreasureMazeView.tsx`), and the tests in `treasure-maze.test.ts` now check her pose, the treat lifting and which treat each chapter hides.
 - **new** `web/src/games/treasure-maze/cast.ts`: Hazel and six treats, one for each chapter in turn, as Etch models with plain stand-ins until they are approved there.
 - `scene.ts`, `TreasureMazeView.tsx`: Hazel walks, idles, peers about when left, shivers after mud and hops at her treat, which rises and turns. The chest is gone.
 - `words.ts`, `web/publish.json`: the maze now speaks of Hazel and her treat (new clips are made by the server).
