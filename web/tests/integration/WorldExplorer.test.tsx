@@ -51,7 +51,7 @@ afterEach(() => {
 })
 
 describe('WorldExplorerView', () => {
-  it('explores Bird’s Eye, Street View, house_42 drawer & 6 forks, house_43 empty, cottage_1 unknown, and potion_shop', async () => {
+  it('explores Bird’s Eye, Street View, season/detail controls, house_42 drawer & 6 forks, house_43 empty, cottage_1 unknown, and potion_shop', async () => {
     const user = userEvent.setup()
     renderWithStrata(<WorldExplorerView webgpuAvailable={false} onExit={() => undefined} />)
 
@@ -59,9 +59,21 @@ describe('WorldExplorerView', () => {
     const places = screen.getByRole('complementary', { name: 'Places' })
     expect(within(places).getByRole('button', { name: /42 Market Row/ })).toBeInTheDocument()
     expect(within(places).getByRole('button', { name: /Meadow Cottage/ })).toBeInTheDocument()
+    expect(within(places).getByText('Etch: townhouse')).toBeInTheDocument()
 
-    // Select a building in Bird's Eye mode.
+    // Select a building with a variant in Bird's Eye mode.
+    await user.click(within(places).getByRole('button', { name: /43 Market Row/ }))
+    expect(within(places).getByText('Etch: house (town)')).toBeInTheDocument()
     await user.click(within(places).getByRole('button', { name: /42 Market Row/ }))
+
+    // Switch season and town detail tier.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Season' }), 'winter')
+    expect(within(places).getByText(/UK · Winter/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '4')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Town detail' })).toHaveValue('4'))
+
+    // It makes no sound, so there is nothing to switch off.
+    expect(screen.queryByRole('button', { name: 'Sound' })).not.toBeInTheDocument()
 
     // Toggle places sidebar off and back on.
     await user.click(screen.getByRole('button', { name: 'Hide places' }))
@@ -81,10 +93,14 @@ describe('WorldExplorerView', () => {
     fireEvent.keyDown(window, { key: 'e' }) // not near enterable door: no-op
     fireEvent.keyUp(window, { key: 'e' })
     await user.click(screen.getByRole('button', { name: /42 Market Row/ }))
+    // The ways to walk are over the picture, and stay with the panel put away.
+    await user.click(screen.getByRole('button', { name: 'Hide places' }))
+    expect(screen.getByRole('button', { name: /^Enter 42 Market Row/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Forward' }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
     await user.click(screen.getByRole('button', { name: 'Turn Left' }))
     await user.click(screen.getByRole('button', { name: 'Turn Right' }))
+    await user.click(screen.getByRole('button', { name: 'Show places' }))
 
     // Enter 42 Market Row via keyboard E while near its door.
     fireEvent.keyDown(window, { key: 'e' })
@@ -125,8 +141,10 @@ describe('WorldExplorerView', () => {
     // Step inside then back outside.
     await user.click(screen.getByRole('button', { name: 'Open & Enter' }))
     expect(await screen.findByText("Bramble's Potion Shop · Shop Floor")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hide places' }))
     await user.click(screen.getByRole('button', { name: 'Step In' }))
     await user.click(screen.getByRole('button', { name: 'Step Back' }))
+    await user.click(screen.getByRole('button', { name: 'Show places' }))
     await user.click(screen.getByRole('button', { name: 'Step Outside' }))
     expect(screen.getAllByText('Street View').length).toBeGreaterThan(0)
 
@@ -138,11 +156,23 @@ describe('WorldExplorerView', () => {
     expect(await screen.findByText("Bramble's Potion Shop · Shop Floor")).toBeInTheDocument()
   }, 15000)
 
-  it('shows town load error and interior load error cleanly', async () => {
+  it('shows town load error, detail switch error, and interior load error cleanly', async () => {
     server.use(worldTownError)
     const first = renderWithStrata(<WorldExplorerView webgpuAvailable={false} onExit={() => undefined} />)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     first.unmount()
+
+    server.resetHandlers()
+    const switchErr = renderWithStrata(<WorldExplorerView webgpuAvailable={false} onExit={() => undefined} />)
+    expect(await screen.findByText('Market Town')).toBeInTheDocument()
+    server.use(http.get('*/api/world/town', () => HttpResponse.json({ detail: 'Detail failed' }, { status: 503 })))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '2')
+    expect(await screen.findByRole('alert')).toHaveTextContent('503')
+    // Another thing that goes wrong is said as well.
+    server.use(worldInteriorError)
+    await userEvent.click(screen.getByRole('button', { name: 'Open & Enter' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/503.*buildings\/house_42\/interior/))
+    switchErr.unmount()
 
     server.resetHandlers()
     server.use(worldInteriorError)
@@ -150,12 +180,22 @@ describe('WorldExplorerView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('503 Service Unavailable from /api/world/buildings/house_42/interior')
   })
 
-  it('launches via router with live headless stage, drag, zoom-to-street, keyboard walk, and click pick', async () => {
+  it('launches via router with live headless stage, drag, zoom-to-street, detail rebuild, keyboard walk, and click pick', async () => {
     stubWebGpu()
     openApp('/games/world?mode=birdseye&pack=market-town')
     expect(await screen.findByText('Market Town')).toBeInTheDocument()
     await waitFor(() => expect(lastApp).not.toBeNull())
     const stageHost = screen.getByLabelText('Market Town 3D world explorer').parentElement!
+
+    // Switch detail tier while live stage is mounted -> rebuilds exterior cleanly without unmounting canvas.
+    const sameApp = lastApp
+    const lamps = () => lastApp!.world.findAllByName('lamp').filter(lamp => !lamp.isDestroyed).length
+    const lampsBefore = lamps()
+    expect(lampsBefore).toBe(worldFixtures.towns['3'].town.props.filter(p => p.prop_type === 'lamp').length)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '1')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Town detail' })).toHaveValue('1'))
+    await waitFor(() => expect(lamps()).toBeLessThan(lampsBefore)) // the simple town has fewer
+    expect(lastApp).toBe(sameApp)
 
     // Drag to orbit & wheel zoom into Street View (covering pointer capture + pointer leave).
     const captureSpy = vi.fn()
@@ -198,8 +238,9 @@ describe('WorldExplorerView', () => {
     fireEvent.pointerDown(stageHost, { clientX: 200, clientY: 200 })
     fireEvent.pointerUp(stageHost, { clientX: 200, clientY: 200 })
 
-    // Time change while scene is mounted updates lamp glow too.
+    // Time & season change while scene is mounted update sky dome and lamp glow.
     fireEvent.change(screen.getByRole('slider', { name: 'Time of day' }), { target: { value: '120' } })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Season' }), 'summer')
 
     fireEvent.wheel(stageHost, { deltaY: 100 })
     fireEvent.wheel(stageHost, { deltaY: -1500 })
@@ -291,10 +332,13 @@ describe('WorldExplorerView', () => {
     fireEvent.pointerDown(stageHost, { clientX: 200, clientY: 200 })
     fireEvent.pointerUp(stageHost, { clientX: 200, clientY: 200 })
     expect((await screen.findAllByText('Street View')).length).toBeGreaterThan(0)
-    // Re-enter while the live stage is already mounted so enterBuilding rebuilds the interior scene immediately.
+    // Re-enter while the live stage is already mounted so enterBuilding disposes exterior and rebuilds interior scene.
     await userEvent.click(screen.getByRole('button', { name: 'Open & Enter' }))
     expect(await screen.findByText('42 Market Row · Hallway')).toBeInTheDocument()
-    // Pressing W while in Bird's Eye is ignored by handleFrame; blur & visibilitychange clear held keys.
+    // Switching detail tier while indoors skips rebuilding the exterior until stepping back outside.
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '5')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Town detail' })).toHaveValue('5'))
+    // Step outside then check blur & visibilitychange clear held keys.
     await userEvent.click(screen.getByRole('button', { name: 'Step Outside' }))
     await userEvent.click(screen.getByRole('radio', { name: "Bird's Eye" }))
     fireEvent.keyDown(window, { key: 'w' })
@@ -379,8 +423,16 @@ describe('WorldExplorerView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('503')
     expect(screen.getByRole('heading', { level: 3, name: '42 Market Row' })).toBeInTheDocument()
 
-    // MSW mock distinguishes exterior-only (400) from unknown building (404).
+    // MSW mock supports tier names, rejects unknown complexity (400), and distinguishes exterior-only (400) from unknown building (404).
     server.resetHandlers()
+    const simpleRes = await fetch('/api/world/town?complexity=simple')
+    expect(simpleRes.status).toBe(200)
+    expect((await simpleRes.json()).town.props).toHaveLength(6)
+    const seeded = await (await fetch('/api/world/town?seed=27')).json()
+    expect([seeded.seed, seeded.town.seed]).toEqual([27, 27])
+    for (const seed of ['-1', '2147483648', 'x', '', '1e2']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)
+    const badRes = await fetch('/api/world/town?complexity=99')
+    expect(badRes.status).toBe(400)
     const extRes = await fetch('/api/world/buildings/clock_tower/interior')
     expect(extRes.status).toBe(400)
     expect(await extRes.json()).toEqual({ detail: 'Clock Tower has no enterable interior yet.' })

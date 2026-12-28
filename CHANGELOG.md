@@ -11,6 +11,29 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/engine/`: `BlockScene.surface` (a mesh of the game's own) and `scatter` (one mesh many times, coarser far off); **new** `mesh-data.ts` reads a `.glb` into arrays.
 - `web/src/games/treasure-maze/{scene.ts,TreasureMazeView.tsx}` plant it and move it on each frame; `web/tests/unit/{hedge,engine,treasure-maze}.test.ts`.
 
+## 2026-12-28 (Market World: the one layout)
+
+**Market World has the look the other games have, so every game now has the one layout.** Asked: "Yes all our games should" and "make consistent with this, reuse code".
+
+- `WorldExplorerView.tsx` uses `screens/GamePage.tsx`, and `Loading` and `Notice` for getting ready and for what went wrong. The town takes the window. The season, detail, time and places are in one panel, beside the picture or below it on an upright screen, which Places puts away.
+- Walking, stepping in and going through a door are buttons over the picture, so they are there with the panel put away.
+- `GamePage` leaves out its Sound button in a game that makes no sound, as this one does not.
+
+## 2026-12-28 (Market World W2a: shared `TownDocument`, `ComplexityTier`, live Etch GLBs, and UK sky)
+
+**Market World now uses `strata-python`'s shared 6-layer `TownDocument` and `ComplexityTier`/`SeededRNG`, renders approved Etch GLBs with plain-shape stand-ins, and shares *Turn the Day*'s UK astronomical sky and A* pathfinder.** Asked: "yes w2a", "look to use common code added to strata-python for generators and complexity etc".
+
+- `src/strata_game/world.py`: refactored onto `strata_python.model3d.town` (`TownDocument`, `TownGrid`, `TownNetwork`, `TownLot`, `PlacedBuilding`, `PlacedProp`, `TownPlace`, `TownEnvironment`, `AssetRef`) and `strata_python.model3d.params` (`ComplexityTier`, `COMPLEXITY_NAMES`, `parse_complexity`, `SeededRNG`); added `WorldAssetHint`, `WorldBuildingMeta`, `build_district_slice(complexity=, seed=)`, verified full approved Etch `AssetRef`s for all 9 buildings, 7 prop types (upgrading trees/bushes to Etch PR #118's detailed `deciduous tree`/`evergreen tree`/`bush` variants and benches to `bench` `detailed`, `supports_lod=True` for plain models and `False` for textured models), and tier-gated streetscape props (`6/14/21/27/31` across tiers `1..5`).
+- `src/strata_game/server/app.py`: added `?complexity=` and `?seed=` query parameters on `GET /api/world/town` (`parse_complexity` raises `ValueError` → HTTP 400), and forwarded `detail=` on `GET /api/etch/v1/instances/{model_id}/model.glb`.
+- `web/src/engine/`: **new** `scenery.ts` (`createScenery`: shared `lamp`, `board`, `skyDome`, `panel` extracted from `room.ts`) and **new** `lod.ts` (`chooseDetailLevel`, `createLodController`: shared distance-based `full → medium → low → tiny → speck` LOD switcher with hysteresis and graceful fallback toward `full`); updated `room.ts` to delegate to `createScenery`; updated `world-stage.ts` (removed duplicated sine-wave `daylightAt`, exposed `lamp`, `board`, `skyDome`, `cameraEye`) and `index.ts` (re-exported `lowSpec`, `createScenery`, and `lod.ts` exports).
+- `web/src/town/`: `sky.ts` accepts `Pick<Room, 'skyDome' | 'board'>` and adds `setVisible(boolean)`; `layout.ts` accepts structural network types in `findPath` so both games share one A* implementation.
+- `web/src/games/world-explorer/`: `navigation.ts` drops duplicated `findNetworkPath`, imports `findPath` from `../../town`, adds `findWorldPath`, and reads `slice.town` + `slice.buildings_meta`; `scene-builder.ts` uses `createLodController` so exteriors render `detail=full` up close and Etch's coarser LODs afar (with `bush` stand-ins, animated `clock_tower` hands, real point lamps, countryside ground skirt, and shared `createSkyRig`/`dayAt` sky) while interiors always request `detail=full`; `WorldExplorerView.tsx` adds `Season` and `Town detail` selects, drives `stepFrame()` on frame and camera snaps, keeps the WebGPU stage mounted across detail tier changes, and shows Etch asset + sunrise/sunset/Moon phase info.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts` (added optional `detail` on `etchInstanceUrl`), `web/src/mocks/{worldFixtures.json,handlers.ts}`: regenerated schemas and fixtures for all 5 complexity tiers.
+- `tests/unit/test_world.py`, `tests/unit/test_server.py`, `web/tests/unit/logic.test.ts`, `web/tests/unit/world-explorer.test.ts`, `web/tests/integration/WorldExplorer.test.tsx`: updated for `TownDocument`, upgraded props, `detail=` proxy/URL forwarding, `chooseDetailLevel`/`createLodController` hysteresis + fallback + caching, GLB load/fallback paths, `Season` and `Town detail` controls, and MSW 400 validation.
+- `docs/world-plan.md`, `docs/overview.md`: marked Phase W2a complete and documented the shared engine/world plumbing.
+- The bakery's models come from the shared `bakery.json`, so Market World stands the same counter, oven and bread as Turn the Day and Cube Cakes; `WorldAssetHint` gains `yaw_deg` for which way a model faces.
+- `web/src/engine/block-scene.ts`: a part turned before its model has its parts is turned as soon as it has. The clock tower's hands stood at 10:00 until the time was moved.
+
 ## 2026-12-28 (Public site: title boards and moving pictures)
 
 **Potion Shop and The Silly Theatre have hanging title boards and move on hover.** Asked: "update potion shop header image to have similar title to others hanging down and make animated clip for it too".

@@ -382,8 +382,10 @@ def create_app() -> FastAPI:
         "/api/etch/v1/instances/{model_id}/model.glb",
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
-    def proxy_etch_instance_glb(model_id: int, http: Request, colour: str | None = None) -> Response:
-        return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", _colour_params(http, colour))
+    def proxy_etch_instance_glb(model_id: int, http: Request, detail: str = "", colour: str | None = None) -> Response:
+        params: list[tuple[str, str]] = [("detail", detail)] if detail else []
+        params.extend(_colour_params(http, colour))
+        return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", params)
 
     @app.get(
         "/api/etch/v1/models/{name}/still.png",
@@ -470,8 +472,11 @@ def create_app() -> FastAPI:
         return _taxonomy("/api/v1/pronunciations", params)
 
     @app.get("/api/world/town")
-    def get_world_town() -> world.WorldDistrictSlice:
-        return world.get_district_slice()
+    def get_world_town(
+        complexity: str = "3",
+        seed: Annotated[int, Query(ge=0, lt=2**31)] = 0,
+    ) -> world.WorldDistrictSlice:
+        return world.get_district_slice(complexity=complexity, seed=seed)
 
     @app.get("/api/world/buildings/{building_id}/interior")
     def get_world_interior(building_id: str) -> world.WorldInteriorPayload:

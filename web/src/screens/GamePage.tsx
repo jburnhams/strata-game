@@ -10,8 +10,9 @@ import { FLOATING, useFullScreen } from './immersive'
 type GamePageProps = {
   title: string
   onExit: () => void
-  muted: boolean
-  onMuted: (muted: boolean) => void
+  /** Left out in a game that makes no sound. */
+  muted?: boolean
+  onMuted?: (muted: boolean) => void
   /** To the map of chapters. Left out in a game without them. */
   onChapters?: () => void
   /** There already, or not able to go. */
@@ -88,9 +89,11 @@ export function GamePage({
             {failed}
           </p>
         )}
-        <Button size="sm" variant="ghost" aria-label="Sound" data-say="" aria-pressed={!muted} onClick={() => onMuted(!muted)}>
-          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-        </Button>
+        {onMuted && (
+          <Button size="sm" variant="ghost" aria-label="Sound" data-say="" aria-pressed={!muted} onClick={() => onMuted(!muted)}>
+            {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+          </Button>
+        )}
         {can && (
           <Button size="sm" variant="ghost" aria-label="Full screen" data-say="" aria-pressed={on} onClick={toggle}>
             {on ? <Minimize aria-hidden /> : <Maximize aria-hidden />}

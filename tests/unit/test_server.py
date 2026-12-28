@@ -198,11 +198,17 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
             assert (by_number.status_code, by_number.content) == (200, b"BY-NUMBER")
             assert "immutable" in by_number.headers["cache-control"]
         assert (
-            client.get("/api/etch/v1/instances/7/model.glb", params={"colour": "red", "colour.hat": "blue"}).status_code
+            client.get(
+                "/api/etch/v1/instances/7/model.glb",
+                params={"detail": "low", "colour": "red", "colour.hat": "blue"},
+            ).status_code
             == 200
         )
         assert any(
-            p.startswith("/api/v1/instances/7/model.glb?") and "colour=red" in p and "colour.hat=blue" in p
+            p.startswith("/api/v1/instances/7/model.glb?")
+            and "detail=low" in p
+            and "colour=red" in p
+            and "colour.hat=blue" in p
             for p in seen
         )
         assert client.get("/api/etch/v1/instances/8/model.glb").status_code == 404

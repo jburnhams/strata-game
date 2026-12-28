@@ -98,8 +98,14 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 - [x] Playable `world` (*Market World*) game: Bird's Eye → smooth zoom/drop to Street View (A* street graph + building/river collision with bridge crossing) → enter buildings lazily → interactive drawer openness slider & live BDDL/instance inspector.
 - [x] Hermetic Python & web unit/integration tests (100% web coverage gate), Storybook stories, visual regression baselines, and `scripts/check`.
 
-### Phase W2 — Live Etch + Taxonomy town & unified floorplans
-- [ ] Bump `strata-game` to `strata-python>=1.8.0` and load `TownDocument` + procedural `building.py` / `streetscape` GLBs from live `strata-etch` and `strata-taxonomy` instead of the static W1 fixture.
+### Phase W2a — Shared `TownDocument`, `ComplexityTier`, live Etch GLBs & shared sky (complete)
+- [x] Refactored `src/strata_game/world.py` onto `strata_python.model3d.town` (`TownDocument`, `TownGrid`, `TownNetwork`, `TownLot`, `PlacedBuilding`, `PlacedProp`, `TownPlace`, `TownEnvironment`, `AssetRef`) and `strata_python.model3d.params` (`ComplexityTier`, `parse_complexity`, `SeededRNG`), exposing `?complexity=` and `?seed=` on `GET /api/world/town` (tiers 1–5 gate streetscape prop density deterministically).
+- [x] Upgraded Market World exteriors and interiors to full approved Etch GLBs (`buildings` pack, `deciduous tree`/`evergreen tree`/`bush` from Etch PR #118, `bench` `detailed`, plus `clock_tower` animated hands), with plain-shape `instead` fallbacks, fitted scales, and explicit `supports_lod` hints (textured Etch models return HTTP 400 on non-full `?detail=`).
+- [x] Added shared `web/src/engine/lod.ts` (`chooseDetailLevel`, `createLodController`) and forwarded `detail=` on `/api/etch/v1/instances/{model_id}/model.glb` + `etchInstanceUrl`: renders `detail=full` up close (`medium` on a weak device, `lowSpec`) and always in interiors, swaps to Etch's coarser LODs (`medium` → `low` → `tiny` → `speck`) at distance with hysteresis, and falls back gracefully toward `full` on HTTP 422/400 before showing any plain stand-in.
+- [x] Extracted shared `web/src/engine/scenery.ts` (`lamp`, `board`, `skyDome`, `panel`) from `room.ts`, replaced the duplicated sine-wave `daylightAt` with `web/src/town/`'s UK astronomical sky rig (`createSkyRig` + `dayAt` + `SKY_PRESETS`) and shared `findPath` A*, and added `Season` and `Town detail` controls in `WorldExplorerView`.
+
+### Phase W2b — Live Etch + Taxonomy town & unified floorplans
+- [ ] Load procedural `building.py` / `streetscape` GLBs and `TownDocument` directly from live `strata-etch` and `strata-taxonomy` endpoints when available.
 - [ ] Add unified interior/exterior floorplan core (`layout_spec → shared walls[] + openings[]`) in `strata-etch` / `strata-python`, driving exterior facades, room meshes, and door portals from one geometry source.
 - [ ] Progressive district/interior/container streaming & floating-origin chunking for city scale.
 

@@ -12,31 +12,89 @@ def test_district_slice_structure_and_refs() -> None:
     district = world.get_district_slice()
     assert district.world_id == "market-town"
     assert district.world_revision == "v1"
+    assert district.complexity == 3
+    assert district.complexity_name == "detailed"
+    assert district.seed == 0
     assert district.frame.up_axis == "Y"
     assert district.frame.handedness == "right"
     assert district.frame.meters_per_unit == 1.0
 
-    node_ids = {n.id for n in district.network_nodes}
+    town = district.town
+    assert town.id == "market-town"
+    assert town.grid.world_to_tile(0.0, 0.0) == (8, 8)
+    assert town.grid.tile_to_chunk(8, 8) == (0, 0)
+
+    node_ids = {n.id for n in town.network.nodes}
     assert district.start_node_id in node_ids
-    for edge in district.network_edges:
+    for edge in town.network.edges:
         assert edge.start in node_ids
         assert edge.end in node_ids
+    path = town.network.find_path("n_h42", "n_cottage")
+    assert path[0] == "n_h42"
+    assert path[-1] == "n_cottage"
+    assert "n_bridge_n" in path
+    assert "n_bridge_s" in path
 
-    building_ids = {b.id for b in district.buildings}
+    building_ids = {b.id for b in town.buildings}
     assert {"clock_tower", "house_42", "house_43", "potion_shop", "bakery", "cottage_1"} <= building_ids
-    instance_ids = [b.instance_id for b in district.buildings]
+    instance_ids = [district.buildings_meta[b.id].instance_id for b in town.buildings]
     assert len(instance_ids) == len(set(instance_ids))
-    for b in district.buildings:
-        assert b.door.approach_node_id in node_ids
+    for b in town.buildings:
+        meta = district.buildings_meta[b.id]
+        assert meta.approach_node_id in node_ids
+        assert b.asset.etch_name
+        assert b.asset.generator_kind == "building"
+        assert b.asset.params["complexity"] == 3
+        assert meta.asset_hint.supports_lod is False
+        assert town.place(b.id).target_id == b.id
 
-    river = next(p for p in district.terrain if p.id == "river")
-    for p in district.terrain:
+    for prop in town.props:
+        assert prop.asset is not None
+        assert prop.asset.etch_name
+        assert prop.prop_type in district.prop_hints
+
+    by_id = {p.id: p for p in town.props}
+    assert by_id["tree_nw"].asset is not None
+    assert (by_id["tree_nw"].asset.etch_name, by_id["tree_nw"].asset.variant) == ("deciduous tree", "oak")
+    assert by_id["tree_se"].asset is not None
+    assert (by_id["tree_se"].asset.etch_name, by_id["tree_se"].asset.variant) == ("evergreen tree", "spruce")
+    assert by_id["bush_sq_w"].asset is not None
+    assert (by_id["bush_sq_w"].asset.etch_name, by_id["bush_sq_w"].asset.variant) == ("bush", "flowering")
+    assert by_id["bench_sq_w"].asset is not None
+    assert (by_id["bench_sq_w"].asset.etch_name, by_id["bench_sq_w"].asset.variant) == ("bench", "detailed")
+    for ptype in ("tree", "bush", "bench", "fountain", "postbox"):
+        assert district.prop_hints[ptype].supports_lod is True
+    for ptype in ("lamp", "bollard"):
+        assert district.prop_hints[ptype].supports_lod is False
+
+    river = next(p for p in town.grid.patches if p.name == "river")
+    assert "unwalkable" in river.tags
+    for p in town.grid.patches:
         if p.surface == "grass":
             assert not (abs(10.0 - p.x) <= p.width_m * 0.5 and abs(18.5 - p.z) <= p.depth_m * 0.5 and p.y > river.y)
 
     # Deep-copy isolation: mutating a returned slice never alters the master constant.
     district.name = "Changed"
     assert world.get_district_slice().name == "Market Town"
+
+
+def test_complexity_tiers_and_seed_determinism() -> None:
+    counts = [len(world.get_district_slice(complexity=tier).town.props) for tier in (1, 2, 3, 4, 5)]
+    assert counts == [6, 14, 21, 27, 31]
+    assert world.get_district_slice(complexity="simple").complexity == 1
+    assert world.get_district_slice(complexity="showcase").complexity == 5
+    assert world.get_district_slice(complexity=3).town.props[0].asset is not None
+
+    s0_a = world.get_district_slice(complexity=5, seed=0)
+    s0_b = world.get_district_slice(complexity=5, seed=0)
+    s42 = world.get_district_slice(complexity=5, seed=42)
+    assert s0_a.town.to_json() == s0_b.town.to_json()
+    edge_a = next(p for p in s0_a.town.props if p.id == "tree_edge_w")
+    edge_42 = next(p for p in s42.town.props if p.id == "tree_edge_w")
+    assert (edge_a.x, edge_a.z) != (edge_42.x, edge_42.z)
+
+    with pytest.raises(ValueError, match=r"Unknown complexity|between 1 and 5"):
+        world.get_district_slice(complexity="mythic")
 
 
 def test_house_42_six_forks_inside_drawer_volume() -> None:
@@ -47,10 +105,15 @@ def test_house_42_six_forks_inside_drawer_volume() -> None:
 
     cabinet = next(f for f in interior.furniture if f.id == "cabinet_4201")
     assert cabinet.drawer_instance_id == "urn:strata:instance:drawer-4201"
+    assert cabinet.asset is None
     assert cabinet.joint is not None
     assert cabinet.joint.kind == "prismatic"
     assert cabinet.joint.upper_limit == pytest.approx(0.35)
     assert cabinet.usable_volume is not None
+
+    table = next(f for f in interior.furniture if f.id == "table_4201")
+    assert table.asset is not None
+    assert table.asset.etch_name == "table"
 
     forks = [item for item in interior.items if item.parent_instance_id == cabinet.drawer_instance_id]
     assert len(forks) == 6
@@ -59,10 +122,16 @@ def test_house_42_six_forks_inside_drawer_volume() -> None:
     sx, sy, sz = cabinet.usable_volume.size
     for fork in forks:
         assert fork.relation == "inside"
+        assert fork.asset is None
         x, y, z = fork.local_pos
         assert abs(x - cx) <= sx * 0.5
         assert abs(y - cy) <= sy * 0.5
         assert abs(z - cz) <= sz * 0.5
+
+    mug = next(item for item in interior.items if item.shape == "mug")
+    assert mug.asset is not None
+    assert mug.asset.etch_name == "cup"
+    assert mug.asset_hint.supports_lod is True
 
 
 def test_house_43_empty_vs_cottage_unknown() -> None:
@@ -81,17 +150,38 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     potion = world.get_building_interior("potion_shop")
     assert potion.game_slug == "potion-shop"
     assert len(potion.items) == 3
+    assert all(i.asset is not None and i.asset.etch_name == "potion bottle" for i in potion.items)
 
     bakery = world.get_building_interior("bakery")
     assert len(bakery.items) == 2
+    assert [i.asset and i.asset.etch_name for i in bakery.items] == ["bread", "baguette bread"]
+    counter = next(f for f in bakery.furniture if f.id == "bakery_counter")
+    assert counter.asset is not None
+    assert (counter.asset_hint.model_scale, counter.asset_hint.yaw_deg) == (0.82, 180.0)
+    assert next(f for f in bakery.furniture if f.id == "bakery_shelf").asset is None
+    assert next(f for f in bakery.furniture if f.id == "brick_oven").asset is not None
 
 
 def test_world_http_routes(client: TestClient) -> None:
     res = client.get("/api/world/town")
     assert res.status_code == 200
-    town = res.json()
-    assert town["world_id"] == "market-town"
-    assert len(town["buildings"]) == 9
+    data = res.json()
+    assert data["world_id"] == "market-town"
+    assert data["complexity"] == 3
+    assert len(data["town"]["buildings"]) == 9
+    assert len(data["town"]["props"]) == 21
+
+    res_simple = client.get("/api/world/town?complexity=simple&seed=7")
+    assert res_simple.status_code == 200
+    assert res_simple.json()["complexity"] == 1
+    assert res_simple.json()["seed"] == 7
+    assert len(res_simple.json()["town"]["props"]) == 6
+
+    res_bad = client.get("/api/world/town?complexity=99")
+    assert res_bad.status_code == 400
+    assert client.get(f"/api/world/town?seed={2**31 - 1}").status_code == 200
+    for seed in ("-1", str(2**31)):
+        assert client.get(f"/api/world/town?seed={seed}").status_code == 422
 
     res_h42 = client.get("/api/world/buildings/house_42/interior")
     assert res_h42.status_code == 200

@@ -346,6 +346,7 @@ describe('Turn the Day', () => {
       expect(hands.get('clock_nz.minute_hand')).toBe(180)
       expect(hands.get('clock_nz.hour_hand')).toBe(105 - 300)
       expect(hands.get('clock_pz.hour_hand')).toBe(300 - 105) // seen from the other side
+      const tower = TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'clock_tower')!
       const addSpy = vi.spyOn(room, 'add')
       const stage = openTown(room, TURN_THE_DAY_TOWN, 1)
       const afterSync = addSpy.mock.calls.length
@@ -356,6 +357,8 @@ describe('Turn the Day', () => {
         // Asked of the calls directly: each miss of toHaveBeenCalledWith writes out every call so far, which with this many
         // shapes took seconds a poll and used up the wait.
         expect(addSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#dfd5c2')).toBe(true)
+        // And the clock tower's own, whichever model fails first.
+        expect(addSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.size?.[1] === tower.size_m[1] * 0.8)).toBe(true)
       }, SLOW)
       // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
       stage.setLocation(SKY_PRESETS.winter)
