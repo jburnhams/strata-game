@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Potion Shop: pies for fractions)
+
+**The order sign draws each fraction as a coloured pie beside its words.** Asked: "can the requests for fractions also display coloured pie-charts segments ... next to the request".
+
+- `words.ts`: **new** `slices`, the slices a request comes to. `shop.ts`: draws them on the sign, in the thing's colour. Drawn there rather than with strata-react's pie, because the sign is painted inside the 3D room.
+- `web/tests/unit/potion-shop.test.ts`: the slices.
+
 ## 2026-12-28 (Potion Shop: what parts of a jug come to)
 
 **On the jugs with lines and no numbers, Bramble adds a line to each order, such as "Two quarters is the same as a half."** Asked: "on easier levels add additional help to all (ie one quarter is half a half, or two quarters is a half)", and then that it is spoken, with no bubble over the jars.

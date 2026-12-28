@@ -28,6 +28,7 @@ import {
 } from './assets'
 import type { Hint } from './help'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
+import { slices } from './words'
 
 type Place = readonly [x: number, y: number, z: number]
 /** A view, how many metres across have to stay in it however narrow the picture is, and the z beyond which it is out of focus. */
@@ -119,6 +120,8 @@ export const THING_COLOURS: Record<Thing, string> = {
   feathers: '#ffe3c2',
   echo: '#a05be0',
 }
+/** The pale things in a colour that can be told from an empty slice on the lit sign. */
+const PIE_COLOURS: Partial<Record<Thing, string>> = { moonlight: '#2f7fe0', cloud: '#8a93ad', feathers: '#f08a3c' }
 export const RAINBOW = ['#e8303a', '#ff8a1f', '#ffd21f', '#35b454', '#2f7fe0', '#7b46d0']
 
 const BACK = 2.35
@@ -1000,6 +1003,28 @@ function drawMark(pen: CanvasRenderingContext2D) {
   pen.fillText('?', 80, 88)
 }
 
+/** A thing's colour as a round: whole, or a pie cut in equal slices with as many coloured as are asked for. */
+function drawRound(
+  pen: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  colour: string,
+  pie: ReturnType<typeof slices> | undefined,
+) {
+  const [count, of] = pie ?? [1, 1]
+  const at = (n: number) => -Math.PI / 2 + (n / of) * Math.PI * 2 // from twelve o'clock, as a clock goes
+  for (let n = 0; n < of; n++) {
+    pen.fillStyle = n < count ? colour : '#fffaf0'
+    pen.beginPath()
+    if (of > 1) pen.moveTo(x, y)
+    pen.arc(x, y, r, at(n), at(n + 1))
+    pen.closePath()
+    pen.fill()
+    pen.stroke()
+  }
+}
+
 function drawAsk(pen: CanvasRenderingContext2D, order: Order) {
   pen.fillStyle = '#f3e2bd'
   pen.beginPath()
@@ -1007,31 +1032,31 @@ function drawAsk(pen: CanvasRenderingContext2D, order: Order) {
   pen.fill()
   pen.textAlign = 'left'
   pen.textBaseline = 'middle'
-  const lines: { colour: string; text: string }[] = order.parts.map(({ thing, asked }) => ({
-    colour: THING_COLOURS[thing],
+  const lines: { colour: string; text: string; pie?: ReturnType<typeof slices> }[] = order.parts.map(({ thing, asked }) => ({
+    colour: (slices(asked) && PIE_COLOURS[thing]) || THING_COLOURS[thing],
     text: `${asked}, ${thing}`,
+    pie: slices(asked),
   }))
   if (order.warmth !== null) lines.push({ colour: '#e23420', text: `${order.warmth} °C` })
   if (lines.length === 0) lines.push({ colour: '#ffc21f', text: 'Anything you like!' })
   const pitch = 232 / lines.length
   const dot = Math.min(72, pitch * 0.36)
   const biggest = Math.min(104, pitch * 0.72)
-  lines.forEach(({ colour, text }, n) => {
+  lines.forEach(({ colour, text, pie }, n) => {
     const y = 10 + pitch * (n + 0.5)
-    pen.fillStyle = colour
+    // A fraction gets a bigger round, since its slices are to be counted.
+    const round = pie ? Math.min(100, pitch * 0.44) : dot
     pen.strokeStyle = '#3a2012'
     pen.lineWidth = 7
-    pen.beginPath()
-    pen.arc(40 + dot, y, dot, 0, Math.PI * 2)
-    pen.fill()
-    pen.stroke()
+    drawRound(pen, 40 + dot, y, round, colour, pie)
     const font = (size: number) => {
       pen.font = `800 ${size}px "Instrument Sans Variable", sans-serif`
     }
     font(biggest)
     const wide = pen.measureText(text).width
-    font(Math.min(biggest, (biggest * (884 - dot * 2)) / wide))
+    const from = 70 + dot + round
+    font(Math.min(biggest, (biggest * (954 - from)) / wide))
     pen.fillStyle = '#3a2012'
-    pen.fillText(text, 70 + dot * 2, y)
+    pen.fillText(text, from, y)
   })
 }
