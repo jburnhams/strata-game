@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Market World: the one layout)
+
+**Market World has the look the other games have, so every game now has the one layout.** Asked: "Yes all our games should" and "make consistent with this, reuse code".
+
+- `WorldExplorerView.tsx` uses `screens/GamePage.tsx`, and `Loading` and `Notice` for getting ready and for what went wrong. The town takes the window. The season, detail, time and places are in one panel, beside the picture or below it on an upright screen, which Places puts away.
+- Walking, stepping in and going through a door are buttons over the picture, so they are there with the panel put away.
+- `GamePage` leaves out its Sound button in a game that makes no sound, as this one does not.
+
 ## 2026-12-28 (Market World W2a: shared `TownDocument`, `ComplexityTier`, live Etch GLBs, and UK sky)
 
 **Market World now uses `strata-python`'s shared 6-layer `TownDocument` and `ComplexityTier`/`SeededRNG`, renders approved Etch GLBs with plain-shape stand-ins, and shares *Turn the Day*'s UK astronomical sky and A* pathfinder.** Asked: "yes w2a", "look to use common code added to strata-python for generators and complexity etc".

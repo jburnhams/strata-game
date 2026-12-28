@@ -214,6 +214,7 @@ export const WorldExplorerPhone: Story = {
     </MemoryRouter>
   ),
 }
+export const WorldExplorerPhoneLandscape: Story = { ...WorldExplorerInterior, tags: ['visual-phone-landscape'] }
 export const WorldExplorerError: Story = {
   beforeEach: ({ msw }) => {
     msw.use(worldTownError)
