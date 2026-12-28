@@ -9,6 +9,7 @@ import { CHAPTERS, LEVELS } from '../../src/games/potion-shop/chapters'
 import type { Order } from '../../src/games/potion-shop/rules'
 import { LESSON } from '../../src/games/potion-shop/lesson'
 import { asks, CALLED, HAPPY, MIX, SERVED } from '../../src/games/potion-shop/words'
+import { factsFor } from '../../src/games/potion-shop/help'
 import { LINGER } from '../../src/speech'
 import { mock, reportGoFails, reportGoFailsAt, startRunFails, startRunWaits } from '../../src/mocks/handlers'
 import made from '../../src/mocks/potion-shop-runs.json'
@@ -94,6 +95,9 @@ const goes = () => mock.runs.get(9)!.puzzles.map(({ tries, done, helped }) => ({
 const TWO: Partial<Order> = { parts: [{ thing: 'echo', amount: 2, asked: '2 scoops' }] }
 const THREE: Partial<Order> = { parts: [{ thing: 'cloud', amount: 3, asked: '3 scoops' }] }
 
+/** What is said of an order: the asking, and on an early jug what Bramble adds. */
+const aloud = (order: Order) => [asks(order), factsFor(order)].filter(Boolean).join(' ')
+
 describe('Potion Shop', () => {
   /** Opens the shop on its first splash screen. */
   const enter = async (query = '') => {
@@ -103,7 +107,7 @@ describe('Potion Shop', () => {
   }
   /** The orders of a chapter one after another, as they are asked for, by pouring exactly that. */
   const serve = (order: Order) => {
-    expect(status()).toBe(asks(order))
+    expect(status()).toBe(aloud(order))
     for (const { thing, amount } of order.parts) {
       const jar = `Pour ${thing[0]!.toUpperCase()}${thing.slice(1)}`
       if (order.start > amount) press('Take some out', (order.start - amount) / order.jug.step)
@@ -151,12 +155,12 @@ describe('Potion Shop', () => {
     press('Pour Wobble')
     press('Pull the lever')
     play(PAST)
-    expect(status()).toBe(asks(LEVELS[3]!)) // the same customer again
+    expect(status()).toBe(aloud(LEVELS[3]!)) // the same customer again
     press('Pour Wobble', 3)
     press('Pull the lever')
     play(PAST)
     play(3)
-    expect(status()).toBe(asks(LEVELS[0]!))
+    expect(status()).toBe(aloud(LEVELS[0]!))
   })
 
   it('has surprise orders of a chapter, which go back to the map, and lets anything be mixed', async () => {
@@ -174,7 +178,7 @@ describe('Potion Shop', () => {
     await waitFor(() => expect(status()).not.toMatch(/Pick a chapter/), SLOW)
     expect(mock.runs.get(1)!.level).toBe(1)
     play(2)
-    expect(status()).toMatch(/please!$/)
+    expect(status()).toMatch(/please!/)
     await user.click(button('Chapters'))
     play(3)
     expect(status()).toMatch(/Pick a chapter/)

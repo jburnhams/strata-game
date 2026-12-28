@@ -12,6 +12,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **Fixed:** in a surprise level with no set number of squares, the dashed square for the next card was missing (the server says 0 there, which the card strip took as no squares at all).
 - `web/publish.json`, `docs/overview.md`, screenshots and tests to match.
 
+## 2026-12-28 (Potion Shop: what parts of a jug come to)
+
+**On the jugs with lines and no numbers, Bramble adds a line to each order, such as "Two quarters is the same as a half."** Asked: "on easier levels add additional help to all (ie one quarter is half a half, or two quarters is a half)", and then that it is spoken, with no bubble over the jars.
+
+- `help.ts`: the lines. `PotionShopView.tsx`: said after the order, and again when the sign is pressed. `words.ts`: the order and the added line are separate clips. `voice.ts`: recorded with the rest.
+- `web/tests/unit/potion-shop.test.ts`, `web/tests/integration/PotionShop.test.tsx`: tests to match.
+
 ## 2026-12-28 (Potion Shop: hear the order again; two and four quarters, thirds and fifths)
 
 **Pressing the order's sign says it again, and there are more fractions to pour.** Asked: clicking the order reads it out again; asks for two and four quarters; thirds and fifths.
