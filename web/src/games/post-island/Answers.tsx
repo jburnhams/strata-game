@@ -42,23 +42,13 @@ function choicesFor(level: Level): readonly Choice[] {
 const GROUPS = { door: 'Which door?', miss: 'Which door?', works: 'Yes or no?', end: 'What will happen?', gap: 'Which card is missing?' }
 
 /** The answers to a question about a plan, each a button. Where the answer is a card, it is one of the plan's own. */
-export function Answers({
-  level,
-  guess,
-  wide,
-  onAnswer,
-}: {
-  level: Level
-  guess: string | null
-  wide: boolean
-  onAnswer: (id: string) => void
-}) {
+export function Answers({ level, guess, onAnswer }: { level: Level; guess: string | null; onAnswer: (id: string) => void }) {
   if (!level.asks || level.asks === 'card') return null
   return (
     <div
       role="group"
       aria-label={GROUPS[level.asks]}
-      className={`flex flex-wrap gap-3 ${wide ? 'col-start-1 col-end-3 row-start-3 landscape:col-end-2 landscape:col-start-2 landscape:row-end-4 landscape:row-start-2 landscape:min-h-0 landscape:flex-col landscape:flex-nowrap landscape:justify-center landscape:gap-1' : ''}`}
+      className="flex flex-wrap gap-3 col-start-1 col-end-3 row-start-3 landscape:col-end-2 landscape:col-start-2 landscape:row-end-4 landscape:row-start-2 landscape:min-h-0 landscape:flex-col landscape:flex-nowrap landscape:justify-center landscape:gap-1"
     >
       {choicesFor(level).map(({ id, name, picture, style }) => (
         <button
@@ -70,8 +60,8 @@ export function Answers({
           className={`flex min-w-32 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control outline-offset-2 aria-pressed:ring-4 aria-pressed:ring-foreground aria-pressed:ring-offset-2 [&>svg]:size-7 [&>svg]:shrink-0 ${
             // Five answers have to fit down the side of a phone held sideways, still big enough to press.
             style
-              ? `min-h-16 type-title ${wide ? 'landscape:min-h-11' : ''}`
-              : `min-h-14 border-2 border-border bg-background px-2 text-foreground ${wide ? 'type-body-sm font-bold landscape:min-h-11' : 'type-heading'}`
+              ? 'min-h-16 type-title landscape:min-h-11'
+              : 'min-h-14 border-2 border-border bg-background px-2 text-foreground type-body-sm font-bold landscape:min-h-11'
           }`}
         >
           {picture}
