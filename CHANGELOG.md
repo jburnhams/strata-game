@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Cube Cakes: fixes from the first play)
+
+**The handle and levers move, "one more row" can be pressed on a wide screen, and the mice come as families who take cake home in boxes of eight.** Asked, after playing: the lever doesn't move; the row up button doesn't work; the mice don't fit, "Could we have families of mice?", cake boxed 8 per box and shrinking as handed over; counter lower and the badger back; shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing.
+
+- `web/src/games/cube-cakes/CubeCakesView.tsx`: Batch's button is now under the levers' (his tap area covered "one more row" on a wide screen); the handle and the knobs play their models' moves; the cake is boxed and handed over after sharing; Batch's mouth goes only while his words are heard (**new** `Talking`).
+- `web/src/games/cube-cakes/shop.ts`: families of one grown mouse and up to seven little ones, with a box each; its own lower counter and two shelves of bread, soft past the baker (`sharpAsFarAs`); Batch further back and clear of the edge upright; the hedgehog is gone and the goat shows only when there is cake over; a move is gone through once, not for ever.
+- `web/src/games/cube-cakes/assets.ts`: the `cake-box` and `bread-shelf` models, no hedgehog.
+- `web/src/bakery/index.ts`: `clear` is now `without`, and leaves out the named pieces as well as what stands on them.
+- `web/src/screens/HoldButton.tsx`: a tap says to hold. The Games button was working as meant (held for a second) but gave no sign. Every game has this.
+- `web/tests/integration/HoldButton.test.tsx` (**new**), `cube-cakes-room.test.ts`.
+
 ## 2026-12-28 (Voice check: surprise levels)
 
 **The publish no longer fails now and then on The Treasure Maze.** The voice check pressed a surprise level and went back

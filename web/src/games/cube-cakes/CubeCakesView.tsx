@@ -1,7 +1,7 @@
 // A cake for a party of mice. The tin is set before anybody sees the cake; then the handle is pulled and everybody finds out.
 import { Hand } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Button } from 'strata-react'
+import { Button, useSpeaking } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { type Act, createActs, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
 import { GamePage } from '../../screens/GamePage'
@@ -20,6 +20,17 @@ import { LINES, PARTS } from './voice'
 import { asks, counted, NAMES, phrases, RIGHT, WRONG } from './words'
 
 type Phase = 'opening' | 'setting' | 'baking' | 'done'
+
+/** Batch's mouth goes only while there are words to be heard, and not while they are Pip's. */
+function Talking({ shop, by }: { shop: Shop; by: 'batch' | 'pip' }) {
+  const speaking = useSpeaking()
+  useEffect(() => {
+    if (!speaking || by !== 'batch') return
+    shop.act('batch', 'talk')
+    return () => shop.hush()
+  }, [shop, speaking, by])
+  return null
+}
 
 export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Order, Level>({ slug: 'cube-cakes', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
@@ -45,7 +56,6 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
 
   const say = (text: string) => {
     setSaid(before => ({ text, n: before.n + 1 }))
-    if (text) shop?.act('batch', 'talk')
   }
   const change = (next: Tin) => {
     setTin(next)
@@ -59,7 +69,13 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     const begun = cake.kind === 'finish' ? cake.wide * cake.begun : 0
     const made = cubes(cake, set)
     return [
-      { seconds: 0.4, start: () => loud && sound('lever') },
+      {
+        seconds: 0.7,
+        start: () => {
+          into.pull()
+          if (loud) sound('lever')
+        },
+      },
       ...Array.from({ length: made - begun }, (_, n): Act => {
         const count = begun + n + 1
         const rowDone = count % set.wide === 0
@@ -86,6 +102,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
         },
       },
     ]
+    acted.push({ seconds: 1.4, step: t => into.hand(t) })
     if (made > cake.mice)
       acted.push({
         seconds: 1.3,
@@ -98,12 +115,11 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
         seconds: 1.2,
         start: () => {
           if (loud) sound('bell')
-          into.act('hedgehog', 'pleased')
           into.act('batch', 'pleased')
         },
         step: t => into.cheer(t),
       })
-    else if (made < cake.mice) acted.push({ seconds: 0.6, start: () => (into.act('hedgehog', 'startled'), loud && sound('gasp')) })
+    else if (made < cake.mice) acted.push({ seconds: 0.6, start: () => (into.act('batch', 'startled'), loud && sound('gasp')) })
     return acted
   }
 
@@ -116,7 +132,6 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     into.welcome(cake, first)
     into.look('tin', 0.5)
     into.act('batch', 'idle')
-    into.act('hedgehog', 'idle')
     into.act('goat', 'idle')
     setPhase('setting')
     // Pip's words are about three mice and one lever, which the first order of all is.
@@ -212,6 +227,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     const next = Math.min(high, Math.max(low, tin[lever] + by))
     if (next === tin[lever]) return
     change({ ...tin, [lever]: next })
+    shop!.nudge(lever, by)
     sound('tap', 0.8, 0.9 + next * 0.05)
   }
   const pull = () => {
@@ -246,6 +262,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
   return (
     <Narration game="cube-cakes" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />
+      {shop && <Talking shop={shop} by={watching ? 'pip' : 'batch'} />}
       <SayThings muted={muted} of={order?.id} tell={named}>
         <GamePage
           ref={page}
@@ -295,6 +312,16 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
           <div data-teach="picture" className="pointer-events-none absolute inset-0" />
           {playing && (
             <>
+              <button
+                ref={spots.ref('batch')}
+                type="button"
+                aria-label="Ask Batch for help"
+                data-say={NAMES.batch}
+                data-teach="help"
+                data-speaks=""
+                className={SPOT}
+                onClick={() => !watching && askBatch()}
+              />
               {(['wide', 'deep'] as const).map(
                 lever =>
                   levers![lever][0] < levers![lever][1] &&
@@ -323,16 +350,6 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
                 data-speaks=""
                 className={SPOT}
                 onClick={pull}
-              />
-              <button
-                ref={spots.ref('batch')}
-                type="button"
-                aria-label="Ask Batch for help"
-                data-say={NAMES.batch}
-                data-teach="help"
-                data-speaks=""
-                className={SPOT}
-                onClick={() => !watching && askBatch()}
               />
               <button
                 ref={spots.ref('ticket')}

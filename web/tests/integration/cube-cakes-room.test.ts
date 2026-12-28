@@ -55,7 +55,7 @@ describe('the cake shop with no models', () => {
       { timeout: 50_000, interval: 10 },
     )
     expect(asked()).toBeGreaterThan(10)
-    // Twelve mice stand in with several shapes each, so far more is drawn than was there before Etch answered.
+    // Sixteen mice stand in with several shapes each, so far more is drawn than was there before Etch answered.
     expect(drawn).toBeGreaterThan(atOnce + 36)
     opened.step(0.5)
 
@@ -74,7 +74,16 @@ describe('the cake shop with no models', () => {
       shop.give(set, 0, 0.5)
       shop.feed(set, 0, 0.5)
       shop.cheer(0.5)
-      for (const who of ['batch', 'hedgehog', 'goat'] as const) shop.act(who, 'pleased')
+      for (const who of ['batch', 'goat'] as const) shop.act(who, 'pleased')
+      shop.act('batch', 'talk')
+      shop.hush()
+      shop.hush()
+      shop.pull()
+      shop.nudge('wide', 1)
+      shop.nudge('deep', -1)
+      shop.hand(0.2)
+      opened.step(2)
+      shop.hand(1)
       shop.look('party')
       opened.step(0.5)
       const names = shop.spots().map(([name]) => name)
