@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vite-plus/test'
 import { soundUrls } from '../../src/games/treasure-maze/assets'
 import { glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
 import { follow, headingOf, hop, LEVELS, type Level, reach, safeWay, waysFrom } from '../../src/games/treasure-maze/rules'
-import { LINES, opening } from '../../src/games/treasure-maze/words'
+import { opening } from '../../src/chapters'
+import { CHAPTERS } from '../../src/games/treasure-maze/chapters'
+import { LINES } from '../../src/games/treasure-maze/words'
 
 // A passage east from the start that turns south, then splits: treasure to the west, mud to the east.
 const level: Level = {
@@ -76,7 +78,7 @@ describe('the maze rules', () => {
   })
 
   it('has a line for every chapter, and a sound by number', () => {
-    for (const { chapter } of LEVELS) expect(LINES).toContain(opening(chapter))
+    CHAPTERS.forEach((chapter, at) => expect(LINES).toContain(opening(chapter, at)))
     expect(soundUrls().cheer).toContain('/api/etch/')
   })
 })

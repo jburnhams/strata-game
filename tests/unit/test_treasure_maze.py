@@ -57,7 +57,7 @@ def test_the_hand_kept_levels_are_sound_mazes_however_they_were_edited() -> None
     levels = json.loads((WEB / "levels.json").read_text())
     assert len({level["id"] for level in levels}) == len(levels)
     for level in levels:
-        made = treasure_maze.MazeOut.model_validate(level)
+        made = treasure_maze.MazeOut.model_validate({key: value for key, value in level.items() if key != "bonus"})
         assert made.chapter in treasure_maze.CHAPTERS
         traps = {(spot.x, spot.y) for spot in made.traps}
         start = (made.start.x, made.start.y)
@@ -66,11 +66,12 @@ def test_the_hand_kept_levels_are_sound_mazes_however_they_were_edited() -> None
         assert maze.shortest_path(made.grid, start, (made.treasure.x, made.treasure.y), traps)
 
 
-def test_the_maker_writes_one_maze_for_each_recipe() -> None:
+def test_the_maker_writes_one_maze_for_each_recipe_and_a_bonus_for_each_chapter() -> None:
     made = treasure_maze_levels.made_by_hand()
-    assert [level["chapter"] for level in made] == [
+    assert [level["chapter"] for level in made if not level.get("bonus")] == [
         treasure_maze.chapter_of(level) for level in range(1, len(treasure_maze.LADDER) + 1)
     ]
+    assert [level["chapter"] for level in made if level.get("bonus")] == list(treasure_maze.CHAPTERS)
 
 
 def test_each_chapter_has_its_words_and_its_little_show() -> None:

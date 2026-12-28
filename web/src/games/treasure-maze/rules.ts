@@ -7,6 +7,8 @@ export type Camera = 'whole' | 'near' | 'behind'
 export type Spot = { readonly x: number; readonly y: number }
 
 export type Level = {
+  /** An extra maze of its chapter, offered once the next one is open. */
+  readonly bonus?: boolean
   readonly id: string
   readonly name: string
   readonly chapter: string

@@ -9,6 +9,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `assets.ts`, `scene.ts`, `ambient.ts`: 28 new Etch models (scripts: strata-agent `made/models/ground_1.py`). A weak device draws none of them, as before.
 - Still drawn from code: the board itself (tiles, cliffs, water, holes), gates, buttons, mats, flags and planks.
 
+## 2026-12-28 (The Treasure Maze: chapter map and bonus mazes)
+
+**The maze uses the shared chapter map.** Asked: "Chapters and levels need to be common strata game code", then "Deploy and continue work".
+
+- `web/src/games/treasure-maze/TreasureMazeView.tsx`: `useBook` and `Book` for the map, splash screens, unlocking, progress and surprise mazes; **new** `chapters.ts`, `ChapterShow.tsx` (the hero walks a maze of the chapter).
+- `levels.json`, `tests/utils/treasure_maze_levels.py`: a bonus maze after each chapter's three.
+- `words.ts`, `rules.ts`, `web/src/mocks/handlers.ts` and tests to match. Corrects the earlier entry: the shared chapter screens are now in.
+
 ## 2026-12-28 (Post Island has its voice back)
 
 **What the orange card does is said more shortly.** With what to do after it, it came to more than the 200 characters that the speech service takes, which refused the whole list, so nothing in the game was spoken aloud. A test now holds every published line to that length.
