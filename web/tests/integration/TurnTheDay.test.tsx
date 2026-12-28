@@ -332,6 +332,20 @@ describe('Turn the Day', () => {
     const fresh = await openPhysicsApp()
     try {
       const room = openRoom(fresh.app, () => undefined, { view: { from: [0, 10, -10], at: [0, 0, 0], fov: 36 } })
+      // The tower's own hands follow the time: at half past three the hour hand, made at ten o'clock, is 165 degrees on from there.
+      const hands = new Map<string, number>()
+      const watched = {
+        ...room,
+        model: (url: string, opts: Parameters<typeof room.model>[1]) => {
+          if (url.includes('clock%20tower')) opts.onLoad?.()
+          return { ...room.model(url, opts), turnPart: (part: string, _: 'x' | 'z', degrees: number) => void hands.set(part, degrees) }
+        },
+      }
+      openTown(watched, TURN_THE_DAY_TOWN, 1).applyDay(15 * 60 + 30)
+      expect(hands.size).toBe(8)
+      expect(hands.get('clock_nz.minute_hand')).toBe(180)
+      expect(hands.get('clock_nz.hour_hand')).toBe(105 - 300)
+      expect(hands.get('clock_pz.hour_hand')).toBe(300 - 105) // seen from the other side
       const addSpy = vi.spyOn(room, 'add')
       const stage = openTown(room, TURN_THE_DAY_TOWN, 1)
       const afterSync = addSpy.mock.calls.length

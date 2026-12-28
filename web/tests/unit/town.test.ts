@@ -198,6 +198,16 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
     }
   })
 
+  it('looks at each building from in front of its door', () => {
+    for (const { target_id, camera_spot } of Object.values(TURN_THE_DAY_TOWN.places)) {
+      const b = TURN_THE_DAY_TOWN.buildings.find(({ id }) => id === target_id)
+      if (!b || b.id === 'boathouse') continue // that one is seen from the town, with the ferry
+      const yaw = (b.yaw_deg * Math.PI) / 180
+      const before = (camera_spot[0] - b.x) * Math.sin(yaw) + (camera_spot[2] - b.z) * Math.cos(yaw)
+      expect(before, b.id).toBeGreaterThan(b.size_m[2] / 2 + 4)
+    }
+  })
+
   it('maps all 21 Turn the Day jobs to A*-reachable places', () => {
     for (const job of ALL_21_JOBS) {
       const place = placeForJob(TURN_THE_DAY_TOWN, job)

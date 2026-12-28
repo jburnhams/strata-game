@@ -91,6 +91,27 @@ const buildFallbackBuilding = (room: Room, b: PlacedBuilding, on: Block) => {
   })
 }
 
+/** How far round from twelve the hands are, in degrees. */
+const minuteHandAt = (minutes: number) => (minutes % 60) * 6
+const hourHandAt = (minutes: number) => ((minutes % 720) / 720) * 360
+
+/** A clock on the front of the plain clock tower. Gives back what sets its hands. */
+const buildFallbackClock = (room: Room, tower: PlacedBuilding, on: Block) => {
+  const face = room.group(on)
+  face.place(0, tower.size_m[1] * 0.66, -tower.size_m[2] * 0.5 - 0.22)
+  room.board([2.9, 2.9], [256, 256], drawClockFace, face)
+  const hour = room.group(face)
+  hour.place(0, 0, -0.06)
+  room.add('box', { colour: '#2b241d', at: [0, 0.42, 0], size: [0.16, 0.85, 0.08], on: hour })
+  const minute = room.group(face)
+  minute.place(0, 0, -0.1)
+  room.add('box', { colour: '#9e2b25', at: [0, 0.58, 0], size: [0.11, 1.18, 0.08], on: minute })
+  return (minutes: number) => {
+    minute.turn(0, 0, minuteHandAt(minutes))
+    hour.turn(0, 0, hourHandAt(minutes))
+  }
+}
+
 const buildWalkerFallback = (room: Room, on: Block) => {
   room.add('post', { colour: '#d47c4e', at: [0, 0.75, 0], size: [0.7, 1.3, 0.7], on })
   room.add('ball', { colour: '#f2c79d', at: [0, 1.65, 0], size: [0.68, 0.68, 0.68], on })
@@ -111,11 +132,31 @@ function interpolatePath(town: TownDocument, fromNode: string, toNode: string, p
   return [a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac, a.z + (b.z - a.z) * frac]
 }
 
+/** The models are made at full size, about twice as wide as their plots, so each is brought down to stand on its own with
+ * the path to its door clear. The clock tower is left as tall as it is, so its clock can be read from across the town. */
 const BUILDING_SCALE: Readonly<Record<string, number>> = {
   bakery: 0.72,
+  school: 0.6,
+  post_office: 0.6,
+  library: 0.6,
+  cottage: 0.6,
+  bandstand: 0.6,
+  market_stall: 0.8,
+  boathouse: 0.5,
+  theatre: 0.47,
+  station: 0.45,
 }
 
-/** Whether a building would stand in front of the camera, or round it. The models are wider than their plots. */
+/** The clock tower model's four clocks, the axis their hands turn about, and which way round is clockwise from in front. */
+const TOWER_CLOCKS = [
+  ['clock_nz', 'z', 1],
+  ['clock_pz', 'z', -1],
+  ['clock_nx', 'x', 1],
+  ['clock_px', 'x', -1],
+] as const
+const HOUR_HAND_MADE_AT = 300 // the hour hand was made pointing at ten o'clock, and the minute hand at twelve
+
+/** Whether a building would stand in front of the camera, or round it. The models are a little wider than their plots. */
 function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Vec3): boolean {
   const reach = Math.max(w, d) * 0.8
   return [0, 0.25, 0.5, 0.75, 1].some(
@@ -142,17 +183,44 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     })
   }
 
+  let currentMinutes = 480
+  let turnHands = (_minutes: number) => {}
   const standing: { b: PlacedBuilding; model: Block }[] = []
   for (const b of town.buildings) {
     if (b.unlock_level > unlockedLevel) continue
+    const isTower = b.building_type === 'clock_tower'
     const model = room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
       at: [b.x, b.y, b.z],
       turn: b.yaw_deg,
       scale: BUILDING_SCALE[b.building_type] ?? 1,
-      instead: on => buildFallbackBuilding(room, b, on),
+      onLoad: () => turnHands(currentMinutes),
+      instead: on => {
+        buildFallbackBuilding(room, b, on)
+        if (!isTower) return
+        turnHands = buildFallbackClock(room, b, on)
+        turnHands(currentMinutes)
+      },
     })
-    if (b.building_type !== 'clock_tower') standing.push({ b, model }) // that one has the clock on it
+    standing.push({ b, model })
+    if (!isTower) continue
+    turnHands = minutes => {
+      for (const [clock, axis, way] of TOWER_CLOCKS) {
+        model.turnPart(`${clock}.minute_hand`, axis, way * minuteHandAt(minutes))
+        model.turnPart(`${clock}.hour_hand`, axis, way * (hourHandAt(minutes) - HOUR_HAND_MADE_AT))
+      }
+    }
   }
+
+  for (const { etch_name, at, turn, scale, plain } of town.props) {
+    room.model(etchModelUrl(etch_name), {
+      at,
+      turn,
+      scale,
+      instead: on => room.add(plain.shape, { colour: plain.colour, at: [0, plain.size[1] / 2, 0], size: plain.size, on }),
+    })
+  }
+  // The owl sits on a post by its tree.
+  room.add('post', { colour: '#6b4d33', at: [-25, 0.9, 8.2], size: [0.4, 1.8, 0.4] })
 
   /** Takes away what is in front of a place while the camera is there, and puts it back. */
   const clearFor = (place?: TownDocument['places'][string]) => {
@@ -164,20 +232,6 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const bakeryBuilding = town.buildings.find(b => b.building_type === 'bakery')!
   const bakeryStage = createBakeryStage(room, bakeryBuilding)
 
-  // Prominent 3D clock face mounted on the front (south/camera-facing -Z side) of the central Clock Tower.
-  const tower = town.buildings.find(b => b.building_type === 'clock_tower')!
-  const faceMount = room.group()
-  faceMount.place(tower.x, tower.size_m[1] * 0.66, tower.z - tower.size_m[2] * 0.5 - 0.22)
-  room.board([2.9, 2.9], [256, 256], drawClockFace, faceMount)
-
-  const hourPivot = room.group(faceMount)
-  hourPivot.place(0, 0, -0.06)
-  room.add('box', { colour: '#2b241d', at: [0, 0.42, 0], size: [0.16, 0.85, 0.08], on: hourPivot })
-
-  const minutePivot = room.group(faceMount)
-  minutePivot.place(0, 0, -0.1)
-  room.add('box', { colour: '#9e2b25', at: [0, 0.58, 0], size: [0.11, 1.18, 0.08], on: minutePivot })
-
   // Street lamps that turn on smoothly at dusk and stay lit overnight.
   const lamps: { light: Lamp; bulb: Block }[] = town.lamps.map(([lx, ly, lz]) => {
     room.add('post', { colour: '#2c3038', at: [lx, ly + 1.6, lz], size: [0.16, 3.2, 0.16] })
@@ -185,6 +239,9 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     const light = room.lamp({ at: [lx, ly + 3.3, lz], colour: '#ffcf7a', strength: 0, reach: 14 })
     return { light, bulb }
   })
+
+  // The tower's clock is lit at night as well, so that the time can still be read.
+  const clockLights = [-1, 1].map(side => room.lamp({ at: [0, 12.8, side * 5.5], colour: '#ffe2b0', strength: 0, reach: 9 }))
 
   // Townsperson walking between places along A* footpaths.
   const walker = room.model(etchModelUrl('fox shopper', 'standing'), {
@@ -200,7 +257,6 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   let storyFocus = 'overview'
-  let currentMinutes = 480
   let currentLocation: SkyLocation = SKY_PRESETS.spring
   let currentView: View = OVERVIEW
   let bakeryState: { mode: BakeryMode; progress: number } = { mode: 'idle', progress: 0 }
@@ -228,10 +284,8 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       const s = 0.85 + currentLight.lampGlow * 0.35
       lamp.bulb.scale(s, s, s)
     }
-    const minDeg = (currentLight.minutes % 60) * 6
-    const hourDeg = ((currentLight.minutes % 720) / 720) * 360
-    minutePivot.turn(0, 0, minDeg)
-    hourPivot.turn(0, 0, hourDeg)
+    for (const light of clockLights) light.shine(currentLight.lampGlow * 40)
+    turnHands(currentLight.minutes)
     return currentLight
   }
 
