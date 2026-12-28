@@ -88,9 +88,10 @@ describe('the cake shop with no models', () => {
     opened = await openPhysicsApp()
     const room = openRoom(opened.app, () => undefined, ROOM)
     shell(room, { at: [0, 0, 0] })
-    const walls = standing()
     furnish(room, { at: [0, 0, 0] })
+    // The shelves' own boards are there at once: only what stands in for a model comes later.
+    const atOnce = standing()
     await opened.app.start()
-    await vi.waitFor(() => expect(standing()).toBeGreaterThan(walls), { timeout: 20_000 })
+    await vi.waitFor(() => expect(standing()).toBeGreaterThan(atOnce), { timeout: 20_000 })
   })
 })
