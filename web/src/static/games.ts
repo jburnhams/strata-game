@@ -2,6 +2,8 @@
 // (a unit test keeps it current) for `game export`, which fetches these and nothing else.
 import { BIRD_MODELS, MODELS, PAINTED, SOUND_IDS } from '../games/post-island/assets'
 import { LINES } from '../games/post-island/words'
+import { SOUND_IDS as MAZE_SOUND_IDS } from '../games/treasure-maze/assets'
+import { LINES as MAZE_LINES } from '../games/treasure-maze/words'
 import { SHELF } from './shelf'
 
 export const PUBLISHED = [
@@ -12,4 +14,5 @@ export const PUBLISHED = [
     sounds: SOUND_IDS,
     lines: LINES,
   },
+  { ...SHELF[1], models: [], painted: [], sounds: MAZE_SOUND_IDS, lines: MAZE_LINES }, // the maze is plain shapes
 ] as const

@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Games site: the maze, and cards that move)
+
+**The Treasure Maze is on the games site, and title cards grow and play under the mouse.** Asked: "render animated pic for the game to show on home page on mouse over", "Remove credits text from homepage. Add maze game".
+
+- The shelf has The Treasure Maze. Its "Games" button takes one tap there, and there are no surprise mazes (they need the server).
+- Each game has `cards/<slug>.mp4` beside its picture, rendered by `scripts/render_card.py --animate`. It is fetched only when a card is hovered or focused, and not for people who ask for reduced motion.
+- The home page no longer shows the credits text. `credits.json` still ships in the bundle.
+
 ## 2026-12-28
 
 **From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.

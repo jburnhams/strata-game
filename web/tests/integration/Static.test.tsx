@@ -1,4 +1,5 @@
 // The static edition (`src/publish.ts`): it plays from its own files and asks no server anything.
+import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
@@ -94,5 +95,39 @@ describe('the static edition', () => {
     } finally {
       speech.uninstall()
     }
+  })
+
+  it('plays a game’s moving picture while the mouse is on its card, unless less motion is asked for', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('This browser will not.'))
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
+    renderRoutes(edition.routes, { route: '/' })
+    const card = screen.getByRole('link', { name: 'Play The Treasure Maze' }).closest('li')!
+    const video = card.querySelector('video')!
+    expect(video.getAttribute('preload')).toBe('none')
+    fireEvent.mouseEnter(card)
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(video.className).toContain('invisible')
+    fireEvent.playing(video)
+    expect(video.className).not.toContain('invisible')
+    fireEvent.mouseLeave(card)
+    expect(pause).toHaveBeenCalled()
+    expect(video.className).toContain('invisible')
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    fireEvent.focus(card)
+    expect(play).toHaveBeenCalledTimes(1)
+    fireEvent.blur(card)
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('has the maze too, from its own files', async () => {
+    server.use(http.get('*/speech.json', () => HttpResponse.json({})))
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Play The Treasure Maze' }))
+    expect(await screen.findByRole('button', { name: 'Chapters' }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
+    expect(await screen.findByRole('link', { name: 'Play The Treasure Maze' })).toBeInTheDocument()
   })
 })
