@@ -95,11 +95,6 @@ export const LINES: readonly string[] = once([
   SERVED,
   MIX,
   'Just mix',
-  // Other buttons, said as they are pressed.
-  'Show me',
-  'Pull the lever',
-  'Turn sound on',
-  'Turn sound off',
   ...chapterLines(CHAPTERS),
   ...HAPPY,
   ...COLD,

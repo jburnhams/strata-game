@@ -291,6 +291,7 @@ describe('The Treasure Maze', () => {
     await goTo(number)
     press('Go')
     const spot = () => {
+      expect(screen.getByRole('img', { name: 'Map' })).toBeVisible()
       const dot = screen.getByTestId('map-hero')
       return [Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy'))] as const
     }
