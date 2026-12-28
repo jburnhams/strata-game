@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: plants and trees in many colours and sizes)
+
+**Trees, grasses, flowers and mushrooms vary in shade and size.** Asked: "Same for plants and trees - vary colours and sizes too".
+
+- `assets.ts` (`SHADES`, `shadeUrl`): Etch repaints of leaves, petals and caps, including autumn and blossom trees. The same square always looks the same.
+- `scene.ts`: a wider spread of plant sizes, and trees from three quarters to a fifth over their old size.
+
 ## 2026-12-28 (Post Island: birds that come and go)
 
 **Six kinds of bird wander across the sky.** Asked: "Have a few different birds and give them random or sufficiently complex paths including that go offscreen then can replace them with different types / sizes with probabilities... Use etch colour / material functionality to vary their shades".
