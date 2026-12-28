@@ -543,6 +543,8 @@ def main() -> None:
     if not args.out and not args.models:
         parser.error("give --out or --models")
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if args.board and not args.out:
+        parser.error("--board needs --out")
     if args.board:
         board(args.board, args.font, args.out, args.samples)
         return
