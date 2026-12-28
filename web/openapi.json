@@ -280,6 +280,19 @@
       "title": "Answer",
       "type": "string"
      },
+     "asks": {
+      "default": "",
+      "enum": [
+       "",
+       "door",
+       "works",
+       "end",
+       "card",
+       "miss"
+      ],
+      "title": "Asks",
+      "type": "string"
+     },
      "body": {
       "default": 1,
       "title": "Body",
@@ -434,6 +447,7 @@
      "map",
      "given",
      "kind",
+     "asks",
      "answer",
      "stops",
      "in_order",

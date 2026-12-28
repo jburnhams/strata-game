@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: read the route)
+
+**Every chapter has at least two levels where the plan is there to be read, with four new questions.** Asked: "add more levels to post island that involve the "what does the route do" premise ... Could ask if route will be successful or not, or what door". Only six of the fourteen chapters had one, and always "Which door will she stop at?".
+
+- New questions, as `asks` on a level: will she get there (`works`), what will happen (`end`), which card goes wrong (`card`, pressed in the plan itself), and which door gets no parcel (`miss`).
+- `web/src/games/post-island/`: **new** `reading.ts` (the answers) and `Answers.tsx` (the buttons, which fit down the side of a small phone held sideways); 23 new levels in `levels.json`; the lines in `words.ts`.
+- `src/strata_game/post_island.py`: 23 new recipes, 98 levels in all. `asks` takes the place of `predict`. A plan with a mistake is picked by how it ends, so that no ending is rare. The ladder is version 10, so surprise levels start again from level 1; ticks in chapters stay.
+- `web/publish.json`, `docs/overview.md`, screenshots and tests to match.
+
 ## 2026-12-28 (Turn the Day: the tower tells the time)
 
 **The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.

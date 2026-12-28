@@ -135,7 +135,7 @@ describe('full screen', () => {
     expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
-    for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
+    for (let i = 0; i < 4; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
     // A hand of cards stands where the cards to add do.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
@@ -145,7 +145,7 @@ describe('full screen', () => {
     // And so do the stacks of cards after that.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     fireEvent.click(within(screen.getByRole('listitem', { name: 'The shut gate' })).getByRole('button', { name: 'Open' }), { detail: 0 })
-    await user.click(screen.getByRole('button', { name: 'Level 3, There and back' }))
+    await user.click(screen.getByRole('button', { name: 'Level 4, There and back' }))
     expect(screen.getByRole('button', { name: 'Forward, 6 left' })).toBeInTheDocument()
     await user.click(toggle)
     expect(document.querySelector('[data-full]')).toBeNull()
