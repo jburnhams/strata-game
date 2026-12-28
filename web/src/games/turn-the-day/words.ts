@@ -26,6 +26,11 @@ export const JOB_LABELS: Readonly<Record<string, string>> = {
   'The owl gets up': 'Owl wakes',
 }
 
+/** What a button that turns the clock by so many minutes is called aloud. */
+export const stepName = (minutes: number, later: boolean) =>
+  `${minutes === 60 ? 'An hour' : `${minutes} minutes`} ${later ? 'later' : 'earlier'}`
+const STEP_NAMES = [1, 5, 15, 30, 60].flatMap(minutes => [stepName(minutes, false), stepName(minutes, true)])
+
 export const FIXED_LINES: readonly string[] = [
   'Turn the clock and hang each bell. Then pull the lever.',
   'Every bell rang right on time!',
@@ -48,6 +53,7 @@ export const FIXED_LINES: readonly string[] = [
   'Sunset',
   'Sky',
   'Try again',
+  ...STEP_NAMES,
   'Save it again',
   'Play',
   'Pause',

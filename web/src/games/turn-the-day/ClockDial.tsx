@@ -4,6 +4,7 @@ import { type PointerEvent, useRef } from 'react'
 import { Button } from 'strata-react'
 import type { VisualHint } from './help'
 import { DAY, formatClock, HALF, jumpHour, stepTime, toggleHalf } from './rules'
+import { stepName } from './words'
 
 export type ClockDialProps = {
   readonly minutes: number
@@ -147,16 +148,40 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
       </svg>
 
       <div className="flex flex-wrap justify-center gap-1.5">
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(stepTime(modDay, -1, step, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(step, false)}
+          onClick={() => onChange(stepTime(modDay, -1, step, halves))}
+        >
           −{step}m
         </Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(stepTime(modDay, 1, step, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(step, true)}
+          onClick={() => onChange(stepTime(modDay, 1, step, halves))}
+        >
           +{step}m
         </Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(jumpHour(modDay, -1, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(60, false)}
+          onClick={() => onChange(jumpHour(modDay, -1, halves))}
+        >
           −1h
         </Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onChange(jumpHour(modDay, 1, halves))}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          data-say={stepName(60, true)}
+          onClick={() => onChange(jumpHour(modDay, 1, halves))}
+        >
           +1h
         </Button>
       </div>

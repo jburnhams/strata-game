@@ -5,6 +5,7 @@ import { type PointerEvent, type ReactNode, useCallback, useEffect, useEffectEve
 import { Button, IconButton, useClips } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { createActs, type Act, type Room, RoomStage, useSounds } from '../../engine'
+import { STATIC } from '../../publish'
 import { HoldButton } from '../../screens/HoldButton'
 import { Loading } from '../../screens/Loading'
 import { Narration, SayButtons, SayThings } from '../../speech'
@@ -64,6 +65,8 @@ const QUIET = () => undefined
 
 export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Order, Level>({ slug: 'potion-shop', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Surprise orders are made by the server, which the static edition does without.
+  const surprise = STATIC ? undefined : play.surprise
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const hush = useRef(false)
@@ -566,7 +569,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
               <SayButtons muted={muted}>
                 {showingMap ? (
-                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} wide onFresh={play.surprise} busy={play.starting} />
+                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} wide onFresh={surprise} busy={play.starting} />
                 ) : (
                   // The picture is the shop itself, behind it.
                   <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} wide onGo={play.begin}>
@@ -580,7 +583,15 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             {pouring && order && `${reads(order.jug, total(jug))} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
           </p>
           <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
-            {!play.flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
+            {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
+            {!play.flashtap &&
+              (STATIC ? (
+                <Button size="sm" variant="outline" onClick={onExit}>
+                  Games
+                </Button>
+              ) : (
+                <HoldButton onHold={onExit}>Games</HoldButton>
+              ))}
             {!play.flashtap && (
               <Button size="sm" variant="outline" disabled={showingMap} onClick={toMap}>
                 <LayoutGrid aria-hidden />

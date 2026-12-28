@@ -135,4 +135,24 @@ describe('the static edition', () => {
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play The Treasure Maze' })).toBeInTheDocument()
   })
+
+  it('has the potion shop too, asking for the published answers by name', async () => {
+    expect(api.served('/api/etch/v1/models/potion%20shop/model.glb?variant=jar')).toContain(
+      'api/etch_v1_models_potion_20shop_model_glb_variant_jar_1c41ca90.glb',
+    )
+    expect(api.etchBestSoundUrl('potion shop', 'tap')).toContain('api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3')
+    expect(api.filed('/api/etch/v1/pictures/bear?format=svg')).toMatch(/\.svg$/)
+    expect(api.filed('/api/etch/v1/models/bear/meta')).toBe('api/etch_v1_models_bear_meta_cc5adadf.json')
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/etch_*', () => new HttpResponse(new ArrayBuffer(0))),
+    )
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Play The Potion Shop' }))
+    await user.click(await screen.findByRole('button', { name: 'Chapters' }, { timeout: 20_000 }))
+    expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
+    expect(await screen.findByRole('link', { name: 'Play The Potion Shop' })).toBeInTheDocument()
+  })
 })

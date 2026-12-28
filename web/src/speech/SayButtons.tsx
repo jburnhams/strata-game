@@ -4,6 +4,12 @@ import { isSpeaking, useClips } from 'strata-react'
 /** Milliseconds a mouse rests on a button before its name is said. */
 export const LINGER = 500
 
+/** What is said for a button, or null for one that is not named. */
+export function spokenName(button: HTMLElement): string | null {
+  const name = button.dataset.say ?? button.ariaLabel ?? button.textContent.trim()
+  return !name || name.startsWith('Say: ') ? null : name // that one speaks for itself
+}
+
 type SayButtonsProps = { readonly muted: boolean; readonly children: ReactNode }
 
 /**
@@ -19,8 +25,7 @@ export function SayButtons({ muted, children }: SayButtonsProps) {
 
   const nameOf = (event: SyntheticEvent) => {
     const button = (event.target as Element).closest<HTMLElement>('button')
-    const name = button?.dataset.say ?? button?.ariaLabel ?? button?.textContent.trim()
-    return muted || !name || name.startsWith('Say: ') ? null : name // that one speaks for itself
+    return muted || !button ? null : spokenName(button)
   }
   const onClick = (event: SyntheticEvent) => {
     forget()
