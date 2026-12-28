@@ -14,6 +14,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The quarter lessons that now ask for something else have new ids, so a finished old one is not counted for them.
 - `tests/unit/test_potion_shop.py`: the number of levels. `web/tests/unit/potion-shop.test.ts`: the lines to count to and the added lines. `web/tests/integration/PotionShop.test.tsx`: the sign read again, Bramble's line and the new numbering. `web/tests/integration/potion-shop-room.test.ts`: the new numbering.
 
+## 2026-12-28 (Post Island & The Silly Theatre: shared TileStrip, full screen, and mobile layouts)
+
+**Post Island now runs on `strata-react`'s shared `TileStrip`, and The Silly Theatre shares Post Island's edge-aligned full-screen layout with mobile portrait and landscape checks.** Asked: "add hooks and migrate postisland / pip", "can you add the same full screen approach as post island? ie maximise game area, controls around the edge, remove surplus controls", and "think about / test mobile portrait and landscape".
+
+- `web/package.json`, `web/package-lock.json`: upgraded `strata-react` to `^3.24.0` (bin/tutorial `TileStrip` hooks and `visual-phone-landscape` viewport from `jburnhams/strata-react#731`).
+- `web/src/games/post-island/PostIslandView.tsx`, `rules.ts`: migrated `HandOfCards`, `Stacks`, plain deck, loops/ifs highlights, Pip's tutorial, and click/drag-to-bin onto `TileStrip`, `TileStripTrack`, `TileStripChoice`, and `moveTile`; removed the local `moved` helper and `usePickPlace` wiring; widened the landscape floating strip margin (`landscape:ms-56 landscape:me-36`) so the top-left header pill clears it.
+- `web/src/games/silly-theatre/SillyTheatreView.tsx`, `TheatreStage3D.tsx`, `ChapterShow.tsx`: added `useImmersive` + floating edge-aligned full-screen layout (`landscape:ms-66` track margin, `h-12` `Go` aligned beside `Clear`, `self-center landscape:self-end`); removed the `Real-world facts` toggle/panel, `request.skill`, duplicate sentence echo, and hover helper line on `wide || phone`.
+- `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
+- `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
+
 ## 2026-12-28 (Games site: finished games and drafts)
 
 **The home page has two sections: the finished games, then "Draft games".** Asked: "top unnamed section for ready games - post island. Then Draft games - potion shop, maze, silly stage".
