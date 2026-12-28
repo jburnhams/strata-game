@@ -56,7 +56,7 @@ export const GAMES: readonly GameDefinition[] = [
     title: 'Potion Shop',
     summary: 'Pour what odd customers ask for, up to the right mark, and see what it does to them.',
     coverName: 'alembic',
-    modes: [{ id: 'shop', title: 'Thirty-two chapters' }],
+    modes: [{ id: 'shop', title: 'Thirty-four chapters' }],
     packs: [{ id: 'jars', title: 'Eight jars' }],
     launchActions: [{ label: 'Play Potion Shop', mode: 'shop', pack: 'jars' }],
     load: () => import('./potion-shop'),

@@ -11,6 +11,7 @@ from pathlib import Path
 from strata_game.potion_shop import (
     BIG_POURS,
     CHAPTERS,
+    FIFTHS,
     FINE,
     FIVE_ML,
     FIVES,
@@ -28,6 +29,7 @@ from strata_game.potion_shop import (
     TEN_GAPS,
     TEN_ML,
     TENS,
+    THIRDS,
     TWENTY,
     TWOS,
     WORDS,
@@ -37,12 +39,22 @@ from strata_game.potion_shop import (
     Scale,
     Shape,
     Thing,
+    of_jug,
     said,
 )
 
 LEVELS = Path(__file__).parents[2] / "web" / "src" / "games" / "potion-shop" / "levels.json"
 
-Amount = int | tuple[Fraction, int] | Fraction  # so much, a share of so much, or a share of a jug
+
+@dataclass(frozen=True)
+class Cut:
+    """This many of a jug's equal parts."""
+
+    count: int
+    of: int
+
+
+Amount = int | tuple[Fraction, int] | Fraction | Cut  # so much, a share of so much, or a share of a jug
 FULL = Fraction(1)
 
 
@@ -70,10 +82,10 @@ BY_HAND: tuple[Level, ...] = (
     Level("halves", "wobble", "Half a wobble", "cow", "flat", MARKED, (("wobble", HALF),), guide=True),
     Level("halves", "bonus", "A full moon", "owl", "flat", MARKED, (("moonlight", FULL),), bonus=True, guide=True),
     Level("quarters", "wobble", "Just a little wobble", "cow", "flat", MARKED, (("wobble", QUARTER),), guide=True),
-    Level("quarters", "echo", "A small echo", "fox", "flat", MARKED, (("echo", QUARTER),), guide=True),
+    Level("quarters", "echo", "A double echo", "fox", "flat", MARKED, (("echo", Cut(2, 4)),), guide=True),
     Level("quarters", "moon", "Nearly a full moon", "owl", "flat", MARKED, (("moonlight", MOST),), guide=True),
     Level("quarters", "feathers", "A few feathers", "hedgehog", "flat", MARKED, (("feathers", QUARTER),), guide=True),
-    Level("quarters", "bonus", "Big rumble", "goat", "flat", MARKED, (("thunder", MOST),), bonus=True, guide=True),
+    Level("quarters", "bonus", "Big rumble", "goat", "flat", MARKED, (("thunder", Cut(4, 4)),), bonus=True, guide=True),
     Level(
         "already", "giggles", "Top up the giggles", "frog", "flat", MARKED, (("giggles", HALF),), start=2, guide=True
     ),
@@ -111,6 +123,26 @@ BY_HAND: tuple[Level, ...] = (
     Level("eye", "most", "Mostly thunder", "goat", "small", PLAIN, (("thunder", MOST),)),
     Level("eye", "down", "Back to half", "frog", "wide", PLAIN, (("cloud", HALF),), start=7),
     Level("eye", "bonus", "Quarter moon", "owl", "tall", PLAIN, (("moonlight", QUARTER),), start=5, bonus=True),
+    Level("thirds", "one", "One third", "bear", "flat", THIRDS, (("giggles", Cut(1, 3)),), guide=True),
+    Level("thirds", "two", "Two thirds", "goat", "flat", THIRDS, (("cloud", Cut(2, 3)),), guide=True),
+    Level("thirds", "echo", "A little echo", "fox", "flat", THIRDS, (("echo", Cut(1, 3)),), guide=True),
+    Level("thirds", "full", "All three thirds", "penguin", "flat", THIRDS, (("rainbow", Cut(3, 3)),), guide=True),
+    Level("thirds", "bonus", "Mostly moon", "owl", "flat", THIRDS, (("moonlight", Cut(2, 3)),), guide=True, bonus=True),
+    Level("fifths", "one", "One fifth", "cow", "flat", FIFTHS, (("wobble", Cut(1, 5)),), guide=True),
+    Level("fifths", "two", "Two fifths", "frog", "flat", FIFTHS, (("giggles", Cut(2, 5)),), guide=True),
+    Level("fifths", "four", "Four fifths", "hedgehog", "flat", FIFTHS, (("feathers", Cut(4, 5)),), guide=True),
+    Level("fifths", "full", "Five fifths", "penguin", "flat", FIFTHS, (("rainbow", Cut(5, 5)),), guide=True),
+    Level(
+        "fifths",
+        "bonus",
+        "Three fifths of thunder",
+        "goat",
+        "flat",
+        FIFTHS,
+        (("thunder", Cut(3, 5)),),
+        guide=True,
+        bonus=True,
+    ),
     Level("scoops", "echo", "Who said that?", "fox", "tall", SCOOPS, (("echo", 4),)),
     Level("scoops", "feathers", "A new coat", "hedgehog", "wide", SCOOPS, (("feathers", 6),), start=2),
     Level("scoops", "cloud", "A ticklish cloud", "frog", "tall", SCOOPS, (("cloud", 2),)),
@@ -570,6 +602,9 @@ BY_HAND: tuple[Level, ...] = (
 
 
 def _part(level: Level, thing: Thing, amount: Amount) -> Part:
+    if isinstance(amount, Cut):
+        asked = of_jug(amount.count, amount.of)
+        return Part(thing=thing, amount=amount.count * level.jug.top // amount.of, asked=asked)
     if isinstance(amount, Fraction):
         asked = {HALF: "half a jug", FULL: "a full jug"}.get(amount, f"{WORDS[amount]} of a jug")
         return Part(thing=thing, amount=int(amount * level.jug.top), asked=asked)
