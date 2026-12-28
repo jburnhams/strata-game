@@ -79,19 +79,80 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("Key in the mud", 5, 3, traps=1, gate=True),
     ),
     "close": (
-        Recipe("A closer look", 5, 3, camera="near"),
-        Recipe("Off the edge", 5, 4, traps=1, camera="near"),
-        Recipe("Big garden", 6, 4, traps=2, camera="near"),
+        Recipe("A closer look", 4, 2, length=8, camera="near"),
+        Recipe("Peep over", 4, 3, length=10, camera="near"),
+        Recipe("Just off the edge", 5, 2, length=12, camera="near"),
+        Recipe("Off the edge", 5, 3, length=14, camera="near"),
+        Recipe("Wide hedges", 5, 4, length=16, camera="near"),
+    ),
+    "close-mud": (
+        Recipe("One puddle", 4, 2, length=10, traps=1, camera="near"),
+        Recipe("Muddy edge", 5, 2, length=12, traps=1, camera="near"),
+        Recipe("Two puddles", 5, 3, length=16, traps=2, camera="near"),
+        Recipe("Soggy path", 5, 4, length=18, traps=2, camera="near"),
+    ),
+    "close-keys": (
+        Recipe("A near gate", 4, 2, length=12, gate=True, camera="near"),
+        Recipe("Which way for the key", 5, 3, length=14, gate=True, camera="near"),
+        Recipe("Long fetch", 5, 4, length=18, gate=True, camera="near"),
+        Recipe("Muddy key", 5, 3, length=20, traps=1, gate=True, camera="near"),
+    ),
+    "big": (
+        Recipe("A bigger garden", 6, 3, length=20, camera="near"),
+        Recipe("Far corner", 6, 4, length=22, camera="near"),
+        Recipe("Big and muddy", 6, 4, length=24, traps=1, camera="near"),
+        Recipe("Big garden", 6, 4, length=28, traps=2, camera="near"),
+        Recipe("Great garden", 7, 4, length=32, traps=2, camera="near"),
     ),
     "inside": (
-        Recipe("Come down inside", 3, 1, camera="behind"),
-        Recipe("Left or right", 4, 2, camera="behind"),
-        Recipe("Among the hedges", 4, 3, traps=1, camera="behind"),
+        Recipe("Come down inside", 3, 1, length=4, camera="behind"),
+        Recipe("Turn and walk", 3, 1, length=6, camera="behind"),
+        Recipe("Two turns", 3, 2, length=8, camera="behind"),
+        Recipe("A little further", 4, 1, length=10, camera="behind"),
+        Recipe("Round you go", 4, 2, length=12, camera="behind"),
+    ),
+    "turns": (
+        Recipe("Left or right", 4, 2, length=12, camera="behind"),
+        Recipe("Think and turn", 4, 3, length=14, camera="behind"),
+        Recipe("Twisty", 5, 2, length=16, camera="behind"),
+        Recipe("Twistier", 5, 3, length=18, camera="behind"),
+    ),
+    "inside-mud": (
+        Recipe("Watch your feet", 4, 2, length=12, traps=1, camera="behind"),
+        Recipe("Puddle ahead", 4, 3, length=14, traps=1, camera="behind"),
+        Recipe("Among the hedges", 4, 3, length=16, traps=2, camera="behind"),
+        Recipe("Squelch", 5, 3, length=20, traps=2, camera="behind"),
+    ),
+    "inside-keys": (
+        Recipe("Key inside", 4, 2, length=12, gate=True, camera="behind"),
+        Recipe("Back to the gate", 4, 3, length=14, gate=True, camera="behind"),
+        Recipe("Deep fetch", 5, 3, length=18, gate=True, camera="behind"),
+        Recipe("Key and puddle", 5, 3, length=20, traps=1, gate=True, camera="behind"),
+    ),
+    "trail": (
+        Recipe("Fading slowly", 4, 2, length=14, trail=24, camera="behind"),
+        Recipe("Fading", 4, 3, length=16, trail=16, camera="behind"),
+        Recipe("Fading faster", 5, 3, length=18, trail=12, camera="behind"),
+        Recipe("Nearly gone", 5, 3, length=20, traps=1, trail=8, camera="behind"),
+    ),
+    "looks": (
+        Recipe("Three looks", 4, 3, length=16, zooms=3, trail=16, camera="behind"),
+        Recipe("Choose your moment", 5, 3, length=18, zooms=3, trail=12, camera="behind"),
+        Recipe("Two looks", 5, 3, length=20, zooms=2, trail=12, camera="behind"),
+        Recipe("Save one", 5, 4, length=22, traps=1, zooms=2, trail=8, camera="behind"),
     ),
     "quick": (
-        Recipe("Look quickly", 4, 2, camera="behind", study=30, zooms=3, overview=False, trail=16),
-        Recipe("Only two looks", 4, 3, traps=1, camera="behind", study=20, zooms=2, overview=False, trail=8),
-        Recipe("From memory", 5, 4, traps=2, camera="behind", study=20, zooms=1, overview=False, trail=4),
+        Recipe("Look quickly", 4, 2, length=12, camera="behind", study=30, zooms=3, trail=16),
+        Recipe("Half a minute", 4, 3, length=16, camera="behind", study=30, zooms=3, trail=12),
+        Recipe("A bit quicker", 5, 3, length=18, camera="behind", study=25, zooms=2, trail=12),
+        Recipe("Sharp eyes", 5, 3, length=22, traps=1, camera="behind", study=20, zooms=2, trail=8),
+    ),
+    "memory": (
+        Recipe("Short memory", 3, 2, length=8, overview=False, camera="behind", study=30, zooms=3, trail=16),
+        Recipe("Remember it", 4, 2, length=12, overview=False, camera="behind", study=30, zooms=3, trail=12),
+        Recipe("Only two looks", 4, 3, length=14, traps=1, overview=False, camera="behind", study=20, zooms=2, trail=8),
+        Recipe("Hold it in your head", 5, 3, length=16, overview=False, camera="behind", study=25, zooms=2, trail=8),
+        Recipe("From memory", 5, 4, length=20, traps=2, overview=False, camera="behind", study=20, zooms=1, trail=4),
     ),
 }
 LADDER: tuple[Recipe, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
@@ -155,6 +216,7 @@ def make(level: int, seed: int) -> MazeOut:
     rng = random.Random(f"treasure-maze:{level}:{seed}")  # noqa: S311  (the same maze again, not a secret)
     # A trap needs another way round, so there are walls down for it.
     aim = maze.Aim(choices=recipe.choices, length=recipe.length, loops=recipe.traps)
+    best: tuple[int, maze.Design, list[maze.Cell], tuple[maze.Cell, maze.Cell] | None] | None = None
     for _ in range(20):
         made = maze.design(recipe.size, aim, rng, iters=300)
         if made.error:
@@ -162,22 +224,31 @@ def make(level: int, seed: int) -> MazeOut:
         traps = lay_traps(made.grid, made.start, made.goal, recipe.traps, rng)
         lock = lay_gate(made.grid, made.start, made.goal, traps, rng) if recipe.gate else None
         if len(traps) == recipe.traps and (lock is not None or not recipe.gate):
-            return MazeOut(
-                id=f"made-{level}-{seed}",
-                name=recipe.name,
-                chapter=chapter_of(level),
-                grid=made.grid,
-                start=_spot(made.start),
-                facing=maze.facing(made.grid, made.start),
-                treasure=_spot(made.goal),
-                traps=[_spot(cell) for cell in traps],
-                point=recipe.point,
-                camera=recipe.camera,
-                study=recipe.study,
-                zooms=recipe.zooms,
-                overview=recipe.overview,
-                trail=recipe.trail,
-                gate=_spot(lock[0]) if lock else None,
-                key=_spot(lock[1]) if lock else None,
-            )
+            # The annealing only aims at a length, so the nearest of the tries is kept: the ladder climbs by it.
+            walk = maze.shortest_path(made.grid, made.start, made.goal, set(traps)) or []
+            off = abs(len(walk) - 1 - recipe.length) if recipe.length else 0
+            if best is None or off < best[0]:
+                best = (off, made, traps, lock)
+            if off <= 2:
+                break
+    if best is not None:
+        _, made, traps, lock = best
+        return MazeOut(
+            id=f"made-{level}-{seed}",
+            name=recipe.name,
+            chapter=chapter_of(level),
+            grid=made.grid,
+            start=_spot(made.start),
+            facing=maze.facing(made.grid, made.start),
+            treasure=_spot(made.goal),
+            traps=[_spot(cell) for cell in traps],
+            point=recipe.point,
+            camera=recipe.camera,
+            study=recipe.study,
+            zooms=recipe.zooms,
+            overview=recipe.overview,
+            trail=recipe.trail,
+            gate=_spot(lock[0]) if lock else None,
+            key=_spot(lock[1]) if lock else None,
+        )
     raise RuntimeError(f"No maze for level {level}, seed {seed}.")

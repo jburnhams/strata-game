@@ -284,7 +284,6 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
                       </ChapterSplash>
                     )
                   }
-                  onStart={run.start}
                   onEnd={toMap}
                   busy={run.starting}
                 >

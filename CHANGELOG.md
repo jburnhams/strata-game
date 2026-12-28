@@ -12,6 +12,63 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
 - `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
 
+## 2026-12-28 (Games site: the maze, and cards that move)
+
+**The Treasure Maze is on the games site, and title cards grow and play under the mouse.** Asked: "render animated pic for the game to show on home page on mouse over", "Remove credits text from homepage. Add maze game".
+
+- The shelf has The Treasure Maze. Its "Games" button takes one tap there, and there are no surprise mazes (they need the server).
+- Each game has `cards/<slug>.mp4` beside its picture, rendered by `scripts/render_card.py --animate`. It is fetched only when a card is hovered or focused, and not for people who ask for reduced motion.
+- The home page no longer shows the credits text. `credits.json` still ships in the bundle.
+
+## 2026-12-28 (Levels go on by themselves)
+
+**Levels, chapter screens and chapters now follow one another without a press.** Asked: "Levels should auto advance to next - should be common strata game code".
+
+- `web/src/runs/`: **new** `useUnlessPressed.ts`; `Round.tsx` uses it, so tapping the picture or pressing arrows after winning no longer holds the next level back.
+- `web/src/chapters/`: **new** `useCountdown.ts`; `ChapterSplash.tsx` counts three, two, one on "Let's go!" and starts. `useBook.ts` goes from a finished chapter to the next one's splash screen; `ChapterMap.tsx` and `words.ts` lose the "Next chapter" button and its line. `publish.json` to match.
+- Turn the Day still waits for "Next day", so a day can be watched again.
+- `web/tests/integration/`: **new** `auto-advance.test.tsx`; Post Island and Potion Shop tests to match.
+
+## 2026-12-28 (Turn the Day: chapters)
+
+**Turn the Day is told in chapters, on the shared chapter map**, so every game with levels now is. Asked: "move the other two as well".
+
+- Six chapters: "What time is it?", "Morning and evening", "One after another", "Five at a time", "Get ready first" and "The busy town". Thirty days made by hand (`tests/utils/turn_the_day_levels.py`), four and a bonus one in each, with the clues the maker gives and held to its rules. The 7am bakery (`opening`) is the very first.
+- Behind a chapter's title the town itself has a day of that kind, from morning to evening, over and over. Behind the first it is the bakery opening.
+- The dice bring surprise days of one chapter. The ladder has the same twelve levels in the same order.
+- "Free day" is a button on the map, and no longer only what comes after the last day of a run.
+- **removed** Easier, Harder and "New set" from `RunRound`, and `start` from `useRun`: every game now has the map instead.
+- The whole town is there from the start. A day could name a place that was not built yet when the town was opened for the day before.
+- **fixed** `openTown` takes away the buildings in front of a place while the camera is there. With the library built, the bakery's close-up was the inside of its wall.
+
+## 2026-12-28
+
+**The maze climbs far more gently, over many more levels.** Asked: a much more gradual increase from chapter five, more chapters and lots more levels, and the small map kept for far longer.
+
+- `src/strata_game/treasure_maze.py`: twelve chapters after the first four instead of three, each with a set way length that rises level by level; the nearest of the tries to that length is kept. The small map is gone only in the last chapter, From memory.
+- `web/src/games/treasure-maze/{levels.json,chapters.json}`: written again by `tests/utils/treasure_maze_levels.py`; the first four chapters are unchanged. Ticks saved for later levels no longer match their mazes.
+- `web/tests/integration/TreasureMaze.test.tsx`: the countdown test takes a maze without the map.
+- `web/tests/integration/TurnTheDay.test.tsx`: the town is given 20 seconds to appear, not 10; CI on a busy runner failed on main and here before every building was in.
+
+**From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
+
+- `web/src/games/treasure-maze/{rules.ts,TreasureMazeView.tsx}`: Ahead walks one square a press and, held, on to the next turning, never round a bend, at a walking pace; Left and Right only turn a quarter, Turn back turns round; a held key counts once.
+- `web/src/games/treasure-maze/chapters.json`: the chapter's line says so.
+- `web/tests/`: all of it.
+
+**The maze's small map moves as you walk, and is there from the start.** Asked: the overview map should update smoothly, not in jumps, and be present from the start of a level.
+
+- `web/src/games/treasure-maze/{MiniMap.tsx,TreasureMazeView.tsx}`: the hero's dot is moved every frame; the map stays up while studying and looking from above, on every level that has one and comes down into the maze; presses go through it.
+- `web/tests/integration/TreasureMaze.test.tsx`: both.
+
+**Spoken clips for buttons, and no line for walking into a hedge.** Asked: some bits of dialogue had no audio clip; do not say "That way is a hedge", as it comes of holding a direction.
+
+- `web/src/games/treasure-maze/{TreasureMazeView.tsx,words.ts}`: the line is gone; button names are recorded; counted labels are said without the count; the press-the-maze area says nothing.
+- `web/src/chapters/words.ts`, `web/src/games/{silly-theatre/words.ts,turn-the-day/words.ts}`: names of buttons that had no clip.
+- `web/src/games/post-island/words.ts`, `web/publish.json`: Games and Skip moved to the lines every game has.
+- `web/src/games/turn-the-day/TurnTheDayView.tsx`: a bell's button says what it does.
+- `web/tests/integration/TreasureMaze.test.tsx`: a hedge says nothing.
+
 ## 2026-12-28 (Potion Shop: chapters)
 
 **Potion Shop is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all", then "move the other two as well".
@@ -124,6 +181,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 ## 2026-12-28 (Post Island faces straight on again)
 
 **The island is no longer turned.** Asked: "I only meant isometric as a reference to art style, please put back with same orientation so up and left and right still have clear meanings". The long lens and richer colours stay.
+
+## 2026-12-27 (Turn the Day: astronomical sky simulator and populated 7am bakery)
+
+**Real UK Sun, phased Moon, and northern-hemisphere stars with zero phantom shadows on moonless nights, plus a populated 7am Bakery opening with Baker Cow and Potion Shop customers carrying bread on `carry.two`.** Asked: "let's have an actual moon and sun and stars with realistic visibility and positioning for a set location and time of year (uk in spring say). think about actual light source and positioning - ie currently it's dark but they got shadows! have sunset and sunrise.", "the bakery opening at 7am - it needs populating - we need an oven, baked goods and shopkeeper and customers - use the potion shop animals."
+
+- `web/src/engine/block-scene.ts`, `web/src/engine/room.ts`: raised camera `far` to `360`, added `SunState.groundColour`, `BlockOptions.{unlit,castShadows,receiveShadows}`, `Block.lookAt()`, disabled shadows on `board()` panels, and added `Room.skyDome()` (inward-facing equirectangular UV sphere aligned to compass `(az, alt)`).
+- **new** `web/src/town/astronomy.ts`: pure UK ephemeris (`SKY_PRESETS` for spring/summer/autumn/winter at `51.5° N`), `altAzToUnit()`, `sunriseSunset()`, NOAA/Spencer solar position, inclined lunar orbit + phase + `brightLimbAngleRad` + daytime/night contrast `visibility`, and ~110 real northern-hemisphere stars (`STAR_CATALOG`) dimmed by solar depression, horizon extinction, and moonlight wash.
+- `web/src/town/day.ts`: `dayAt(minutes, location)` now drives clear/sky/ground colours and directional light from real solar/lunar altitude — `sunIntensity = 0` (`directSource: 'none'`) on moonless nights so nothing casts phantom shadows.
+- **new** `web/src/town/sky.ts`: `createSkyRig()` rendering the equirectangular atmospheric gradient, azimuth-wrapped sunrise/sunset glow, Belt of Venus, moonlight scatter halo, catalog stars, solar billboard, and phased lunar billboard with maria texture and earthshine.
+- **new** `web/src/town/bakery.ts`: `createBakeryStage()` populating the Bakery bay with oven + ember glow + rising baking puffs, scaled `shop counter`, Etch baked goods (`bread`, `baguette bread`, `croissant`, `bagel`, `cupcake`, `bread roll` crate), dynamic `OPEN`/`CLOSED` sign, Baker Cow (`cow`, `standing`), and 3 Potion Shop customers (`goat`, `fox`, `hedgehog`, `shopper`) carrying loaves attached to `carry.two` across `idle`, `on_time`, `too_early`, and `too_late` modes.
+- `web/src/town/{layout,scene,index}.ts`: fixed Bakery front-facing camera (`[-6.2, 3.8, -0.8] -> [-10, 1.5, -8.5]`), added horizon ground skirt (`260 × 260m`), `CAMERA_PRESETS` (`overview`, `east`, `west`, `sky`), `scale: 0.72` for the real Bakery model, `setLocation`, `setView`, `orbit`, `step`, and `TownBeat.bakery`.
+- `src/strata_game/turn_the_day.py`, `src/strata_game/ladders.py`, `tests/unit/test_turn_the_day.py`, `web/src/mocks/turn-the-day-runs.json`: Level 1 opening puzzle (`seed % 5 == 0`) starts at 5:00 am with the single 7:00 am Bakery bell (`halves: true`, `step: 60`); bumped `turn-the-day` ladder version from 1 to 2.
+- `web/src/games/turn-the-day/{story,words,TurnTheDayView}.ts(x)`: 4.8s bakery choreography & headlines, pointer-drag look-around, camera view buttons (`Town`, `Bakery`, `Sunrise`, `Sunset`, `Sky`), season selector, live sunrise/sunset/phase caption, and `dayAt(300)` initial room lighting.
 
 ## 2026-12-27 (Post Island: big steps and loops)
 

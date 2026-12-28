@@ -240,9 +240,9 @@ describe('Post Island', () => {
   })
 
   it.each([
-    ['start', 'Go on to the next one', true],
-    ['tour', 'the very last chapter', false],
-  ])('cheers at the end of a chapter: %s', async (id, said, goesOn) => {
+    ['start', true],
+    ['tour', false],
+  ])('goes on by itself at the end of a chapter: %s', async (id, goesOn) => {
     const own = LEVELS.filter(({ chapter }) => chapter === id)
     has({ done: own.map(level => level.id), last: id })
     const { user } = openApp('/games/post-island')
@@ -252,11 +252,10 @@ describe('Post Island', () => {
     await user.click(button('Go'))
     play(16)
     expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
-    expect(await screen.findByText(new RegExp(said), undefined, SLOW)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Next chapter' }) !== null).toBe(goesOn)
-    if (!goesOn) return
-    await user.click(button('Next chapter'))
-    await stage('So many parcels')
+    // Straight to the next chapter's splash screen, with no map on the way; only after the very last is there one.
+    if (goesOn) expect(await screen.findByRole('heading', { name: 'So many parcels' }, SLOW)).toBeInTheDocument()
+    else expect(await screen.findByText(/the very last chapter/, undefined, SLOW)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'All chapters' }) === null).toBe(goesOn)
   })
 
   it('keeps a player’s place with their profile, and adds to what is there', async () => {

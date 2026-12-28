@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { playBellNote, soundUrls } from '../../src/games/turn-the-day/assets'
+import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { helpFor } from '../../src/games/turn-the-day/help'
 import {
   type Day,
@@ -14,6 +15,7 @@ import {
   toggleHalf,
 } from '../../src/games/turn-the-day/rules'
 import { planOutcome, tellDay } from '../../src/games/turn-the-day/story'
+import { FIXED_LINES } from '../../src/games/turn-the-day/words'
 import made from '../../src/mocks/turn-the-day-runs.json'
 import { TURN_THE_DAY_TOWN } from '../../src/town'
 
@@ -101,8 +103,10 @@ describe('Turn the Day rules parity with Python', () => {
     const rightOutcomes = planOutcome(d, [420, 540, 660, 1140, 900], TURN_THE_DAY_TOWN)
     expect(rightOutcomes.every(o => o.kind === 'right')).toBe(true)
     const rightStory = tellDay(d, [420, 540, 660, 1140, 900], TURN_THE_DAY_TOWN)
-    expect(rightStory.sample(0).beat.walker?.mood).toBe('walk')
-    expect(rightStory.sample(2.0).beat.walker?.mood).toBe('pleased')
+    expect(rightStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
+    expect(rightStory.sample(0).beat.bakery?.mode).toBe('on_time')
+    expect(rightStory.sample(4.8).beat.walker?.mood).toBe('walk')
+    expect(rightStory.sample(6.8).beat.walker?.mood).toBe('pleased')
     expect(rightStory.sample(rightStory.duration).headline).toBe('Every bell rang right on time!')
 
     const wrongOutcomes = planOutcome(d, [420, 560, 480, 420, 565], TURN_THE_DAY_TOWN)
@@ -117,13 +121,28 @@ describe('Turn the Day rules parity with Python', () => {
     const wrongStory = tellDay(d, [420, 560, 480, 300, 900], TURN_THE_DAY_TOWN)
     expect(wrongStory.sample(wrongStory.duration).headline).toBe('Fix the loose bells and pull again.')
     expect(wrongStory.sample(2.0).beat.walker?.mood).toBe('startled')
-    expect(wrongStory.sample(4.2).beat.walker?.mood).toBe('pleased')
-    expect(wrongStory.sample(6.4).beat.walker?.mood).toBe('yawn')
-    expect(wrongStory.sample(8.6).beat.walker?.mood).toBe('grumpy')
+    expect(wrongStory.sample(4.2).beat.bakery?.mode).toBe('on_time')
+    expect(wrongStory.sample(9.0).beat.walker?.mood).toBe('yawn')
+    expect(wrongStory.sample(11.2).beat.walker?.mood).toBe('grumpy')
     expect(wrongStory.sample(wrongStory.duration).beat.walker?.mood).toBe('grumpy')
 
+    const earlyBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [300], TURN_THE_DAY_TOWN)
+    expect(earlyBakery.sample(0).beat.bakery?.mode).toBe('too_early')
+    expect(earlyBakery.sample(0).headline).toBe('The bakery opens: too dark and empty — the baker is cross!')
+
+    const lateBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [540], TURN_THE_DAY_TOWN)
+    expect(lateBakery.sample(0).beat.bakery?.mode).toBe('too_late')
+    expect(lateBakery.sample(0).headline).toBe('The bakery opens: hungry customers queuing outside — it’s still shut!')
+
+    // Midnight (rung=0) on the 7am bakery puzzle is wrong_half AND early (offBy=-420), so feedback stays too_early.
+    const earlyWrongHalfBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [0], TURN_THE_DAY_TOWN)
+    expect(earlyWrongHalfBakery.sample(0).outcomes[0]!.kind).toBe('wrong_half')
+    expect(earlyWrongHalfBakery.sample(0).beat.bakery?.mode).toBe('too_early')
+    expect(earlyWrongHalfBakery.sample(0).headline).toBe('The bakery opens: too dark and empty — the baker is cross!')
+
     const freeStory = tellDay(d, [420, 420, 420, 420, 420], TURN_THE_DAY_TOWN, true)
-    expect(freeStory.sample(0).headline).toContain('ding dong!')
+    expect(freeStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
+    expect(freeStory.sample(5.0).headline).toContain('ding dong!')
     expect(freeStory.sample(0).outcomes.every(o => o.kind === 'right')).toBe(true)
     expect(freeStory.sample(freeStory.duration).headline).toBe('What a lovely day!')
     expect(freeStory.sample(freeStory.duration).beat.walker?.mood).toBe('pleased')
@@ -168,5 +187,16 @@ describe('Turn the Day rules parity with Python', () => {
     hook.onended?.()
     expect(close).toHaveBeenCalledTimes(1)
     vi.unstubAllGlobals()
+  })
+})
+
+describe('Turn the Day chapters', () => {
+  it('has days made by hand that work out, each chapter with one to show', () => {
+    for (const day of LEVELS) {
+      const plan = day.bells.map(({ answer }) => answer)
+      expect(planOutcome(day, plan, TURN_THE_DAY_TOWN).every(({ kind }) => kind === 'right')).toBe(true)
+    }
+    for (const { id, show } of CHAPTERS) expect(LEVELS.find(level => level.id === show.id)!.chapter).toBe(id)
+    expect(FIXED_LINES.filter(line => line.length > 200)).toEqual([])
   })
 })

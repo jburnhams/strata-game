@@ -3,26 +3,42 @@
 
 import { etchModelUrl } from '../api'
 import type { Block, Lamp, Room, View } from '../engine'
-import { dayAt } from './day'
+import { SKY_PRESETS, type SkyLocation } from './astronomy'
+import { type BakeryMode, createBakeryStage } from './bakery'
+import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
+import { createSkyRig } from './sky'
 
 export type Mood = 'idle' | 'walk' | 'pleased' | 'startled' | 'yawn' | 'grumpy'
+export type CameraPreset = 'overview' | 'bakery' | 'east' | 'west' | 'sky'
 
 export type TownBeat = {
   readonly minutes: number
   readonly focus: string
   readonly walker?: { readonly fromNode: string; readonly toNode: string; readonly progress: number; readonly mood: Mood }
   readonly badge?: { readonly placeId: string; readonly colour: string }
+  readonly bakery?: { readonly mode: BakeryMode; readonly progress: number }
 }
 
 export type TownStage = {
-  readonly applyDay: (minutes: number) => void
+  readonly applyDay: (minutes: number) => DayLight
+  readonly setLocation: (location: SkyLocation) => DayLight
   readonly focusPlace: (placeId: string, seconds?: number) => void
+  readonly setView: (preset: CameraPreset, seconds?: number) => void
+  readonly orbit: (dYawDeg: number, dPitchDeg: number) => void
+  readonly step: (dt: number) => void
   readonly poseBeat: (beat: TownBeat, snap?: boolean) => void
   readonly reset: () => void
 }
 
-export const OVERVIEW: View = { from: [0, 26, -38], at: [0, 1.5, 0], fov: 36 }
+export const OVERVIEW: View = { from: [0, 12.5, -42], at: [0, 7.5, 4], fov: 46 }
+
+export const CAMERA_PRESETS: Readonly<Record<Exclude<CameraPreset, 'bakery'>, View>> = {
+  overview: OVERVIEW,
+  east: { from: [6, 5.5, -16], at: [-50, 18, -10], fov: 54 }, // Sunrise horizon (East = -X)
+  west: { from: [-6, 5.5, -16], at: [50, 18, -10], fov: 54 }, // Sunset horizon (West = +X)
+  sky: { from: [0, 3.0, -24], at: [0, 36, 40], fov: 62 }, // High South sky (Sun, Moon, stars)
+}
 
 const SURFACE_COLOURS: Readonly<Record<string, string>> = {
   grass: '#6b944f',
@@ -95,9 +111,28 @@ function interpolatePath(town: TownDocument, fromNode: string, toNode: string, p
   return [a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac, a.z + (b.z - a.z) * frac]
 }
 
-/** Open a miniature 3D town inside `room`. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
-export function openTown(room: Room, town: TownDocument, unlockedLevel: number, requiredPlaces: readonly string[] = []): TownStage {
-  const requiredBuildings = new Set(requiredPlaces.map(id => town.places[id]?.target_id).filter(Boolean))
+const BUILDING_SCALE: Readonly<Record<string, number>> = {
+  bakery: 0.72,
+}
+
+/** Whether a building would stand in front of the camera, or round it. The models are wider than their plots. */
+function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Vec3): boolean {
+  const reach = Math.max(w, d) * 0.8
+  return [0, 0.25, 0.5, 0.75, 1].some(
+    t => Math.abs(from[0] + (to[0] - from[0]) * t - x) < reach && Math.abs(from[2] + (to[2] - from[2]) * t - z) < reach,
+  )
+}
+
+/** Open a miniature 3D town inside `room`, with the buildings there are by a level, or all of them. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
+export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinity): TownStage {
+  // Wide unshadowed countryside ground skirt so terrain meets the sky dome cleanly at the horizon.
+  room.add('box', {
+    colour: '#4d6a3c',
+    at: [0, -0.25, 0],
+    size: [260, 0.1, 260],
+    castShadows: false,
+    receiveShadows: false,
+  })
 
   for (const patch of town.patches) {
     room.add('box', {
@@ -107,14 +142,27 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
     })
   }
 
+  const standing: { b: PlacedBuilding; model: Block }[] = []
   for (const b of town.buildings) {
-    if (b.unlock_level > unlockedLevel && !requiredBuildings.has(b.id)) continue
-    room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
+    if (b.unlock_level > unlockedLevel) continue
+    const model = room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
       at: [b.x, b.y, b.z],
       turn: b.yaw_deg,
+      scale: BUILDING_SCALE[b.building_type] ?? 1,
       instead: on => buildFallbackBuilding(room, b, on),
     })
+    if (b.building_type !== 'clock_tower') standing.push({ b, model }) // that one has the clock on it
   }
+
+  /** Takes away what is in front of a place while the camera is there, and puts it back. */
+  const clearFor = (place?: TownDocument['places'][string]) => {
+    for (const { b, model } of standing)
+      model.visible(!place || b.id === place.target_id || !inTheWay(b, place.camera_spot, place.camera_look_at))
+  }
+
+  const skyRig = createSkyRig(room)
+  const bakeryBuilding = town.buildings.find(b => b.building_type === 'bakery')!
+  const bakeryStage = createBakeryStage(room, bakeryBuilding)
 
   // Prominent 3D clock face mounted on the front (south/camera-facing -Z side) of the central Clock Tower.
   const tower = town.buildings.find(b => b.building_type === 'clock_tower')!
@@ -130,7 +178,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   minutePivot.place(0, 0, -0.1)
   room.add('box', { colour: '#9e2b25', at: [0, 0.58, 0], size: [0.11, 1.18, 0.08], on: minutePivot })
 
-  // Street lamps that turn on at dusk and stay lit overnight.
+  // Street lamps that turn on smoothly at dusk and stay lit overnight.
   const lamps: { light: Lamp; bulb: Block }[] = town.lamps.map(([lx, ly, lz]) => {
     room.add('post', { colour: '#2c3038', at: [lx, ly + 1.6, lz], size: [0.16, 3.2, 0.16] })
     const bulb = room.add('ball', { colour: '#ffdf8e', at: [lx, ly + 3.35, lz], size: [0.46, 0.46, 0.46], glow: 0.4 })
@@ -150,50 +198,118 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   const hideBeacons = () => {
     for (const sphere of beacons.values()) sphere.visible(false)
   }
-  let currentFocus = 'overview'
 
-  const applyDay = (minutes: number) => {
-    const light = dayAt(minutes)
-    room.setSky(light.skyHex)
+  let storyFocus = 'overview'
+  let currentMinutes = 480
+  let currentLocation: SkyLocation = SKY_PRESETS.spring
+  let currentView: View = OVERVIEW
+  let bakeryState: { mode: BakeryMode; progress: number } = { mode: 'idle', progress: 0 }
+  let currentLight: DayLight = dayAt(currentMinutes, currentLocation)
+
+  const cameraEye = (): Vec3 => {
+    const p = room.camera.transform.localPosition
+    return [p.x, p.y, p.z]
+  }
+
+  const refreshSkyAndLight = (): DayLight => {
+    currentLight = dayAt(currentMinutes, currentLocation)
+    room.setSky(currentLight.skyHex)
     room.setSun({
-      at: light.sunAt,
-      intensity: light.sunIntensity,
-      colour: light.sunColour,
-      skyColour: light.skyColour,
-      skyIntensity: light.skyIntensity,
+      at: currentLight.sunAt,
+      intensity: currentLight.sunIntensity,
+      colour: currentLight.sunColour,
+      skyColour: currentLight.skyColour,
+      skyIntensity: currentLight.skyIntensity,
+      groundColour: currentLight.groundColour,
     })
+    skyRig.update(currentLight, cameraEye())
     for (const lamp of lamps) {
-      lamp.light.shine(light.lampGlow * 18)
-      const s = 0.85 + light.lampGlow * 0.35
+      lamp.light.shine(currentLight.lampGlow * 18)
+      const s = 0.85 + currentLight.lampGlow * 0.35
       lamp.bulb.scale(s, s, s)
     }
-    const minDeg = (light.minutes % 60) * 6
-    const hourDeg = ((light.minutes % 720) / 720) * 360
-    // Camera faces +Z from -Z, so rolling clockwise around -Z is positive roll here.
+    const minDeg = (currentLight.minutes % 60) * 6
+    const hourDeg = ((currentLight.minutes % 720) / 720) * 360
     minutePivot.turn(0, 0, minDeg)
     hourPivot.turn(0, 0, hourDeg)
+    return currentLight
+  }
+
+  const applyDay = (minutes: number): DayLight => {
+    currentMinutes = minutes
+    const light = refreshSkyAndLight()
+    bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, 0)
+    return light
+  }
+
+  const setLocation = (location: SkyLocation): DayLight => {
+    currentLocation = location
+    return refreshSkyAndLight()
+  }
+
+  const lookAtView = (view: View, seconds: number) => {
+    currentView = view
+    room.look(view, seconds)
+    skyRig.update(currentLight, seconds === 0 ? view.from : cameraEye())
   }
 
   const focusPlace = (placeId: string, seconds = 0.5) => {
-    currentFocus = placeId
     if (placeId === 'overview') {
-      room.look(OVERVIEW, seconds)
+      clearFor()
+      lookAtView(OVERVIEW, seconds)
       return
     }
     const place = town.places[placeId]
+    clearFor(place)
     if (!place) {
-      currentFocus = 'overview'
-      room.look(OVERVIEW, seconds)
+      lookAtView(OVERVIEW, seconds)
       return
     }
-    room.look({ from: place.camera_spot, at: place.camera_look_at, fov: 36 }, seconds)
+    lookAtView({ from: place.camera_spot, at: place.camera_look_at, fov: 40 }, seconds)
+  }
+
+  const setView = (preset: CameraPreset, seconds = 0.45) => {
+    if (preset === 'bakery') {
+      focusPlace('bakery', seconds)
+      return
+    }
+    clearFor()
+    lookAtView(CAMERA_PRESETS[preset], seconds)
+  }
+
+  const orbit = (dYawDeg: number, dPitchDeg: number) => {
+    const [fx, fy, fz] = currentView.from
+    const [ax, ay, az] = currentView.at
+    const dx = ax - fx
+    const dy = ay - fy
+    const dz = az - fz
+    const dist = Math.hypot(dx, dy, dz)
+    const yaw = Math.atan2(dx, dz) + (dYawDeg * Math.PI) / 180
+    const pitch = Math.max(-0.55, Math.min(1.15, Math.asin(Math.max(-1, Math.min(1, dy / dist))) + (dPitchDeg * Math.PI) / 180))
+    const cp = Math.cos(pitch)
+    lookAtView(
+      {
+        from: currentView.from,
+        at: [fx + Math.sin(yaw) * cp * dist, fy + Math.sin(pitch) * dist, fz + Math.cos(yaw) * cp * dist],
+        fov: currentView.fov,
+      },
+      0,
+    )
+  }
+
+  const step = (dt: number) => {
+    skyRig.update(currentLight, cameraEye())
+    bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, dt)
   }
 
   const poseBeat = (beat: TownBeat, snap = false) => {
+    bakeryState = beat.bakery ?? { mode: 'idle', progress: 0 }
     applyDay(beat.minutes)
-    if (snap || beat.focus !== currentFocus) {
+    if (snap || beat.focus !== storyFocus) {
+      storyFocus = beat.focus
       focusPlace(beat.focus, snap ? 0 : 0.35)
     }
+    walker.visible(!beat.bakery)
     if (beat.walker) {
       const [wx, wy, wz] = interpolatePath(town, beat.walker.fromNode, beat.walker.toNode, beat.walker.progress)
       const bounce = beat.walker.mood === 'pleased' ? 0.35 : 0
@@ -207,7 +323,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
       walker.pose('idle', 0)
     }
     hideBeacons()
-    if (beat.badge) {
+    if (beat.badge && !beat.bakery) {
       const place = town.places[beat.badge.placeId]!
       let sphere = beacons.get(beat.badge.colour)
       if (!sphere) {
@@ -220,15 +336,19 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   }
 
   const reset = () => {
+    bakeryState = { mode: 'idle', progress: 0 }
+    walker.visible(true)
     walker.place(0, 0, 4.5)
     walker.turn(0, 0)
     walker.pose('idle', 0)
     hideBeacons()
-    currentFocus = 'overview'
-    room.look(OVERVIEW, 0)
+    clearFor()
+    storyFocus = 'overview'
+    lookAtView(OVERVIEW, 0)
+    bakeryStage.update(currentMinutes, 'idle', 0, 0)
   }
 
   applyDay(480)
   reset()
-  return { applyDay, focusPlace, poseBeat, reset }
+  return { applyDay, setLocation, focusPlace, setView, orbit, step, poseBeat, reset }
 }

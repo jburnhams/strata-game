@@ -1,5 +1,7 @@
-// Pure lighting and sky calculation for any minute of the day (0..1439).
-// Because every value depends only on `minutes`, winding the clock backwards reproduces the exact same light.
+// Physically grounded lighting and sky state for any minute of the day and UK location/season.
+// Pure function: winding the clock backwards reproduces exact sun/moon positions, starfield, and light.
+
+import { SKY_PRESETS, type SkyLocation, type SkySnapshot, skyAt, smoothstep } from './astronomy'
 
 export type DayPhase = 'night' | 'dawn' | 'morning' | 'midday' | 'afternoon' | 'dusk'
 
@@ -13,11 +15,15 @@ export type DayLight = {
   readonly sunColour: string
   readonly skyColour: string
   readonly skyIntensity: number
+  readonly groundColour: string
   readonly lampGlow: number
   readonly windowGlow: number
+  readonly directSource: 'sun' | 'moon' | 'none'
+  readonly sky: SkySnapshot
 }
 
 const DAY = 1440
+const LIGHT_RADIUS = 55
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -34,93 +40,105 @@ function toHex(r: number, g: number, b: number): string {
   return `#${part(r)}${part(g)}${part(b)}`
 }
 
-function mixHex(a: string, b: string, t: number): string {
+export function mixHex(a: string, b: string, t: number): string {
   const k = clamp01(t)
   const [ar, ag, ab] = parseHex(a)
   const [br, bg, bb] = parseHex(b)
   return toHex(mix(ar, br, k), mix(ag, bg, k), mix(ab, bb, k))
 }
 
-function phaseOf(m: number): DayPhase {
-  if (m < 330 || m >= 1260) return 'night'
-  if (m < 450) return 'dawn'
-  if (m < 690) return 'morning'
-  if (m < 870) return 'midday'
-  if (m < 1050) return 'afternoon'
-  return 'dusk'
-}
-
 const round2 = (v: number) => Math.round(v * 100) / 100
 
-function blendLight(a: DayLight, b: DayLight, t: number, minutes: number, phase: DayPhase): DayLight {
-  const k = clamp01(t)
-  return {
-    minutes,
-    phase,
-    isNight: phase === 'night',
-    skyHex: mixHex(a.skyHex, b.skyHex, k),
-    sunAt: [round2(mix(a.sunAt[0], b.sunAt[0], k)), round2(mix(a.sunAt[1], b.sunAt[1], k)), round2(mix(a.sunAt[2], b.sunAt[2], k))],
-    sunIntensity: round2(mix(a.sunIntensity, b.sunIntensity, k)),
-    sunColour: mixHex(a.sunColour, b.sunColour, k),
-    skyColour: mixHex(a.skyColour, b.skyColour, k),
-    skyIntensity: round2(mix(a.skyIntensity, b.skyIntensity, k)),
-    lampGlow: round2(mix(a.lampGlow, b.lampGlow, k)),
-    windowGlow: round2(mix(a.windowGlow, b.windowGlow, k)),
-  }
+function phaseOf(minutes: number, sunAltDeg: number): DayPhase {
+  if (sunAltDeg < -6) return 'night'
+  if (sunAltDeg < 8) return minutes < 780 ? 'dawn' : 'dusk'
+  if (minutes < 690) return 'morning'
+  if (minutes < 870) return 'midday'
+  return 'afternoon'
 }
 
-function dayArc(minutes: number, phase: DayPhase): DayLight {
-  const f = clamp01((minutes - 360) / (1200 - 360))
-  const angle = Math.PI * f
-  const elevation = Math.sin(angle)
-  const low = clamp01(1 - elevation * 2.2)
-  const skyBase =
-    minutes < 780 ? mixHex('#f5b988', '#89c7eb', clamp01(elevation * 1.4)) : mixHex('#e98e62', '#89c7eb', clamp01(elevation * 1.4))
-  return {
-    minutes,
-    phase,
-    isNight: phase === 'night',
-    skyHex: mixHex('#1d2a48', skyBase, clamp01(elevation * 3.5 + 0.15)),
-    sunAt: [round2(Math.cos(angle) * -42), round2(8 + elevation * 34), round2(-18 - elevation * 8)],
-    sunIntensity: round2(1.1 + elevation * 1.8),
-    sunColour: mixHex('#fff7e6', '#ffaa66', low),
-    skyColour: mixHex('#dceeff', '#ffcf9e', low * 0.65),
-    skyIntensity: round2(0.5 + elevation * 0.55),
-    lampGlow: round2(clamp01((0.28 - elevation) / 0.28)),
-    windowGlow: round2(clamp01((0.35 - elevation) / 0.35)),
-  }
+/** Floor elevation slightly so grazing directional shadow maps stay stable while intensity ramps down to 0. */
+function clampedLightPos(direction: readonly [number, number, number], minSinAlt: number): readonly [number, number, number] {
+  const [dx, dy, dz] = direction
+  const y = Math.max(dy, minSinAlt)
+  const len = Math.hypot(dx, y, dz)
+  return [round2((dx / len) * LIGHT_RADIUS), round2((y / len) * LIGHT_RADIUS), round2((dz / len) * LIGHT_RADIUS)]
 }
 
-function nightArc(minutes: number, phase: DayPhase): DayLight {
-  const nightSpan = 600
-  const nightMin = minutes >= 1185 ? minutes - 1200 : minutes >= 360 ? 600 : minutes + 240
-  const angle = Math.PI * clamp01(nightMin / nightSpan)
-  const lift = Math.sin(angle)
-  return {
-    minutes,
-    phase,
-    isNight: phase === 'night',
-    skyHex: mixHex('#101933', '#1f2e52', lift),
-    sunAt: [round2(Math.cos(angle) * 32), round2(10 + lift * 22), -18],
-    sunIntensity: round2(0.65 + lift * 0.35),
-    sunColour: '#b8d0ff',
-    skyColour: '#445c8a',
-    skyIntensity: 0.48,
-    lampGlow: 1,
-    windowGlow: minutes >= 330 && minutes < 360 ? 0.7 : 0.9,
-  }
-}
-
-/** Pure function mapping minutes since midnight to sky colour, sun/moon arc, lamp glow, and window glow. */
-export function dayAt(rawMinutes: number): DayLight {
+/** Compute physically grounded sky, Sun/Moon/zero-shadow light source, lamp glow, and window glow. */
+export function dayAt(rawMinutes: number, location: SkyLocation = SKY_PRESETS.spring): DayLight {
   const minutes = ((rawMinutes % DAY) + DAY) % DAY
-  const phase = phaseOf(minutes)
-  // Smooth 30-minute twilight blends across sunrise (06:00) and sunset (20:00) so lighting never snaps.
-  if (minutes >= 345 && minutes <= 375) {
-    return blendLight(nightArc(minutes, phase), dayArc(minutes, phase), (minutes - 345) / 30, minutes, phase)
+  const sky = skyAt(minutes, location)
+  const sunAlt = sky.sun.altitudeDeg
+  const moonAlt = sky.moon.altitudeDeg
+  const phase = phaseOf(minutes, sunAlt)
+  const isNight = phase === 'night'
+
+  // Atmospheric zenith/clear colour tracks actual solar elevation rather than fixed clock hours.
+  const nightSky = mixHex('#070b18', '#111c36', moonAlt > 0 ? smoothstep(0, 35, moonAlt) * sky.moon.illuminatedFraction : 0)
+  const twilightSky = mixHex('#1e2a50', minutes < 780 ? '#b87663' : '#b25e50', smoothstep(-10, -1, sunAlt) * 0.65)
+  const daySky = mixHex('#d98d60', '#79b8e6', smoothstep(0, 26, sunAlt))
+  const skyHex =
+    sunAlt < -1 ? mixHex(nightSky, twilightSky, smoothstep(-14, -1, sunAlt)) : mixHex(twilightSky, daySky, smoothstep(-1, 10, sunAlt))
+
+  // Sun active when above refraction horizon (-0.83°); Moon active only at night when actually above 0°; otherwise ZERO directional shadows.
+  let directSource: 'sun' | 'moon' | 'none' = 'none'
+  let sunAt: readonly [number, number, number] = [0, LIGHT_RADIUS, 0]
+  let sunIntensity = 0
+  let sunColour = '#fff5e2'
+
+  if (sunAlt > -0.83) {
+    directSource = 'sun'
+    sunAt = clampedLightPos(sky.sun.direction, Math.sin((3.5 * Math.PI) / 180))
+    const riseFade = smoothstep(-0.83, 6, sunAlt)
+    const highBoost = smoothstep(6, 42, sunAlt)
+    sunIntensity = round2(riseFade * (1.25 + highBoost * 1.45))
+    sunColour = mixHex('#ff6b2b', mixHex('#ffbe70', '#fff5e2', smoothstep(8, 28, sunAlt)), smoothstep(-0.83, 14, sunAlt))
+  } else if (moonAlt > 0 && sky.moon.illuminatedFraction > 0.05) {
+    directSource = 'moon'
+    sunAt = clampedLightPos(sky.moon.direction, Math.sin((4 * Math.PI) / 180))
+    const moonLift = smoothstep(0, 18, moonAlt)
+    const darkFactor = smoothstep(-0.83, -6, sunAlt)
+    sunIntensity = round2(0.34 * sky.moon.illuminatedFraction * moonLift * darkFactor)
+    sunColour = mixHex('#d8c8b8', '#b4cdff', smoothstep(0, 12, moonAlt))
   }
-  if (minutes >= 1185 && minutes <= 1215) {
-    return blendLight(dayArc(minutes, phase), nightArc(minutes, phase), (minutes - 1185) / 30, minutes, phase)
+
+  // Ambient hemispheric fill: dark starry indigo at night, gentle warm peach at twilight, crisp sky-blue + meadow bounce in daytime.
+  const twilightFill = mixHex('#1c2c52', minutes < 780 ? '#b0867a' : '#a86e68', smoothstep(-10, 0, sunAlt))
+  const dayFill = mixHex('#e8c7ab', '#c4e0ff', smoothstep(2, 24, sunAlt))
+  const skyColour = sunAlt < 0 ? twilightFill : mixHex(twilightFill, dayFill, smoothstep(0, 8, sunAlt))
+  const moonAmbient = moonAlt > 0 ? smoothstep(0, 30, moonAlt) * sky.moon.illuminatedFraction * 0.14 : 0
+  const skyIntensity = round2(
+    sunAlt < -6
+      ? 0.16 + moonAmbient
+      : sunAlt < 0
+        ? mix(0.16 + moonAmbient, 0.42, smoothstep(-6, 0, sunAlt))
+        : mix(0.42, 0.92, smoothstep(0, 30, sunAlt)),
+  )
+  const groundColour =
+    sunAlt < -4
+      ? '#080c18'
+      : sunAlt < 6
+        ? mixHex('#080c18', '#524034', smoothstep(-4, 6, sunAlt))
+        : mixHex('#524034', '#4d5c38', smoothstep(6, 22, sunAlt))
+
+  const lampGlow = round2(1 - smoothstep(-4, 3, sunAlt))
+  const windowGlow = round2(1 - smoothstep(-2, 7, sunAlt))
+
+  return {
+    minutes,
+    phase,
+    isNight,
+    skyHex,
+    sunAt,
+    sunIntensity,
+    sunColour,
+    skyColour,
+    skyIntensity,
+    groundColour,
+    lampGlow,
+    windowGlow,
+    directSource,
+    sky,
   }
-  return minutes > 375 && minutes < 1185 ? dayArc(minutes, phase) : nightArc(minutes, phase)
 }

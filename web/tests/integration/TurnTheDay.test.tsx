@@ -4,6 +4,7 @@ import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../../src/api'
+import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { ClockDial } from '../../src/games/turn-the-day/ClockDial'
 import { type Day, formatClock } from '../../src/games/turn-the-day/rules'
 import { TurnTheDayView } from '../../src/games/turn-the-day/TurnTheDayView'
@@ -35,6 +36,8 @@ vi.mock('@ignifx/core', async importOriginal => {
 
 let speech: ReturnType<typeof installFakeSpeech>
 beforeEach(() => {
+  localStorage.clear()
+  app = null
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
   speech = installFakeSpeech()
   vi.spyOn(Element.prototype, 'setPointerCapture').mockReturnValue()
@@ -70,6 +73,48 @@ async function openDay(day: Day, { level = 1 } = {}) {
 }
 
 describe('Turn the Day', () => {
+  it('has a day of its own behind a chapter’s title, then its days one after another, the next chapter, and surprise days', async () => {
+    const { user } = openApp('/games/turn-the-day?player=2')
+    const go = await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    expect(screen.getByRole('heading', { name: CHAPTERS[0]!.title })).toBeInTheDocument()
+    fireEvent.pointerDown(screen.getByRole('heading', { name: CHAPTERS[0]!.title })) // does not take hold of the town
+    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' }) // too soon, and nothing comes of it
+    stepSeconds(20) // over and over
+    expect(screen.queryByRole('button', { name: 'Pull the lever' })).toBeNull()
+    await user.click(go)
+    const own = LEVELS.filter(({ chapter, bonus }) => chapter === CHAPTERS[0]!.id && !bonus)
+    for (const [at, { name }] of own.entries()) {
+      expect(screen.getByText(`${name} (${at + 1}/4)`)).toBeInTheDocument()
+      for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
+      stepSeconds(9)
+      fireEvent.click(await screen.findByRole('button', { name: 'Next day' }, SLOW))
+    }
+    // Straight on to the next chapter's splash screen; this one's days are still under Chapters.
+    expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
+    expect(mock.runs.size).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    stepSeconds(1)
+
+    // Leaving in the middle of a day puts the town back, and the same day starts afresh.
+    await user.click(screen.getByRole('button', { name: `Level 1, ${own[0]!.name}, done` }))
+    for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
+    stepSeconds(1)
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    stepSeconds(1)
+
+    const surprise = `Surprise levels of ${CHAPTERS[0]!.title}`
+    server.use(startRunFails)
+    await user.click(screen.getByRole('button', { name: surprise }))
+    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('The surprises did not arrive.')
+    server.resetHandlers()
+    await user.click(screen.getByRole('button', { name: surprise }))
+    await screen.findByRole('button', { name: 'Pull the lever' }, SLOW)
+    expect(mock.runs.get(1)!.level).toBe(1)
+  })
+
   it('auto-starts a run, lets you turn the clock by buttons/keys/pointer, hang/unhang bells, and solve a day', async () => {
     const simple: Day = {
       id: 'simple-1',
@@ -142,6 +187,21 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: 'h' })
     act(() => app!.step(0))
 
+    // Camera view presets, season selector, and pointer-drag look-around on the 3D stage.
+    const stageRegion = screen.getByRole('region', { name: 'Clock Tower Square' }).parentElement!
+    fireEvent.click(screen.getByRole('button', { name: 'Bakery' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sunrise' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sunset' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sky' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Town' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Season' }), { target: { value: 'winter' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Season' }), { target: { value: 'spring' } })
+    fireEvent.pointerMove(stageRegion, { clientX: 50, clientY: 50, pointerId: 1 })
+    fireEvent.pointerDown(stageRegion, { clientX: 100, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(stageRegion, { clientX: 130, clientY: 85, pointerId: 1 })
+    fireEvent.pointerUp(stageRegion, { pointerId: 1 })
+    fireEvent.pointerCancel(stageRegion, { pointerId: 1 })
+
     // Scrub, pause, resume, replay, and run to completion. Pause must NOT expose "Next day" before finish.
     const slider = await screen.findByRole('slider', { name: 'Day time' })
     fireEvent.change(slider, { target: { value: '1.0' } })
@@ -150,13 +210,13 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Again!' }))
-    stepSeconds(7)
+    stepSeconds(9)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('status')).toHaveTextContent('Every bell rang right on time!')
     // Replaying a completed show does not double-report tries.
     const triesBeforeReplay = mock.runs.get(12)!.puzzles[0]!.tries
     fireEvent.click(screen.getByRole('button', { name: 'Again!' }))
-    stepSeconds(7)
+    stepSeconds(9)
     expect(mock.runs.get(12)!.puzzles[0]!.tries).toBe(triesBeforeReplay)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
   })
@@ -215,22 +275,17 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     expect(screen.getByRole('status')).toHaveTextContent('All bells look ready — pull the lever!')
 
-    // Start error state on fresh route with Retry button (also covers keydown while !day).
-    server.use(startRunFails)
-    const errView = openApp('/games/turn-the-day')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
-    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    errView.unmount()
-
-    // Failed run load (`play.failed`) also shows retry alert.
+    // A run that did not come can be asked for again.
     server.use(http.get('*/api/runs/:id', () => new HttpResponse(null, { status: 503 })))
-    const loadErr = openApp('/games/turn-the-day?run=99')
+    const loadErr = openApp('/games/turn-the-day?run=12')
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
+    server.resetHandlers()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     loadErr.unmount()
   })
 
-  it('opens Free day after finishing the last puzzle in a run and handles missing place focus gracefully', async () => {
+  it('goes back to the map after the last day of a run, has a Free day there, and handles missing place focus gracefully', async () => {
     const base = made.runs[0] as unknown as RunOut
     const puzzles = base.puzzles.map((p, idx) => ({ ...p, tries: Number(idx < 4), done: idx < 4 }))
     mock.runs.set(15, { ...base, id: 15, puzzles })
@@ -248,36 +303,91 @@ describe('Turn the Day', () => {
     stepSeconds(7)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Pick a chapter')
+    expect(screen.getByRole('button', { name: 'Chapters' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Free day' }))
     expect(await screen.findByText('Free day')).toBeInTheDocument()
     expect(lastDay.bells.length).toBeGreaterThan(0)
 
     // Watch a Free Day playback and return via "Plan another day".
     for (const k of ['1', '2', '3', '4', '5']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(13)
+    stepSeconds(16)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
+    // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
+    const seasonSelect = screen.getByLabelText('Season')
+    const clockBefore = screen.getByTestId('clock-readout').textContent
+    fireEvent.keyDown(seasonSelect, { key: 'ArrowRight' })
+    fireEvent.keyDown(seasonSelect, { key: 'Enter' })
+    expect(screen.getByTestId('clock-readout')).toHaveTextContent(clockBefore ?? '')
     expect(screen.getByRole('button', { name: 'Pull the lever' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Chapters' }))
+    expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
 
-    // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, and single-node / empty-path walker interpolation.
+    // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, skyRig states, and all 4 bakeryStage modes.
     server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
     const { openRoom } = await import('../../src/engine')
+    const { SKY_PRESETS } = await import('../../src/town')
     const fresh = await openPhysicsApp()
     try {
       const room = openRoom(fresh.app, () => undefined, { view: { from: [0, 10, -10], at: [0, 0, 0], fov: 36 } })
       const addSpy = vi.spyOn(room, 'add')
       const stage = openTown(room, TURN_THE_DAY_TOWN, 1)
       const afterSync = addSpy.mock.calls.length
-      const expectedAdds = (TURN_THE_DAY_TOWN.buildings.filter(b => b.unlock_level <= 1).length + 1) * 3
       await fresh.app.start()
-      await vi.waitFor(
-        () => {
-          fresh.step(0.1)
-          expect(addSpy.mock.calls.length).toBeGreaterThanOrEqual(afterSync + expectedAdds)
-        },
-        { timeout: 10_000 },
+      await vi.waitFor(() => {
+        fresh.step(0.1)
+        expect(addSpy.mock.calls.length).toBeGreaterThan(afterSync + 15)
+        expect(addSpy).toHaveBeenCalledWith('box', expect.objectContaining({ colour: '#dfd5c2' }))
+      }, SLOW)
+      // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
+      stage.setLocation(SKY_PRESETS.winter)
+      stage.applyDay(240)
+      stage.setLocation(SKY_PRESETS.spring)
+      stage.applyDay(360) // sunrise
+      stage.applyDay(780) // midday
+      stage.applyDay(1195) // sunset
+      stage.applyDay(1320) // moonlit evening
+      stage.applyDay(1320) // same key skips redraw
+      stage.setLocation({ ...SKY_PRESETS.spring, lunarAgeDays: 3.5 }) // waxing crescent (day + night)
+      stage.applyDay(960) // daytime crescent (darkAlpha === 0)
+      stage.applyDay(1260) // night crescent (darkAlpha > 0)
+      stage.setLocation({ ...SKY_PRESETS.spring, lunarAgeDays: 7.4 }) // quarter moon disc
+      stage.applyDay(1180)
+      stage.setLocation({ ...SKY_PRESETS.spring, lunarAgeDays: 10.8 })
+      // Cover carry.two bound-attachment branch on BakeryStage.
+      const { createBakeryStage } = await import('../../src/town')
+      const boundRoom = {
+        ...room,
+        model: (url: string, opts: Parameters<typeof room.model>[1]) => ({ ...room.model(url, opts), attach: () => true }),
+      }
+      const boundBakery = createBakeryStage(
+        boundRoom,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'bakery')!,
       )
+      boundBakery.update(420, 'on_time', 0.9, 0.1)
+      // Cover bakeryStage idle closed/open, puff burst timing, on_time phases, too_early phases, and too_late queue.
+      stage.applyDay(300) // closed
+      stage.step(0.5)
+      stage.applyDay(480) // open + idle warming puffs
+      stage.step(0.5)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.2 } }, true)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.8 } }, true)
+      stage.poseBeat({ minutes: 540, focus: 'bakery', bakery: { mode: 'too_late', progress: 0.5 } }, true)
+      for (const p of [0.02, 0.1, 0.25, 0.5, 0.95]) {
+        stage.poseBeat({ minutes: 420, focus: 'bakery', bakery: { mode: 'on_time', progress: p } }, true)
+      }
+      // Exercise setView presets and orbit clamping.
+      stage.setView('bakery', 0)
+      stage.setView('east', 0)
+      stage.setView('west', 0)
+      stage.setView('sky', 0)
+      stage.setView('overview', 0)
+      stage.orbit(45, 200)
+      stage.orbit(-45, -200)
       // Calling poseBeat twice with same focus skips redundant look transitions; snap=true snaps immediately; omitted walker resets deterministically; distinct badge colours create distinct beacons.
+      stage.reset()
       stage.focusPlace('no_such_place')
       const lookSpy = vi.spyOn(room, 'look')
       stage.poseBeat({
@@ -293,6 +403,16 @@ describe('Turn the Day', () => {
         badge: { placeId: 'bakery', colour: '#34a853' },
       })
       expect(lookSpy).toHaveBeenCalledTimes(1)
+      // Manual camera preset stays active while the same story beat continues.
+      stage.setView('sky', 0)
+      expect(lookSpy).toHaveBeenCalledTimes(2)
+      stage.poseBeat({
+        minutes: 1215,
+        focus: 'bakery',
+        walker: { fromNode: 'sq_center', toNode: 'sq_center', progress: 0.5, mood: 'pleased' },
+        badge: { placeId: 'bakery', colour: '#34a853' },
+      })
+      expect(lookSpy).toHaveBeenCalledTimes(2)
       stage.poseBeat(
         {
           minutes: 900,
@@ -301,7 +421,7 @@ describe('Turn the Day', () => {
         },
         true,
       )
-      expect(lookSpy).toHaveBeenCalledTimes(2)
+      expect(lookSpy).toHaveBeenCalledTimes(3)
       stage.poseBeat({ minutes: 900, focus: 'overview', walker: { fromNode: 'nope', toNode: 'sq_center', progress: 0.5, mood: 'grumpy' } })
     } finally {
       fresh.app.dispose()
@@ -406,6 +526,7 @@ describe('Turn the Day', () => {
       const fb = renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
         route: '/?run=19&from=flashtap',
       })
+      fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
       expect(await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
@@ -433,6 +554,7 @@ describe('Turn the Day', () => {
       renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
         route: '/?run=20&from=flashtap',
       })
+      fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
       await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
@@ -449,6 +571,7 @@ describe('Turn the Day', () => {
       }
       await waitFor(() => expect(mock.runs.get(20)!.puzzles[4]!.done).toBe(true), SLOW)
       expect(screen.queryByText('Free day')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
     } finally {
       vi.unstubAllGlobals()
     }

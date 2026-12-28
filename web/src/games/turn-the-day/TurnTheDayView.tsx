@@ -1,15 +1,17 @@
 // Turn the Day: set the town's clock, hang each bell on its hook, pull the lever, and watch the whole day unfold.
-import { Link2, Play, Pause, RotateCcw, Ticket, Volume2, VolumeX, HelpCircle } from 'lucide-react'
+// The days are told in chapters. The town stays open behind all their pages, and has a day of its own on a splash screen.
+import { LayoutGrid, Link2, Play, Pause, RotateCcw, Ticket, Volume2, VolumeX, HelpCircle } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, Slider } from 'strata-react'
+import { Button, NativeSelect, Slider } from 'strata-react'
+import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { createPlayhead, type Playhead, RoomStage, type Sequence, useSounds } from '../../engine'
-import { usePlay, useRun } from '../../runs'
 import { HoldButton } from '../../screens/HoldButton'
 import { Loading } from '../../screens/Loading'
 import { Narration, SayButtons } from '../../speech'
-import { openTown, OVERVIEW, placeForJob, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
+import { type CameraPreset, dayAt, openTown, OVERVIEW, type SeasonId, SKY_PRESETS, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
 import type { GameComponentProps } from '../registry'
 import { playBellNote, soundUrls } from './assets'
+import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { ClockDial } from './ClockDial'
 import { helpFor, type VisualHint } from './help'
 import { type Day, formatClock, judge, jumpHour, looseBells, stepTime, toggleHalf } from './rules'
@@ -42,23 +44,33 @@ type ShowState = {
   readonly solved: boolean
 }
 
-const keepsKey = (target: EventTarget | null, key: string) =>
-  target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
+const MORNING = 480
 
-export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
-  const { id, start, starting, failed } = useRun('turn-the-day', playerId)
-  const play = usePlay<Day>(id)
+const keepsKey = (target: EventTarget | null, key: string) =>
+  target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a, select' : 'input, select, [role=radiogroup]') !== null
+
+export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
+  const play = useBookPlay<Day, Level>({ slug: 'turn-the-day', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const [freeDay, setFreeDay] = useState(false)
 
-  const open = useEffectEvent(() => {
-    if (id === null && !starting) start()
-  })
-  useEffect(() => open(), [])
-
   const day = freeDay ? FREE_DAY : play.puzzle
-  const run = play.run
+  /** The page over the town, if there is one, and then whose splash screen it is. */
+  const over = freeDay || play.on === 'levels' ? null : play.on
+  const showing = over === 'splash' ? play.chapter : null
+  const demo = useMemo(() => {
+    if (showing === null) return null
+    const { show } = CHAPTERS[showing]!
+    const story = tellDay(
+      show,
+      show.bells.map(({ answer }) => answer),
+      TURN_THE_DAY_TOWN,
+    )
+    const head = createPlayhead(story.duration)
+    head.play()
+    return { story, head }
+  }, [showing])
   const [clockMin, setClockMin] = useState(0)
   const [hung, setHung] = useState<(number | null)[]>([])
   const [locked, setLocked] = useState<boolean[]>([])
@@ -68,16 +80,26 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
   const [helped, setHelped] = useState(false)
   const [show, setShow] = useState<ShowState | null>(null)
   const [town, setTown] = useState<TownStage | null>(null)
+  const [season, setSeason] = useState<SeasonId>('spring')
   const [roomReady, setRoomReady] = useState(false)
+  const dragRef = useRef<{ x: number; y: number } | null>(null)
   const headRef = useRef<Playhead | null>(null)
   const storyRef = useRef<Sequence<DayFrame> | null>(null)
   const planRef = useRef<readonly number[]>([])
   const lastCueTime = useRef(0)
   const reported = useRef(false)
 
-  const requiredPlaces = useMemo(() => (day ? day.bells.map(bell => placeForJob(TURN_THE_DAY_TOWN, bell.job).id) : []), [day])
+  /** The town as it is when nothing is going on, at this time. */
+  const settle = (minutes: number) => {
+    setShow(null)
+    headRef.current = null
+    storyRef.current = null
+    town?.applyDay(minutes)
+    town?.reset()
+  }
 
-  const loadDay = useEffectEvent((next: Day) => {
+  const loadDay = useEffectEvent((next: Day | null) => {
+    if (!next) return settle(MORNING)
     setClockMin(next.start)
     setHung(next.bells.map(() => null))
     setLocked(next.bells.map(() => false))
@@ -85,16 +107,12 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
     setVisualHint('none')
     setMisses(0)
     setHelped(false)
-    setShow(null)
-    headRef.current = null
-    storyRef.current = null
-    town?.applyDay(next.start)
-    town?.reset()
+    settle(next.start)
   })
+  useEffect(() => loadDay(day), [day?.id, showing])
 
-  useEffect(() => {
-    if (day) loadDay(day)
-  }, [day?.id])
+  const wake = useEffectEvent(() => void town?.applyDay(day ? clockMin : MORNING))
+  useEffect(() => wake(), [town])
 
   const setClock = useCallback(
     (next: number) => {
@@ -147,7 +165,7 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
 
   const askDot = () => {
     if (!day || show || freeDay) return
-    const plan = hung.map(v => v ?? clockMin)
+    const plan = hung.map((v, i) => (v !== null ? v : clockMin === day.bells[i]!.answer ? (clockMin + 1) % 1440 : clockMin))
     const stage = misses + 1
     setMisses(stage)
     applyAdvice(helpFor(day, plan, stage))
@@ -183,13 +201,22 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
     setShow(null)
     headRef.current = null
     storyRef.current = null
-    if (!play.next() && !play.flashtap) setFreeDay(true)
+    play.next()
   }
 
   const onFrame = useCallback(
     (dt: number) => {
+      if (demo) {
+        town?.step(dt)
+        if (demo.head.tick(dt)) demo.head.play() // over and over, without a sound
+        const { beat } = demo.story.sample(demo.head.time)
+        town?.poseBeat(beat.bakery ? beat : { ...beat, focus: 'overview' }) // the whole town, where there is no scene to see
+        return
+      }
       const head = headRef.current
       const story = storyRef.current
+      const paused = Boolean(head && story && !head.playing)
+      town?.step(paused ? 0 : dt)
       if (!head || !story || !head.playing) return
       const before = head.time
       const ended = head.tick(dt)
@@ -210,7 +237,7 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
         endShow(freeDay || judge(day!, activePlan).every(off => off === 0), [...activePlan])
       }
     },
-    [day, freeDay, heard, muted, town],
+    [day, demo, freeDay, heard, muted, town],
   )
 
   const tickFallback = useEffectEvent((dt: number) => onFrame(dt))
@@ -262,26 +289,54 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
   const narrationLines = useMemo(() => (day ? [...FIXED_LINES, ...day.bells.map(bell => bell.says)] : FIXED_LINES), [day])
 
   const activeFrame = show ? show.story.sample(show.time) : null
-  const roomOptions = useMemo(
-    () => ({
+  const activeLocation = SKY_PRESETS[season]
+  const activeLight = useMemo(() => dayAt(clockMin, activeLocation), [clockMin, activeLocation])
+  const roomOptions = useMemo(() => {
+    const start = dayAt(300, SKY_PRESETS.spring)
+    return {
       view: OVERVIEW,
-      dusk: '#22304d',
-      duskStrength: 0.45,
-      moon: { from: [24, 18, -20] as const, colour: '#c5d8ff', strength: 0.8 },
-    }),
-    [],
-  )
+      dusk: start.skyColour,
+      duskStrength: start.skyIntensity,
+      moon: { from: start.sunAt, colour: start.sunColour, strength: start.sunIntensity },
+    }
+  }, [])
+  const cameraButtons: readonly { readonly id: CameraPreset; readonly label: string }[] = [
+    { id: 'overview', label: 'Town' },
+    { id: 'bakery', label: 'Bakery' },
+    { id: 'east', label: 'Sunrise' },
+    { id: 'west', label: 'Sunset' },
+    { id: 'sky', label: 'Sky' },
+  ]
 
   return (
     <Narration game="turn-the-day" lines={narrationLines}>
       <SayButtons muted={muted}>
-        <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-3 sm:p-4">
+        <div className={`flex flex-col gap-3 bg-background p-3 sm:p-4 ${over ? 'h-dvh' : 'min-h-screen'}`}>
           <header className="flex flex-wrap items-center gap-2 sm:gap-3">
             {!play.flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
             <h1 className="type-heading">Turn the Day</h1>
-            {run && !freeDay && (
+            {!play.flashtap && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!play.book || over === 'map' || play.starting}
+                onClick={() => {
+                  setFreeDay(false)
+                  play.toMap()
+                }}
+              >
+                <LayoutGrid aria-hidden />
+                Chapters
+              </Button>
+            )}
+            {over === 'map' && (
+              <Button size="sm" variant="outline" disabled={play.starting} onClick={() => setFreeDay(true)}>
+                Free day
+              </Button>
+            )}
+            {day && !freeDay && (
               <span className="rounded-control bg-info-subtle px-2 py-0.5 type-body-sm">
-                Level {run.level}: {run.name} ({play.position + 1}/{run.puzzles.length})
+                {day.name} ({play.position + 1}/{play.count})
               </span>
             )}
             {freeDay && <span className="rounded-control bg-info-subtle px-2 py-0.5 type-body-sm">Free day</span>}
@@ -298,16 +353,21 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
             </Button>
           </header>
 
-          {(failed || play.failed) && (
+          {play.failed && (
             <div
               role="alert"
               className="flex flex-wrap items-center gap-2 rounded-control border border-danger bg-surface px-3 py-2 type-body"
             >
               <span>Could not start the day. Try again.</span>
-              <Button size="sm" variant="outline" disabled={starting} onClick={() => start()}>
+              <Button size="sm" variant="outline" onClick={play.retry}>
                 Try again
               </Button>
             </div>
+          )}
+          {play.refused && (
+            <p role="alert" className="rounded-control border border-danger bg-surface px-3 py-2 type-body">
+              The surprises did not arrive. Try again.
+            </p>
           )}
           {play.unsaved && (
             <div
@@ -320,180 +380,251 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
               </Button>
             </div>
           )}
-          {!day && !failed && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} />}
+          {!day && !over && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} />}
 
-          {day && (
-            <main className="grid gap-3 lg:grid-cols-[1fr_20rem]">
-              <section className="flex flex-col gap-3">
-                <div className="relative h-64 sm:h-80 lg:h-96">
+          {(day || over) && (
+            // The town is the same one under every page, so what is round it only changes its shape.
+            <div role={over ? undefined : 'main'} className={over ? 'grid min-h-0 flex-1' : 'grid gap-3 lg:grid-cols-[1fr_20rem]'}>
+              <section className="flex min-h-0 flex-col gap-3">
+                <div
+                  className={`relative ${over ? 'min-h-0 flex-1' : 'h-64 touch-none sm:h-80 lg:h-96'}`}
+                  onPointerDown={ev => {
+                    dragRef.current = { x: ev.clientX, y: ev.clientY }
+                    ev.currentTarget.setPointerCapture(ev.pointerId)
+                  }}
+                  onPointerMove={ev => {
+                    if (!dragRef.current) return
+                    const dx = ev.clientX - dragRef.current.x
+                    const dy = ev.clientY - dragRef.current.y
+                    dragRef.current = { x: ev.clientX, y: ev.clientY }
+                    town?.orbit(dx * 0.25, -dy * 0.22)
+                  }}
+                  onPointerUp={() => {
+                    dragRef.current = null
+                  }}
+                  onPointerCancel={() => {
+                    dragRef.current = null
+                  }}
+                >
                   <RoomStage
                     label="Clock Tower Square"
                     room={roomOptions}
                     webgpuAvailable={webgpuAvailable}
-                    className="size-full"
+                    className={`size-full ${over && webgpuAvailable === false ? 'invisible' : ''}`}
                     onFrame={onFrame}
                     onOpen={room => {
-                      const stage = openTown(room, TURN_THE_DAY_TOWN, run!.level, requiredPlaces)
-                      stage.applyDay(day.start)
+                      const stage = openTown(room, TURN_THE_DAY_TOWN)
+                      stage.setLocation(activeLocation)
                       setTown(stage)
                       setRoomReady(true)
                     }}
                   />
+                  {over && (
+                    <div className="absolute inset-0 p-2" onPointerDown={ev => ev.stopPropagation()}>
+                      {showing === null ? (
+                        <ChapterMap
+                          book={play.book!}
+                          praise={play.praise}
+                          muted={muted}
+                          wide
+                          onFresh={play.surprise}
+                          busy={play.starting}
+                        />
+                      ) : (
+                        // The picture is the town itself, behind it.
+                        <ChapterSplash chapter={CHAPTERS[showing]!} at={showing} muted={muted} wide onGo={play.begin}>
+                          {null}
+                        </ChapterSplash>
+                      )}
+                    </div>
+                  )}
                 </div>
-                {webgpuAvailable === false && (
-                  <p className="rounded-control border border-border bg-surface px-3 py-2 type-body-sm text-muted-foreground">
-                    Playing in clock mode (3D view needs WebGPU).
-                  </p>
-                )}
+                {day && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface px-2.5 py-2">
+                      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Camera views">
+                        {cameraButtons.map(btn => (
+                          <Button key={btn.id} size="sm" variant="outline" onClick={() => town?.setView(btn.id)}>
+                            {btn.label}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="w-32 shrink-0">
+                        <NativeSelect
+                          aria-label="Season"
+                          value={season}
+                          onChange={ev => {
+                            const next = ev.target.value as SeasonId
+                            setSeason(next)
+                            town?.setLocation(SKY_PRESETS[next])
+                          }}
+                        >
+                          <option value="spring">Spring</option>
+                          <option value="summer">Summer</option>
+                          <option value="autumn">Autumn</option>
+                          <option value="winter">Winter</option>
+                        </NativeSelect>
+                      </div>
+                      <span className="ms-auto type-body-sm text-muted-foreground">
+                        {activeLocation.label} · Sunrise {formatClock(activeLight.sky.sun.sunriseMinutes, true)} · Sunset{' '}
+                        {formatClock(activeLight.sky.sun.sunsetMinutes, true)} · {activeLight.sky.moon.phaseName}
+                      </span>
+                    </div>
+                    {webgpuAvailable === false && (
+                      <p className="rounded-control border border-border bg-surface px-3 py-2 type-body-sm text-muted-foreground">
+                        Playing in clock mode (3D view needs WebGPU).
+                      </p>
+                    )}
 
-                <p role="status" aria-live="polite" className="rounded-control border border-border bg-surface px-3 py-2 type-body">
-                  {message}
-                </p>
+                    <p role="status" aria-live="polite" className="rounded-control border border-border bg-surface px-3 py-2 type-body">
+                      {message}
+                    </p>
 
-                {show && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface p-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        if (show.head.playing) show.head.pause()
-                        else show.head.play()
-                        setShow({ ...show, playing: show.head.playing })
-                      }}
-                    >
-                      {show.playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-                      {show.playing ? 'Pause' : 'Play'}
-                    </Button>
-                    <Slider
-                      aria-label="Day time"
-                      hideValue
-                      min={0}
-                      max={show.story.duration}
-                      step={0.1}
-                      value={show.time}
-                      onChange={val => {
-                        show.head.seek(val)
-                        lastCueTime.current = val
-                        const frame = show.story.sample(val)
-                        town?.poseBeat(frame.beat, true)
-                        setShow({ ...show, time: val, playing: false })
-                        setMessage(frame.headline)
-                      }}
-                    />
-                    <Button size="sm" variant="outline" onClick={() => replay(show)}>
-                      <RotateCcw aria-hidden />
-                      Again!
-                    </Button>
-                  </div>
-                )}
-
-                <ol aria-label="Today's bells" className="grid gap-2 sm:grid-cols-2">
-                  {day.bells.map((bell, idx) => {
-                    const value = hung[idx] ?? null
-                    const isLocked = locked[idx] ?? false
-                    const isActive = activeFrame?.activeIndex === idx
-                    const shortLabel = JOB_LABELS[bell.job]!
-                    return (
-                      <li
-                        key={bell.job}
-                        className={`flex flex-col gap-1.5 rounded-control border p-2.5 ${
-                          isActive ? 'border-primary bg-info-subtle' : 'border-border bg-surface'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-1.5 type-heading">
-                            {bell.to !== null && <Link2 aria-hidden className="size-4 text-muted-foreground" />}
-                            {idx + 1}. {shortLabel}
-                          </span>
-                          {bell.ticket && (
-                            <span className="flex items-center gap-1 rounded-control border border-border bg-background px-1.5 py-0.5 type-body-sm tabular-nums">
-                              <Ticket aria-hidden className="size-3.5" />
-                              {bell.ticket}
-                            </span>
-                          )}
-                        </div>
-                        <p className="type-body-sm text-muted-foreground">{bell.says}</p>
+                    {show && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface p-2">
                         <Button
                           size="sm"
-                          variant={value === null ? 'outline' : 'secondary'}
-                          disabled={Boolean(show) || isLocked}
-                          onClick={() => toggleBell(idx)}
-                          aria-label={
-                            value === null
-                              ? `Hang bell ${idx + 1} (${shortLabel}) at ${formatClock(clockMin, day.halves)}`
-                              : isLocked
-                                ? `Bell ${idx + 1} locked at ${formatClock(value, day.halves)}`
-                                : `Take bell ${idx + 1} (${shortLabel}) off ${formatClock(value, day.halves)}`
-                          }
+                          variant="outline"
+                          onClick={() => {
+                            if (show.head.playing) show.head.pause()
+                            else show.head.play()
+                            setShow({ ...show, playing: show.head.playing })
+                          }}
                         >
-                          {value === null
-                            ? `Hang at ${formatClock(clockMin, day.halves)}`
-                            : isLocked
-                              ? `Done: ${formatClock(value, day.halves)}`
-                              : `Take off (${formatClock(value, day.halves)})`}
+                          {show.playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+                          {show.playing ? 'Pause' : 'Play'}
                         </Button>
-                      </li>
-                    )
-                  })}
-                </ol>
+                        <Slider
+                          aria-label="Day time"
+                          hideValue
+                          min={0}
+                          max={show.story.duration}
+                          step={0.1}
+                          value={show.time}
+                          onChange={val => {
+                            show.head.seek(val)
+                            lastCueTime.current = val
+                            const frame = show.story.sample(val)
+                            town?.poseBeat(frame.beat, true)
+                            setShow({ ...show, time: val, playing: false })
+                            setMessage(frame.headline)
+                          }}
+                        />
+                        <Button size="sm" variant="outline" onClick={() => replay(show)}>
+                          <RotateCcw aria-hidden />
+                          Again!
+                        </Button>
+                      </div>
+                    )}
+
+                    <ol aria-label="Today's bells" className="grid gap-2 sm:grid-cols-2">
+                      {day.bells.map((bell, idx) => {
+                        const value = hung[idx] ?? null
+                        const isLocked = locked[idx] ?? false
+                        const isActive = activeFrame?.activeIndex === idx
+                        const shortLabel = JOB_LABELS[bell.job]!
+                        return (
+                          <li
+                            key={bell.job}
+                            className={`flex flex-col gap-1.5 rounded-control border p-2.5 ${
+                              isActive ? 'border-primary bg-info-subtle' : 'border-border bg-surface'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-1.5 type-heading">
+                                {bell.to !== null && <Link2 aria-hidden className="size-4 text-muted-foreground" />}
+                                {idx + 1}. {shortLabel}
+                              </span>
+                              {bell.ticket && (
+                                <span className="flex items-center gap-1 rounded-control border border-border bg-background px-1.5 py-0.5 type-body-sm tabular-nums">
+                                  <Ticket aria-hidden className="size-3.5" />
+                                  {bell.ticket}
+                                </span>
+                              )}
+                            </div>
+                            <p className="type-body-sm text-muted-foreground">{bell.says}</p>
+                            <Button
+                              size="sm"
+                              variant={value === null ? 'outline' : 'secondary'}
+                              disabled={Boolean(show) || isLocked}
+                              onClick={() => toggleBell(idx)}
+                              data-say={value === null ? 'Hang the bell' : 'Take the bell off'}
+                              aria-label={
+                                value === null
+                                  ? `Hang bell ${idx + 1} (${shortLabel}) at ${formatClock(clockMin, day.halves)}`
+                                  : isLocked
+                                    ? `Bell ${idx + 1} locked at ${formatClock(value, day.halves)}`
+                                    : `Take bell ${idx + 1} (${shortLabel}) off ${formatClock(value, day.halves)}`
+                              }
+                            >
+                              {value === null
+                                ? `Hang at ${formatClock(clockMin, day.halves)}`
+                                : isLocked
+                                  ? `Done: ${formatClock(value, day.halves)}`
+                                  : `Take off (${formatClock(value, day.halves)})`}
+                            </Button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </>
+                )}
               </section>
 
-              <aside className="flex flex-col gap-3">
-                <ClockDial
-                  minutes={clockMin}
-                  step={day.step}
-                  halves={day.halves}
-                  disabled={Boolean(show)}
-                  visualHint={visualHint}
-                  onChange={setClock}
-                />
+              {day && (
+                <aside className="flex flex-col gap-3">
+                  <ClockDial
+                    minutes={clockMin}
+                    step={day.step}
+                    halves={day.halves}
+                    disabled={Boolean(show)}
+                    visualHint={visualHint}
+                    onChange={setClock}
+                  />
 
-                <div className="flex flex-col gap-2">
-                  {show &&
-                  show.solved &&
-                  show.finished &&
-                  !freeDay &&
-                  !(play.flashtap && play.run && play.run.puzzles.every(p => p.done)) ? (
-                    <Button variant="default" disabled={Boolean(play.unsaved)} onClick={advanceNext}>
-                      Next day
-                    </Button>
-                  ) : show && show.finished && freeDay ? (
-                    <Button
-                      variant="default"
-                      onClick={() => {
-                        setShow(null)
-                        headRef.current = null
-                        storyRef.current = null
-                      }}
-                    >
-                      Plan another day
-                    </Button>
-                  ) : show && show.finished && !show.solved ? (
-                    <Button
-                      variant="default"
-                      onClick={() => {
-                        setShow(null)
-                        headRef.current = null
-                        storyRef.current = null
-                      }}
-                    >
-                      Mend loose bells
-                    </Button>
-                  ) : (
-                    <Button variant="default" disabled={!allHung || Boolean(show)} onClick={pullLever}>
-                      Pull the lever
-                    </Button>
-                  )}
+                  <div className="flex flex-col gap-2">
+                    {show && show.solved && show.finished && !freeDay && !(play.flashtap && play.position === play.count - 1) ? (
+                      <Button variant="default" disabled={Boolean(play.unsaved)} onClick={advanceNext}>
+                        Next day
+                      </Button>
+                    ) : show && show.finished && freeDay ? (
+                      <Button
+                        variant="default"
+                        onClick={() => {
+                          setShow(null)
+                          headRef.current = null
+                          storyRef.current = null
+                        }}
+                      >
+                        Plan another day
+                      </Button>
+                    ) : show && show.finished && !show.solved ? (
+                      <Button
+                        variant="default"
+                        onClick={() => {
+                          setShow(null)
+                          headRef.current = null
+                          storyRef.current = null
+                        }}
+                      >
+                        Mend loose bells
+                      </Button>
+                    ) : (
+                      <Button variant="default" disabled={!allHung || Boolean(show)} onClick={pullLever}>
+                        Pull the lever
+                      </Button>
+                    )}
 
-                  {!freeDay && (
-                    <Button variant="outline" disabled={Boolean(show)} onClick={askDot}>
-                      <HelpCircle aria-hidden />
-                      Ask Dot
-                    </Button>
-                  )}
-                </div>
-              </aside>
-            </main>
+                    {!freeDay && (
+                      <Button variant="outline" disabled={Boolean(show)} onClick={askDot}>
+                        <HelpCircle aria-hidden />
+                        Ask Dot
+                      </Button>
+                    )}
+                  </div>
+                </aside>
+              )}
+            </div>
           )}
         </div>
       </SayButtons>

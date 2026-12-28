@@ -1,4 +1,6 @@
 // All spoken lines and short picture labels for Turn the Day (speech goes through `Narration`).
+import { chapterLines } from '../../chapters'
+import { CHAPTERS, LEVELS } from './chapters'
 
 export const JOB_LABELS: Readonly<Record<string, string>> = {
   'The bakery opens': 'Bakery',
@@ -39,4 +41,28 @@ export const FIXED_LINES: readonly string[] = [
   'All bells look ready — pull the lever!',
   'What a lovely day!',
   'Free day! Ring any bell at any time.',
+  // Buttons, said as they are pressed.
+  'Town',
+  'Bakery',
+  'Sunrise',
+  'Sunset',
+  'Sky',
+  'Try again',
+  'Save it again',
+  'Play',
+  'Pause',
+  'Again!',
+  'Next day',
+  'Plan another day',
+  'Mend loose bells',
+  'Pull the lever',
+  'Ask Dot',
+  'Hang the bell',
+  'Take the bell off',
+  'The bakery opens: warm bread for everyone!',
+  'The bakery opens: too dark and empty — the baker is cross!',
+  'The bakery opens: hungry customers queuing outside — it’s still shut!',
+  'Free day',
+  ...chapterLines(CHAPTERS),
+  ...new Set(LEVELS.flatMap(({ bells }) => bells.map(({ says }) => says))),
 ]

@@ -70,6 +70,11 @@ export const PROMPT_LINES: readonly string[] = [
     ...LEVELS.map(r => r.ask),
     ...LADDER_ASKS,
     FREE_STAGE_PROMPT,
+    // Buttons, said as they are pressed.
+    'Free stage',
+    'Real-world facts',
+    'Games',
+    'Chapters',
     'You did it!',
     'Boo! Not quite — try again!',
     'Not quite — try again!',

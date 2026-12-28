@@ -1,7 +1,7 @@
 # The static edition
 
 Some games are also published as plain files, so they can be played without a server. Only what is listed in
-`web/src/static/games.ts` goes out: today Post Island, with its hand-made levels. Surprise levels and players
+`web/src/static/games.ts` goes out: today Post Island and The Treasure Maze, with their hand-made levels. Surprise levels and players
 need the server and are not in it; what has been done is kept on the device.
 
 ## What makes it
@@ -23,9 +23,11 @@ deploying and kept out of this repository. Nothing deploys by itself. After a ch
 1. In the pull request that changes what the games use or say: `UPDATE_PUBLISH=1 npm run test:unit` in `web/` (a test
    fails until you do), and commit `web/publish.json`.
 2. From the repository root, on a machine with Etch, strata-models, `ffmpeg` and `gh`: `./game export --release`, and
-   commit `deploy/pages.json`. It refuses any asset without an open licence. The card picture it takes is
-   `~/.game/cards/<slug>.jpg`, which the app also shows while a game loads (1200 by 630); for a new Post Island one, first run
-   `<python with bpy> scripts/render_card.py --font <heavy .ttf> --out ~/.game/cards/post-island.jpg`.
+   commit `deploy/pages.json`. It refuses any asset without an open licence. Each game needs two
+   files in `~/.game/cards/`: `<slug>.jpg` (1200 by 630), which the app also shows while a game loads, and `<slug>.mp4`,
+   the short loop the shelf plays under a mouse. Both are ray-traced by
+   `<python with bpy> scripts/render_card.py --game <slug> --font <heavy .ttf> --out ~/.game/cards/<slug>.jpg`, and the
+   same again with `--animate` and `--out ~/.game/cards/<slug>.mp4` (needs `ffmpeg`).
 3. From an up-to-date `main`: `STATIC_DOMAIN=<address> scripts/deploy-static`.
 
 ## Looking at it first

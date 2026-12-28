@@ -268,7 +268,6 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
                   </ChapterSplash>
                 )
               }
-              onStart={bag.start}
               onEnd={toMap}
               busy={bag.starting}
             >
