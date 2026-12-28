@@ -550,11 +550,6 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               <p className="absolute bottom-0 left-0 w-max max-w-64 rounded-surface bg-card px-4 py-2 type-heading">{said.text}</p>
             </div>
           )}
-          {!watching && pouring && said.note && (
-            <div ref={spot('bramble')} className="pointer-events-none absolute">
-              <p className="absolute bottom-0 left-0 w-max max-w-64 rounded-surface bg-card px-4 py-2 type-heading">{said.note}</p>
-            </div>
-          )}
           <div data-teach="picture" className="pointer-events-none absolute inset-0" />
           {watching ? (
             <div className="absolute inset-x-3 bottom-3 mx-auto max-w-xl" onPointerDown={event => event.stopPropagation()}>

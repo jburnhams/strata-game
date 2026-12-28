@@ -127,7 +127,8 @@ describe('Potion Shop', () => {
     await user.click(button('Let’s go!'))
     play(2)
     const first = LEVELS.filter(({ chapter }) => chapter === CHAPTERS[0]!.id)
-    expect(screen.getByText('A half is the same as two quarters.')).toBeInTheDocument() // Bramble's help, in her bubble
+    expect(status()).toContain('A half is the same as two quarters.') // Bramble's help is said, not drawn
+    expect(screen.queryByText('A half is the same as two quarters.')).toBeNull()
     for (const order of first.slice(0, 4)) serve(order)
     // Straight on to the next chapter's splash screen; its levels and the last one's bonuses are still under Chapters.
     expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
