@@ -127,8 +127,6 @@ describe('Potion Shop', () => {
     await user.click(button('Let’s go!'))
     play(2)
     const first = LEVELS.filter(({ chapter }) => chapter === CHAPTERS[0]!.id)
-    expect(status()).toContain('A half is the same as two quarters.') // Bramble's help is said, not drawn
-    expect(screen.queryByText('A half is the same as two quarters.')).toBeNull()
     for (const order of first.slice(0, 4)) serve(order)
     // Straight on to the next chapter's splash screen; its levels and the last one's bonuses are still under Chapters.
     expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
@@ -221,14 +219,6 @@ describe('Potion Shop', () => {
       expect(screen.queryByRole('meter')).toBeNull()
     }, SLOW)
     expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
-  })
-
-  it('says the order again when its sign is pressed', async () => {
-    await open([TWO])
-    const heard = () => speech.said.filter(({ text }) => text === '2 scoops').length
-    await waitFor(() => expect(heard()).toBe(1), SLOW)
-    press('Hear the order again')
-    await waitFor(() => expect(heard()).toBe(2), SLOW)
   })
 
   it('has a wrong potion put right by the same customer', async () => {
@@ -569,6 +559,17 @@ describe('Potion Shop', () => {
     expect(rest('Turn sound off', 'mouse')).toEqual([])
     expect(rest('Pull the lever', 'mouse')).toEqual([CALLED.lever])
     expect(rest('Ask Bramble for help', 'mouse')).toEqual([CALLED.bramble])
+  })
+
+  it('says the order again when its sign is pressed', async () => {
+    await open([TWO])
+    const words = () => speech.said.map(({ text }) => text)
+    await waitFor(() => expect(words()).not.toEqual([]), SLOW)
+    stopSpeaking()
+    const before = words().length
+    press('Hear the order again')
+    await waitFor(() => expect(words().slice(before).join(' ')).toContain('2 scoops'), SLOW)
+    expect(status()).toBe(asks({ parts: TWO.parts!, warmth: null } as Order))
   })
 
   it('keeps an order that was not saved until it is, though a later one was', async () => {

@@ -80,7 +80,7 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
     }
     // A jar and a ladle of different sizes: what each does is the thing to know.
     if (order.ladle !== scale.step) return { say: sizes(scale.step, order.ladle), on: 'jug', hint: { glow: around(scale, stop) } }
-    if (marked(scale)) return { say: lineFor(scale, stop), on: 'jug', hint: { glow: [stop] } }
+    if (marked(scale)) return { say: lineFor(stop, scale), on: 'jug', hint: { glow: [stop] } }
     if (!scale.number) return { say: unmarked(stop), on: 'jug', hint: {} }
     return { say: lookFor(scale, stop, 'jug'), on: 'jug', hint: { glow: around(scale, stop) } }
   }
@@ -93,12 +93,13 @@ export const marked = ({ number, mark, top }: Scale) => !number && mark < top
 
 const ORDINALS = ['first', 'second', 'third', 'fourth']
 
-/** Which line to look for, on such a jug. */
-export function lineFor(scale: Scale, value: number): string {
-  if (value === scale.top) return 'Fill it right to the top.'
-  // A jug in quarters has a long line half way, which is worth knowing by itself.
-  if (scale.top === 8 && value === 4) return 'Look for the long line in the middle. That is half.'
-  return `Count the lines from the bottom. Look for the ${ORDINALS[value / scale.mark - 1]} line.`
+/** Which line to look for, on such a jug: eighths of one cut in quarters, or else one of its thirds or fifths. */
+export function lineFor(value: number, { top, mark }: Pick<Scale, 'top' | 'mark'> = { top: 8, mark: 2 }): string {
+  if (value === top) return 'Fill it right to the top.'
+  if (top !== 8) return `Look for the ${ORDINALS[value / mark - 1]} line from the bottom.`
+  if (value === 4) return 'Look for the long line in the middle. That is half.'
+  if (value === 2) return 'Look for the first line. That is a quarter.'
+  return value === 6 ? 'Look for the third line. That is three quarters.' : unmarked(value)
 }
 
 const nearest = (scale: Scale, value: number) => Math.max(scale.number, Math.round(value / scale.number) * scale.number)

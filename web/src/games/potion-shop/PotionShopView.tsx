@@ -27,7 +27,7 @@ const STREAM = 6
 const SHOWS = 4
 
 type Phase = 'opening' | 'arriving' | 'pouring' | 'serving'
-type Said = { readonly text: string; readonly by: 'customer' | 'bramble'; readonly n: number; note?: string }
+type Said = { readonly text: string; readonly by: 'customer' | 'bramble'; readonly n: number }
 
 /** The jars on the counter: what is asked for, among others that are not. */
 export function jarsFor(order: Order): Thing[] {
@@ -98,8 +98,8 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
   const showingMap = over === 'map'
   const jars = useMemo(() => (order ? jarsFor(order) : []), [order])
 
-  const say = (text: string, by: Said['by'] = 'customer', note = '') => {
-    setSaid(before => ({ text, by, note, n: before.n + 1 }))
+  const say = (text: string, by: Said['by'] = 'customer') => {
+    setSaid(before => ({ text, by, n: before.n + 1 }))
     shop?.bramble.talk(by === 'bramble' && text !== '')
   }
 
@@ -112,8 +112,8 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
     say('')
   }
 
-  /** The customer asks, and on an early jug Bramble adds what it comes to. */
-  const ask = (next: Order) => say(asks(next), 'customer', factsFor(next))
+  /** The customer asks, and on an early jug Bramble adds what it comes to: spoken only, so that it hides no jar. */
+  const ask = (next: Order) => say([asks(next), factsFor(next)].filter(Boolean).join(' '))
 
   const ready = (into: Shop, next: Order) => {
     into.sign(true)
@@ -446,7 +446,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
   }
   return (
     <Narration game="potion-shop" lines={LINES} parts={PARTS} split={phrases}>
-      <Spoken key={said.n} text={aloud(said)} muted={muted} />
+      <Spoken key={said.n} text={said.text} muted={muted} />
       <SayThings muted={muted} of={order?.id} tell={named}>
         <div ref={page} className="relative h-dvh overflow-hidden bg-background" onPointerDown={poke}>
           <RoomStage
@@ -487,16 +487,6 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
                 {...held(() => doing.take())}
                 className={SPOT}
               />
-              {closed === null && (
-                <button
-                  ref={spot('sign')}
-                  type="button"
-                  aria-label="Hear the order again"
-                  data-speaks=""
-                  onClick={() => ask(order!)}
-                  className={SPOT}
-                />
-              )}
               {order?.stove && (
                 <>
                   <button
@@ -533,6 +523,16 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               )}
             </>
           )}
+          {pouring && closed === null && (
+            <button
+              ref={spot('sign')}
+              type="button"
+              aria-label="Hear the order again"
+              data-speaks=""
+              onClick={() => ask(order!)}
+              className={SPOT}
+            />
+          )}
           {phase !== 'opening' && (
             <button
               ref={spot('lever')}
@@ -558,7 +558,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
           ) : (
             !over && (
               <p role="status" className="sr-only">
-                {aloud(said)}
+                {said.text}
               </p>
             )
           )}
@@ -648,9 +648,6 @@ function Notice({ text, children }: { text: string; children?: ReactNode }) {
     </div>
   )
 }
-
-/** Everything that is being said: the line, and what Bramble adds to it. */
-const aloud = ({ text, note }: Said) => (note ? `${text} ${note}` : text)
 
 /** Says a line once, when it is shown. */
 function Spoken({ text, muted }: { text: string; muted: boolean }) {

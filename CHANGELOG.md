@@ -2,17 +2,21 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
-## 2026-12-28 (Potion Shop: thirds, fifths and the order read again)
+## 2026-12-28 (Potion Shop: what parts of a jug come to)
 
-**The order can be tapped to hear it again, and there are chapters in thirds and fifths.** Asked: "allow clicking the order to read it out again. Also have asks for two and four quarters. Also have thirds and fifths", then "they should include ones equivalent to others ... so people learn that 3 thirds is a whole".
+**On the jugs with lines and no numbers, Bramble adds a line to each order, such as "Two quarters is the same as a half."** Asked: "on easier levels add additional help to all (ie one quarter is half a half, or two quarters is a half)", and then that it is spoken, with no bubble over the jars.
 
-- `web/src/games/potion-shop/PotionShopView.tsx`: a button over the order's sign says the order again.
-- `src/strata_game/potion_shop.py`: "Quarters" now asks for one to four quarters (two quarters is asked for as that, not as a half); new "Thirds" and "Fifths" after it, up to three thirds and five fifths. `ladders.py`: the ladder is version 3.
-- `tests/utils/potion_shop_levels.py`, `chapters.json`, `levels.json`, `potion-shop-runs.json`: their orders.
-- `help.ts`, `voice.ts`: which line to count to, and what each part of a jug comes to or is the same as. On the jugs with lines and no numbers Bramble adds such a line to every order ("One quarter is half of a half"), asked then as "on easier levels add additional help to all". It is spoken, with no bubble, since one hid the jars ("Hiding the jars is bad"); tapping the sign says it again. Every new line recorded.
-- `words.ts`: the order and Bramble's line are separate clips. `registry.ts`, `README.md`, `docs/overview.md`: thirty-four chapters.
-- The quarter lessons that now ask for something else have new ids, so a finished old one is not counted for them.
-- `tests/unit/test_potion_shop.py`: the number of levels. `web/tests/unit/potion-shop.test.ts`: the lines to count to and the added lines. `web/tests/integration/PotionShop.test.tsx`: the sign read again, Bramble's line and the new numbering. `web/tests/integration/potion-shop-room.test.ts`: the new numbering.
+- `help.ts`: the lines. `PotionShopView.tsx`: said after the order, and again when the sign is pressed. `words.ts`: the order and the added line are separate clips. `voice.ts`: recorded with the rest.
+- `web/tests/unit/potion-shop.test.ts`, `web/tests/integration/PotionShop.test.tsx`: tests to match.
+
+## 2026-12-28 (Potion Shop: hear the order again; two and four quarters, thirds and fifths)
+
+**Pressing the order's sign says it again, and there are more fractions to pour.** Asked: clicking the order reads it out again; asks for two and four quarters; thirds and fifths.
+
+- `web/src/games/potion-shop/PotionShopView.tsx`: a button over the sign says the order again.
+- `src/strata_game/potion_shop.py`: quarters are asked for in every count, so two quarters and four quarters too; **new** chapters `thirds` and `fifths`, with a line at each part. `src/strata_game/ladders.py`: the ladder is version 3, since levels after them have moved, so players start again from level 1.
+- `web/src/games/potion-shop/{help,voice}.ts`, `chapters.json`, `levels.json`, `web/src/games/registry.ts`, `README.md`: help, spoken lines, words and orders for them.
+- `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_levels.py`, `web/src/mocks/potion-shop-runs.json`, `web/tests/integration/PotionShop.test.tsx`: held to the above.
 
 ## 2026-12-28 (Post Island & The Silly Theatre: shared TileStrip, full screen, and mobile layouts)
 

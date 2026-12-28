@@ -162,3 +162,13 @@ def test_every_order_made_by_hand_can_be_poured_as_fairly_as_the_random_ones(lev
         assert 20 <= made.warmth <= 90
     warmth = made.warmth or SHOP_WARMTH
     assert judge(made, {part.thing: part.amount for part in made.parts}, warmth) == {}
+
+
+@pytest.mark.parametrize(
+    ("chapter", "cut", "noun"), [("quarters", 4, "quarter"), ("thirds", 3, "third"), ("fifths", 5, "fifth")]
+)
+def test_a_jug_is_asked_for_in_every_count_of_its_parts(chapter: str, cut: int, noun: str):
+    made = [make(level_of(chapter), seed) for seed in SEEDS]
+    asked = {one.parts[0].asked: one.parts[0].amount * cut / one.jug.top for one in made}
+    counts = ("a", "two", "three", "four", "five")[:cut]
+    assert asked == {f"{count} {noun}{'s' if n else ''} of a jug": n + 1 for n, count in enumerate(counts)}

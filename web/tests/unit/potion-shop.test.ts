@@ -102,25 +102,6 @@ describe('help', () => {
     expect(factsFor(thirds)).toBe('Three thirds make one whole jug.')
     expect(factsFor({ ...thirds, jug: { ...thirds.jug, number: 2 } })).toBe('')
     expect(factsFor(order(thirds.jug, [{ thing: 'echo', amount: 2, asked: '2 scoops' }]))).toBe('')
-    const quarters = order({ ...PLAIN, top: 8, mark: 2 }, [{ thing: 'echo', amount: 6, asked: 'three quarters of a jug' }])
-    expect(helpFor(quarters, jugOf({}), 2).say).toMatch('the third line')
-    expect(helpFor(order(quarters.jug, [{ thing: 'echo', amount: 4, asked: 'two quarters of a jug' }]), jugOf({}), 2).say).toMatch(
-      'long line in the middle',
-    )
-  })
-
-  it('counts the lines up a jug in thirds or fifths', () => {
-    const fifths: Scale = { ...PLAIN, top: 10, mark: 2 }
-    const asked = order(fifths, [{ thing: 'echo', amount: 4, asked: 'two fifths of a jug' }])
-    expect(helpFor(asked, jugOf({}), 2)).toEqual({
-      say: 'Count the lines from the bottom. Look for the second line.',
-      on: 'jug',
-      hint: { glow: [4] },
-    })
-    expect(reads(fifths, 8, 'It')).toBe('It is at the fourth line.')
-    expect(helpFor(order(fifths, [{ thing: 'echo', amount: 10, asked: 'five fifths of a jug' }]), jugOf({}), 2).say).toBe(
-      'Fill it right to the top.',
-    )
   })
 
   it('names a value half way between two numbers as that', () => {

@@ -282,7 +282,7 @@ describe('the shop', () => {
     shop.hint('jug', { glow: [4] })
     expect(lit()).toEqual([1, 0])
     lit()
-    shop.welcome(level(8), ['echo'], newJug(level(8))) // no lines at all
+    shop.welcome(level(6), ['echo'], newJug(level(6))) // no lines at all
     expect(lit()).toEqual([0, 0])
     shop.welcome({ ...level(9), parts: [] }, ['echo'], { layers: [], warmth: 10 })
     expect(pen.wrote).toContain('Anything you like!')
