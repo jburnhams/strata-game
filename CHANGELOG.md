@@ -12,6 +12,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The map maker starts a level with an if from a long straight way with something low on it, as those are not come upon by chance.
 - Twelve maps made by hand, ten new kinds of made-up level: seventy-five in all, ladder version 9.
 
+## 2026-12-28 (Post Island faces straight on again)
+
+**The island is no longer turned.** Asked: "I only meant isometric as a reference to art style, please put back with same orientation so up and left and right still have clear meanings". The long lens and richer colours stay.
+
 ## 2026-12-27 (Post Island: big steps and loops)
 
 **Two new chapters bring in cleverer cards: a big step goes two squares at once, and a loop does the next card or two again and again.** Asked: "having finite cards, the more complex cards like a double move, or a conditional, or an until or a loop". Until and if come next.
