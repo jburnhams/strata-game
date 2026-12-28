@@ -182,13 +182,30 @@ describe('plantHedge', () => {
     )
   })
 
+  it('leaves the body plain when Etch has no foliage to give', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })))
+    const { scene, dress } = fakeScene()
+    plantHedge(scene, grid)
+    await settle()
+    expect(dress).not.toHaveBeenCalled()
+  })
+
   it('has nothing to sway in a maze with no hedge', () => {
     const { scene } = fakeScene()
     expect(() => plantHedge(scene, ['.']).live(1)).not.toThrow()
   })
 
   it('draws nothing more once the level has been left', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })))
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 1, height: 1, close: vi.fn() }))
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        getContext = () => ({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }) })
+      },
+    )
+    vi.stubGlobal('fetch', (url: URL) =>
+      Promise.resolve(url.pathname.endsWith('canopy.png') ? new Response('picture') : new Response('', { status: 404 })),
+    )
     const { scene, entity, mocks, dress } = fakeScene()
     plantHedge(scene, grid)
     entity.isDestroyed = true

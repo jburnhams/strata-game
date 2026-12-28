@@ -164,8 +164,11 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         gravity = null
       }
       for (const push of late.splice(0)) push()
-      onFrame(dt)
-      moveCamera(dt)
+      try {
+        onFrame(dt)
+      } finally {
+        moveCamera(dt) // the camera still gets where it was going, however the game's step went
+      }
     },
     {
       sky: '#0b0a12',

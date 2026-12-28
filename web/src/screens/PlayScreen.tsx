@@ -6,6 +6,7 @@ import { Button, ButtonLink, EmptyState, useLoad } from 'strata-react'
 import { createHttpStorageBackend } from 'strata-react/game'
 import { api, keys, storageBaseUrl } from '../api'
 import { findGame, type GameDefinition, type RunResult } from '../games/registry'
+import { GameGuard } from './GameGuard'
 import { Loading } from './Loading'
 
 export function PlayScreen({ webgpuAvailable }: { webgpuAvailable?: boolean }) {
@@ -126,18 +127,20 @@ function GameSession({
           </div>
         </div>
       )}
-      <Suspense fallback={<Loading slug={game.slug} title={game.title} share={0} />}>
-        <LazyGame
-          initialMode={mode}
-          initialPack={pack}
-          defaultLook={defaultLook}
-          storage={storage}
-          playerId={profileId ?? undefined}
-          webgpuAvailable={webgpuAvailable}
-          onExit={() => void navigate(profileId !== null ? `/?player=${profileId}` : '/')}
-          onFinishRun={run => void submitScore(run)}
-        />
-      </Suspense>
+      <GameGuard home={profileId !== null ? `/?player=${profileId}` : '/'}>
+        <Suspense fallback={<Loading slug={game.slug} title={game.title} share={0} />}>
+          <LazyGame
+            initialMode={mode}
+            initialPack={pack}
+            defaultLook={defaultLook}
+            storage={storage}
+            playerId={profileId ?? undefined}
+            webgpuAvailable={webgpuAvailable}
+            onExit={() => void navigate(profileId !== null ? `/?player=${profileId}` : '/')}
+            onFinishRun={run => void submitScore(run)}
+          />
+        </Suspense>
+      </GameGuard>
     </div>
   )
 }

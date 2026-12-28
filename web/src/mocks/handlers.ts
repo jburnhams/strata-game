@@ -125,7 +125,9 @@ async function startRun(slug: string, request: Request) {
 
 async function reportGo(params: PathParams, request: Request) {
   const go = (await request.json()) as { tries: number; helped: boolean; done: boolean }
-  const run = mock.runs.get(Number(params.id))!
+  // A go sent as its test ended can arrive after the runs are gone: the answer is the server's for a run it has not got.
+  const run = mock.runs.get(Number(params.id))
+  if (!run) return refused(`There is no run ${String(params.id)}.`, 404)
   const position = Number(params.position)
   if (run.puzzles[position]!.done) return HttpResponse.json(run)
   const puzzles = run.puzzles.with(position, { ...run.puzzles[position]!, ...go, score: Number(go.done) })

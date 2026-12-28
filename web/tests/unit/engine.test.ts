@@ -140,6 +140,23 @@ describe('openBlockScene', () => {
     app.dispose()
   })
 
+  it('says once that a game’s step has thrown, however many pictures follow', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const clock = createManualClock()
+    const app = await createApp({ headless: true, clock, logLevel: 'error' })
+    openBlockScene(app, () => {
+      throw new Error('a block step')
+    })
+    await app.start()
+    for (let picture = 0; picture < 30; picture += 1) {
+      clock.advance(16)
+      app.step(1 / 60)
+    }
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
+    app.dispose()
+  })
+
   it('places blocks, clears them, and calls back each frame', async () => {
     const clock = createManualClock()
     const app = await createApp({ headless: true, clock, logLevel: 'error' })
@@ -363,7 +380,8 @@ describe('openBlockScene', () => {
     }
     let nodesMap = new Map<string, object>()
     Object.defineProperty(app, 'lite', { get: () => ({ engine: {} }), configurable: true })
-    Object.defineProperty(modelComp, 'animations', { get: () => [walk, idle], configurable: true })
+    const clips = [walk, idle] // the model's own, the same list however many copies of it are on show
+    Object.defineProperty(modelComp, 'animations', { get: () => clips, configurable: true })
     Object.defineProperty(modelComp, 'nodes', { get: () => nodesMap, configurable: true })
     const attachSpy = vi.spyOn(modelComp, 'attachToNode').mockImplementation(bone => bone === 'head')
 
@@ -393,6 +411,32 @@ describe('openBlockScene', () => {
     expect(actor.attach('head', hat)).toBe(true) // already attached via flushAttachments
     expect(actor.attach('missing', hat)).toBe(false)
     expect(attachSpy).toHaveBeenCalledWith('head', hat.entity)
+
+    // Another copy of the model, posed after the first has gone. The engine lets only one manager hold a model's clips, so it
+    // must use the one that is there: a second would throw (the potions spilt after a mop-up).
+    actor.entity.destroy()
+    const again = scene.model('actor.glb', { instead: () => undefined })
+    asked[1]!.done(handle)
+    await vi.waitFor(() => expect(again.entity.children).toHaveLength(1))
+    const copy = again.entity.children[0]!.getComponent(Model)!
+    Object.defineProperty(copy, 'animations', { get: () => clips, configurable: true })
+    const second = { ...headNode, position: { ...headNode.position, set: vi.fn() } }
+    Object.defineProperty(copy, 'nodes', { get: () => new Map([['head', second]]), configurable: true })
+    headNode.position.set.mockClear()
+    again.pose('walk', 0.5)
+    expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
+    // It moves its own head, not the first copy's.
+    expect(second.position.set).toHaveBeenCalledWith(0, 2, 0)
+    expect(headNode.position.set).not.toHaveBeenCalled()
+
+    // A pose that cannot be struck says so and lets the game go on.
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    animMocks.updateAnimationManager.mockImplementationOnce(() => {
+      throw new Error('no pose')
+    })
+    expect(() => again.pose('walk', 0.5)).not.toThrow()
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
 
     // Keep camera fixed on step when fixedCamera was provided.
     const camZ = app.world.findByName('camera')!.transform.position.z
