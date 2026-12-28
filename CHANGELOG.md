@@ -22,6 +22,15 @@ Asked for: more robust error handling so games do not break, a repeated failure 
 - `web/src/engine/block-scene.ts`: one animation manager for each loaded model, not for each copy. A model's clips are shared by its copies and only one manager may hold them, so a copy posed after the first was mopped up (or beside it) threw. Affects every game built on the block scene.
 - `web/tests/unit/engine.test.ts`: a second copy posed after the first has gone.
 
+## 2026-12-28 (Treasure Maze: a living hedge)
+
+**The hedge is a living hedge, not blocks.** Asked: "Shouldn't be able to see the blocks - it should vary in height, width, colour shades, loads of complexity, movement including creatures, seamless blend to lower detail (coarse) in distance".
+
+- **new** `web/src/games/treasure-maze/hedge-shape.ts`: one body through every hedge cell, its height and edge wandering, with sprigs over the top and the sides.
+- **new** `web/src/games/treasure-maze/hedge.ts`: Etch's eight hedge parts and robin; leaves stir in the wind, robins hop, butterflies fly. Sprigs more than 6 m from the camera are drawn as a few broad leaves in the same colours. Without Etch it grows its own leaves.
+- `web/src/engine/`: `BlockScene.surface` (a mesh of the game's own) and `scatter` (one mesh many times, coarser far off); **new** `mesh-data.ts` reads a `.glb` into arrays.
+- `web/src/games/treasure-maze/{scene.ts,TreasureMazeView.tsx}` plant it and move it on each frame; `web/tests/unit/{hedge,engine,treasure-maze}.test.ts`.
+
 ## 2026-12-28 (Voice check: surprise levels)
 
 **The publish no longer fails now and then on The Treasure Maze.** The voice check pressed a surprise level and went back

@@ -1,6 +1,7 @@
 import {
   acquireTexture,
   addAnimationGroup,
+  createMeshFromData,
   type AnimationGroup,
   type AnimationManager,
   createAnimationManager,
@@ -22,9 +23,11 @@ import {
   Camera,
   createMaterialAsset,
   type Entity,
+  InstancedMeshRenderer,
   Light,
   type LiteSceneNode,
   type MaterialAsset,
+  MESH_ASSET_TYPE,
   MeshAsset,
   MeshRenderer,
   Model,
@@ -35,6 +38,7 @@ import {
   type ScriptCallbacks,
   Vec3,
 } from '@ignifx/core'
+import type { MeshData } from './mesh-data'
 import { unhurried } from './pace'
 import { upkeep } from './upkeep'
 import { frameWatch, lowSpec } from './quality'
@@ -134,6 +138,20 @@ export type SunState = {
   readonly groundColour?: string
 }
 
+/** One mesh drawn in many places at once. */
+export type Scatter = {
+  /** Draws them where the matrices now say, after they have been written over. */
+  readonly moved: () => void
+}
+
+export type ScatterOptions = {
+  /** Drawn instead for those further than `beyond` metres from the camera; the two are dithered into each other over `over`. */
+  readonly far?: MeshData
+  readonly beyond?: number
+  readonly over?: number
+  readonly castShadows?: boolean
+}
+
 export type BlockScene = {
   /** What the picture is seen from. */
   readonly camera: Entity
@@ -142,6 +160,10 @@ export type BlockScene = {
   /** The picture's width over its height. */
   readonly aspect: () => number
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
+  /** A mesh of the game's own, coloured by its vertices. */
+  readonly surface: (mesh: MeshData) => Block
+  /** `mesh` drawn once for each of `matrices` (16 numbers each, column by column), which the caller keeps and may write over. */
+  readonly scatter: (mesh: MeshData, matrices: Float32Array, options?: ScatterOptions) => Scatter
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
   readonly model: (url: string, options: ModelOptions) => ModelBlock
   /** Loads a model that will be wanted, and keeps it. Settles either way: `model` copes with one that is missing. */
@@ -475,6 +497,36 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     return found
   }
 
+  const built = new Map<MeshData, AssetHandle<MeshAsset>>()
+  const geometry = (data: MeshData) => {
+    let found = built.get(data)
+    if (!found) {
+      const { positions, normals, colours, indices } = data
+      const engine = app.lite.engine
+      /* v8 ignore next -- tests run without a graphics card, so no mesh is ever uploaded in them */
+      const mesh =
+        app.isHeadless || !engine
+          ? null
+          : createMeshFromData(engine, 'own', positions, normals, indices, undefined, undefined, undefined, colours)
+      found = app.assets.register(new MeshAsset('own', mesh, app.lite.scene, null, engine), { type: MESH_ASSET_TYPE })
+      built.set(data, found)
+    }
+    return found
+  }
+  let leafy: AssetHandle<MaterialAsset> | null = null
+  const ownColours = () =>
+    (leafy ??= createMaterialAsset(
+      app,
+      pbrMaterialDefinition({
+        name: 'own colours',
+        baseColor: { r: 1, g: 1, b: 1, a: 1 },
+        roughness: 0.85,
+        metallic: 0,
+        doubleSided: false,
+      }),
+      [],
+    ))
+
   let roots: Entity[] = []
   let uniqueSeq = 0
   const mixers = new Map<readonly AnimationGroup[], Mixer>()
@@ -623,6 +675,25 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       })
       return block
     },
+    surface: data => {
+      const block = make('surface')
+      block.entity.addComponent(MeshRenderer, { mesh: geometry(data), materials: [ownColours()], castShadows: true, receiveShadows: true })
+      return block
+    },
+    scatter: (data, matrices, { far, beyond = 8, over = 2, castShadows = false } = {}) => {
+      const count = matrices.length / 16
+      const block = make('scatter')
+      const drawn = block.entity.addComponent(InstancedMeshRenderer, {
+        mesh: geometry(data),
+        materials: [ownColours()],
+        capacity: Math.max(1, count),
+        castShadows,
+        receiveShadows: true,
+        lod: far ? { mesh: geometry(far), distance: beyond, band: over } : null,
+      })
+      drawn.setMatrices(matrices, count)
+      return { moved: () => drawn.markDirty() }
+    },
     ready: url =>
       app.assets.loadAsync<ModelAsset>(new URL(url, document.baseURI).href, { type: MODEL_ASSET_TYPE }).then(
         () => undefined,
@@ -726,6 +797,9 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       mixers.clear()
       for (const root of roots) root.destroy()
       roots = []
+      // The meshes of a game's own go with what was drawn from them.
+      for (const mesh of built.values()) mesh.release()
+      built.clear()
     },
   }
 }
