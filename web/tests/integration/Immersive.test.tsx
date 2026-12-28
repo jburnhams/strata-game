@@ -251,7 +251,7 @@ describe('full screen', () => {
     expect(clearBtn.nextElementSibling).toBe(goBtn)
     await user.click(goBtn)
     expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
-    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.getByRole('status')).not.toHaveTextContent('Let the frog jump!')
     // Reading level in full screen hides the hover-to-hear helper line.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     fireEvent.click(within(screen.getByRole('listitem', { name: 'Read all about it' })).getByRole('button', { name: 'Open' }), {

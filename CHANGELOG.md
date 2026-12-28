@@ -12,6 +12,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
 - `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
 
+## 2026-12-28 (Turn the Day: the tower tells the time)
+
+**The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.
+
+- `web/src/engine/block-scene.ts`: models have **new** `turnPart`, which turns a named part about its own origin.
+- `web/src/town/scene.ts`: turns the hands on all four sides of the tower, and lights its clock at night. The plain clock is only drawn on the plain tower. Buildings are scaled to their plots, and the tower too is taken away when it is in front of a place.
+- `web/src/town/layout.ts`: cameras stand in front of the doors. **New** `props`: a pond with ducks, goals, an owl by its oak, a ferry and a train, where there was only grass or water.
+- `web/tests/`: tests to match.
+
 ## 2026-12-28 (Potion Shop: a gentler ladder)
 
 **Potion Shop climbs one new thing at a time, through far more chapters.** Asked: marked halves then quarters first; the meniscus easier to see; single figures, then double, before hundreds; later orders that need the ladle as well as the jar; a hint that says "half way between"; shelves that fall again; and a picture on the home page.
@@ -52,6 +61,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **fixed** `openTown` takes away the buildings in front of a place while the camera is there. With the library built, the bakery's close-up was the inside of its wall.
 
 ## 2026-12-28
+
+**Hazel the squirrel walks the maze, and digs up her treats.** Asked: a better model for the hero, with a name, a little backstory and personality, and treasure to match.
+
+- Review fixes: each of Hazel's moves starts from the beginning of its clip (`TreasureMazeView.tsx`), and the tests in `treasure-maze.test.ts` now check her pose, the treat lifting and which treat each chapter hides.
+- **new** `web/src/games/treasure-maze/cast.ts`: Hazel and six treats, one for each chapter in turn, as Etch models with plain stand-ins until they are approved there.
+- `scene.ts`, `TreasureMazeView.tsx`: Hazel walks, idles, peers about when left, shivers after mud and hops at her treat, which rises and turns. The chest is gone.
+- `words.ts`, `web/publish.json`: the maze now speaks of Hazel and her treat (new clips are made by the server).
 
 **The maze climbs far more gently, over many more levels.** Asked: a much more gradual increase from chapter five, more chapters and lots more levels, and the small map kept for far longer.
 
