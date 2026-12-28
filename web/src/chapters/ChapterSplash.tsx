@@ -52,7 +52,7 @@ export function ChapterSplash({ chapter, at, muted, wide, onGo, children }: Chap
           </p>
           <SayAgain text={says} />
         </div>
-        <Button size="lg" variant="default" autoFocus onClick={onGo} className="min-w-48">
+        <Button size="lg" variant="default" data-say="Let’s go!" autoFocus onClick={onGo} className="min-w-48">
           Let’s go!
           {/* Seen and not said: the button keeps its name while it counts. */}
           {left !== null && (

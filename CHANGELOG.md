@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Recorded voice for the last buttons)
+
+**"Open", "Back", "Next" and "Let’s go!" with its count are said in the recorded voice.** Asked: "some voice clips are missing".
+
+- `chapters/words.ts` lists the three button names, so every game with chapters has their clips.
+- The splash screen's button names itself, so the number counting down is not said as part of it.
+
 ## 2026-12-28 (Games site: the maze, and cards that move)
 
 **The Treasure Maze is on the games site, and title cards grow and play under the mouse.** Asked: "render animated pic for the game to show on home page on mouse over", "Remove credits text from homepage. Add maze game".
