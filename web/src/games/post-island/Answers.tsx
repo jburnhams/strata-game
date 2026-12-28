@@ -45,7 +45,6 @@ function choicesFor(level: Level): readonly Choice[] {
 }
 
 const GROUPS = {
-  extra: 'Which card?',
   door: 'Which door?',
   miss: 'Which door?',
   works: 'Yes or no?',
