@@ -271,7 +271,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   let wanted = 0 // more photos, as something has changed. A thing that has only just come may miss the first
   let shapeThen = 0 // of the picture, for it
   let lit = 0 // how brightly the lamps shone for it
-  const arrived = () => {
+  const arrived = (): void => {
     wanted = 2
   }
   app.world.onEntityCreated.connect(arrived) // such as a model that has loaded
@@ -446,7 +446,11 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         return new Uint8Array(pen.getImageData(0, 0, width, height).data.buffer)
       }
       const picture = panel(block.entity, size, width, height, pixels())
-      return { block, redraw: () => picture.update(pixels()) }
+      const redraw = () => {
+        picture.update(pixels())
+        arrived() // what is written on it is new, and it may hang far off
+      }
+      return { block, redraw }
     },
     under: (left, top) => {
       const canvas = app.renderer.surface

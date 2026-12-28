@@ -6,7 +6,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **The shop asks much less of the graphics card and looks the same.** Asked: "It was noticeably demanding for my m4 MacBook Pro to display! [...] cheat by pre-rendering the background and then have limited live stuff on top [...] Make all this reusable code for other stuff". All of it is in `web/src/engine/`, so every game has it.
 
-- `room.ts`: what is out of focus is photographed until the blur is there, and then the camera looks no further than the photograph, so nothing behind it is drawn. It is taken again only when a loose thing moves, the lamps change or something comes or goes. Before, it was taken eight times a second for ever, with everything behind it drawn as well.
+- `room.ts`: what is out of focus is photographed until the blur is there, and then the camera looks no further than the photograph, so nothing behind it is drawn. It is taken again only when a loose thing moves, the lamps change a board is drawn again or something comes or goes. Before, it was taken eight times a second for ever, with everything behind it drawn as well.
 - **new** `pace.ts`, used by `block-scene.ts`: at most about 60 pictures a second on a screen that would show 120.
 - `paint.post.wgsl`: the brush reads 17 dots for each one it paints and not 65, by reading between dots.
 - `quality.ts`: a painted picture is drawn at no more than one and a half pixels for each CSS pixel, as the brush is wider than that.

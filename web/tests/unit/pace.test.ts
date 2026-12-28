@@ -1,24 +1,19 @@
+import { createNullEngine, startEngine } from '@babylonjs/lite'
 import type { App } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { unhurried } from '../../src/engine/pace'
 
 afterEach(() => vi.unstubAllGlobals())
 
-/** An engine whose loop is run by hand: what it drew, and the pictures it asked the screen for. */
+/** The engine's own loop, with nothing to draw and a screen run by hand: the pictures it drew, and those it asked the screen for.
+ * It is the real one so that an update which changes how it loops, on which the pace depends, fails here. */
 function engine() {
   const asked: ((now: number) => void)[] = []
   vi.stubGlobal('requestAnimationFrame', (draw: (now: number) => void) => asked.push(draw))
+  const lite = createNullEngine()
   const drawn: number[] = []
-  const loop: { _renderFn: ((now: number) => void) | null; _animFrameId: number } = { _renderFn: null, _animFrameId: 0 }
-  const start = () => {
-    const draw = (now: number) => {
-      drawn.push(now)
-      loop._animFrameId = requestAnimationFrame(loop._renderFn!)
-    }
-    loop._renderFn = draw
-    asked.push(draw)
-  }
-  return { app: { lite: { engine: loop } } as unknown as App, asked, drawn, loop, start }
+  Object.assign(lite, { canvas: {}, _flushGpuRetirements: () => drawn.push(1) }) // the last thing it does for each picture
+  return { app: { lite: { engine: lite } } as unknown as App, asked, drawn, start: () => void startEngine(lite) }
 }
 
 /** Runs the screen at this many pictures a second for half a second, and says how many were drawn. */
@@ -56,9 +51,9 @@ describe('the pace', () => {
   })
 
   it('changes nothing where there is no loop', () => {
-    const { app, loop } = engine()
+    const { app, asked } = engine()
     unhurried(app)()
-    expect(loop._renderFn).toBeNull()
+    expect(asked).toEqual([])
     expect(unhurried({ lite: { engine: null } } as unknown as App)).not.toThrow()
   })
 })

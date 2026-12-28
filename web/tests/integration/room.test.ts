@@ -194,7 +194,10 @@ describe('what is far off', () => {
     expect(await more()).toBe(0)
     lamp.remove()
     expect(await more()).toBeGreaterThan(0)
-    room.group() // something new
+    fakePen()
+    const board = room.board([1, 1], [8, 8], on => on.fillText('one', 0, 0)) // something new
+    expect(await more()).toBe(2)
+    board.redraw()
     expect(await more()).toBe(2)
     room.look(FAR)
     expect(lens.far).toBe(200)
