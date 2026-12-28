@@ -4,10 +4,28 @@ import json
 from pathlib import Path
 
 import pytest
+import turn_the_day_levels
 import turn_the_day_runs
 
 from strata_game.ladders import ladder_of
-from strata_game.turn_the_day import DAY, HALF, LADDER, Bell, Day, digits, judge, late, long, make, part, slip, spoken
+from strata_game.turn_the_day import (
+    CHAPTERS,
+    DAY,
+    HALF,
+    JOBS,
+    LADDER,
+    Bell,
+    Day,
+    digits,
+    fits,
+    judge,
+    late,
+    long,
+    make,
+    part,
+    slip,
+    spoken,
+)
 
 FIXTURES = Path(__file__).parents[2] / "web" / "src" / "mocks" / "turn-the-day-runs.json"
 
@@ -143,3 +161,40 @@ def test_parity_fixture_matches_turn_the_day_runs_generator() -> None:
         "wrong hour",
         "past and to",
     }
+
+
+def test_the_days_made_by_hand_are_up_to_date() -> None:
+    assert turn_the_day_levels.LEVELS.read_text(encoding="utf-8") == turn_the_day_levels.text(), (
+        "Run `uv run python tests/utils/turn_the_day_levels.py`."
+    )
+
+
+def test_each_chapter_has_its_words_four_days_and_a_bonus() -> None:
+    chapters = json.loads((turn_the_day_levels.LEVELS.parent / "chapters.json").read_text(encoding="utf-8"))
+    assert [chapter["id"] for chapter in chapters] == list(CHAPTERS)
+    for chapter in chapters:
+        own = [level for level in turn_the_day_levels.BY_HAND if level.chapter == chapter["id"]]
+        assert [level.bonus for level in own] == [False] * 4 + [True]
+        assert chapter["show"] in {f"{level.chapter}-{level.key}" for level in own}
+
+
+MADE = [level for level in turn_the_day_levels.BY_HAND if level.bells]
+
+
+@pytest.mark.parametrize("level", MADE, ids=lambda level: f"{level.chapter}-{level.key}")
+def test_every_day_made_by_hand_is_as_fair_as_the_random_ones(level: turn_the_day_levels.Level) -> None:
+    day, recipe = turn_the_day_levels.day(level), level.recipe
+    assert fits(recipe, day)
+    linked = [bell for bell in day.bells if bell.to is not None]
+    assert (len(day.bells), len(linked)) == (recipe.bells, recipe.linked)
+    assert len({bell.job for bell in day.bells}) == len(day.bells)
+    assert sum(bool(bell.ticket) for bell in day.bells) == recipe.ticket
+    for bell in day.bells:
+        first, last = JOBS[bell.job]
+        assert first <= bell.answer <= last
+        assert bell.answer % recipe.step == 0
+        if bell.to is None:
+            assert bell.answer % 60 in recipe.minutes
+        else:
+            assert bell.gap in recipe.gaps
+            assert bell.ask in recipe.ways

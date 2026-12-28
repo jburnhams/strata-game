@@ -4,6 +4,7 @@ import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../../src/api'
+import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { ClockDial } from '../../src/games/turn-the-day/ClockDial'
 import { type Day, formatClock } from '../../src/games/turn-the-day/rules'
 import { TurnTheDayView } from '../../src/games/turn-the-day/TurnTheDayView'
@@ -35,6 +36,8 @@ vi.mock('@ignifx/core', async importOriginal => {
 
 let speech: ReturnType<typeof installFakeSpeech>
 beforeEach(() => {
+  localStorage.clear()
+  app = null
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
   speech = installFakeSpeech()
   vi.spyOn(Element.prototype, 'setPointerCapture').mockReturnValue()
@@ -70,6 +73,45 @@ async function openDay(day: Day, { level = 1 } = {}) {
 }
 
 describe('Turn the Day', () => {
+  it('has a day of its own behind a chapter’s title, then its days one after another, then the map and surprise days', async () => {
+    const { user } = openApp('/games/turn-the-day?player=2')
+    const go = await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    expect(screen.getByRole('heading', { name: CHAPTERS[0]!.title })).toBeInTheDocument()
+    fireEvent.pointerDown(screen.getByRole('heading', { name: CHAPTERS[0]!.title })) // does not take hold of the town
+    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' }) // too soon, and nothing comes of it
+    stepSeconds(20) // over and over
+    expect(screen.queryByRole('button', { name: 'Pull the lever' })).toBeNull()
+    await user.click(go)
+    const own = LEVELS.filter(({ chapter, bonus }) => chapter === CHAPTERS[0]!.id && !bonus)
+    for (const [at, { name }] of own.entries()) {
+      expect(screen.getByText(`${name} (${at + 1}/4)`)).toBeInTheDocument()
+      for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
+      stepSeconds(9)
+      fireEvent.click(await screen.findByRole('button', { name: 'Next day' }, SLOW))
+    }
+    expect(screen.getByRole('status')).toHaveTextContent('Hooray!')
+    expect(mock.runs.size).toBe(0)
+
+    // Leaving in the middle of a day puts the town back, and the same day starts afresh.
+    await user.click(screen.getByRole('button', { name: `Level 1, ${own[0]!.name}, done` }))
+    for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
+    stepSeconds(1)
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    stepSeconds(1)
+
+    const surprise = `Surprise levels of ${CHAPTERS[0]!.title}`
+    server.use(startRunFails)
+    await user.click(screen.getByRole('button', { name: surprise }))
+    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('The surprises did not arrive.')
+    server.resetHandlers()
+    await user.click(screen.getByRole('button', { name: surprise }))
+    await screen.findByRole('button', { name: 'Pull the lever' }, SLOW)
+    expect(mock.runs.get(1)!.level).toBe(1)
+  })
+
   it('auto-starts a run, lets you turn the clock by buttons/keys/pointer, hang/unhang bells, and solve a day', async () => {
     const simple: Day = {
       id: 'simple-1',
@@ -230,22 +272,17 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     expect(screen.getByRole('status')).toHaveTextContent('All bells look ready — pull the lever!')
 
-    // Start error state on fresh route with Retry button (also covers keydown while !day).
-    server.use(startRunFails)
-    const errView = openApp('/games/turn-the-day')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
-    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    errView.unmount()
-
-    // Failed run load (`play.failed`) also shows retry alert.
+    // A run that did not come can be asked for again.
     server.use(http.get('*/api/runs/:id', () => new HttpResponse(null, { status: 503 })))
-    const loadErr = openApp('/games/turn-the-day?run=99')
+    const loadErr = openApp('/games/turn-the-day?run=12')
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the day.')
+    server.resetHandlers()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     loadErr.unmount()
   })
 
-  it('opens Free day after finishing the last puzzle in a run and handles missing place focus gracefully', async () => {
+  it('goes back to the map after the last day of a run, has a Free day there, and handles missing place focus gracefully', async () => {
     const base = made.runs[0] as unknown as RunOut
     const puzzles = base.puzzles.map((p, idx) => ({ ...p, tries: Number(idx < 4), done: idx < 4 }))
     mock.runs.set(15, { ...base, id: 15, puzzles })
@@ -263,6 +300,9 @@ describe('Turn the Day', () => {
     stepSeconds(7)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Pick a chapter')
+    expect(screen.getByRole('button', { name: 'Chapters' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Free day' }))
     expect(await screen.findByText('Free day')).toBeInTheDocument()
     expect(lastDay.bells.length).toBeGreaterThan(0)
 
@@ -279,6 +319,8 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(seasonSelect, { key: 'Enter' })
     expect(screen.getByTestId('clock-readout')).toHaveTextContent(clockBefore ?? '')
     expect(screen.getByRole('button', { name: 'Pull the lever' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Chapters' }))
+    expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
 
     // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, skyRig states, and all 4 bakeryStage modes.
     server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
@@ -484,6 +526,7 @@ describe('Turn the Day', () => {
       const fb = renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
         route: '/?run=19&from=flashtap',
       })
+      fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
       expect(await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
@@ -511,6 +554,7 @@ describe('Turn the Day', () => {
       renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
         route: '/?run=20&from=flashtap',
       })
+      fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
       await screen.findByText('Playing in clock mode (3D view needs WebGPU).', undefined, SLOW)
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
@@ -527,6 +571,7 @@ describe('Turn the Day', () => {
       }
       await waitFor(() => expect(mock.runs.get(20)!.puzzles[4]!.done).toBe(true), SLOW)
       expect(screen.queryByText('Free day')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
     } finally {
       vi.unstubAllGlobals()
     }

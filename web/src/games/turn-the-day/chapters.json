@@ -1,0 +1,8 @@
+[
+  {"id": "time", "title": "What time is it?", "hint": "Every bell has its own time. Put the clock right first.", "show": "time-bakery"},
+  {"id": "halves", "title": "Morning and evening", "hint": "Half past seven comes twice a day!", "show": "halves-twice"},
+  {"id": "later", "title": "One after another", "hint": "Some bells wait for another bell.", "show": "later-milk"},
+  {"id": "fives", "title": "Five at a time", "hint": "The long hand has more places to stop.", "show": "fives-past"},
+  {"id": "ready", "title": "Get ready first", "hint": "Some things come before others, and some have a ticket.", "show": "ready-train"},
+  {"id": "busy", "title": "The busy town", "hint": "The clues are all muddled up. Which bell can you do first?", "show": "busy-morning"}
+]

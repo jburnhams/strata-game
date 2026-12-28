@@ -77,7 +77,13 @@ LADDERS = {
             potion_shop.make,
             _firsts({chapter: len(recipes) for chapter, recipes in potion_shop.CHAPTERS.items()}),
         ),
-        Ladder("turn-the-day", 2, tuple(recipe.name for recipe in turn_the_day.LADDER), turn_the_day.make),
+        Ladder(
+            "turn-the-day",
+            2,
+            tuple(recipe.name for recipe in turn_the_day.LADDER),
+            turn_the_day.make,
+            _firsts({chapter: len(recipes) for chapter, recipes in turn_the_day.CHAPTERS.items()}),
+        ),
         Ladder(
             "treasure-maze",
             2,

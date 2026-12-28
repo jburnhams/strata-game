@@ -76,7 +76,7 @@ export const GAMES: readonly GameDefinition[] = [
     title: 'Turn the Day',
     summary: 'Set the town clock for every bell, pull the lever, and watch the whole day unfold.',
     coverName: 'clock',
-    modes: [{ id: 'week', title: 'A week of days' }],
+    modes: [{ id: 'week', title: 'Six chapters' }],
     packs: [{ id: 'town', title: 'Clock Tower Square' }],
     launchActions: [{ label: 'Play Turn the Day', mode: 'week', pack: 'town' }],
     load: () => import('./turn-the-day'),

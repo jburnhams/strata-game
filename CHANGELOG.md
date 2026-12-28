@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Turn the Day: chapters)
+
+**Turn the Day is told in chapters, on the shared chapter map**, so every game with levels now is. Asked: "move the other two as well".
+
+- Six chapters: "What time is it?", "Morning and evening", "One after another", "Five at a time", "Get ready first" and "The busy town". Thirty days made by hand (`tests/utils/turn_the_day_levels.py`), four and a bonus one in each, with the clues the maker gives and held to its rules. The 7am bakery (`opening`) is the very first.
+- Behind a chapter's title the town itself has a day of that kind, from morning to evening, over and over. Behind the first it is the bakery opening.
+- The dice bring surprise days of one chapter. The ladder has the same twelve levels in the same order.
+- "Free day" is a button on the map, and no longer only what comes after the last day of a run.
+- **removed** Easier, Harder and "New set" from `RunRound`, and `start` from `useRun`: every game now has the map instead.
+- The whole town is there from the start. A day could name a place that was not built yet when the town was opened for the day before.
+- **fixed** `openTown` takes away the buildings in front of a place while the camera is there. With the library built, the bakery's close-up was the inside of its wall.
+
 ## 2026-12-28
 
 **From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
