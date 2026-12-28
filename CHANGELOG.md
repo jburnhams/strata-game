@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: birds that come and go)
+
+**Six kinds of bird wander across the sky.** Asked: "Have a few different birds and give them random or sufficiently complex paths including that go offscreen then can replace them with different types / sizes with probabilities... Use etch colour / material functionality to vary their shades".
+
+- **new** `birds.ts`: gulls, terns, puffins, geese, parrots and pelicans; four in the air, weaving paths from out of sight to out of sight, then another by chance.
+- `assets.ts`, `api.ts`: shades are Etch repaints (`?colour=`). `publish.py`, `publish.json` (`painted`): the static edition carries them.
+
 ## 2026-12-28 (Post Island: a meadow of many plants, all from Etch)
 
 **The ground has many kinds of grass, flowers, mushrooms and stones, and the boats, gulls, butterflies and cliff stones are models too.** Asked: "Need far more varied little flowers and grass etc on the ground; similar total amount. Ensure all assets in and fetched from etch".
