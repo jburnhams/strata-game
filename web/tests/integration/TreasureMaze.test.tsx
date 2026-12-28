@@ -321,7 +321,7 @@ describe('The Treasure Maze', () => {
 
   it('walks one square for a press, and on to the next turning while Ahead is held', async () => {
     await open()
-    const number = numberOf(level => level.camera === 'behind' && level.study === null && run(level) > 1)
+    const number = numberOf(level => level.camera === 'behind' && level.study === null && run(level) > 2)
     const level = LEVELS[number - 1]!
     await goTo(number)
     press('Go')
