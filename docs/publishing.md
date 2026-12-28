@@ -1,5 +1,7 @@
 # The static edition
 
+Publishing stops if a game can say a line it has no clip for: `npm run test:voice` visits every level, and `game export` makes a clip for every listed line or fails.
+
 Some games are also published as plain files, so they can be played without a server. Only what is listed in
 `web/src/static/games.ts` goes out: today Post Island and The Treasure Maze, with their hand-made levels. Surprise levels and players
 need the server and are not in it; what has been done is kept on the device.

@@ -26,6 +26,7 @@ import {
   type Piece,
   pieceUrl,
 } from './assets'
+import { LEVELS } from './chapters'
 import type { Hint } from './help'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
 
@@ -253,6 +254,9 @@ export function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } 
   cactuses.push([3.2, COUNTER, 0.3], [-2.55, 0, 1.5])
   return { wares, cactuses }
 }
+
+/** Who may come in, for the static edition to publish. */
+export const CALLERS = [...new Set([...LEVELS.map(level => level.customer), 'toad', 'dragon'] as const)].map(customerUrl)
 
 /** What has to be there before the door opens. The goat is for its bones: see `RoomStage`'s `first`. */
 export const FIRST = [
