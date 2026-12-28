@@ -940,7 +940,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                     <Button
                       size="lg"
                       variant="outline"
-                      className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
+                      className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${watching && !off(card) ? WANTED : ''}`}
                       disabled={(full && picked === null) || off(card)}
                       onClick={() => !drag.dragged() && add(card)}
                     >

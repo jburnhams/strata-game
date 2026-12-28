@@ -306,8 +306,8 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe("The grand round", 6, 6, "turn", (10, 12), turns=(2, 6), jump=True, doors=3, in_order=True, stock=True),
     ),
 }
-# Once a hand has been dealt, the cards to add are always in stacks, and never buttons again.
-STACKS = len(CHAPTERS["start"] + CHAPTERS["parcels"])
+# The levels with buttons, or a hand spread out. After them the cards to add are always in stacks.
+STACKS = len(CHAPTERS["start"] + CHAPTERS["parcels"] + CHAPTERS["hand"])
 LADDER: tuple[Recipe, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
 
 

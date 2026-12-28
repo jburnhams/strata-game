@@ -234,11 +234,9 @@ def test_a_hand_is_laid_once_each_and_to_the_last_card_if_it_must_be():
 
 
 def test_cards_come_in_stacks_once_a_hand_has_been_dealt():
-    assert [post_island.make(level, 1).stacks for level in (post_island.STACKS, post_island.STACKS + 1)] == [
-        False,
-        True,
-    ]
-    assert LADDER[post_island.STACKS].hand
+    last = post_island.STACKS
+    assert LADDER[last - 1] == post_island.CHAPTERS["hand"][-1]
+    assert [make(level, 1).stacks for level in (last, last + 1)] == [False, True]
     for seed in range(9):
         cards = post_island.stock(("up", "right", "down"), ("up", "right", "right"), random.Random(seed))  # noqa: S311
         assert all(cards.count(card) >= least for card, least in (("up", 1), ("right", 2), ("down", 1)))
