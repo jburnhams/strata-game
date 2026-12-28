@@ -80,7 +80,7 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
     }
     // A jar and a ladle of different sizes: what each does is the thing to know.
     if (order.ladle !== scale.step) return { say: sizes(scale.step, order.ladle), on: 'jug', hint: { glow: around(scale, stop) } }
-    if (marked(scale)) return { say: lineFor(stop), on: 'jug', hint: { glow: [stop] } }
+    if (marked(scale)) return { say: lineFor(stop, scale), on: 'jug', hint: { glow: [stop] } }
     if (!scale.number) return { say: unmarked(stop), on: 'jug', hint: {} }
     return { say: lookFor(scale, stop, 'jug'), on: 'jug', hint: { glow: around(scale, stop) } }
   }
@@ -91,12 +91,15 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
 /** A jug with lines and no numbers: one at each quarter. */
 export const marked = ({ number, mark, top }: Scale) => !number && mark < top
 
-/** Which line to look for, on such a jug. */
-export function lineFor(eighths: number): string {
-  if (eighths === 8) return 'Fill it right to the top.'
-  if (eighths === 4) return 'Look for the long line in the middle. That is half.'
-  if (eighths === 2) return 'Look for the first line. That is a quarter.'
-  return eighths === 6 ? 'Look for the third line. That is three quarters.' : unmarked(eighths)
+const ORDINALS = ['first', 'second', 'third', 'fourth']
+
+/** Which line to look for, on such a jug: eighths of one cut in quarters, or else one of its thirds or fifths. */
+export function lineFor(value: number, { top, mark }: Pick<Scale, 'top' | 'mark'> = { top: 8, mark: 2 }): string {
+  if (value === top) return 'Fill it right to the top.'
+  if (top !== 8) return `Look for the ${ORDINALS[value / mark - 1]} line from the bottom.`
+  if (value === 4) return 'Look for the long line in the middle. That is half.'
+  if (value === 2) return 'Look for the first line. That is a quarter.'
+  return value === 6 ? 'Look for the third line. That is three quarters.' : unmarked(value)
 }
 
 const nearest = (scale: Scale, value: number) => Math.max(scale.number, Math.round(value / scale.number) * scale.number)
@@ -144,7 +147,7 @@ export function reads(scale: Scale, value: number, what = 'The potion'): string 
   if (value === 0) return `${what} is at the bottom.`
   if (value === scale.top) return `${what} is at the top.`
   if (marked(scale) && value % scale.mark === 0 && value !== scale.top / 2)
-    return `${what} is at the ${value < scale.top / 2 ? 'first' : 'third'} line.`
+    return `${what} is at the ${ORDINALS[value / scale.mark - 1]} line.`
   if (!scale.number) return `${what} is ${value === scale.top / 2 ? '' : value < scale.top / 2 ? 'below ' : 'above '}half way up.`
   const below = Math.floor(value / scale.number) * scale.number
   const marks = (value - below) / scale.mark
