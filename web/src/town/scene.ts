@@ -185,12 +185,17 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
     for (const sphere of beacons.values()) sphere.visible(false)
   }
 
-  let currentFocus = 'overview'
+  let storyFocus = 'overview'
   let currentMinutes = 480
   let currentLocation: SkyLocation = SKY_PRESETS.spring
   let currentView: View = OVERVIEW
   let bakeryState: { mode: BakeryMode; progress: number } = { mode: 'idle', progress: 0 }
   let currentLight: DayLight = dayAt(currentMinutes, currentLocation)
+
+  const cameraEye = (): Vec3 => {
+    const p = room.camera.transform.localPosition
+    return [p.x, p.y, p.z]
+  }
 
   const refreshSkyAndLight = (): DayLight => {
     currentLight = dayAt(currentMinutes, currentLocation)
@@ -203,7 +208,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
       skyIntensity: currentLight.skyIntensity,
       groundColour: currentLight.groundColour,
     })
-    skyRig.update(currentLight, currentView.from)
+    skyRig.update(currentLight, cameraEye())
     for (const lamp of lamps) {
       lamp.light.shine(currentLight.lampGlow * 18)
       const s = 0.85 + currentLight.lampGlow * 0.35
@@ -231,18 +236,16 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   const lookAtView = (view: View, seconds: number) => {
     currentView = view
     room.look(view, seconds)
-    skyRig.update(currentLight, view.from)
+    skyRig.update(currentLight, seconds === 0 ? view.from : cameraEye())
   }
 
   const focusPlace = (placeId: string, seconds = 0.5) => {
-    currentFocus = placeId
     if (placeId === 'overview') {
       lookAtView(OVERVIEW, seconds)
       return
     }
     const place = town.places[placeId]
     if (!place) {
-      currentFocus = 'overview'
       lookAtView(OVERVIEW, seconds)
       return
     }
@@ -254,7 +257,6 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
       focusPlace('bakery', seconds)
       return
     }
-    currentFocus = preset
     lookAtView(CAMERA_PRESETS[preset], seconds)
   }
 
@@ -279,13 +281,15 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   }
 
   const step = (dt: number) => {
+    skyRig.update(currentLight, cameraEye())
     bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, dt)
   }
 
   const poseBeat = (beat: TownBeat, snap = false) => {
     bakeryState = beat.bakery ?? { mode: 'idle', progress: 0 }
     applyDay(beat.minutes)
-    if (snap || beat.focus !== currentFocus) {
+    if (snap || beat.focus !== storyFocus) {
+      storyFocus = beat.focus
       focusPlace(beat.focus, snap ? 0 : 0.35)
     }
     walker.visible(!beat.bakery)
@@ -321,7 +325,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
     walker.turn(0, 0)
     walker.pose('idle', 0)
     hideBeacons()
-    currentFocus = 'overview'
+    storyFocus = 'overview'
     lookAtView(OVERVIEW, 0)
     bakeryStage.update(currentMinutes, 'idle', 0, 0)
   }

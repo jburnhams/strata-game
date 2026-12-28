@@ -132,6 +132,12 @@ describe('Turn the Day rules parity with Python', () => {
     expect(lateBakery.sample(0).beat.bakery?.mode).toBe('too_late')
     expect(lateBakery.sample(0).headline).toBe('The bakery opens: hungry customers queuing outside — it’s still shut!')
 
+    // Midnight (rung=0) on the 7am bakery puzzle is wrong_half AND early (offBy=-420), so feedback stays too_early.
+    const earlyWrongHalfBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [0], TURN_THE_DAY_TOWN)
+    expect(earlyWrongHalfBakery.sample(0).outcomes[0]!.kind).toBe('wrong_half')
+    expect(earlyWrongHalfBakery.sample(0).beat.bakery?.mode).toBe('too_early')
+    expect(earlyWrongHalfBakery.sample(0).headline).toBe('The bakery opens: too dark and empty — the baker is cross!')
+
     const freeStory = tellDay(d, [420, 420, 420, 420, 420], TURN_THE_DAY_TOWN, true)
     expect(freeStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
     expect(freeStory.sample(5.0).headline).toContain('ding dong!')

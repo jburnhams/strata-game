@@ -272,6 +272,12 @@ describe('Turn the Day', () => {
     stepSeconds(16)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
+    // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
+    const seasonSelect = screen.getByLabelText('Season')
+    const clockBefore = screen.getByTestId('clock-readout').textContent
+    fireEvent.keyDown(seasonSelect, { key: 'ArrowRight' })
+    fireEvent.keyDown(seasonSelect, { key: 'Enter' })
+    expect(screen.getByTestId('clock-readout')).toHaveTextContent(clockBefore ?? '')
     expect(screen.getByRole('button', { name: 'Pull the lever' })).toBeInTheDocument()
 
     // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, skyRig states, and all 4 bakeryStage modes.
@@ -339,6 +345,7 @@ describe('Turn the Day', () => {
       stage.orbit(45, 200)
       stage.orbit(-45, -200)
       // Calling poseBeat twice with same focus skips redundant look transitions; snap=true snaps immediately; omitted walker resets deterministically; distinct badge colours create distinct beacons.
+      stage.reset()
       stage.focusPlace('no_such_place')
       const lookSpy = vi.spyOn(room, 'look')
       stage.poseBeat({
@@ -354,6 +361,16 @@ describe('Turn the Day', () => {
         badge: { placeId: 'bakery', colour: '#34a853' },
       })
       expect(lookSpy).toHaveBeenCalledTimes(1)
+      // Manual camera preset stays active while the same story beat continues.
+      stage.setView('sky', 0)
+      expect(lookSpy).toHaveBeenCalledTimes(2)
+      stage.poseBeat({
+        minutes: 1215,
+        focus: 'bakery',
+        walker: { fromNode: 'sq_center', toNode: 'sq_center', progress: 0.5, mood: 'pleased' },
+        badge: { placeId: 'bakery', colour: '#34a853' },
+      })
+      expect(lookSpy).toHaveBeenCalledTimes(2)
       stage.poseBeat(
         {
           minutes: 900,
@@ -362,7 +379,7 @@ describe('Turn the Day', () => {
         },
         true,
       )
-      expect(lookSpy).toHaveBeenCalledTimes(2)
+      expect(lookSpy).toHaveBeenCalledTimes(3)
       stage.poseBeat({ minutes: 900, focus: 'overview', walker: { fromNode: 'nope', toNode: 'sq_center', progress: 0.5, mood: 'grumpy' } })
     } finally {
       fresh.app.dispose()

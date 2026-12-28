@@ -181,24 +181,9 @@ function drawMoonDisc(pen: CanvasRenderingContext2D, size: number, light: DayLig
   pen.fillStyle = litColour
   pen.beginPath()
   pen.arc(0, 0, r, -Math.PI * 0.5, Math.PI * 0.5)
+  pen.ellipse(0, 0, rx, r, 0, Math.PI * 0.5, illuminatedFraction >= 0.5 ? Math.PI * 1.5 : -Math.PI * 0.5, illuminatedFraction < 0.5)
   pen.closePath()
   pen.fill()
-
-  if (illuminatedFraction >= 0.5) {
-    pen.beginPath()
-    pen.ellipse(0, 0, rx, r, 0, Math.PI * 0.5, Math.PI * 1.5)
-    pen.closePath()
-    pen.fill()
-  } else {
-    pen.save()
-    pen.globalCompositeOperation = darkAlpha > 0.01 ? 'source-over' : 'destination-out'
-    pen.fillStyle = darkAlpha > 0.01 ? `rgba(24,34,58,${darkAlpha.toFixed(3)})` : '#000000'
-    pen.beginPath()
-    pen.ellipse(0, 0, rx, r, 0, -Math.PI * 0.5, Math.PI * 0.5)
-    pen.closePath()
-    pen.fill()
-    pen.restore()
-  }
 
   // Subtle maria shading on the lit face so it reads unmistakably as the Moon.
   pen.globalCompositeOperation = 'source-atop'
@@ -233,7 +218,8 @@ export function createSkyRig(room: Room): SkyRig {
   return {
     update: (light, eye) => {
       activeLight = light
-      const key = `${Math.round(light.minutes * 4)}:${light.sky.location.id}`
+      const loc = light.sky.location
+      const key = `${Math.round(light.minutes * 4)}:${loc.id}:${loc.dayOfYear}:${loc.latitudeDeg}:${loc.longitudeDeg}:${loc.utcOffsetHours}:${loc.lunarAgeDays}`
       if (key !== lastKey) {
         lastKey = key
         dome.redraw()
@@ -241,14 +227,16 @@ export function createSkyRig(room: Room): SkyRig {
         moonBoard.redraw()
       }
 
+      dome.block.place(eye[0], eye[1], eye[2])
+
       const [sx, sy, sz] = altAzToUnit(light.sky.sun.altitudeDeg, light.sky.sun.azimuthDeg)
       sunBoard.block.visible(light.sky.sun.altitudeDeg > -1.8)
-      sunBoard.block.place(sx * SUN_DIST, sy * SUN_DIST, sz * SUN_DIST)
+      sunBoard.block.place(eye[0] + sx * SUN_DIST, eye[1] + sy * SUN_DIST, eye[2] + sz * SUN_DIST)
       sunBoard.block.lookAt(eye[0], eye[1], eye[2])
 
       const [mx, my, mz] = altAzToUnit(light.sky.moon.altitudeDeg, light.sky.moon.azimuthDeg)
       moonBoard.block.visible(light.sky.moon.altitudeDeg > -1.5 && light.sky.moon.visibility > 0.02)
-      moonBoard.block.place(mx * MOON_DIST, my * MOON_DIST, mz * MOON_DIST)
+      moonBoard.block.place(eye[0] + mx * MOON_DIST, eye[1] + my * MOON_DIST, eye[2] + mz * MOON_DIST)
       moonBoard.block.lookAt(eye[0], eye[1], eye[2])
     },
   }

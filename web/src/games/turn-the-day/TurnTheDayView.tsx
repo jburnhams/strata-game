@@ -53,7 +53,7 @@ type ShowState = {
 }
 
 const keepsKey = (target: EventTarget | null, key: string) =>
-  target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, [role=radiogroup]') !== null
+  target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a, select' : 'input, select, [role=radiogroup]') !== null
 
 export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
   const { id, start, starting, failed } = useRun('turn-the-day', playerId)
@@ -200,9 +200,10 @@ export function TurnTheDayView({ onExit, playerId, webgpuAvailable }: GameCompon
 
   const onFrame = useCallback(
     (dt: number) => {
-      town?.step(dt)
       const head = headRef.current
       const story = storyRef.current
+      const paused = Boolean(head && story && !head.playing)
+      town?.step(paused ? 0 : dt)
       if (!head || !story || !head.playing) return
       const before = head.time
       const ended = head.tick(dt)

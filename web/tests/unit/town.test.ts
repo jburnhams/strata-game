@@ -101,6 +101,11 @@ describe('astronomy', () => {
     expect(evening.moon.altitudeDeg).toBeGreaterThan(0)
     expect(evening.moon.visibility).toBeGreaterThan(0.3)
 
+    // Spherical tangent-plane projection points bright limb toward the Sun (~+48.6°, not flat -23.8°).
+    const limbDeg = (skyAt(1260, SKY_PRESETS.spring).moon.brightLimbAngleRad * 180) / Math.PI
+    expect(limbDeg).toBeGreaterThan(40)
+    expect(limbDeg).toBeLessThan(60)
+
     // Twilight (sun just below horizon): fewer stars than full night.
     const springSun = sunriseSunset(SKY_PRESETS.spring)
     const twilight = skyAt(springSun.sunsetMinutes + 25, SKY_PRESETS.spring)
