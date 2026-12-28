@@ -842,6 +842,12 @@ export interface components {
              */
             answer: string;
             /**
+             * Asks
+             * @default
+             * @enum {string}
+             */
+            asks: "" | "door" | "works" | "end" | "card" | "miss";
+            /**
              * Body
              * @default 1
              */

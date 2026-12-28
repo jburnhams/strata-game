@@ -14,7 +14,7 @@ import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { arrive, boil, chilled, finish, foomp, leave, reaction } from './effects'
-import { helpFor, reads } from './help'
+import { helpFor, reads, factsFor } from './help'
 import { lesson, pressed } from './lesson'
 import { type Jug, judge, ladle, newJug, type Order, pour, strengths, type Thing, THINGS, total, warm } from './rules'
 import { FIRST, openShop, ROOM, type Shop } from './shop'
@@ -115,12 +115,15 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
     say('')
   }
 
+  /** The customer asks, and on an early jug Bramble adds what it comes to: spoken only, so that it hides no jar. */
+  const ask = (next: Order) => say([asks(next), factsFor(next)].filter(Boolean).join(' '))
+
   const ready = (into: Shop, next: Order) => {
     into.sign(true)
     into.look('pour', 0.7)
     setPhase('pouring')
     if (closed === 0) say(play.flashtap ? SERVED : MIX, 'bramble')
-    if (closed === null && taught) say(asks(next))
+    if (closed === null && taught) ask(next)
     setWatching(closed === null && !taught)
   }
   /** Pip starts from the beginning, with the jug as it first was. */
@@ -412,7 +415,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
       ArrowDown: take,
       w: () => heat(1),
       c: () => heat(-1),
-      ' ': () => order && phase === 'pouring' && closed === null && say(asks(order)),
+      ' ': () => order && phase === 'pouring' && closed === null && ask(order),
       Enter: () => serve(),
     }
     const does = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
@@ -529,7 +532,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               type="button"
               aria-label="Hear the order again"
               data-speaks=""
-              onClick={() => say(asks(order!))}
+              onClick={() => ask(order!)}
               className={SPOT}
             />
           )}
