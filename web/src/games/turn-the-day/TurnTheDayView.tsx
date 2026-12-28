@@ -332,12 +332,12 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
           }
           className="bg-[#cfe6ee]"
         >
-          {!day && !over && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} />}
+          {!day && !over && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} inPage />}
           {(day || over) && (
             // The town is the same one under every page, so what is round it only changes its shape: an upright screen has
             // the clock and the bells below it, and any other has them over its sides.
             <div
-              className={`absolute inset-0 -z-10 touch-none ${over ? '' : 'portrait:bottom-[25.5rem]'}`}
+              className={`absolute inset-0 -z-10 touch-none ${over ? '' : 'portrait:bottom-[calc(min(20.5rem,45dvh)+5rem)]'}`}
               onPointerDown={ev => {
                 dragRef.current = { x: ev.clientX, y: ev.clientY }
                 ev.currentTarget.setPointerCapture(ev.pointerId)
@@ -381,9 +381,9 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               </ChapterSplash>
             ))}
           {day && (
-            <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_20.5rem_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[13rem_minmax(0,1fr)_13rem] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
+            <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_min(20.5rem,45dvh)_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[min(13rem,30vw)_minmax(0,1fr)_min(13rem,30vw)] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
               <div
-                className={`${FLOATING} col-span-2 max-w-xl self-start justify-self-center px-3 py-1 text-center portrait:mt-14 landscape:col-span-1 landscape:col-start-2 landscape:row-start-1`}
+                className={`${FLOATING} col-span-2 max-w-xl self-start justify-self-center px-3 py-1 text-center portrait:mt-14 landscape:col-span-1 landscape:col-start-2 landscape:row-start-1 landscape:max-[720px]:mt-14`}
               >
                 <p role="status" aria-live="polite" className="type-body">
                   {message}
@@ -393,9 +393,9 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                 )}
               </div>
 
-              <div className="col-span-2 row-start-3 grid justify-items-center gap-2 self-end justify-self-center landscape:col-span-1 landscape:col-start-2">
+              <div className="col-span-2 row-start-3 grid max-w-full grid-cols-[minmax(0,1fr)] justify-items-center gap-2 self-end justify-self-center landscape:col-span-1 landscape:col-start-2">
                 {show && (
-                  <div className={`${FLOATING} flex items-center gap-2 p-1`}>
+                  <div className={`${FLOATING} flex flex-wrap items-center justify-center gap-2 p-1`}>
                     <Button
                       size="sm"
                       variant="outline"
@@ -433,15 +433,21 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                   </div>
                 )}
 
-                <div className={`${FLOATING} flex flex-wrap items-center justify-center gap-1 p-1`}>
-                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Camera views">
+                <div
+                  className={`${FLOATING} flex max-w-full flex-wrap items-center justify-center gap-1 p-1 [@media(max-height:700px)]:flex-nowrap [@media(max-height:700px)]:justify-start [@media(max-height:700px)]:overflow-x-auto ${show ? '[@media(max-height:700px)]:hidden' : ''}`}
+                >
+                  <div
+                    className="flex flex-wrap items-center gap-1 [@media(max-height:700px)]:flex-nowrap"
+                    role="group"
+                    aria-label="Camera views"
+                  >
                     {cameraButtons.map(btn => (
                       <Button key={btn.id} size="sm" variant="outline" onClick={() => town?.setView(btn.id)}>
                         {btn.label}
                       </Button>
                     ))}
                   </div>
-                  <div className="w-28 shrink-0 max-sm:hidden [@media(max-height:500px)]:hidden">
+                  <div className="w-28 shrink-0">
                     <NativeSelect
                       aria-label="Season"
                       value={season}
@@ -466,10 +472,10 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
 
               <section
                 aria-label="Bells"
-                className={`${FLOATING} col-start-2 row-start-4 grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-1 p-2 landscape:col-start-1 landscape:row-span-3 landscape:row-start-1 landscape:mt-14 landscape:max-h-[calc(100%-3.5rem)] landscape:self-start`}
+                className={`${FLOATING} col-start-2 row-start-4 grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-1 p-2 landscape:col-start-1 landscape:row-span-3 landscape:row-start-1 landscape:mt-14 landscape:max-h-[calc(100%-3.5rem)] landscape:self-start`}
               >
                 <h2 className="type-label">{freeDay ? 'Free day' : `${day.name} (${play.position + 1}/${play.count})`}</h2>
-                <ol aria-label="Today's bells" className="grid content-start gap-2 overflow-y-auto">
+                <ol aria-label="Today's bells" className="grid grid-cols-[minmax(0,1fr)] content-start gap-2 overflow-y-auto">
                   {day.bells.map((bell, idx) => {
                     const value = hung[idx] ?? null
                     const isLocked = locked[idx] ?? false
@@ -584,7 +590,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               </Button>
             </Notice>
           )}
-          {play.refused && <Notice text="The surprises did not arrive. Try again." />}
+          {play.refused && over && <Notice text="The surprises did not arrive. Try again." />}
           {play.unsaved && (
             <Notice text="That day was not saved yet.">
               <Button size="sm" variant="outline" onClick={play.unsaved}>

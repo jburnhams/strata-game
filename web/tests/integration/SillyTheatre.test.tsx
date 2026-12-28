@@ -717,8 +717,9 @@ describe('SillyTheatre', () => {
     await enter(framed.user)
     expect(await framed.findByRole('group', { name: 'Add a word' }, SLOW)).toBeInTheDocument()
     expect(framed.queryByRole('button', { name: 'Games' })).not.toBeInTheDocument()
-    await framed.user.click(framed.getByRole('button', { name: 'Sound' }))
-    await framed.user.click(framed.getByRole('button', { name: 'Sound' }))
+    const controls = within(framed.getByRole('banner'))
+    await framed.user.click(controls.getByRole('button', { name: 'Sound' }))
+    await framed.user.click(controls.getByRole('button', { name: 'Sound' }))
     framed.unmount()
   })
 

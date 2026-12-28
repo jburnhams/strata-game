@@ -223,6 +223,38 @@ describe('full screen', () => {
     expect(changed.size).toBe(0)
   })
 
+  it('remembers being turned down when storage is blocked and the device is turned about', async () => {
+    let sideways = true
+    const changed = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('coarse') || sideways
+      },
+      addEventListener: (_: string, listener: () => void) => changed.add(listener),
+      removeEventListener: (_: string, listener: () => void) => changed.delete(listener),
+    }))
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const { request } = screenOf(null)
+    render(<Game />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    screenOf(document.documentElement)
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')))
+    await userEvent.click(button())
+    const again = screenOf(null)
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')))
+    for (const to of [false, true])
+      act(() => {
+        sideways = to
+        changed.forEach(listener => listener())
+      })
+    await userEvent.click(document.body)
+    expect(again.request).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
   it('copes with a browser that can say nothing, refuses, blocks storage, or is already full', async () => {
     vi.stubGlobal('matchMedia', undefined)
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {

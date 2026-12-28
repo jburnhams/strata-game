@@ -72,11 +72,10 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
       <nav
         aria-label="Puzzles"
         // In the top corner, across from the page's own controls.
-        className={`${FLOATING} absolute end-2 top-2 z-10 flex items-center gap-1 p-1`}
+        className={`${FLOATING} absolute end-2 top-2 z-10 flex items-center gap-1 p-1 max-[380px]:gap-0 max-[380px]:[&_button]:px-2`}
       >
-        {children}
         <p className="type-caption ms-auto text-muted-foreground">
-          <span aria-hidden>
+          <span aria-hidden className="max-[380px]:hidden">
             {record.filter(({ done }) => done).length}/{turns.length}
           </span>
           <span className="sr-only">{`${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}</span>
@@ -90,6 +89,7 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
           <ChevronRight aria-hidden />
         </Button>
       </nav>
+      {children}
       <div key={puzzle.id} className="grid min-h-0 grid-rows-[minmax(0,1fr)]">
         {draw(puzzle, position + 1, onTry)}
       </div>

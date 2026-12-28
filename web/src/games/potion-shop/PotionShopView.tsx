@@ -482,7 +482,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             label="Potion Shop"
             room={ROOM}
             first={FIRST}
-            loading={share => <Loading slug="potion-shop" title="Potion Shop" share={share} />}
+            loading={share => <Loading slug="potion-shop" title="Potion Shop" share={share} inPage />}
             webgpuAvailable={webgpuAvailable}
             className="absolute inset-0 rounded-none border-0"
             onOpen={(room: Room) => setShop(openShop(room, (name, loud) => sound(name, loud)))}
@@ -613,7 +613,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               <Button onClick={play.retry}>Try again</Button>
             </Notice>
           )}
-          {play.refused && <Notice text="The surprises did not arrive. Try again." />}
+          {play.refused && showingMap && <Notice text="The surprises did not arrive. Try again." />}
           {play.unsaved && (
             <Notice text="That order was not saved.">
               <Button variant="outline" onClick={play.unsaved}>

@@ -56,7 +56,7 @@ export function GamePage({
       onPointerDown={onPointerDown}
     >
       <header
-        className={`${FLOATING} absolute start-2 top-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1 p-1`}
+        className={`${FLOATING} absolute start-2 top-2 z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 p-1 max-[380px]:gap-0 max-[380px]:[&_button]:px-2`}
         // A press here is not one on the picture.
         onPointerDown={event => event.stopPropagation()}
       >

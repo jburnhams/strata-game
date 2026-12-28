@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect } from 'react'
 import { Button, DataView, EmptyState, Skeleton, useLoad } from 'strata-react'
+import { Notice } from '../screens/Notice'
 import { api, keys, type RunOut } from '../api'
 import { tellFlashtap, useFromFlashtap } from './flashtap'
 import { type Go, REST, Round } from './Round'
@@ -63,12 +64,11 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onEnd, busy }: RunRou
         >
           {flashtap && run.puzzles.every(({ done }) => done) && <Finished id={run.id} />}
           {report.isError && (
-            <span role="alert" className="type-body-sm text-danger">
-              That go was not saved.{' '}
+            <Notice text="That go was not saved.">
               <Button size="sm" variant="outline" onClick={() => report.mutate(report.variables)}>
                 Save it again
               </Button>
-            </span>
+            </Notice>
           )}
         </Round>
       )}

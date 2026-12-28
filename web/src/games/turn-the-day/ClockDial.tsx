@@ -71,7 +71,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
 
       <svg
         viewBox="0 0 240 240"
-        className="w-[clamp(7rem,28dvh,14rem)] max-w-full touch-none select-none"
+        className="w-[clamp(7rem,28dvh,14rem)] [@media(max-height:700px)]:w-24 max-w-full touch-none select-none"
         role="img"
         aria-label={`Clock showing ${formatClock(modDay, halves)}`}
         data-testid="clock-dial"

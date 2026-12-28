@@ -99,11 +99,11 @@ export function Playground3DView({
         <>
           <Button size="sm" variant="ghost" onClick={() => controllerRef.current?.bounceAll()}>
             <Sparkles aria-hidden />
-            Bounce all
+            <span className="max-sm:sr-only">Bounce all</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => controllerRef.current?.loadPreset(preset)}>
             <RotateCcw aria-hidden />
-            Reset
+            <span className="max-sm:sr-only">Reset</span>
           </Button>
         </>
       }

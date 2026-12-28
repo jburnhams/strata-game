@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router'
 import { Playground3DView } from '../src/games/playground-3d/Playground3DView'
 import { PotionShopView } from '../src/games/potion-shop/PotionShopView'
 import { PostIslandView } from '../src/games/post-island/PostIslandView'
+import { CHAPTERS as MAZE_CHAPTERS } from '../src/games/treasure-maze/chapters'
+import { LEVELS as MAZES } from '../src/games/treasure-maze/rules'
 import { TreasureMazeView } from '../src/games/treasure-maze/TreasureMazeView'
 import { TurnTheDayView } from '../src/games/turn-the-day/TurnTheDayView'
 import type { RunOut } from '../src/api'
@@ -33,6 +35,9 @@ const sillyTheatre = (route: string) => (
     <SillyTheatreView webgpuAvailable={false} onExit={() => undefined} />
   </MemoryRouter>
 )
+
+/** Mazes with the map beside them, and arrows to walk by. */
+const MAZE_UP_CLOSE = MAZES.filter(({ chapter }) => chapter === MAZE_CHAPTERS[4]!.id)
 
 const playground = () => (
   <MemoryRouter>
@@ -108,7 +113,6 @@ export const TurnTheDayPhone: Story = {
     </MemoryRouter>
   ),
 }
-export const TurnTheDayPhoneLandscape: Story = { ...TurnTheDayFallback, tags: ['visual-phone-landscape'] }
 export const TreasureMazeFallback: Story = {
   render: () => (
     <MemoryRouter>
@@ -116,7 +120,20 @@ export const TreasureMazeFallback: Story = {
     </MemoryRouter>
   ),
 }
-export const TreasureMazePhone: Story = { ...TreasureMazeFallback, tags: ['visual-phone'] }
+export const TreasureMazeRun: Story = {
+  beforeEach: () => {
+    const run = turnTheDayMade.runs[0] as RunOut
+    const puzzles = MAZE_UP_CLOSE.map((puzzle, position) => ({ ...run.puzzles[0]!, position, name: puzzle.name, puzzle }))
+    mock.runs.set(1, { ...run, id: 1, puzzles: puzzles as unknown as RunOut['puzzles'] })
+  },
+  render: () => (
+    <MemoryRouter initialEntries={['/?run=1']}>
+      <TreasureMazeView webgpuAvailable={false} onExit={() => undefined} />
+    </MemoryRouter>
+  ),
+}
+export const TreasureMazeRunPhone: Story = { ...TreasureMazeRun, tags: ['visual-phone'] }
+export const TreasureMazeRunPhoneLandscape: Story = { ...TreasureMazeRun, tags: ['visual-phone-landscape'] }
 export const TurnTheDayTickets: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(turnTheDayMade.runs[8] as RunOut), id: 1 }),
   render: () => (
@@ -125,6 +142,8 @@ export const TurnTheDayTickets: Story = {
     </MemoryRouter>
   ),
 }
+export const TurnTheDayTicketsPhone: Story = { ...TurnTheDayTickets, tags: ['visual-phone'] }
+export const TurnTheDayTicketsPhoneLandscape: Story = { ...TurnTheDayTickets, tags: ['visual-phone-landscape'] }
 export const SillyTheatreRequests: Story = {
   render: () => sillyTheatre('/'),
 }
