@@ -73,6 +73,7 @@ export const PROMPT_LINES: readonly string[] = [
     // Buttons, said as they are pressed.
     'Free stage',
     'Real-world facts',
+    'Try again',
     'Games',
     'Chapters',
     'You did it!',

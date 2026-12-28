@@ -89,21 +89,23 @@ def test_a_licence_that_is_not_open_stops_it(http_server, tmp_path):
     http_server.requests.clear()
 
 
-def test_a_game_with_no_moving_picture_stops_it(http_server, tmp_path):
+def test_a_game_with_no_moving_picture_is_left_still(http_server, tmp_path):
     _etch(http_server, "CC0-1.0")
     (tmp_path / "cards").mkdir()
     (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
     spoken = speech.Speech(lambda: tmp_path / "speech", speak=lambda line: _silence())
-    with pytest.raises(ValueError, match="moving picture"):
-        publish.build(
-            _manifest(), etch=http_server.url, spoken=spoken, cards=tmp_path / "cards", out=tmp_path / "bundle.tar.gz"
-        )
+    built = publish.build(
+        _manifest(), etch=http_server.url, spoken=spoken, cards=tmp_path / "cards", out=tmp_path / "bundle.tar.gz"
+    )
+    with tarfile.open(built.path) as tar:
+        assert "cards/post-island.mp4" not in tar.getnames()
 
 
 def test_the_committed_manifest_reads():
     assert [game.slug for game in publish.read_manifest(ROOT / "web" / "publish.json").games] == [
         "post-island",
         "treasure-maze",
+        "potion-shop",
     ]
 
 
@@ -140,3 +142,56 @@ def test_release_pins_only_what_github_holds(tmp_path, monkeypatch, before):
     bundle.write_bytes(b"changed")
     with pytest.raises(ValueError, match="changed after it was written"):
         publish.release(built, tmp_path / "pin.json")
+
+
+def _named(game_asks: list[str]) -> publish.Manifest:
+    game = publish.Game(slug="post-island", models=[], sounds=[], lines=[], asks=game_asks)
+    return publish.Manifest(format="publish@1", games=[game])
+
+
+MODEL = "/api/etch/v1/models/potion%20shop/model.glb?variant=jar"
+SOUND = "/api/etch/v1/sounds/best.wav?name=potion+shop&action=tap"
+
+
+def test_what_is_asked_by_name_is_kept_under_the_name_the_page_looks_for(http_server, tmp_path):
+    meta = {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"}
+    http_server.route("GET", "/api/v1/models/potion%20shop/model.glb", b"glb")
+    http_server.route("GET", "/api/v1/models/potion%20shop/meta", meta)
+    # The best take is not the first one of its name: its own number says whose licence to read.
+    http_server.route("GET", "/api/v1/sounds/best.wav", _silence(), headers={"x-etch-sound-id": "3"})
+    http_server.route("GET", "/api/v1/sounds/3/meta", meta)
+    (tmp_path / "cards").mkdir()
+    (tmp_path / "cards" / "post-island.jpg").write_bytes(b"jpg")
+    built = publish.build(
+        _named([MODEL, SOUND]),
+        etch=http_server.url,
+        spoken=speech.Speech(lambda: tmp_path / "speech"),
+        cards=tmp_path / "cards",
+        out=tmp_path / "bundle.tar.gz",
+    )
+    with tarfile.open(built.path) as tar:
+        names = tar.getnames()
+        credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
+    assert "api/etch_v1_models_potion_20shop_model_glb_variant_jar_1c41ca90.glb" in names
+    assert "api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3" in names
+    assert {"name": "potion shop", "licence": "CC0-1.0", "source": "made", "author": "us"} in credits
+
+
+@pytest.mark.parametrize(
+    ("asked", "why"),
+    [
+        ("/api/taxonomy/v1/concepts", "not one of Etch's"),
+        ("/api/etch/v1/pictures/bear", "neither a model nor a sound"),
+        (SOUND, "no sound"),
+    ],
+)
+def test_what_cannot_be_published_by_name_stops_it(http_server, tmp_path, asked, why):
+    http_server.route("GET", "/api/v1/sounds/best.wav", _silence())
+    with pytest.raises(ValueError, match=why):
+        publish.build(
+            _named([asked]),
+            etch=http_server.url,
+            spoken=speech.Speech(lambda: tmp_path / "speech"),
+            cards=tmp_path,
+            out=tmp_path / "bundle.tar.gz",
+        )

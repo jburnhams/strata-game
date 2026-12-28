@@ -1,7 +1,7 @@
 // Everything a game needs, fetched before it opens, so a first visit is not a blank board that fills in bit by bit.
 import { useEffect, useState } from 'react'
 import manifest from '../../publish.json'
-import { etchInstanceUrl, etchSoundUrl } from '../api'
+import { etchInstanceUrl, etchSoundUrl, served } from '../api'
 import { lowSpec } from '../engine/quality'
 import { RICH_IDS } from '../games/post-island/assets'
 import { findGame } from '../games/registry'
@@ -15,7 +15,11 @@ export function usePreload(slug: string): { done: number; total: number } {
     return [Number(id), `#${colour}`] as const
   })
   const models = [...wanted.models.map(id => [id, undefined] as const), ...repainted].filter(([id]) => !skipped.has(id))
-  const files = [...models.map(([id, colour]) => etchInstanceUrl(id, colour)), ...wanted.sounds.map(etchSoundUrl)]
+  const files = [
+    ...models.map(([id, colour]) => etchInstanceUrl(id, colour)),
+    ...wanted.sounds.map(etchSoundUrl),
+    ...wanted.asks.map(served),
+  ]
   const [done, setDone] = useState(0)
   useEffect(() => {
     let gone = false

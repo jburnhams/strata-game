@@ -54,6 +54,9 @@ export function Answers({ level, guess, onAnswer }: { level: Level; guess: strin
         <button
           key={id}
           type="button"
+          // Not the number drawn on a loop as well.
+          aria-label={name}
+          data-say={name}
           aria-pressed={guess === id}
           onClick={() => onAnswer(id)}
           style={style}

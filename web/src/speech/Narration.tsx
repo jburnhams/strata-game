@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ClipsProvider } from 'strata-react'
 import { api } from '../api'
 import { bundled, STATIC } from '../publish'
+import { listening } from './unlisted'
 
 /** The static edition's clips, all made before it was published. */
 const published = async (): Promise<Record<string, string>> => {
@@ -31,7 +32,7 @@ export function Narration({ game, lines, parts, split, children }: NarrationProp
   const load = async () =>
     STATIC ? published() : (await api.post('/api/speech', { json: { lines: [...lines], parts: parts ? [...parts] : [] } })).clips
   return (
-    <ClipsProvider lang="en-GB" queryKey={['speech', game]} load={load} {...(split ? { split } : {})}>
+    <ClipsProvider lang="en-GB" queryKey={['speech', game]} load={load} split={listening(game, lines, parts, split)}>
       {children}
     </ClipsProvider>
   )

@@ -49,6 +49,17 @@ export function profileProblem(name: string): string | undefined {
   return undefined
 }
 
+/** Where the static edition keeps what the server answers at `path`: the same name as `publish.py`'s `filed`. */
+export const filed = (path: string) => {
+  const ending = path.includes('/model.glb') ? 'glb' : path.includes('.wav') ? 'mp3' : path.includes('/pictures/') ? 'svg' : 'json'
+  // A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
+  const hash = new TextEncoder().encode(path).reduce((all, byte) => Math.imul(all ^ byte, 16_777_619) >>> 0, 2_166_136_261)
+  const name = path.replace(/^\/api\//, '').replaceAll(/[^a-zA-Z0-9]+/g, '_')
+  return `api/${name.slice(0, 70)}_${hash.toString(16).padStart(8, '0')}.${ending}`
+}
+/** An answer from the server, or in the static edition the file of it that was published. */
+export const served = (path: string) => (STATIC ? bundled(filed(path)) : api.url(path))
+
 export const etchBaseUrl = () => api.url('/api/etch')
 // Unprefixed mount path for `createTaxonomyApi`; `taxonomyBaseUrl()` applies `appBase()` for raw `fetch`.
 export const TAXONOMY_MOUNT = '/api/taxonomy'
@@ -58,15 +69,15 @@ export const etchPictureUrl = (name: string, _size = 128, look?: string, colour?
   const params = new URLSearchParams({ format: 'svg', background: 'transparent' })
   if (look) params.set('look', look)
   if (colour) params.set('colour', colour)
-  return api.url(`/api/etch/v1/pictures/${encodeURIComponent(name)}?${params.toString()}`)
+  return served(`/api/etch/v1/pictures/${encodeURIComponent(name)}?${params.toString()}`)
 }
 export const etchBestSoundUrl = (name: string, action: string) => {
   const params = new URLSearchParams({ name, action })
-  return api.url(`/api/etch/v1/sounds/best.wav?${params.toString()}`)
+  return served(`/api/etch/v1/sounds/best.wav?${params.toString()}`)
 }
 export const etchSoundsUrl = (name: string, action: string) => {
   const params = new URLSearchParams({ name, action })
-  return api.url(`/api/etch/v1/sounds?${params.toString()}`)
+  return served(`/api/etch/v1/sounds?${params.toString()}`)
 }
 export const taxonomyColouringUrl = (conceptIds: readonly number[]) => {
   const params = new URLSearchParams()
@@ -80,13 +91,13 @@ export const etchModelUrl = (name: string, variant = '', detail = '', colour = '
   if (colour) params.set('colour', colour)
   if (material) params.set('material', material)
   const qs = params.toString()
-  return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
+  return served(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }
 export const etchModelMetaUrl = (name: string, variant = '') => {
   const params = new URLSearchParams()
   if (variant) params.set('variant', variant)
   const qs = params.toString()
-  return api.url(`/api/etch/v1/models/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
+  return served(`/api/etch/v1/models/${encodeURIComponent(name)}/meta${qs ? `?${qs}` : ''}`)
 }
 /** A game's wide picture, for while it loads. */
 export const cardUrl = (slug: string) => (STATIC ? bundled(`cards/${slug}.jpg`) : api.url(`/api/cards/${slug}.jpg`))
