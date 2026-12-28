@@ -13,7 +13,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, moveTile, SayAgain, Slider, TileStrip, TileStripChoice, TileStripTrack, useClips, useSayOnShow } from 'strata-react'
 import type { MapOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
@@ -21,7 +21,7 @@ import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Seque
 import { lowSpec } from '../../engine/quality'
 import { STATIC } from '../../publish'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
-import { FLOATING, useImmersive, useMedia } from '../../screens/immersive'
+import { FLOATING, useFullScreen, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import { HoldButton } from '../../screens/HoldButton'
@@ -98,7 +98,7 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
   const [taught, setTaught] = useTaught('post-island', playerId)
   const play = useSounds(soundUrls, muted)
   // Flashtap's page decides how much of the screen a game has.
-  const { full, toggle } = useImmersive(!flashtap)
+  const { on, can, toggle } = useFullScreen(!flashtap)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number) => (
     <Delivery
       level={level}
@@ -108,10 +108,9 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
       muted={muted}
       lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
       webgpuAvailable={webgpuAvailable}
-      wide={full}
     />
   )
-  const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} wide={full} webgpuAvailable={webgpuAvailable} />
+  const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} webgpuAvailable={webgpuAvailable} />
   const toMap = () => {
     bag.close()
     book?.goTo({ on: 'map' })
@@ -132,41 +131,29 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
   return (
     <Narration game="post-island" lines={LINES}>
       <SayButtons muted={muted}>
-        {/* Full screen, the page is the sky the island sits in, and everything else floats on it. */}
+        {/* The page is the sky the island sits in, and everything else floats on it. */}
         <div
-          data-full={full || undefined}
-          className={
-            full
-              ? // The page is the colour the sky comes out as under the light the device can manage.
-                `fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto p-2 ${lowSpec() ? 'bg-[#2c5fac]' : 'bg-[#2d59a4]'}`
-              : `grid min-h-screen gap-3 bg-background p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`
-          }
+          data-full
+          // The page is the colour the sky comes out as under the light the device can manage.
+          className={`fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto p-2 ${lowSpec() ? 'bg-[#2c5fac]' : 'bg-[#2d59a4]'}`}
         >
           {/* Flashtap's page around this one shows the name, and every line of a tablet's height counts. */}
-          <header
-            className={
-              flashtap
-                ? 'sr-only'
-                : full
-                  ? `${FLOATING} absolute start-2 top-2 z-10 flex items-center gap-1 p-1`
-                  : 'flex flex-wrap items-center gap-3'
-            }
-          >
+          <header className={flashtap ? 'sr-only' : `${FLOATING} absolute start-2 top-2 z-10 flex items-center gap-1 p-1`}>
             {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
             {!flashtap &&
               (STATIC ? (
-                <Button size="sm" variant={full ? 'ghost' : 'outline'} onClick={onExit}>
-                  {full && <House aria-hidden />}
-                  <span className={full ? 'sr-only' : ''}>Games</span>
+                <Button size="sm" variant="ghost" onClick={onExit}>
+                  <House aria-hidden />
+                  <span className="sr-only">Games</span>
                 </Button>
               ) : (
                 <HoldButton onHold={onExit}>Games</HoldButton>
               ))}
-            <h1 className={full ? 'sr-only' : 'type-heading'}>Post Island</h1>
+            <h1 className="sr-only">Post Island</h1>
             {!flashtap && (
-              <Button size="sm" variant={full ? 'ghost' : 'outline'} disabled={bag.id === null && book?.page.on === 'map'} onClick={toMap}>
-                {full && <LayoutGrid aria-hidden />}
-                <span className={full ? 'sr-only' : ''}>Chapters</span>
+              <Button size="sm" variant="ghost" disabled={bag.id === null && book?.page.on === 'map'} onClick={toMap}>
+                <LayoutGrid aria-hidden />
+                <span className="sr-only">Chapters</span>
               </Button>
             )}
             {bag.starting && (
@@ -180,9 +167,9 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
               </p>
             )}
             {!flashtap && sound}
-            {!flashtap && (
-              <Button size="sm" variant="ghost" aria-label="Full screen" data-say="" aria-pressed={full} onClick={toggle}>
-                {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+            {can && (
+              <Button size="sm" variant="ghost" aria-label="Full screen" data-say="" aria-pressed={on} onClick={toggle}>
+                {on ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
               </Button>
             )}
           </header>
@@ -197,19 +184,19 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
                 onFresh={STATIC ? undefined : bag.startChapter}
                 busy={bag.starting}
                 muted={muted}
-                wide={full}
+                wide
               />
             )
           ) : (
             <RunRound<MapOut>
               id={bag.id}
               doneWord="delivered"
-              floating={full}
+              floating
               draw={(level, number, onTry, run) =>
                 opened ? (
                   draw(level, number, onTry, run.chapter!)
                 ) : (
-                  <ChapterSplash chapter={CHAPTERS[run.chapter!]!} at={run.chapter!} muted={muted} wide={full} onGo={() => setOpened(true)}>
+                  <ChapterSplash chapter={CHAPTERS[run.chapter!]!} at={run.chapter!} muted={muted} wide onGo={() => setOpened(true)}>
                     {picture(run.chapter!)}
                   </ChapterSplash>
                 )
@@ -255,7 +242,7 @@ const DEALT =
 const PAPER = 'border-[#c9b68f] bg-[#fffaf0] text-[#1c1917]'
 
 /** The hand as it is dealt at first, spread out with those of a kind together. A press lays the top one, or it can be dragged. */
-function HandOfCards({ hand, left, wide }: { hand: readonly Card[]; left: readonly Card[]; wide: boolean }) {
+function HandOfCards({ hand, left }: { hand: readonly Card[]; left: readonly Card[] }) {
   return [...new Set(hand)].map(card => {
     const more = left.filter(one => one === card).length
     const all = hand.filter(one => one === card)
@@ -276,7 +263,7 @@ function HandOfCards({ hand, left, wide }: { hand: readonly Card[]; left: readon
             {all.map((_, index) => (
               <span
                 key={index}
-                className={`${DEALT} ${wide ? 'landscape:h-[clamp(2.5rem,10.5dvh,5rem)]' : ''} ${
+                className={`${DEALT} landscape:h-[clamp(2.5rem,10.5dvh,5rem)] min-[900px]:w-18 min-[900px]:not-first:-ms-12 landscape:min-[900px]:h-[clamp(2.5rem,12dvh,6.5rem)] ${
                   index < gone
                     ? 'border-dashed border-border opacity-50'
                     : `${paintOf(card, PAPER)} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-hover:-translate-y-1`
@@ -285,7 +272,7 @@ function HandOfCards({ hand, left, wide }: { hand: readonly Card[]; left: readon
                 {index >= gone && (
                   <>
                     {!timesOf(card) && card !== 'if_low' && <Corner aria-hidden className="absolute start-1 top-1 size-3" />}
-                    <Face card={card} className="size-8" />
+                    <Face card={card} className="size-8 min-[900px]:size-10" />
                   </>
                 )}
               </span>
@@ -298,7 +285,7 @@ function HandOfCards({ hand, left, wide }: { hand: readonly Card[]; left: readon
 }
 
 /** The cards in stacks, each with how many are left, or no number for as many as are wanted. A press or a drag takes the top one. */
-function Stacks({ cards, left, counted, wide }: { cards: readonly Card[]; left: readonly Card[]; counted: boolean; wide: boolean }) {
+function Stacks({ cards, left, counted }: { cards: readonly Card[]; left: readonly Card[]; counted: boolean }) {
   return [...new Set(cards)].map(card => {
     const more = counted ? left.filter(one => one === card).length : Infinity
     return (
@@ -325,20 +312,18 @@ function Stacks({ cards, left, counted, wide }: { cards: readonly Card[]; left: 
                 ),
             )}
             <span
-              className={`relative grid h-16 w-14 place-items-center rounded-[10px] border-2 transition-[translate] duration-200 motion-reduce:transition-none ${
-                wide ? 'landscape:h-[clamp(2.25rem,10dvh,4rem)] landscape:w-12' : ''
-              } ${
+              className={`relative grid h-16 w-14 place-items-center rounded-[10px] border-2 transition-[translate] duration-200 motion-reduce:transition-none landscape:h-[clamp(2.25rem,10dvh,4rem)] landscape:w-12 landscape:min-[900px]:h-[clamp(2.25rem,11dvh,5.5rem)] landscape:min-[900px]:w-18 ${
                 more === 0
                   ? 'border-dashed border-border opacity-50'
                   : `${paintOf(card, PAPER)} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-enabled:group-hover:-translate-y-1 group-disabled:opacity-60`
               }`}
             >
-              {more > 0 && <Face card={card} className="size-8" />}
+              {more > 0 && <Face card={card} className="size-8 min-[900px]:size-10" />}
             </span>
             {counted && (
               <span
                 aria-hidden
-                className={`absolute end-0 -top-1 grid size-6 place-items-center rounded-full bg-[#1c1917] text-sm font-bold text-[#ffffff] ${wide ? 'landscape:-end-1 landscape:size-5 landscape:text-xs' : ''}`}
+                className="absolute end-0 -top-1 grid size-6 place-items-center rounded-full bg-[#1c1917] text-sm font-bold text-[#ffffff] landscape:-end-1 landscape:size-5 landscape:text-xs"
               >
                 {more}
               </span>
@@ -377,9 +362,17 @@ const Round = ({ pass }: { pass: number }) => (
 /** What Pip asks for. */
 const WANTED = 'ring-4 ring-[#ffb703] ring-offset-2'
 
-/** Full screen a card never gets too small to see or press: a long plan carries on to another row. */
-const SIZED = 'w-12 flex-none min-[900px]:w-14'
-const FITS = 'aspect-square h-auto! w-full! [&>svg]:max-w-[70%]'
+/** The cards of the plan are as big as the strip has room for, so the first ones are huge, and get smaller as there are more. None
+ * gets too small to see or press: a long plan carries on to another row. A phone held upright has two rows sooner. */
+function slotWidth(count: number, phone: boolean): string {
+  const across = (cards: number, most: string) => `min((100% - ${cards * 0.25}rem) / ${cards}, ${most})`
+  const one = across(Math.max(1, count), 'min(9rem, 16dvh)')
+  return `max(3rem, ${one}${phone ? `, ${across(Math.max(1, Math.ceil(count / 2)), '8dvh')}` : ''})`
+}
+const SIZED = '@container w-(--slot) flex-none'
+/** What is on a card is in proportion to it. */
+const FITS =
+  'aspect-square h-auto! w-full! [&>svg:first-child]:h-auto! [&>svg:first-child]:w-[50cqi]! [&>[data-corner]]:text-[max(1.125rem,28cqi)] [&>svg[data-corner]]:size-[max(1rem,28cqi)]!'
 
 /** The doors that get a parcel, ticked as they do, with arrows between them if they have an order. */
 function Stops({ stops, inOrder, given }: { stops: string; inOrder: boolean; given: string }) {
@@ -410,11 +403,9 @@ type DeliveryProps = {
   /** Pip can guide the player through this one, and does so unasked until that has been done or skipped. */
   lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
-  /** Whether the game has the whole window. */
-  wide: boolean
 }
 
-function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry, wide }: DeliveryProps) {
+function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry }: DeliveryProps) {
   const [watching, setWatching] = useState(taught?.taught === false && webgpuAvailable !== false)
   const [open, setOpen] = useState(false)
   // What Pip has asked for, which is then all that works.
@@ -557,10 +548,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
 
   // The parcels given by the moment on show.
   const pose = show?.story.sample(time)
-  const stripLook = wide
-    ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-56 landscape:me-36'}`
-    : 'flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full'
-  const cardLook = (card: Card) => `${lookOf(card, dealt || level.stacks)} p-0 ${wide ? FITS : ''}`
+  const stripLook = `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-56 landscape:me-36'}`
+  const cardLook = (card: Card) => `${lookOf(card, dealt || level.stacks)} p-0 ${FITS}`
   const drawn = (card: Card, index: number) => {
     const round = doing && doing.loop === index && doing.pass
     return (
@@ -572,7 +561,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     )
   }
   const slotLook = (index: number) =>
-    `${wide ? SIZED : ''} ${ifAt(level, plan, index) !== undefined ? CHOICE : loopAt(level, plan, index) !== undefined ? LOOPED : ''}`
+    `${SIZED} ${ifAt(level, plan, index) !== undefined ? CHOICE : loopAt(level, plan, index) !== undefined ? LOOPED : ''}`
   const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
 
   // The doors to go to, where they have colours and are not themselves the answer.
@@ -590,23 +579,15 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   return (
     <main
       ref={page}
-      // Full screen, the island has everything the controls do not need: the plan runs along the top, and the cards to add
+      // The island has everything the controls do not need: the plan runs along the top, and the cards to add
       // stand along the bottom of a phone held upright and down the side of one held sideways.
-      className={
-        wide
-          ? 'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 landscape:grid-cols-[minmax(0,1fr)_8rem]'
-          : 'grid grid-rows-[auto_minmax(13rem,1fr)_auto] gap-3'
-      }
+      className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 landscape:grid-cols-[minmax(0,1fr)_8rem] landscape:min-[900px]:grid-cols-[minmax(0,1fr)_11rem]"
     >
-      {/* Full screen it lies over the sky, and only while there is something to say: saying it needs no room. */}
+      {/* It lies over the sky, and only while there is something to say: saying it needs no room. */}
       <div
-        className={
-          wide
-            ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 max-w-xl self-start justify-self-center px-3 py-1 landscape:col-end-2 ${watching || untouched || finished ? '' : 'sr-only'}`
-            : ''
-        }
+        className={`${FLOATING} z-10 col-start-1 col-end-3 row-start-2 max-w-xl self-start justify-self-center px-3 py-1 landscape:col-end-2 ${watching || untouched || finished ? '' : 'sr-only'}`}
       >
-        <h2 className={wide ? 'sr-only' : 'type-title'}>
+        <h2 className="sr-only">
           {number}. {level.name}
         </h2>
         {watching && open ? (
@@ -619,7 +600,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           />
         ) : (
           <div className="flex items-center gap-1">
-            <p role="status" className={wide ? 'type-body-sm' : 'type-body'}>
+            <p role="status" className="type-body-sm min-[900px]:type-body">
               {said()}
             </p>
             <SayAgain text={said()} />
@@ -634,16 +615,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         {visits && <Stops stops={visits} inOrder={level.in_order === true} given={given} />}
       </div>
       {/* The canvas is out of the flow, or its own height would stretch the row that it is sized from. */}
-      <div
-        data-teach="island"
-        className={
-          wide ? 'relative col-start-1 col-end-3 row-start-2 min-h-0 landscape:col-end-2 landscape:row-end-4' : 'relative min-h-52'
-        }
-      >
+      <div data-teach="island" className="relative col-start-1 col-end-3 row-start-2 min-h-0 landscape:col-end-2 landscape:row-end-4">
         <EngineStage
           label={`Delivery ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
-          className={wide ? 'absolute inset-0 min-h-0 rounded-none border-0' : 'absolute inset-0 min-h-0'}
+          className="absolute inset-0 min-h-0 rounded-none border-0"
           onOpen={(scene: BlockScene) => {
             island.current = buildIsland(scene, level)
             setOpen(true)
@@ -652,11 +628,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           onFrame={onFrame}
         />
       </div>
-      {/* Full screen, its rows run together, so it takes as little of the picture as it can. */}
+      {/* It has no box of its own: its parts take their places round the picture. */}
       <section
         aria-label="Your plan"
-        // Full screen it has no box of its own: its parts take their places round the picture.
-        className={wide ? 'contents' : 'grid gap-3 rounded-surface border border-border bg-card p-3'}
+        className="contents"
+        style={{ '--slot': slotWidth(plan.length + (binOnly ? 1 : spaces), phone) } as CSSProperties}
       >
         <TileStrip
           items={plan}
@@ -670,12 +646,12 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           ghostTestId="held-card"
           onChange={change}
           renderGhost={card => (
-            <span className={`${lookOf(card, dealt || level.stacks)} rotate-6 shadow-lg`}>
+            <span className={`${lookOf(card, dealt || level.stacks)} rotate-6 shadow-lg min-[900px]:size-20 min-[900px]:[&>svg]:size-10`}>
               <Face card={card} />
             </span>
           )}
         >
-          <div className={wide ? 'contents' : 'flex flex-wrap items-center gap-3'}>
+          <div className="contents">
             {level.asks === 'gap' ? (
               <ol aria-label="Cards in order" inert={watching} className={stripLook}>
                 {plan.map((card, index) => (
@@ -684,7 +660,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                       <span
                         role="img"
                         aria-label={`Card ${index + 1}, missing`}
-                        className={`grid size-14 place-items-center rounded-control border-3 border-dashed border-primary bg-info-subtle type-title text-foreground ${wide ? FITS : ''}`}
+                        className={`grid size-14 place-items-center rounded-control border-3 border-dashed border-primary bg-info-subtle text-[max(1.75rem,50cqi)] leading-none font-bold text-foreground ${FITS}`}
                       >
                         ?
                       </span>
@@ -734,7 +710,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 nextLabel="Next card"
                 emptyLabel="Empty square"
                 binLabel="Take off"
-                emptyClassName={`size-14 p-0 text-foreground [&>svg]:size-6 ${wide ? FITS : ''}`}
+                emptyClassName={`size-14 p-0 text-foreground ${FITS}`}
                 renderBin={() => <Trash2 aria-hidden />}
                 renderItem={drawn}
               />
@@ -743,8 +719,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
               <Button
                 size="lg"
                 data-teach="go"
-                aria-label={phone ? (show ? 'Go again' : 'Go') : undefined}
-                className={`${phone ? `min-w-24 [&>svg]:size-7! ${wide ? '' : 'w-full'}` : ''} ${wide ? 'col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full' : ''} ${watching && !off('go') ? WANTED : ''} ${waits ? 'opacity-50' : ''}`}
+                aria-label={show ? 'Go again' : 'Go'}
+                className={`col-start-2 row-start-3 min-h-14 w-24 self-end px-1 text-base! landscape:w-full min-[900px]:min-h-20 min-[900px]:text-2xl! ${phone ? 'min-w-24 [&>svg]:size-7!' : ''} ${watching && !off('go') ? WANTED : ''} ${waits ? 'opacity-50' : ''}`}
                 disabled={plan.length === 0 || off('go')}
                 // It looks shut until the whole hand is played, and says why when pressed.
                 aria-disabled={waits || undefined}
@@ -752,23 +728,18 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 onClick={() => go()}
               >
                 <Play aria-hidden />
-                {!phone && (show ? (wide ? 'Again' : 'Go again') : 'Go')}
+                {!phone && (show ? 'Again' : 'Go')}
               </Button>
             )}
           </div>
-          {/* Always here, greyed out until they are any use, so the picture never changes size. */}
           {!phone && (
             <div
               inert={watching}
-              // Full screen these lie over the foot of the picture once there is something for them to do.
-              className={
-                wide
-                  ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 flex-wrap items-center gap-2 self-end justify-self-center p-1 landscape:col-end-2 landscape:row-start-3 landscape:justify-self-start ${plan.length > 0 && !watching ? 'flex' : 'hidden'}`
-                  : 'flex flex-wrap items-end gap-x-6 gap-y-3'
-              }
+              // These lie over the foot of the picture once there is something for them to do.
+              className={`${FLOATING} z-10 col-start-1 col-end-3 row-start-2 flex-wrap items-center gap-2 self-end justify-self-center p-1 landscape:col-end-2 landscape:row-start-3 landscape:justify-self-start ${plan.length > 0 && !watching ? 'flex' : 'hidden'}`}
             >
-              <div className={wide ? 'grid w-32 gap-1' : 'grid min-w-48 flex-1 gap-1'}>
-                <span className={wide ? 'sr-only' : 'type-caption text-muted-foreground'}>Rewind</span>
+              <div className="grid w-32 gap-1">
+                <span className="sr-only">Rewind</span>
                 <Slider
                   aria-label="Rewind"
                   hideValue
@@ -784,10 +755,10 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 <div role="group" aria-label="Change the picked card" className="flex flex-wrap gap-2">
                   <Button variant="outline" disabled={!picked} onClick={() => shift(picked!, -1)}>
                     <ChevronLeft aria-hidden />
-                    <span className={wide ? 'sr-only' : ''}>Earlier</span>
+                    <span className="sr-only">Earlier</span>
                   </Button>
                   <Button variant="outline" disabled={picked === null || picked === plan.length - 1} onClick={() => shift(picked!, 1)}>
-                    <span className={wide ? 'sr-only' : ''}>Later</span>
+                    <span className="sr-only">Later</span>
                     <ChevronRight aria-hidden />
                   </Button>
                 </div>
@@ -795,21 +766,17 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             </div>
           )}
           {locked ? (
-            <Answers level={level} guess={guess} wide={wide} onAnswer={answer} />
+            <Answers level={level} guess={guess} onAnswer={answer} />
           ) : (
             <div
               role="group"
               aria-label={dealt ? 'Your hand' : 'Add a card'}
-              className={
-                wide
-                  ? `col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt && !level.stacks ? 'landscape:grid-cols-1' : 'landscape:grid-cols-2'} ${dealt || level.stacks ? 'landscape:justify-items-center' : ''} ${level.stacks ? 'landscape:gap-y-1 landscape:pt-1' : ''} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`
-                  : 'flex flex-wrap gap-2'
-              }
+              className={`col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt && !level.stacks ? 'landscape:grid-cols-1' : 'landscape:grid-cols-2'} ${dealt || level.stacks ? 'landscape:justify-items-center' : ''} ${level.stacks ? 'landscape:gap-y-1 landscape:pt-1' : ''} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`}
             >
               {level.stacks ? (
-                <Stacks cards={dealt ? level.hand! : deckOf(level)} left={left} counted={dealt} wide={wide} />
+                <Stacks cards={dealt ? level.hand! : deckOf(level)} left={left} counted={dealt} />
               ) : level.hand && dealt ? (
-                <HandOfCards hand={level.hand} left={left} wide={wide} />
+                <HandOfCards hand={level.hand} left={left} />
               ) : (
                 deckOf(level).map(card => {
                   const Icon = ICONS[card]
@@ -820,12 +787,12 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                         <Button
                           size="lg"
                           variant="outline"
-                          className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${watching && !off(card) ? WANTED : ''}`}
+                          className={`size-14 min-w-0 px-0 min-[900px]:size-20 min-[900px]:[&>svg]:size-9! ${watching && !off(card) ? WANTED : ''}`}
                           disabled={disabled}
                           onClick={onClick}
                         >
                           <Icon aria-hidden />
-                          <span className={wide ? 'sr-only' : 'max-sm:sr-only'}>{CARD_NAMES[card]}</span>
+                          <span className="sr-only">{CARD_NAMES[card]}</span>
                         </Button>
                       )}
                     </TileStripChoice>

@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: one layout, with big cards)
+
+**Post Island always has the look it had in full screen, and the cards of the plan are as big as there is room for.** Asked: "lets just have the one view / layout - ie the full screen look. keep the full screen button as a toggle for actual full screen. keep mobile layouts. make the cards list a lot bigger where possible - ie shrink it as number increases".
+
+- The page look is gone from `PostIslandView.tsx`, `Answers.tsx` and `ChapterShow.tsx`. The arrangements for a phone, upright and sideways, stay.
+- **New** `useFullScreen` in `web/src/screens/immersive.ts`: the button only takes and gives back the real full screen, follows the Escape key, and is not there on an iPhone, which has no such thing. A touch device held sideways still asks for it at the first tap. The Silly Theatre keeps its two layouts (`useImmersive`).
+- `slotWidth`: a card in the plan is up to 9rem wide or 16% of the height, and smaller as there are more, never under 3rem. What is on it grows with it. The cards to pick from are bigger too on a tablet or a computer.
+- How many are done is now read out in full where only "2/9" is shown (`runs/Round.tsx`).
+
 ## 2026-12-28 (Potion Shop: pies for fractions)
 
 **The order sign draws each fraction as a coloured pie beside its words.** Asked: "can the requests for fractions also display coloured pie-charts segments ... next to the request".

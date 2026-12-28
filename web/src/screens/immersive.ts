@@ -81,3 +81,32 @@ export function useImmersive(allowed: boolean): { full: boolean; toggle: () => v
 
   return { full, toggle }
 }
+
+const isOn = () => Boolean(document.fullscreenElement)
+const onSwitch = (changed: () => void) => {
+  document.addEventListener('fullscreenchange', changed)
+  return () => document.removeEventListener('fullscreenchange', changed)
+}
+
+/** For a game that always has the window: whether it has the whole screen too, and the toggle for that. A touch device held
+ * sideways asks for it at the first tap, unless it has been turned down. `can` is false where there is no such thing. */
+export function useFullScreen(allowed: boolean): { on: boolean; can: boolean; toggle: () => void } {
+  const on = useSyncExternalStore(onSwitch, isOn)
+  const touch = useMedia('(pointer: coarse)')
+  const sideways = useMedia('(orientation: landscape)')
+  useEffect(() => {
+    const chosen = stored()
+    if (!allowed || !touch || !(chosen === null ? sideways : chosen === 'on')) return
+    // A lifted finger counts as a tap to the browser; a finger going down does not.
+    document.addEventListener('pointerup', enter, { once: true })
+    return () => document.removeEventListener('pointerup', enter)
+  }, [allowed, touch, sideways])
+  // The screen goes back when the game is left.
+  useEffect(() => leave, [])
+  const toggle = () => {
+    stored(on ? 'off' : 'on')
+    if (on) leave()
+    else enter()
+  }
+  return { on, can: allowed && 'requestFullscreen' in document.documentElement, toggle }
+}

@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { useImmersive } from '../../src/screens/immersive'
+import { useFullScreen, useImmersive } from '../../src/screens/immersive'
 import { fireEvent, render } from '@testing-library/react'
 import { act, openApp, screen, within } from '../utils/render'
 
@@ -115,12 +115,12 @@ describe('full screen', () => {
     expect(exit).toHaveBeenCalled()
   })
 
-  it('gives Post Island the window, with its controls floating, and back again', async () => {
-    device('coarse', 'landscape')
+  it('gives Post Island the window always, with its controls floating', async () => {
+    device('landscape')
     screenOf(null)
     const { user } = openApp('/games/post-island')
     const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(document.querySelector('[data-full]')).not.toBeNull()
     // The splash screen and then the delivery have what they need beside the picture.
     await user.click(screen.getByRole('button', { name: 'Let’s go!' }))
@@ -132,7 +132,7 @@ describe('full screen', () => {
     await user.click(screen.getByRole('button', { name: 'Right' }))
     // In the narrow column beside the picture, going again is said shortly.
     await user.click(screen.getByRole('button', { name: 'Go' }))
-    expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Go again' })).toHaveTextContent('Again')
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
     for (let i = 0; i < 5; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -155,8 +155,10 @@ describe('full screen', () => {
     fireEvent.click(within(screen.getByRole('listitem', { name: 'The shut gate' })).getByRole('button', { name: 'Open' }), { detail: 0 })
     await user.click(screen.getByRole('button', { name: 'Level 4, There and back' }))
     expect(screen.getByRole('button', { name: 'Forward, 6 left' })).toBeInTheDocument()
-    await user.click(toggle)
-    expect(document.querySelector('[data-full]')).toBeNull()
+    screenOf(document.documentElement)
+    act(() => void document.dispatchEvent(new Event('fullscreenchange')))
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    screenOf(null)
   }, 60_000)
 
   it('leaves a phone only the cards, Go and a bin', async () => {
@@ -194,13 +196,74 @@ describe('full screen', () => {
     vi.restoreAllMocks()
   }, 60_000)
 
-  it('keeps the same few buttons on a phone that is not full screen, with Go across it', async () => {
-    device('max-width')
-    const { user } = openApp('/games/post-island')
-    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
-    expect(screen.getByRole('button', { name: 'Go' })).toHaveClass('w-full')
-    expect(screen.queryByRole('slider', { name: 'Rewind' })).not.toBeInTheDocument()
+  it('has big cards in the plan of Post Island, smaller as there are more, and two rows of them sooner on a phone', async () => {
+    for (const [phone, rows] of [
+      ['none', 1],
+      ['max-width', 2],
+    ] as const) {
+      device(phone)
+      const { user, unmount } = openApp('/games/post-island')
+      await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      const size = () => screen.getByRole('region', { name: 'Your plan' }).style.getPropertyValue('--slot')
+      expect(size()).toContain('/ 1, min(9rem, 16dvh)')
+      for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole('button', { name: 'Right' }))
+      expect(size()).toContain('/ 4, min(9rem, 16dvh)') // the three, and the bin
+      expect(size().split('100%')).toHaveLength(rows + 1)
+      unmount()
+      localStorage.clear()
+    }
   }, 60_000)
+
+  it('has a toggle for the whole screen in a game that always has the window, which says how it is', async () => {
+    const Whole = () => {
+      const { on, can, toggle } = useFullScreen(true)
+      return can ? (
+        <button type="button" aria-pressed={on} onClick={toggle}>
+          Full screen
+        </button>
+      ) : null
+    }
+    let held: Element | null = null
+    const { request, exit } = screenOf(null)
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => held })
+    const turned = (to: Element | null) =>
+      act(() => {
+        held = to
+        document.dispatchEvent(new Event('fullscreenchange'))
+      })
+    device()
+    const view = render(<Whole />)
+    await userEvent.click(button())
+    expect(request).toHaveBeenCalledTimes(1)
+    turned(document.documentElement)
+    expect(button()).toHaveAttribute('aria-pressed', 'true')
+    // The Escape key leaves without the button, which follows.
+    turned(null)
+    expect(button()).toHaveAttribute('aria-pressed', 'false')
+    turned(document.documentElement)
+    await userEvent.click(button())
+    expect(exit).toHaveBeenCalledTimes(1)
+    turned(null)
+    view.unmount()
+
+    // Turned down before, a touch device held sideways does not ask again. Otherwise the first tap does.
+    device('coarse', 'landscape')
+    const down = render(<Whole />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
+    down.unmount()
+    localStorage.clear()
+    const first = render(<Whole />)
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(2)
+    first.unmount()
+
+    // An iPhone has no such thing, so there is no button for it.
+    Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
+    render(<Whole />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
 
   it('is the same on a weak device, on the sky it draws', async () => {
     device('coarse', 'landscape')
@@ -208,7 +271,7 @@ describe('full screen', () => {
     // As after a puzzle that drew too slowly.
     sessionStorage.setItem('strata-game.slow', '1')
     openApp('/games/post-island')
-    await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
+    await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 })
     expect(document.querySelector('[data-full]')).toHaveClass('bg-[#2c5fac]')
     sessionStorage.removeItem('strata-game.slow')
   }, 60_000)

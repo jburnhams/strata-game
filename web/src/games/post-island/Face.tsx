@@ -52,11 +52,11 @@ export function Face({ card, className }: { card: Card; className?: string }) {
     <>
       <Icon aria-hidden className={className} />
       {times && (
-        <span aria-hidden className="absolute end-1 bottom-0 text-lg leading-tight font-bold">
+        <span aria-hidden data-corner className="absolute end-1 bottom-0 text-lg leading-tight font-bold">
           {times}
         </span>
       )}
-      {Looks && <Looks aria-hidden className="absolute end-0.5 bottom-0.5 size-4!" />}
+      {Looks && <Looks aria-hidden data-corner className="absolute end-0.5 bottom-0.5 size-4!" />}
     </>
   )
 }

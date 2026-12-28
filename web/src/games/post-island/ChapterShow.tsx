@@ -8,7 +8,7 @@ import { tell } from './story'
 const PAUSE = 1 // seconds between one go of the little show and the next
 
 /** Her little show, over and over, with another ending each time. */
-export function ChapterShow({ at, wide, webgpuAvailable }: { at: number; wide: boolean; webgpuAvailable?: boolean }) {
+export function ChapterShow({ at, webgpuAvailable }: { at: number; webgpuAvailable?: boolean }) {
   const { show, plan, title } = CHAPTERS[at]!
   const island = useRef<Island | null>(null)
   const begin = (go: number) => {
@@ -23,7 +23,7 @@ export function ChapterShow({ at, wide, webgpuAvailable }: { at: number; wide: b
     <EngineStage
       label={title}
       webgpuAvailable={webgpuAvailable}
-      className={wide ? 'absolute inset-0 min-h-0 rounded-none border-0' : 'absolute inset-0 min-h-0'}
+      className="absolute inset-0 min-h-0 rounded-none border-0"
       onOpen={(scene: BlockScene) => {
         island.current = buildIsland(scene, show)
       }}
