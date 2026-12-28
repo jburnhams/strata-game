@@ -223,6 +223,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const frame = (dt: number) => {
     // The stage draws no frame before it has opened.
     const built = maze.current!
+    built.live(dt)
     const open3d = scene.current!
     const side = level.grid.length
     let place = toWorld(at, side)
