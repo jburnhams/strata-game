@@ -65,6 +65,8 @@ const QUIET = () => undefined
 
 export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Order, Level>({ slug: 'potion-shop', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Surprise orders are made by the server, which the static edition does without.
+  const surprise = STATIC ? undefined : play.surprise
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const hush = useRef(false)
@@ -554,14 +556,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
               <SayButtons muted={muted}>
                 {showingMap ? (
-                  <ChapterMap
-                    book={play.book!}
-                    praise={play.praise}
-                    muted={muted}
-                    wide // Surprise orders are made by the server, which the static edition does without.
-                    onFresh={STATIC ? undefined : play.surprise}
-                    busy={play.starting}
-                  />
+                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} wide onFresh={surprise} busy={play.starting} />
                 ) : (
                   // The picture is the shop itself, behind it.
                   <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} wide onGo={play.begin}>
