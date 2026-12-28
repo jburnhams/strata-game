@@ -138,7 +138,7 @@ describe('The Treasure Maze', () => {
     const level = LEVELS[0]!
     const blocked = (['north', 'east', 'south', 'west'] as const).find(way => hop(level, level.start, way).end === 'wall')!
     press(WAYS[blocked])
-    expect(said()).toBe(SAY.wall)
+    expect(said()).toBe(SAY.walk) // a hedge says nothing
     fireEvent.keyDown(document.body, { key: 'x' }) // not an arrow
     solve(level)
     expect(said()).toBe(SAY.found)

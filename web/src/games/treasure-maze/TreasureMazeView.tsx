@@ -33,7 +33,7 @@ import {
   type Walk,
 } from './rules'
 import { buildMaze, type Maze } from './scene'
-import { LESSON, LINES, SAY } from './words'
+import { LESSON, LINES, SAY, SAY_BUTTON } from './words'
 
 /** Seconds to walk from one cell to the next. */
 export const PACE = 0.22
@@ -110,7 +110,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     if (next.end === 'wall') {
       play('bump')
       const gate = level.gate
-      setSaid(!hasKey && gate && same(step(at, way), gate) ? SAY.locked : SAY.wall)
+      // A hedge is met by holding a direction, which is fine: only a locked gate has something to say.
+      if (!hasKey && gate && same(step(at, way), gate)) setSaid(SAY.locked)
       return
     }
     if (!set) setOff()
@@ -263,7 +264,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {behind && !set ? (
-          <Button size="lg" variant="default" onClick={setOff}>
+          <Button size="lg" variant="default" data-say="Go" onClick={setOff}>
             {left === null ? 'Go' : `Go (${left})`}
           </Button>
         ) : (
@@ -290,7 +291,13 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
           </Button>
         )}
         {level.camera !== 'whole' && set && !found && (
-          <Button size="lg" variant="outline" disabled={going || (!above && looks === 0)} onClick={lookUp}>
+          <Button
+            size="lg"
+            variant="outline"
+            data-say={above ? SAY_BUTTON.down : SAY_BUTTON.above}
+            disabled={going || (!above && looks === 0)}
+            onClick={lookUp}
+          >
             <Eye aria-hidden />
             {above ? 'Come down' : looks === null ? 'Look from above' : `Look from above (${looks})`}
           </Button>
@@ -326,7 +333,9 @@ function PressGrid({
       .sort((a, b) => a.away - b.away)[0]!
     if (near.away < Infinity) onPress({ x: near.x, y: near.y })
   }
-  return <button type="button" aria-label="Walk to where you press" className="absolute inset-0 cursor-pointer" onClick={press} />
+  return (
+    <button type="button" aria-label="Walk to where you press" data-say="" className="absolute inset-0 cursor-pointer" onClick={press} />
+  )
 }
 
 /** The mazes made by hand, in chapters, or fresh ones from the server (`treasure_maze.py`). */

@@ -39,4 +39,18 @@ export const FIXED_LINES: readonly string[] = [
   'All bells look ready — pull the lever!',
   'What a lovely day!',
   'Free day! Ring any bell at any time.',
+  // Buttons, said as they are pressed.
+  'Games',
+  'Try again',
+  'Save it again',
+  'Play',
+  'Pause',
+  'Again!',
+  'Next day',
+  'Plan another day',
+  'Mend loose bells',
+  'Pull the lever',
+  'Ask Dot',
+  'Hang the bell',
+  'Take the bell off',
 ]

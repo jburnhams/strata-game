@@ -15,5 +15,8 @@ export const chapterLines = (chapters: readonly Chapter[]): string[] => [
   ALL_DONE,
   'Next chapter',
   'Chapters',
+  // Buttons every game has.
+  'Games',
+  'Skip',
   'Let’s go!',
 ]

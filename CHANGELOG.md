@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28
+
+**Spoken clips for buttons, and no line for walking into a hedge.** Asked: some bits of dialogue had no audio clip; do not say "That way is a hedge", as it comes of holding a direction.
+
+- `web/src/games/treasure-maze/{TreasureMazeView.tsx,words.ts}`: the line is gone; button names are recorded; counted labels are said without the count; the press-the-maze area says nothing.
+- `web/src/chapters/words.ts`, `web/src/games/{potion-shop/voice.ts,silly-theatre/words.ts,turn-the-day/words.ts}`: names of buttons that had no clip.
+- `web/src/games/turn-the-day/TurnTheDayView.tsx`: a bell's button says what it does.
+- `web/tests/integration/TreasureMaze.test.tsx`: a hedge says nothing.
+
 ## 2026-12-28 (Potion Shop: chapters)
 
 **Potion Shop is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all", then "move the other two as well".
