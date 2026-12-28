@@ -3,7 +3,7 @@ import type { App } from '@ignifx/core'
 // Two things the engine leaves for us to see to before each picture. Both reach into parts of it that have no public name, and do
 // nothing where those are missing. The tests run the first on the engine's own scene, so an update that moves its list fails there.
 
-type Task = { executionEnabled?: boolean; dispose: () => void }
+type Task = { executionEnabled?: boolean; record?: () => void; dispose: () => void }
 type Drawn = { _recordedVersion?: number }
 type Generator = { _renderShadowMap?: (engine: unknown, state: Drawn) => number }
 type Inside = { _frameGraph?: { _tasks: Task[] }; lights?: { shadowGenerator?: Generator | null }[] }
@@ -23,20 +23,38 @@ export function upkeep(app: App): () => void {
   const taught = new WeakSet<Generator>()
   let picture = 0
   let lamps = 0
+  const inside = app.lite.scene as unknown as Inside
+  /** Learns when a task is thrown away. From then on it is never set up again, even if the window changes size before the next
+   * picture takes it off the list: its wrapper is empty by then, and setting it up throws in the middle of the engine's rebuild. */
+  const learn = (task: Task) => {
+    if (known.has(task)) return
+    known.add(task)
+    const { dispose } = task
+    task.dispose = () => {
+      gone.add(task)
+      task.record = () => undefined
+      dispose()
+    }
+  }
+  // A task is learnt as it arrives, as one can be painted and thrown away again between two pictures.
+  const tasks = inside._frameGraph?._tasks ?? []
+  const push = tasks.push.bind(tasks)
+  const splice = tasks.splice.bind(tasks) as (start: number, count: number, ...added: Task[]) => Task[]
+  tasks.push = (...added) => {
+    added.forEach(learn)
+    return push(...added)
+  }
+  tasks.splice = ((start: number, count: number, ...added: Task[]) => {
+    added.forEach(learn)
+    return splice(start, count, ...added)
+  }) as typeof tasks.splice
+  tasks.forEach(learn)
   return () => {
     picture += 1
-    const inside = app.lite.scene as unknown as Inside
-    const tasks = inside._frameGraph?._tasks ?? []
     for (let i = tasks.length - 1; i >= 0; i -= 1) {
       const task = tasks[i]!
-      if (gone.has(task) && task.executionEnabled === false) tasks.splice(i, 1)
-      if (known.has(task)) continue
-      known.add(task)
-      const { dispose } = task
-      task.dispose = () => {
-        gone.add(task)
-        dispose()
-      }
+      learn(task)
+      if (gone.has(task) && task.executionEnabled === false) splice(i, 1)
     }
     for (const { shadowGenerator: shadows } of inside.lights ?? []) {
       const draw = shadows?._renderShadowMap
