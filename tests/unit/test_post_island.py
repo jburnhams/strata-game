@@ -380,6 +380,6 @@ def test_a_way_with_no_room_for_a_lane_still_starts_somewhere():
         assert "".join(draft.grid).count("S") == 1
 
 
-def test_there_are_ninety_eight_levels():
+def test_there_are_no_levels_past_the_last():
     with pytest.raises(ValueError, match="levels 1 to 112, not 113"):
-        make(99, 0)
+        make(113, 0)
