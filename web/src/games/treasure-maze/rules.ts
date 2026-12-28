@@ -70,9 +70,20 @@ export function hop(level: Level, from: Spot, way: Heading): Walk {
   return { cells, facing: way, end: cells.length ? 'stopped' : 'wall' }
 }
 
+/** One square straight ahead: what Ahead does from behind the hero, where the turning is the player's to do. */
+export function ahead(level: Level, from: Spot, way: Heading): Walk {
+  const at = step(from, way)
+  if (!isOpen(level.grid, at)) return { cells: [], facing: way, end: 'wall' }
+  return { cells: [at], facing: way, end: ended(level, at) ?? 'stopped' }
+}
+
+/** Whether a held Ahead walks on from this cell: there is a way straight on, and none off to the side. */
+export const goesOn = (level: Level, at: Spot, way: Heading) =>
+  isOpen(level.grid, step(at, way)) && waysFrom(level.grid, at).every(next => next === way || next === opposite(way))
+
 /**
  * Along that way and round its bends until there is a choice to make, a dead end, a trap or the treasure: what pressing
- * the maze does, and what an arrow does from behind the hero, so nobody has to steer into walls.
+ * the maze does, so nobody has to steer into walls.
  */
 export function follow(level: Level, from: Spot, way: Heading): Walk {
   const cells: Spot[] = []

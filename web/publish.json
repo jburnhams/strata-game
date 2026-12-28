@@ -392,6 +392,8 @@
     "Hooray! You have done the very last chapter. Pick anything you like.",
     "Next chapter",
     "Chapters",
+    "Games",
+    "Skip",
     "Let’s go!",
     "Up",
     "Right",
@@ -423,10 +425,8 @@
     "Take off",
     "Back",
     "Next",
-    "Games",
     "Save it again",
-    "Show me",
-    "Skip"
+    "Show me"
    ]
   }
  ]

@@ -548,6 +548,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                               variant={value === null ? 'outline' : 'secondary'}
                               disabled={Boolean(show) || isLocked}
                               onClick={() => toggleBell(idx)}
+                              data-say={value === null ? 'Hang the bell' : 'Take the bell off'}
                               aria-label={
                                 value === null
                                   ? `Hang bell ${idx + 1} (${shortLabel}) at ${formatClock(clockMin, day.halves)}`
