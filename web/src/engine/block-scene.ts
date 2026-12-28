@@ -782,6 +782,9 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       mixers = []
       for (const root of roots) root.destroy()
       roots = []
+      // The meshes of a game's own go with what was drawn from them.
+      for (const mesh of built.values()) mesh.release()
+      built.clear()
     },
   }
 }

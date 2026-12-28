@@ -2,7 +2,7 @@
 // hopping along the top and butterflies. Near leaves are Etch's sprigs (or bunches made here), far ones a few broad leaves.
 import { etchModelUrl } from '../../api'
 import { type BlockScene, lowSpec, type MeshData, readGlb, type Scatter } from '../../engine'
-import { body, bunch, random, type Sprig, sprigs, stand, tallness, type Walls } from './hedge-shape'
+import { body, bunch, random, skylit, type Sprig, sprigs, stand, tallness, type Walls } from './hedge-shape'
 import { isOpen, type Level } from './rules'
 
 type Colour = readonly [number, number, number]
@@ -95,10 +95,7 @@ export type Hedge = {
 
 function skyward(normals: Float32Array): Float32Array {
   const out = new Float32Array(normals.length)
-  for (let i = 0; i < normals.length; i += 3) {
-    const [x, y, z] = [normals[i]! * 0.5, normals[i + 1]! * 0.5 + 0.8, normals[i + 2]! * 0.5]
-    out.set([x / Math.hypot(x, y, z), y / Math.hypot(x, y, z), z / Math.hypot(x, y, z)], i)
-  }
+  for (let i = 0; i < normals.length; i += 3) out.set(skylit(normals[i]!, normals[i + 1]!, normals[i + 2]!), i)
   return out
 }
 

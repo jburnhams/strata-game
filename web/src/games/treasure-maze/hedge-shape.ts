@@ -145,6 +145,14 @@ export function sprigs(walls: Walls, side: number, origin: number): Sprig[] {
   return found
 }
 
+/** The way a leaf facing this way is lit: as if it faced mostly skywards, so none turns black on its under side. Near and far
+ * leaves both go by this, so the change from one to the other does not show. */
+export function skylit(x: number, y: number, z: number): [number, number, number] {
+  const [sx, sy, sz] = [x * 0.5, y * 0.5 + 0.8, z * 0.5]
+  const long = Math.hypot(sx, sy, sz)
+  return [sx / long, sy / long, sz / long]
+}
+
 /** A bunch of pointed leaves about `width` metres across, standing on the origin. Coarse ones have few, broader leaves. */
 export function bunch(leaves: number, width: number, colours: readonly (readonly [number, number, number])[], seed: number): MeshData {
   const next = random(seed)
@@ -161,9 +169,7 @@ export function bunch(leaves: number, width: number, colours: readonly (readonly
       over[2] * along[0] - over[0] * along[2],
       over[0] * along[1] - over[1] * along[0],
     ] as const
-    // Lit as if it faced mostly skywards, so no leaf turns black on its under side.
-    const lit = [up[0] * 0.5, up[1] * 0.5 + 0.8, up[2] * 0.5] as const
-    const length = Math.hypot(...lit)
+    const lit = skylit(up[0], up[1], up[2])
     const colour = colours[Math.floor(next() * colours.length)]!
     const shade = 0.75 + 0.5 * next()
     const first = out.positions.length / 3
@@ -175,7 +181,7 @@ export function bunch(leaves: number, width: number, colours: readonly (readonly
       [0.45, -0.5],
     ] as const) {
       for (let k = 0; k < 3; k += 1) out.positions.push(along[k]! * (foot + a * long) + over[k]! * s * broad + (k === 1 ? width * 0.08 : 0))
-      out.normals.push(lit[0] / length, lit[1] / length, lit[2] / length)
+      out.normals.push(...lit)
       out.colours.push(colour[0] * shade, colour[1] * shade, colour[2] * shade, 1)
     }
     // Both ways round, to be seen from either side.

@@ -1,4 +1,4 @@
-// The maze built from blocks: hedges, grass, Hazel, the treat, mud and the trail of where the hero has been.
+// The maze as it is built: the living hedge (hedge.ts), and from plain blocks the grass, the treat, mud and the trail of where the hero has been.
 import type { Block, BlockScene } from '../../engine'
 import { toWorld } from './camera'
 import { addHazel, addTreat, type Move, MOVES, TREATS } from './cast'

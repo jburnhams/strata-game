@@ -53,10 +53,10 @@ function glb(options: { plain?: boolean; bytes?: boolean; long?: boolean } = {})
 describe('readGlb', () => {
   it('reads positions through their node and colours them', () => {
     const mesh = readGlb(glb({ bytes: true }))
-    expect([...mesh.positions.slice(0, 3)].map(v => Math.round(v) + 0)).toEqual([0, 2, 5])
-    expect([...mesh.colours.slice(0, 4)]).toEqual([0.5, 0, 0, 1])
+    expect(Array.from(mesh.positions.slice(0, 3), v => Math.round(v) + 0)).toEqual([0, 2, 5])
+    expect(Array.from(mesh.colours.slice(0, 4))).toEqual([0.5, 0, 0, 1])
     expect([...mesh.indices]).toEqual([0, 1, 2])
-    expect([...readGlb(glb({ plain: true })).colours.slice(0, 4)]).toEqual([1, 1, 1, 1])
+    expect(Array.from(readGlb(glb({ plain: true })).colours.slice(0, 4))).toEqual([1, 1, 1, 1])
     expect([...readGlb(glb({ long: true })).indices]).toEqual([0, 1, 2])
   })
   it('refuses what is not one', () => {

@@ -20,7 +20,7 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { acquireTexture, releaseTexture, type Texture2D } from '@babylonjs/lite'
-import { Camera, createApp, createManualClock, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
+import { Camera, createApp, createManualClock, InstancedMeshRenderer, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
@@ -674,13 +674,24 @@ describe('scenery of a game’s own', () => {
     const triangle = packed({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
-      colours: new Array(12).fill(1),
+      colours: Array.from({ length: 12 }, () => 1),
       indices: [0, 1, 2],
     })
     expect(scene.surface(triangle).entity.isDestroyed).toBe(false)
+    const placed = vi.spyOn(InstancedMeshRenderer.prototype, 'setMatrices')
+    const dirtied = vi.spyOn(InstancedMeshRenderer.prototype, 'markDirty')
     const matrices = new Float32Array(32)
     scene.scatter(triangle, matrices).moved()
     scene.scatter(triangle, matrices, { far: triangle, beyond: 3, over: 1, castShadows: true }).moved()
+    expect(placed.mock.calls).toEqual([
+      [matrices, 2],
+      [matrices, 2],
+    ])
+    expect(dirtied).toHaveBeenCalledTimes(2)
+    const [plain, layered] = dirtied.mock.contexts as InstancedMeshRenderer[]
+    expect(plain!.lod).toBeNull()
+    expect(layered!.lod).toMatchObject({ distance: 3, band: 1 })
+    vi.restoreAllMocks()
     scene.clear()
     app.dispose()
   })
