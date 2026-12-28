@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { FLOATING } from '../screens/immersive'
 import type { Chapter } from './progress'
+import { useCountdown } from './useCountdown'
 import { opening } from './words'
 
 type ChapterSplashProps = {
@@ -21,6 +22,7 @@ export function ChapterSplash({ chapter, at, muted, wide, onGo, children }: Chap
   const { title, hint } = chapter
   const says = opening(chapter, at)
   useSayOnShow(says, { muted })
+  const left = useCountdown(says, onGo)
   return (
     // Full screen, what is new stands under the picture of a phone held upright and beside that of one held sideways.
     <main
@@ -52,6 +54,12 @@ export function ChapterSplash({ chapter, at, muted, wide, onGo, children }: Chap
         </div>
         <Button size="lg" variant="default" autoFocus onClick={onGo} className="min-w-48">
           Let’s go!
+          {/* Seen and not said: the button keeps its name while it counts. */}
+          {left !== null && (
+            <span aria-hidden className="tabular-nums">
+              {left}
+            </span>
+          )}
         </Button>
       </section>
     </main>

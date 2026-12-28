@@ -73,7 +73,7 @@ async function openDay(day: Day, { level = 1 } = {}) {
 }
 
 describe('Turn the Day', () => {
-  it('has a day of its own behind a chapter’s title, then its days one after another, then the map and surprise days', async () => {
+  it('has a day of its own behind a chapter’s title, then its days one after another, the next chapter, and surprise days', async () => {
     const { user } = openApp('/games/turn-the-day?player=2')
     const go = await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
     expect(screen.getByRole('heading', { name: CHAPTERS[0]!.title })).toBeInTheDocument()
@@ -91,8 +91,11 @@ describe('Turn the Day', () => {
       stepSeconds(9)
       fireEvent.click(await screen.findByRole('button', { name: 'Next day' }, SLOW))
     }
-    expect(screen.getByRole('status')).toHaveTextContent('Hooray!')
+    // Straight on to the next chapter's splash screen; this one's days are still under Chapters.
+    expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
     expect(mock.runs.size).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    stepSeconds(1)
 
     // Leaving in the middle of a day puts the town back, and the same day starts afresh.
     await user.click(screen.getByRole('button', { name: `Level 1, ${own[0]!.name}, done` }))
