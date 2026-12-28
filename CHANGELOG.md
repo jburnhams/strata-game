@@ -2,6 +2,11 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Voice check: surprise levels)
+
+**The publish no longer fails now and then on The Treasure Maze.** The voice check pressed a surprise level and went back
+to the map before the level had come, which then replaced the map. It now waits for the level.
+
 ## 2026-12-28 (Market World: the one layout)
 
 **Market World has the look the other games have, so every game now has the one layout.** Asked: "Yes all our games should" and "make consistent with this, reuse code".
