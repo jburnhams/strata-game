@@ -73,7 +73,7 @@ const status = () => screen.getByRole('status').textContent
 const PAST = 15 // longer than any potion lasts, in seconds
 
 /** Opens the game on a run whose orders are these, and waits for the first customer to have asked. */
-async function open(orders: readonly Partial<Order>[], { level = 4, done = 0, query = '', user = {} } = {}) {
+async function open(orders: readonly Partial<Order>[], { level = 7, done = 0, query = '', user = {} } = {}) {
   const run = made.runs[level - 1] as unknown as RunOut
   const puzzles = run.puzzles.map((one, at) => ({
     ...one,
@@ -152,7 +152,7 @@ describe('Potion Shop', () => {
     press('Pull the lever')
     play(PAST)
     expect(status()).toBe(asks(LEVELS[3]!)) // the same customer again
-    press('Pour Wobble')
+    press('Pour Wobble', 3)
     press('Pull the lever')
     play(PAST)
     play(3)
@@ -347,12 +347,13 @@ describe('Potion Shop', () => {
     expect(status()).toBe('2 scoops of echo, please!')
   })
 
-  it('tells somebody who cannot see it which side of the red line the potion is', async () => {
-    await open([{ parts: [{ thing: 'echo', amount: 2, asked: 'up to the line' }], guide: true }])
-    for (const where of ['below', 'at', 'above']) {
-      press('Pour Echo')
-      expect(screen.getByText(`The potion is ${where} the red line.`)).toBeInTheDocument()
-    }
+  it('tells somebody who cannot see it which line the potion is at', async () => {
+    const jug = { top: 8, mark: 2, number: 0, step: 1, unit: '' }
+    await open([{ jug, parts: [{ thing: 'echo', amount: 4, asked: 'half a jug' }], guide: true }])
+    press('Pour Echo', 2)
+    expect(screen.getByText('The potion is at the first line.')).toBeInTheDocument()
+    press('Pour Echo', 2)
+    expect(screen.getByText('The potion is half way up.')).toBeInTheDocument()
   })
 
   it('puts the shop back when the map is opened in the middle of a joke, and counts nothing', async () => {
