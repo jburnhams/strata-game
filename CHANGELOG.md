@@ -12,6 +12,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
 - `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
 
+## 2026-12-28 (Games site: finished games and drafts)
+
+**The home page has two sections: the finished games, then "Draft games".** Asked: "top unnamed section for ready games - post island. Then Draft games - potion shop, maze, silly stage".
+
+- `static/shelf.ts` marks each game as a draft or not.
+
 ## 2026-12-28 (Turn the Day: the tower tells the time)
 
 **The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.

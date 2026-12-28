@@ -6,15 +6,21 @@ import { usePreload } from './preload'
 import { SHELF } from './shelf'
 import { ShelfCard } from './ShelfCard'
 
+const Games = ({ games }: { games: readonly (typeof SHELF)[number][] }) => (
+  <ul className="grid gap-4 sm:grid-cols-2">
+    {games.map(({ slug, title, summary }) => (
+      <ShelfCard key={slug} slug={slug} title={title} summary={summary} />
+    ))}
+  </ul>
+)
+
 function Shelf() {
   return (
     <main className="mx-auto grid min-h-screen max-w-4xl content-start gap-6 bg-background p-6">
       <h1 className="type-title">Which game shall we play?</h1>
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {SHELF.map(game => (
-          <ShelfCard key={game.slug} {...game} />
-        ))}
-      </ul>
+      <Games games={SHELF.filter(game => !game.draft)} />
+      <h2 className="type-heading">Draft games</h2>
+      <Games games={SHELF.filter(game => game.draft)} />
     </main>
   )
 }
