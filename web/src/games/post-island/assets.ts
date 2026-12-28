@@ -49,6 +49,28 @@ export const MODELS = {
 } as const
 export type ModelName = keyof typeof MODELS
 
+/** The colours Etch may repaint what grows: leaves, petals or caps. '' is as drawn, listed again to come up more often. */
+export const SHADES: Partial<Record<ModelName, readonly string[]>> = {
+  tree: ['', '', '#4c9a2a', '#b4cc34', '#e8962a', '#f08fb8'],
+  pine: ['', '', '#10604a', '#4a8a24'],
+  shortGrass: ['', '#5aa01e', '#2c7a40'],
+  tallGrass: ['', '#64a81c', '#2f8048'],
+  wispyGrass: ['', '#9aba30', '#3f9a50'],
+  sprig: ['', '#2e8a4a', '#8aac20'],
+  clover: ['', '#2f8444'],
+  fern: ['', '#5c961c', '#1f7650'],
+  daisies: ['', '#ffc9e4', '#cfe4ff'],
+  buttercups: ['', '#ff9a1f', '#fff27a'],
+  poppies: ['', '#ff7a1a', '#f4508c'],
+  cornflowers: ['', '#8a5ae0', '#58b4f0'],
+  pinks: ['', '#ffffff', '#d85ad0'],
+  bluebells: ['', '#4a86e8', '#b06ae0'],
+  lavender: ['', '#6f70dc', '#d27ac8'],
+  dandelions: ['', '#ffe23a'],
+  toadstools: ['', '#e8781e', '#a8469a'],
+  mushrooms: ['', '#a86a44', '#e8c48a'],
+}
+
 /** A colour Etch repaints a bird's feathers, or as it was drawn. */
 type Shade = readonly [body?: string, wing?: string]
 const plain = (colour: string): Shade => [colour, colour]
@@ -76,11 +98,22 @@ export const birdUrl = (id: number, colour?: string) => etchInstanceUrl(id, colo
 
 /** What the static edition has to bring of them: each model by number, and each repainted one as `number#rrggbb`. */
 export const BIRD_MODELS: readonly number[] = BIRDS.flatMap(bird => [bird.body, bird.wing])
-export const PAINTED: readonly string[] = BIRDS.flatMap(bird =>
-  bird.shades.flatMap(([body, wing]) => [...(body ? [`${bird.body}${body}`] : []), ...(wing ? [`${bird.wing}${wing}`] : [])]),
-)
+export const PAINTED: readonly string[] = [
+  ...BIRDS.flatMap(bird =>
+    bird.shades.flatMap(([body, wing]) => [...(body ? [`${bird.body}${body}`] : []), ...(wing ? [`${bird.wing}${wing}`] : [])]),
+  ),
+  ...(Object.keys(SHADES) as ModelName[]).flatMap(name =>
+    [...new Set(SHADES[name])].filter(Boolean).map(colour => `${MODELS[name].id}${colour}`),
+  ),
+]
 
-export const modelUrl = (name: ModelName) => etchInstanceUrl(MODELS[name].id)
+export const modelUrl = (name: ModelName, colour?: string) => etchInstanceUrl(MODELS[name].id, colour)
+
+/** One of a model's colours, by a number from 0 to 1, so the same place is always the same colour. */
+export function shadeUrl(name: ModelName, roll: number) {
+  const shades = SHADES[name] ?? ['']
+  return modelUrl(name, shades[Math.floor(roll * shades.length)] || undefined)
+}
 
 const SOUNDS = {
   tap: 66,
