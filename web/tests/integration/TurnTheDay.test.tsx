@@ -77,6 +77,7 @@ describe('Turn the Day', () => {
     const { user } = openApp('/games/turn-the-day?player=2')
     const go = await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
     expect(screen.getByRole('heading', { name: CHAPTERS[0]!.title })).toBeInTheDocument()
+    fireEvent.pointerDown(screen.getByRole('heading', { name: CHAPTERS[0]!.title })) // does not take hold of the town
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' }) // too soon, and nothing comes of it
     stepSeconds(20) // over and over
