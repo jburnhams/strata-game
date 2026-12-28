@@ -22,6 +22,9 @@ afterAll(() => {
   vi.resetModules()
 })
 
+// A game's code is loaded on the first visit, which on a CI machine can take longer than the default five seconds.
+vi.setConfig({ testTimeout: 60_000 })
+
 describe('the static edition', () => {
   beforeEach(() => server.use(http.get('*/etch/*', () => new HttpResponse(new ArrayBuffer(0)))))
 
