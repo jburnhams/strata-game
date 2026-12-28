@@ -136,6 +136,10 @@ def build(
         if not card.is_file():
             raise ValueError(f"There is no card picture at {card}. Make it with scripts/render_card.py.")
         files[f"cards/{game.slug}.jpg"] = card.read_bytes()
+        moving = card.with_suffix(".mp4")
+        if not moving.is_file():
+            raise ValueError(f"There is no moving picture at {moving}. Make it with scripts/render_card.py --animate.")
+        files[f"cards/{game.slug}.mp4"] = moving.read_bytes()
     files["speech.json"] = json.dumps(said, sort_keys=True).encode()
     files["credits.json"] = json.dumps(credits, indent=1).encode()
 
