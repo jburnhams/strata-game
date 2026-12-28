@@ -30,6 +30,7 @@ describe('shapes-atlas', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // as jsdom has it, without its saying so
     const inner = vi.fn(() => Promise.resolve(new Response('other')))
     const fetcher = wrapShapesFetch(inner)
     const res = await fetcher(`http://localhost/${SHAPES_ATLAS_ADDRESS}`)
