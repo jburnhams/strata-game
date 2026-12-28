@@ -1,4 +1,4 @@
-import { Info, LayoutGrid, Play, Volume2, VolumeX } from 'lucide-react'
+import { LayoutGrid, Maximize, Minimize, Play, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
   Button,
@@ -20,6 +20,7 @@ import { etchPictureUrl, type TheatreRequestOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
 import { createPlayhead, type Playhead, useSounds } from '../../engine'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
+import { FLOATING, useImmersive, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
@@ -45,6 +46,9 @@ const EMPTY_ASSETS: TheatreAssets = {
 const GHOST_TILE =
   'inline-flex rotate-3 items-center gap-1.5 rounded-control border-2 border-primary bg-background px-3 py-1.5 type-label shadow-lg'
 
+/** A screen as small as a phone's, either way up. */
+const PHONE = '(max-width: 639px), (max-height: 500px)'
+
 /** Whether the focused control handles this key itself so keyboard shortcuts never hijack buttons, inputs, or toggles. */
 const keepsKey = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && target.closest(key === 'Enter' ? 'button, a' : 'input, select, [role=radiogroup]') !== null
@@ -61,19 +65,27 @@ function WordTileContent({
   tense,
   hints,
   defaultLook,
+  compact = false,
 }: {
   readonly word: WordDef
   readonly tense: VerbTense
   readonly hints: TileHints
   readonly defaultLook: string
+  readonly compact?: boolean
 }) {
   const pic = hints === 'words' ? undefined : wordPicture(word)
   const label = displayWord(word, tense)
   if (hints === 'pictures' && pic) {
     return (
-      <span className="flex flex-col items-center gap-1">
-        <img src={etchPictureUrl(pic, 64, defaultLook)} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" />
-        <span className="type-label font-semibold">{label}</span>
+      <span className={compact ? 'flex flex-col items-center gap-0.5' : 'flex flex-col items-center gap-1'}>
+        <img
+          src={etchPictureUrl(pic, 64, defaultLook)}
+          alt=""
+          width={compact ? 32 : 40}
+          height={compact ? 32 : 40}
+          className={compact ? 'size-8 shrink-0 object-contain' : 'size-10 shrink-0 object-contain'}
+        />
+        <span className={compact ? 'type-caption font-semibold leading-tight' : 'type-label font-semibold'}>{label}</span>
       </span>
     )
   }
@@ -103,7 +115,8 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
   const [opened, setOpened] = useState(!flashtap)
   const [freeStage, setFreeStage] = useState(false)
   const [muted, setMuted] = useState(false)
-  const [showFacts, setShowFacts] = useState(false)
+  // Flashtap's page decides how much of the screen a game has.
+  const { full, toggle } = useImmersive(!flashtap)
 
   const assetsLoad = useLoad({
     queryKey: ['theatre-assets', defaultLook],
@@ -123,7 +136,9 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
     run.close()
     setFreeStage(true)
   }
-  const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} assets={assets} webgpuAvailable={webgpuAvailable} />
+  const picture = (chapter: number) => (
+    <ChapterShow key={chapter} at={chapter} assets={assets} webgpuAvailable={webgpuAvailable} wide={full} />
+  )
   const draw = (request: TheatreRequestOut, number: number, onTry: (done: boolean) => void) => (
     <TheatreAct
       request={request}
@@ -131,10 +146,10 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
       assets={assets}
       defaultLook={defaultLook}
       muted={muted}
-      showFacts={showFacts}
       playSound={playSound}
       onTry={onTry}
       webgpuAvailable={webgpuAvailable}
+      wide={full}
     />
   )
 
@@ -142,7 +157,7 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
     <Button
       size="sm"
       variant="ghost"
-      className={flashtap ? '' : 'ms-auto'}
+      className={flashtap || full ? '' : 'ms-auto'}
       aria-label="Sound"
       data-say=""
       aria-pressed={!muted}
@@ -159,18 +174,40 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
 
   return (
     <SayButtons muted={muted}>
-      <div className={`grid min-h-screen gap-2 bg-background p-3 sm:gap-3 sm:p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`}>
-        <header className={flashtap ? 'sr-only' : 'flex flex-wrap items-center gap-2'}>
+      {/* Full screen, the page is the stage colour and every control floats at the edge. */}
+      <div
+        data-full={full || undefined}
+        className={
+          full
+            ? 'fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto bg-[#241a2e] p-2'
+            : `grid min-h-screen gap-2 bg-background p-2 sm:gap-3 sm:p-4 ${flashtap ? 'grid-rows-1' : 'grid-rows-[auto_1fr]'}`
+        }
+      >
+        <header
+          className={
+            flashtap
+              ? 'sr-only'
+              : full
+                ? `${FLOATING} absolute start-2 top-2 z-10 flex items-center gap-1 p-1`
+                : 'flex flex-wrap items-center gap-2'
+          }
+        >
           {!flashtap && (
             <>
               <HoldButton onHold={onExit}>Games</HoldButton>
-              <h1 className="type-heading">The Silly Theatre</h1>
-              <Button size="sm" variant="outline" disabled={!freeStage && run.id === null && book?.page.on === 'map'} onClick={toMap}>
+              <h1 className={full ? 'sr-only' : 'type-heading'}>The Silly Theatre</h1>
+              <Button
+                size="sm"
+                variant={full ? 'ghost' : 'outline'}
+                disabled={!freeStage && run.id === null && book?.page.on === 'map'}
+                onClick={toMap}
+              >
                 <LayoutGrid aria-hidden />
-                Chapters
+                <span className={full ? 'sr-only' : ''}>Chapters</span>
               </Button>
-              <Button size="sm" variant="outline" aria-pressed={freeStage} onClick={toFreeStage}>
-                Free stage
+              <Button size="sm" variant={full ? 'ghost' : 'outline'} aria-pressed={freeStage} onClick={toFreeStage}>
+                <Sparkles aria-hidden />
+                <span className={full ? 'sr-only' : ''}>Free stage</span>
               </Button>
               {run.starting && (
                 <p role="status" className="type-body-sm">
@@ -182,22 +219,15 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
                   Could not start a new show. Try again.
                 </p>
               )}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="ms-auto"
-                aria-label="Real-world facts"
-                aria-pressed={showFacts}
-                onClick={() => setShowFacts(s => !s)}
-              >
-                <Info aria-hidden />
-              </Button>
               {soundButton}
+              <Button size="sm" variant="ghost" aria-label="Full screen" data-say="" aria-pressed={full} onClick={toggle}>
+                {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+              </Button>
             </>
           )}
         </header>
 
-        <div className="grid gap-3 *:grid">
+        <div className={full ? 'grid h-full min-h-0 *:grid *:min-h-0' : 'grid gap-3 *:grid'}>
           <DataView
             state={assetsLoad}
             isEmpty={loaded => loaded.world.length === 0}
@@ -217,9 +247,9 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
                   assets={assets}
                   defaultLook={defaultLook}
                   muted={muted}
-                  showFacts={showFacts}
                   playSound={playSound}
                   webgpuAvailable={webgpuAvailable}
+                  wide={full}
                 />
               ) : run.id === null ? (
                 book && (
@@ -231,13 +261,14 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
                     onFresh={run.startChapter}
                     busy={run.starting}
                     muted={muted}
-                    wide={false}
+                    wide={full}
                   />
                 )
               ) : (
                 <RunRound<TheatreRequestOut>
                   id={run.id}
                   doneWord="played"
+                  floating={full}
                   draw={(request, number, onTry, made) =>
                     opened ? (
                       draw(request, number, onTry)
@@ -246,7 +277,7 @@ function TheatrePlay({ onExit, playerId, storage, defaultLook = 'child-vivid', w
                         chapter={CHAPTERS[made.chapter!]!}
                         at={made.chapter!}
                         muted={muted}
-                        wide={false}
+                        wide={full}
                         onGo={() => setOpened(true)}
                       >
                         {picture(made.chapter!)}
@@ -273,13 +304,15 @@ type TheatreActProps = {
   readonly assets: TheatreAssets
   readonly defaultLook: string
   readonly muted: boolean
-  readonly showFacts: boolean
   readonly playSound: (name: TheatreSoundName) => void
   readonly onTry?: (done: boolean) => void
   readonly webgpuAvailable?: boolean
+  readonly wide: boolean
 }
 
-function TheatreAct({ request, number, assets, defaultLook, muted, showFacts, playSound, onTry, webgpuAvailable }: TheatreActProps) {
+function TheatreAct({ request, number, assets, defaultLook, muted, playSound, onTry, webgpuAvailable, wide }: TheatreActProps) {
+  const phone = useMedia(PHONE)
+  const compact = wide && phone
   const hints: TileHints = request?.hints ?? 'mixed'
   const weather = request?.weather ?? 'sunny'
   const blankPositions = useMemo(() => (request ? request.given.flatMap((tok, idx) => (tok === BLANK ? [idx] : [])) : []), [request])
@@ -444,27 +477,64 @@ function TheatreAct({ request, number, assets, defaultLook, muted, showFacts, pl
   }, [])
 
   const sentence = formatSentence(effectiveTiles, tense)
-  const deckButtonClass = hints === 'pictures' ? 'h-auto min-h-18 min-w-18 flex-col px-3 py-2' : 'min-h-12 px-4'
+  const slotCount = isBlank ? template.length : tiles.length + 1
+  const crowded = phone && slotCount > 4
+  const deckButtonClass =
+    hints === 'pictures'
+      ? compact
+        ? 'h-auto min-h-13 min-w-14 flex-col px-2 py-1'
+        : 'h-auto min-h-18 min-w-18 flex-col px-3 py-2'
+      : compact
+        ? 'min-h-10 px-2.5'
+        : 'min-h-12 px-4'
 
   const actions = (
-    <div className="flex shrink-0 items-center gap-2">
+    <div
+      className={
+        wide
+          ? 'col-start-2 row-start-3 flex shrink-0 items-center justify-end gap-1.5 self-center landscape:w-full landscape:self-end'
+          : 'flex shrink-0 items-center gap-2'
+      }
+    >
       <Button
         variant="outline"
+        aria-label={phone || wide ? 'Clear' : undefined}
         disabled={isBlank ? fills.every(f => f === null) : tiles.length === 0}
-        className="h-12 px-4 sm:h-(--control-h-lg)"
+        className={phone || wide ? 'size-12 shrink-0 px-0' : 'h-12 px-4 sm:h-(--control-h-lg)'}
         onClick={clearAll}
       >
-        Clear
+        <RotateCcw aria-hidden />
+        {!phone && !wide && 'Clear'}
       </Button>
-      <Button size="lg" variant="default" data-say="" disabled={!canGo} className="max-sm:h-12 max-sm:px-5" onClick={runShow}>
+      <Button
+        size="lg"
+        variant="default"
+        data-say=""
+        aria-label={phone ? (show ? 'Go again' : 'Go') : undefined}
+        disabled={!canGo}
+        className={
+          wide
+            ? `${phone ? 'min-w-14 px-3 [&>svg]:size-6!' : 'flex-1 px-2 text-base!'} h-12 landscape:flex-1`
+            : phone
+              ? 'h-12 min-w-20 flex-1 px-4 [&>svg]:size-6!'
+              : ''
+        }
+        onClick={runShow}
+      >
         <Play aria-hidden />
-        {show ? 'Go again' : 'Go'}
+        {!phone && (show ? (wide ? 'Again' : 'Go again') : 'Go')}
       </Button>
     </div>
   )
 
   const tenseControls = request === null && (
-    <div className="flex flex-wrap items-center gap-3">
+    <div
+      className={
+        wide
+          ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 flex flex-wrap items-center gap-2 self-end justify-self-center p-1 landscape:col-end-2 landscape:row-start-3 landscape:justify-self-start`
+          : 'flex flex-wrap items-center gap-3'
+      }
+    >
       <ToggleGroup
         label="Tense"
         value={tense}
@@ -478,21 +548,30 @@ function TheatreAct({ request, number, assets, defaultLook, muted, showFacts, pl
           { value: 'progressive', label: 'Happening' },
         ]}
       />
-      {sentence && <p className="type-body-sm text-muted-foreground">{sentence}</p>}
     </div>
   )
 
   const deck = request ? (
-    <div className="grid gap-2">
-      {hints === 'words' && <p className="type-caption text-muted-foreground">Hover or tap any word to hear it.</p>}
-      <div role="group" aria-label="Add a word" className="flex flex-wrap gap-2">
+    <div
+      className={
+        wide
+          ? `col-start-1 row-start-3 flex flex-wrap items-center justify-center gap-1.5 self-end landscape:col-start-2 landscape:content-end landscape:justify-center landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`
+          : 'grid gap-2'
+      }
+    >
+      {hints === 'words' && !wide && !phone && <p className="type-caption text-muted-foreground">Hover or tap any word to hear it.</p>}
+      <div
+        role="group"
+        aria-label="Add a word"
+        className={wide ? 'flex flex-wrap items-center justify-center gap-1.5' : 'flex flex-wrap gap-2'}
+      >
         {request.deck.map(id => {
           const word = wordById(id)!
           return (
             <TileStripChoice key={id} value={id}>
               {({ disabled, onClick }) => (
                 <Button variant="outline" data-say={sayWord(word, tense)} disabled={disabled} className={deckButtonClass} onClick={onClick}>
-                  <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} />
+                  <WordTileContent word={word} tense={tense} hints={hints} defaultLook={defaultLook} compact={compact} />
                 </Button>
               )}
             </TileStripChoice>
@@ -501,15 +580,23 @@ function TheatreAct({ request, number, assets, defaultLook, muted, showFacts, pl
       </div>
     </div>
   ) : (
-    <div className="grid gap-2">
+    <div
+      className={
+        wide
+          ? `col-start-1 row-start-3 grid max-h-40 gap-1.5 overflow-y-auto ${FLOATING} p-1.5 landscape:col-start-2 landscape:max-h-full landscape:content-start ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:mt-13' : 'landscape:row-start-2'}`
+          : 'grid gap-2'
+      }
+    >
       {TRAY_GROUPS.map(group => (
-        <div key={group.id} role="group" aria-label={group.title} className="flex flex-wrap items-center gap-1.5">
-          <span className="w-20 shrink-0 type-caption text-muted-foreground">{group.title}</span>
+        <div key={group.id} role="group" aria-label={group.title} className="flex flex-wrap items-center gap-1">
+          <span className={wide ? 'w-full type-caption text-muted-foreground' : 'w-20 shrink-0 type-caption text-muted-foreground'}>
+            {group.title}
+          </span>
           {group.words.map(word => (
             <TileStripChoice key={word.id} value={word.id}>
               {({ disabled, onClick }) => (
                 <Button size="sm" variant="outline" data-say={sayWord(word, tense)} disabled={disabled} onClick={onClick}>
-                  <WordTileContent word={word} tense={tense} hints="mixed" defaultLook={defaultLook} />
+                  <WordTileContent word={word} tense={tense} hints="mixed" defaultLook={defaultLook} compact={compact} />
                 </Button>
               )}
             </TileStripChoice>
@@ -521,118 +608,138 @@ function TheatreAct({ request, number, assets, defaultLook, muted, showFacts, pl
 
   const renderGhost = (id: string) => <span className={GHOST_TILE}>{displayWord(wordById(id)!, tense)}</span>
 
+  const trackClass = wide
+    ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-13 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-66 landscape:me-32'}`
+    : 'flex-1'
+
   return (
-    <div className="grid h-full grid-rows-[auto_minmax(14rem,1fr)_auto] gap-1.5 sm:gap-2">
-      <div className="grid gap-0.5">
+    <main
+      className={
+        wide
+          ? `grid h-full min-h-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 ${request ? 'landscape:grid-cols-[minmax(0,1fr)_10.5rem]' : 'landscape:grid-cols-[minmax(0,1fr)_minmax(11rem,16rem)]'}`
+          : 'grid h-full grid-rows-[auto_minmax(14rem,1fr)_auto] gap-1.5 sm:gap-2'
+      }
+    >
+      <div
+        className={
+          wide
+            ? `${FLOATING} z-10 col-start-1 col-end-3 row-start-2 max-w-xl self-start justify-self-center px-3 py-1 landscape:col-end-2 ${untouched || playing || finished ? '' : 'sr-only'}`
+            : 'grid gap-0.5'
+        }
+      >
         {request && (
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <h2 className="type-title">
-              {number}. {request.title}
-              {request.is_check ? ' (check)' : ''}
-            </h2>
-            <p className="type-body-sm text-muted-foreground">{request.skill}</p>
-          </div>
+          <h2 className={wide ? 'sr-only' : 'type-title'}>
+            {number}. {request.title}
+            {request.is_check ? ' (check)' : ''}
+          </h2>
         )}
         <div className="flex flex-wrap items-center gap-1">
-          <p role="status" className="type-body">
+          <p role="status" className={wide ? 'type-body-sm' : 'type-body'}>
             {playing ? pose.caption : statusText}
           </p>
           {(request || finished) && <SayAgain text={finished ? statusText : promptText} />}
         </div>
       </div>
 
-      <div className="relative min-h-56 w-full sm:min-h-72">
+      <div
+        className={
+          wide
+            ? 'relative col-start-1 col-end-3 row-start-2 min-h-0 landscape:col-end-2 landscape:row-end-4'
+            : 'relative min-h-56 w-full sm:min-h-72'
+        }
+      >
         <TheatreStage3D
           label={sentence ? `Stage showing: ${sentence}` : 'Empty theatre stage'}
           pose={pose}
           metaByName={activePerf.metaByName}
           onFrame={onStageFrame}
           webgpuAvailable={webgpuAvailable}
+          wide={wide}
         />
       </div>
 
-      <div className="grid gap-1.5 sm:gap-2">
-        {showFacts && (
-          <section aria-label="Real-world facts" className="grid gap-1 rounded-surface border border-border bg-card p-3 type-body-sm">
-            <p className="type-label">
-              {assets.live ? 'Live strata-taxonomy & strata-etch facts' : 'Live strata-taxonomy facts (Etch metadata unavailable)'}
-            </p>
-            {activePerf.factsUsed.length > 0 ? (
-              <ul className="list-inside list-disc text-muted-foreground">
-                {activePerf.factsUsed.map(fact => (
-                  <li key={fact}>{fact}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground">Add an actor or prop to see the facts driving it.</p>
-            )}
-          </section>
+      <section
+        aria-label="Your sentence"
+        className={wide ? 'contents' : 'grid gap-1.5 rounded-surface border border-border bg-card p-2.5 sm:gap-2 sm:p-3'}
+      >
+        {isBlank ? (
+          <TileStrip
+            slots={fills}
+            template={template}
+            picked={activeBlank}
+            onPick={setActiveBlank}
+            ghostTestId="held-word"
+            renderGhost={renderGhost}
+            onChange={(nextSlots, nextPicked) => {
+              clearShow()
+              setFills(nextSlots)
+              setActiveBlank(nextPicked)
+            }}
+          >
+            <div className={wide ? 'contents' : 'flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3'}>
+              <TileStripTrack<string, string>
+                label="Words in order"
+                className={trackClass}
+                itemLabel={(id, k) => `Blank ${k + 1}, ${displayWord(wordById(id)!, tense)}`}
+                itemSay={id => sayWord(wordById(id)!, tense)}
+                itemClassName={() =>
+                  hints === 'pictures' ? (compact ? 'min-h-13 min-w-14 flex-col px-2 py-1' : 'min-h-18 min-w-18 flex-col px-3 py-2') : ''
+                }
+                renderItem={id => (
+                  <WordTileContent word={wordById(id)!} tense={tense} hints={hints} defaultLook={defaultLook} compact={compact} />
+                )}
+                blankLabel={k => `Blank ${k + 1}`}
+                blankClassName={
+                  hints === 'pictures'
+                    ? compact
+                      ? 'min-h-13 min-w-14'
+                      : 'min-h-18 min-w-18'
+                    : compact
+                      ? 'min-h-10 min-w-12'
+                      : 'min-h-12 min-w-16'
+                }
+                fixedSay={tok => sayWord(wordById(tok)!, tense)}
+                fixedClassName="bg-muted/60"
+                renderFixed={tok => (
+                  <WordTileContent word={wordById(tok)!} tense={tense} hints={hints} defaultLook={defaultLook} compact={compact} />
+                )}
+              />
+              {actions}
+            </div>
+            {tenseControls}
+            {deck}
+          </TileStrip>
+        ) : (
+          <TileStrip
+            items={tiles}
+            max={12}
+            picked={picked}
+            onPick={setPicked}
+            ghostTestId="held-word"
+            renderGhost={renderGhost}
+            onChange={(nextTiles, nextPicked) => resetTiles(nextTiles, nextPicked)}
+          >
+            <div className={wide ? 'contents' : 'flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3'}>
+              <TileStripTrack<string>
+                label="Words in order"
+                className={trackClass}
+                itemLabel={(id, i) => `Word ${i + 1}, ${displayWord(wordById(id)!, tense)}`}
+                itemSay={id => sayWord(wordById(id)!, tense)}
+                renderItem={id => (
+                  <WordTileContent word={wordById(id)!} tense={tense} hints={hints} defaultLook={defaultLook} compact={compact} />
+                )}
+                nextLabel="Next word"
+                emptySay=""
+                emptyClassName="h-9 min-w-10 px-2 type-caption"
+                renderNext={empty => (empty ? 'Tap or drop words' : '+')}
+              />
+              {actions}
+            </div>
+            {tenseControls}
+            {deck}
+          </TileStrip>
         )}
-
-        <section aria-label="Your sentence" className="grid gap-1.5 rounded-surface border border-border bg-card p-2.5 sm:gap-2 sm:p-3">
-          {isBlank ? (
-            <TileStrip
-              slots={fills}
-              template={template}
-              picked={activeBlank}
-              onPick={setActiveBlank}
-              ghostTestId="held-word"
-              renderGhost={renderGhost}
-              onChange={(nextSlots, nextPicked) => {
-                clearShow()
-                setFills(nextSlots)
-                setActiveBlank(nextPicked)
-              }}
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <TileStripTrack<string, string>
-                  label="Words in order"
-                  className="flex-1"
-                  itemLabel={(id, k) => `Blank ${k + 1}, ${displayWord(wordById(id)!, tense)}`}
-                  itemSay={id => sayWord(wordById(id)!, tense)}
-                  itemClassName={() => (hints === 'pictures' ? 'min-h-18 min-w-18 flex-col px-3 py-2' : '')}
-                  renderItem={id => <WordTileContent word={wordById(id)!} tense={tense} hints={hints} defaultLook={defaultLook} />}
-                  blankLabel={k => `Blank ${k + 1}`}
-                  blankClassName={hints === 'pictures' ? 'min-h-18 min-w-18' : 'min-h-12 min-w-16'}
-                  fixedSay={tok => sayWord(wordById(tok)!, tense)}
-                  fixedClassName="bg-muted/60"
-                  renderFixed={tok => <WordTileContent word={wordById(tok)!} tense={tense} hints={hints} defaultLook={defaultLook} />}
-                />
-                {actions}
-              </div>
-              {tenseControls}
-              {deck}
-            </TileStrip>
-          ) : (
-            <TileStrip
-              items={tiles}
-              max={12}
-              picked={picked}
-              onPick={setPicked}
-              ghostTestId="held-word"
-              renderGhost={renderGhost}
-              onChange={(nextTiles, nextPicked) => resetTiles(nextTiles, nextPicked)}
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <TileStripTrack<string>
-                  label="Words in order"
-                  className="flex-1"
-                  itemLabel={(id, i) => `Word ${i + 1}, ${displayWord(wordById(id)!, tense)}`}
-                  itemSay={id => sayWord(wordById(id)!, tense)}
-                  renderItem={id => <WordTileContent word={wordById(id)!} tense={tense} hints={hints} defaultLook={defaultLook} />}
-                  nextLabel="Next word"
-                  emptySay=""
-                  emptyClassName="h-9 min-w-10 px-2 type-caption"
-                  renderNext={empty => (empty ? 'Tap or drop words' : '+')}
-                />
-                {actions}
-              </div>
-              {tenseControls}
-              {deck}
-            </TileStrip>
-          )}
-        </section>
-      </div>
-    </div>
+      </section>
+    </main>
   )
 }

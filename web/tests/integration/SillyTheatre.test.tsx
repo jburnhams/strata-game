@@ -116,11 +116,8 @@ describe('SillyTheatre', () => {
       await user.click(screen.getByRole('button', { name: 'the' }))
       await user.click(screen.getByRole('button', { name: 'jumps' }))
 
-      // Toggle real-world facts on.
-      await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
-      expect(screen.getByRole('region', { name: 'Real-world facts' })).toBeInTheDocument()
-
       // Removed controls stay absent; Clear sits directly next to Go.
+      expect(screen.queryByRole('button', { name: 'Real-world facts' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Weather' })).not.toBeInTheDocument()
       expect(screen.queryByRole('combobox', { name: 'Backdrop' })).not.toBeInTheDocument()
       expect(screen.queryByRole('slider', { name: 'Rewind' })).not.toBeInTheDocument()
@@ -247,7 +244,7 @@ describe('SillyTheatre', () => {
       // Free stage: Tense, TileStrip highlight/replace/clear, keyboard shortcuts, drag reorder, 12-tile replace, chair crash.
       await user.click(screen.getByRole('button', { name: 'Free stage' }))
       expect(screen.getByRole('group', { name: 'Who' })).toBeInTheDocument()
-      expect(screen.getByText(/Add an actor or prop/)).toBeInTheDocument()
+      expect(screen.getByText('Build any silly sentence, then press Go.')).toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: 'Backspace' })
       fireEvent.keyDown(document.body, { key: 'Enter' })
       fireEvent.keyDown(screen.getByRole('radio', { name: 'Now' }), { key: 'Backspace' })
@@ -319,10 +316,8 @@ describe('SillyTheatre', () => {
       expect(screen.getByRole('button', { name: 'Word 1, !' })).toBeInTheDocument()
       place2.mockRestore()
 
-      // Back to the chapters, and hide the facts.
+      // Back to the chapters.
       await goTo(user, 'make-sad')
-      await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
-      expect(screen.queryByRole('region', { name: 'Real-world facts' })).not.toBeInTheDocument()
     } finally {
       speech.uninstall()
     }
@@ -352,35 +347,6 @@ describe('SillyTheatre', () => {
     view.unmount()
     release()
     await done
-  })
-
-  it('shows live label in Real-world facts when Taxonomy/Etch return live model records', async () => {
-    server.use(
-      http.get('*/api/etch/v1/models/:name/meta', ({ params }) =>
-        HttpResponse.json({
-          name: decodeURIComponent(String(params.name)),
-          concept_id: 91,
-          parts: [{ id: 'fur' }],
-          width: 0.7,
-          height: 1.6,
-          depth: 0.5,
-        }),
-      ),
-    )
-    const { user } = openApp('/games/silly-theatre')
-    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
-    await enter(user)
-    await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
-    expect(await screen.findByText(/Live strata-taxonomy & strata-etch facts/)).toBeInTheDocument()
-  })
-
-  it('notes unavailable Etch metadata in Real-world facts when only Taxonomy responds', async () => {
-    server.use(http.get('*/api/etch/v1/models/:name/meta', () => new HttpResponse(null, { status: 404 })))
-    const { user } = openApp('/games/silly-theatre')
-    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, SLOW)).toBeInTheDocument()
-    await enter(user)
-    await user.click(screen.getByRole('button', { name: 'Real-world facts' }))
-    expect(await screen.findByText(/Live strata-taxonomy facts \(Etch metadata unavailable\)/)).toBeInTheDocument()
   })
 
   it('covers TheatreStage3D fallback shapes, bone attachment offsets, tomato flights, sepia, and stage onLoad', async () => {

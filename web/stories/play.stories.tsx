@@ -44,6 +44,14 @@ export const PostIslandBag: Story = {
   beforeEach: () => void mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 }),
   render: () => postIsland('/?run=1'),
 }
+export const PostIslandPhoneLandscape: Story = {
+  tags: ['visual-phone-landscape'],
+  beforeEach: () => {
+    localStorage.setItem('strata-game.fullscreen', 'on')
+    mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 })
+  },
+  render: () => postIsland('/?run=1'),
+}
 const donePart = LEVELS.filter(({ chapter, bonus }) => chapter === CHAPTERS[0]!.id && !bonus).map(({ id }) => id)
 const nothing = () => undefined
 const chapterMap = () => (
@@ -108,6 +116,22 @@ export const SillyTheatreRun: Story = {
 export const SillyTheatrePhone: Story = {
   ...SillyTheatreRun,
   tags: ['visual-phone'],
+}
+export const SillyTheatrePhoneFull: Story = {
+  tags: ['visual-phone'],
+  beforeEach: () => {
+    localStorage.setItem('strata-game.fullscreen', 'on')
+    mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 })
+  },
+  render: () => sillyTheatre('/?run=1'),
+}
+export const SillyTheatrePhoneLandscape: Story = {
+  tags: ['visual-phone-landscape'],
+  beforeEach: () => {
+    localStorage.setItem('strata-game.fullscreen', 'on')
+    mock.runs.set(1, { ...(sillyTheatreMade.runs[0] as RunOut), id: 1 })
+  },
+  render: () => sillyTheatre('/?run=1'),
 }
 export const SillyTheatreReading: Story = {
   beforeEach: () => void mock.runs.set(7, { ...(sillyTheatreMade.runs[6] as RunOut), id: 7 }),
