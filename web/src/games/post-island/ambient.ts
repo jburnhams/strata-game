@@ -1,6 +1,7 @@
 // What moves round a delivery without being part of it: the sea, what is on it and over it, and the trees. Only capable
 // devices draw it, and it stays still for someone who has asked for less motion.
 import type { Block, BlockScene } from '../../engine'
+import { type ModelName, MODELS, modelUrl } from './assets'
 import { SEA } from './story'
 
 export type Surroundings = {
@@ -21,6 +22,15 @@ const TURN = 2 * Math.PI
 /** Builds it all, and gives back what moves it on to a time in seconds. */
 export function surround(scene: BlockScene, { width, depth, trees }: Surroundings): (time: number) => void {
   const moving: ((time: number) => void)[] = []
+  const put = (name: ModelName, on: Block, at: readonly [number, number, number]) =>
+    scene.model(modelUrl(name), { scale: MODELS[name].scale, on, at, instead: () => undefined })
+  /** One of a pair of wings. The left one is the right one rolled over, so that it points the other way. */
+  const flap = (name: ModelName, body: Block, side: number, out: number) => {
+    const wing = scene.group(body)
+    const feathers = put(name, wing, [side * out, 0, 0])
+    if (side < 0) feathers.turn(0, 0, 180)
+    return [wing, side] as const
+  }
   const [halfWide, halfDeep] = [width / 2 + 0.03, depth / 2 + 0.03]
 
   // Surf that swells and sinks where the sea meets the cliffs: a soft edge of it, with flecks breaking off.
@@ -66,9 +76,7 @@ export function surround(scene: BlockScene, { width, depth, trees }: Surrounding
   // Two little boats, one each side.
   for (const [i, side] of [-1, 1].entries()) {
     const boat = scene.group()
-    scene.add('ball', { colour: '#b5533c', at: [0, 0.05, 0], size: [1, 0.24, 0.36], on: boat })
-    scene.add('post', { colour: '#6b5b4a', at: [0, 0.45, 0], size: [0.035, 0.75, 0.035], on: boat })
-    scene.add('cone', { colour: i ? '#ffe8a3' : '#ffffff', at: [0.17, 0.55, 0], size: [0.34, 0.66, 0.02], on: boat })
+    put(i ? 'yellowBoat' : 'whiteBoat', boat, [0, -0.07, 0])
     moving.push(time => {
       const bob = Math.sin(time * 1.3 + i * 2)
       boat.place(side * (halfWide + 1.5) + Math.sin(time * 0.11 + i) * 0.5, SEA + 0.06 + bob * 0.04, i * 2 - 0.5)
@@ -79,13 +87,8 @@ export function surround(scene: BlockScene, { width, depth, trees }: Surrounding
   // Gulls wheeling out over the water, behind the island.
   for (let i = 0; i < 3; i += 1) {
     const gull = scene.group()
-    const body = scene.add('ball', { colour: '#ffffff', size: [0.06, 0.05, 0.16], on: gull })
-    body.place(0, 0, 0)
-    const wings = [-1, 1].map(side => {
-      const wing = scene.group(gull)
-      scene.add('box', { colour: '#e8eef2', at: [side * 0.11, 0, 0], size: [0.2, 0.012, 0.09], on: wing })
-      return [wing, side] as const
-    })
+    put('gull', gull, [0, -0.035, 0])
+    const wings = [-1, 1].map(side => flap('gullWing', gull, side, 0.12))
     moving.push(time => {
       const angle = time * 0.35 + (i * TURN) / 3
       gull.place(Math.sin(angle) * (halfWide + 0.4), 0.2 + 0.2 * Math.sin(time + i), halfDeep + 1.7 + Math.cos(angle) * 0.7)
@@ -95,13 +98,10 @@ export function surround(scene: BlockScene, { width, depth, trees }: Surrounding
   }
 
   // Butterflies, low over the grass.
-  for (const [i, colour] of ['#ff8fb1', '#ffd23d'].entries()) {
+  for (const [i, name] of (['pinkWing', 'yellowWing', 'blueWing'] as const).entries()) {
     const butterfly = scene.group()
-    const wings = [-1, 1].map(side => {
-      const wing = scene.group(butterfly)
-      scene.add('ball', { colour, at: [side * 0.045, 0, 0], size: [0.09, 0.012, 0.07], on: wing })
-      return [wing, side] as const
-    })
+    put('butterfly', butterfly, [0, -0.012, 0])
+    const wings = [-1, 1].map(side => flap(name, butterfly, side, 0.055))
     moving.push(time => {
       const way = time * (0.23 + i * 0.07) + i * 3
       const [x, z] = [Math.sin(way) * halfWide * 0.8, Math.sin(way * 1.7 + i) * halfDeep * 0.8]

@@ -564,23 +564,26 @@ describe('the island', () => {
 
   it('leaves the grass and the cliffs bare on a weak device', async () => {
     const [width, near] = [LEVELS[0]!.map[0]!.length, (size: number, want: number) => Math.abs(size - want) < 1e-4]
-    /** How many blades of grass and layers of earth there are, which are boxes of a size of their own. */
+    /** How many models there are, and layers of earth, which are boxes of a size of their own. */
     const count = async () => {
       const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+      vi.spyOn(app.assets, 'loadAsync').mockReturnValue(new Promise(() => undefined) as never)
       buildIsland(
         openBlockScene(app, () => undefined),
         LEVELS[0]!,
       )
       const sizes = app.world.findAllByName('box').map(box => box.transform.localScale)
+      const found = [app.world.findAllByName('model').length, sizes.filter(size => near(size.x, width + 0.02)).length]
       app.dispose()
-      return [sizes.filter(size => near(size.x, 0.015)).length, sizes.filter(size => near(size.x, width + 0.02)).length]
+      return found
     }
     vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
-    const [blades, layers] = await count()
-    expect(blades).toBeGreaterThan(0)
+    const [full, layers] = await count()
     expect(layers).toBe(3)
     vi.stubGlobal('location', { search: '?quality=low' })
-    expect(await count()).toEqual([0, 0])
+    const [bare, none] = await count()
+    expect(none).toBe(0)
+    expect(full! - bare!).toBeGreaterThan(30) // the plants, stones, boats and wings
     vi.unstubAllGlobals()
   })
 
