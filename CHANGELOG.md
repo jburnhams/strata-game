@@ -9,6 +9,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `chapters/words.ts` lists the three button names, so every game with chapters has their clips.
 - The splash screen's button names itself, so the number counting down is not said as part of it.
 
+## 2026-12-28 (Potion Shop: a gentler ladder)
+
+**Potion Shop climbs one new thing at a time, through far more chapters.** Asked: marked halves then quarters first; the meniscus easier to see; single figures, then double, before hundreds; later orders that need the ladle as well as the jar; a hint that says "half way between"; shelves that fall again; and a picture on the home page.
+
+- `src/strata_game/potion_shop.py`: thirty-two chapters. New jugs with quarter lines, scoops and two-figure millilitres; orders for three things; `ladle` on an order (not always what a tap pours); `guide` is now a helper line that follows the potion (it was a red line to stop at, which is gone); shape `flat`. `ladders.py`: Potion Shop's ladder is version 2.
+- `tests/utils/potion_shop_levels.py`, `chapters.json`, `levels.json`: the chapters and their orders made by hand. `potion-shop-runs.json`, `openapi.json`, `api.generated.ts` written again.
+- `web/src/games/potion-shop/`: `shop.ts` draws the shallow jug, its lines and the helper line, and looks at the jug level and from further off; `help.ts` says "half way between 300 and 400" and what a jar and ladle each take; `lesson.ts` finds the fewest presses; `PotionShopView.tsx` puts the shelves back for each new customer; `rules.ts`, `voice.ts`, `words.ts` to match.
+- `web/src/games/registry.ts`: the home page picture is Etch's `alembic`, as there is no picture called `potion`.
+- Tests in `tests/unit/` and `web/tests/` to match.
+
 ## 2026-12-28 (Games site: the maze, and cards that move)
 
 **The Treasure Maze is on the games site, and title cards grow and play under the mouse.** Asked: "render animated pic for the game to show on home page on mouse over", "Remove credits text from homepage. Add maze game".

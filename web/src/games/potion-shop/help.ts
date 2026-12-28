@@ -3,8 +3,8 @@
 import { type Jug, judge, type Order, poured, type Scale, slip, type Thing, total } from './rules'
 import { spoken } from './words'
 
-/** Drawn on a scale: a number that glows, spaces lit between two values, and a line to stop at. */
-export type Hint = { readonly glow?: number; readonly spaces?: readonly [number, number]; readonly line?: number }
+/** Drawn on a scale: marks that glow, spaces lit between two values, and a line to stop at. */
+export type Hint = { readonly glow?: readonly number[]; readonly spaces?: readonly [number, number]; readonly line?: number }
 export type Help = { readonly say: string; readonly on: 'jug' | 'stove'; readonly hint: Hint }
 
 /** The numbers and marks to count through: from the last printed number that is not past it. */
@@ -78,17 +78,43 @@ export function helpFor(order: Order, jug: Jug, stage: number): Help {
         hint: { spaces: [below, below + scale.number] },
       }
     }
-    if (order.guide) return { say: RED, on: 'jug', hint: {} }
+    // A jar and a ladle of different sizes: what each does is the thing to know.
+    if (order.ladle !== scale.step) return { say: sizes(scale.step, order.ladle), on: 'jug', hint: { glow: around(scale, stop) } }
+    if (marked(scale)) return { say: lineFor(stop), on: 'jug', hint: { glow: [stop] } }
     if (!scale.number) return { say: unmarked(stop), on: 'jug', hint: {} }
-    const near = nearest(scale, stop)
-    return { say: lookFor(near, near === stop), on: 'jug', hint: { glow: near } }
+    return { say: lookFor(scale, stop, 'jug'), on: 'jug', hint: { glow: around(scale, stop) } }
   }
   if (!scale.number) return { say: HERE, on: 'jug', hint: { line: stop } }
   return { say: count(scale, stop), on: 'jug', hint: { line: stop } }
 }
 
+/** A jug with lines and no numbers: one at each quarter. */
+export const marked = ({ number, mark, top }: Scale) => !number && mark < top
+
+/** Which line to look for, on such a jug. */
+export function lineFor(eighths: number): string {
+  if (eighths === 8) return 'Fill it right to the top.'
+  if (eighths === 4) return 'Look for the long line in the middle. That is half.'
+  if (eighths === 2) return 'Look for the first line. That is a quarter.'
+  return eighths === 6 ? 'Look for the third line. That is three quarters.' : unmarked(eighths)
+}
+
 const nearest = (scale: Scale, value: number) => Math.max(scale.number, Math.round(value / scale.number) * scale.number)
-export const lookFor = (near: number, there: boolean) => (there ? `Look for ${near} on the jug.` : `It is close to ${near} on the jug.`)
+const halfWay = (scale: Scale, value: number) => (value % scale.number) * 2 === scale.number
+
+/** The printed numbers that lead to a value: its own, the two it is half way between, or the nearest. */
+function around(scale: Scale, value: number): number[] {
+  if (!halfWay(scale, value)) return [nearest(scale, value)]
+  const below = value - scale.number / 2
+  return below ? [below, below + scale.number] : [scale.number]
+}
+
+export function lookFor(scale: Scale, value: number, on: 'jug' | 'thermometer'): string {
+  if (value % scale.number === 0) return `Look for ${value} on the ${on}.`
+  if (!halfWay(scale, value)) return `It is close to ${nearest(scale, value)} on the ${on}.`
+  const [first, second] = around(scale, value)
+  return second ? `It is half way between ${first} and ${second} on the ${on}.` : `It is half way up to ${first} on the ${on}.`
+}
 /** For stopping at the second number, with the first thing in already: what is missing is as much as was in. */
 export const onTop = (amount: number, unit: string) =>
   `There ${amount === 1 ? 'was' : 'were'} ${scoopsOf(amount, unit)} in already. Pour ${scoopsOf(amount, unit)} more on top.`
@@ -98,8 +124,9 @@ export const between = ({ number, mark }: Scale, below: number) =>
   `From ${below} to ${below + number} there are ${number / mark} spaces. So each space is ${mark}.`
 export const extraOf = (thing: Thing) => `Nobody asked for ${thing}. Take it out with the ladle.`
 
+export const sizes = (tap: number, ladle: number) => `One tap pours ${tap}. The ladle takes ${ladle}.`
+
 export const ready: Help = { say: 'That looks right to me. Pull the lever.', on: 'jug', hint: {} }
-export const RED = 'Stop at the red line.'
 export const HERE = 'Here is a line. Stop there.'
 export const more = (thing: Thing, little: boolean) =>
   little ? `It needs more ${thing}.` : `That is too much ${thing}. Take some out with the ladle.`
@@ -108,16 +135,16 @@ export function warmHelp(scale: Scale, warmth: number, cold: boolean, stage: num
   if (stage <= 1) {
     return { say: cold ? 'It is too cold. Poke the dragon.' : 'It is too hot. Poke the penguin.', on: 'stove', hint: {} }
   }
-  const near = nearest(scale, warmth)
-  if (stage === 2) return { say: `Look for ${near} on the thermometer.`, on: 'stove', hint: { glow: near } }
+  if (stage === 2) return { say: lookFor(scale, warmth, 'thermometer'), on: 'stove', hint: { glow: around(scale, warmth) } }
   return { say: count(scale, warmth), on: 'stove', hint: { line: warmth } }
 }
 
-/** Where the top of the potion stands, for somebody who cannot see it: against the marks or the red line, never the amount itself. */
-export function reads(scale: Scale, value: number, what = 'The potion', line: number | null = null): string {
-  if (line !== null) return `${what} is ${value === line ? 'at' : value < line ? 'below' : 'above'} the red line.`
+/** Where the top of the potion stands, for somebody who cannot see it: against the marks, never the amount itself. */
+export function reads(scale: Scale, value: number, what = 'The potion'): string {
   if (value === 0) return `${what} is at the bottom.`
   if (value === scale.top) return `${what} is at the top.`
+  if (marked(scale) && value % scale.mark === 0 && value !== scale.top / 2)
+    return `${what} is at the ${value < scale.top / 2 ? 'first' : 'third'} line.`
   if (!scale.number) return `${what} is ${value === scale.top / 2 ? '' : value < scale.top / 2 ? 'below ' : 'above '}half way up.`
   const below = Math.floor(value / scale.number) * scale.number
   const marks = (value - below) / scale.mark

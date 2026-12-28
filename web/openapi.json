@@ -612,6 +612,10 @@
      "jug": {
       "$ref": "#/components/schemas/Scale"
      },
+     "ladle": {
+      "title": "Ladle",
+      "type": "integer"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -625,6 +629,7 @@
      },
      "shape": {
       "enum": [
+       "flat",
        "tall",
        "wide",
        "small"
@@ -666,6 +671,7 @@
      "jug",
      "start",
      "guide",
+     "ladle",
      "parts",
      "stove",
      "warmth"

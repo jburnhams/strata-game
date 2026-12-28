@@ -1,7 +1,7 @@
 """Potion Shop's order maker and rules: a level and a seed in, one order out, and what is wrong with a jug that is served.
 
 A customer asks for one or two things, each to an amount read off the jug's marks. How much a tap pours is never said, and
-from the sixth level it is half a space between marks, so counting taps does not replace reading the scale.
+from the chapter of big numbers it is half a space between marks, so counting taps does not replace reading the scale.
 
 `web/src/games/potion-shop/rules.ts` judges by the same rules. `web/src/mocks/potion-shop-runs.json`, written by
 `tests/utils/potion_shop_runs.py`, holds the two to the same answers.
@@ -19,17 +19,18 @@ from strata_python.contracts import ApiModel
 
 Thing = Literal["giggles", "moonlight", "wobble", "thunder", "rainbow", "cloud", "feathers", "echo"]
 Customer = Literal["bear", "goat", "frog", "owl", "penguin", "hedgehog", "cow", "fox"]
-Shape = Literal["tall", "wide", "small"]  # all straight-sided, so half way up is half full
+Shape = Literal["flat", "tall", "wide", "small"]  # all straight-sided, so half way up is half full
 
 THINGS: tuple[Thing, ...] = ("giggles", "moonlight", "wobble", "thunder", "rainbow", "cloud", "feathers", "echo")
 CUSTOMERS: tuple[Customer, ...] = ("bear", "goat", "frog", "owl", "penguin", "hedgehog", "cow", "fox")
 SHAPES: tuple[Shape, ...] = ("tall", "wide", "small")
+FLAT: tuple[Shape, ...] = ("flat",)  # shallow front to back, so its top is nearly a line: the easiest to read
 WORDS = {Fraction(1, 4): "a quarter", Fraction(1, 2): "half", Fraction(3, 4): "three quarters", Fraction(1): "all"}
 
 # Amounts whose half or quarter is a known fact or one step from it, so the sum never hides the measuring.
 WHOLES: dict[Fraction, tuple[int, ...]] = {
-    Fraction(1, 2): (20, 40, 60, 80, 100, 200, 400, 600, 800, 1000),
-    Fraction(1, 4): (40, 80, 100, 200, 400, 800, 1000),
+    Fraction(1, 2): (2, 4, 6, 8, 10, 20, 40, 60, 80, 100, 200, 400, 600, 800, 1000),
+    Fraction(1, 4): (4, 8, 40, 80, 100, 200, 400, 800, 1000),
 }
 
 
@@ -54,7 +55,8 @@ class Order(ApiModel):
     shape: Shape
     jug: Scale
     start: int  # already in the jug, of the first thing
-    guide: bool  # a coloured line shows where to stop
+    guide: bool  # a helper line follows the top of the potion, out to the marks
+    ladle: int  # what the ladle takes off. Not always what a tap pours, and then it takes both to get there
     parts: list[Part]
     stove: Scale | None  # a thermometer, when the order says how warm
     warmth: int | None
@@ -64,11 +66,15 @@ class Order(ApiModel):
 class Recipe:
     name: str
     scales: tuple[Scale, ...]
-    kind: str  # line, share, pour, two, of (a share of an amount)
+    kind: str  # share, pour, two, three, of (a share of an amount)
     shares: tuple[Fraction, ...] = ()
     between: bool = False  # at least one stop is on a mark with no number
     stoves: tuple[Scale, ...] = ()
     start: bool = False  # half the time the jug already has some in, sometimes too much
+    shapes: tuple[Shape, ...] = SHAPES
+    guide: bool = False
+    ladle: int = 0  # what the ladle takes, when that is not what a tap pours
+    wholes: tuple[int, int] = (80, 1000)  # the smallest and biggest amount a share is asked of
 
 
 def _scale(top: int, mark: int, number: int, step: int, unit: str) -> Scale:
@@ -80,36 +86,63 @@ def _part(thing: Thing, amount: int, asked: str) -> Part:
 
 
 PLAIN = _scale(8, 8, 0, 1, "")  # no marks: poured in eighths of a jug
+MARKED = _scale(8, 2, 0, 1, "")  # the same, with a line at each quarter and no numbers
 SCOOPS = _scale(10, 1, 1, 1, "scoops")
+SCOOPS_TWOS = _scale(10, 1, 2, 1, "scoops")  # every other number
+SCOOPS_FIVES = _scale(10, 1, 5, 1, "scoops")  # only 5 and 10
+TWENTY = _scale(20, 1, 5, 1, "scoops")
+# Two figures, long before anybody is asked for hundreds.
+TEN_ML = _scale(100, 10, 10, 5, "ml")
+TEN_GAPS = _scale(100, 10, 20, 5, "ml")
+FIVE_ML = _scale(100, 5, 20, 5, "ml")
+BIG_POURS = _scale(10, 1, 1, 3, "scoops")  # with a ladle of 1
+ODD_POURS = _scale(10, 1, 1, 5, "scoops")  # with a ladle of 3
 HUNDREDS = _scale(1000, 100, 100, 50, "ml")
 GAPPED = (_scale(1000, 100, 200, 50, "ml"), _scale(500, 50, 100, 25, "ml"))
-FINE = (_scale(200, 10, 50, 5, "ml"), _scale(400, 20, 100, 10, "ml"), _scale(100, 5, 20, 5, "ml"))
+FINE = (_scale(200, 10, 50, 5, "ml"), _scale(400, 20, 100, 10, "ml"))
 TENS = _scale(100, 10, 10, 5, "°C")
 TWOS = _scale(50, 2, 10, 1, "°C")
 FIVES = _scale(100, 5, 10, 5, "°C")
 HALF, QUARTER, MOST = Fraction(1, 2), Fraction(1, 4), Fraction(3, 4)
 
 CHAPTERS: dict[str, tuple[Recipe, ...]] = {
-    "line": (
-        Recipe("Up to the line", (PLAIN,), "line"),
-        Recipe("Half full", (PLAIN,), "share", (HALF, Fraction(1)), start=True),
-        Recipe("Quarters", (PLAIN,), "share", (QUARTER, HALF, MOST), start=True),
+    "halves": (Recipe("Half or full", (MARKED,), "share", (HALF, Fraction(1)), shapes=FLAT, guide=True),),
+    "quarters": (Recipe("Quarters", (MARKED,), "share", (QUARTER, MOST), shapes=FLAT, guide=True),),
+    "already": (
+        Recipe("Some in already", (MARKED,), "share", (QUARTER, HALF, MOST), start=True, shapes=FLAT, guide=True),
     ),
-    "scoops": (
-        Recipe("Scoops", (SCOOPS,), "pour", start=True),
-        Recipe("Two in a jug", (SCOOPS,), "two"),
-    ),
-    "millilitres": (
-        Recipe("Millilitres", (HUNDREDS,), "pour", start=True),
-        Recipe("The missing numbers", GAPPED, "pour", between=True, start=True),
-    ),
-    "warm": (Recipe("Warm it up", (HUNDREDS,), "pour", stoves=(TENS,)),),
-    "fiddly": (
-        Recipe("Two in a bigger jug", (HUNDREDS, *GAPPED), "two"),
-        Recipe("Tiny marks", FINE, "pour", between=True, stoves=(FIVES,), start=True),
-    ),
+    "unaided": (Recipe("No helper line", (MARKED,), "share", (QUARTER, HALF, MOST), start=True, shapes=FLAT),),
+    "wider": (Recipe("Round jugs", (MARKED,), "share", (QUARTER, HALF, MOST), start=True),),
+    "eye": (Recipe("No marks", (PLAIN,), "share", (QUARTER, HALF, MOST), start=True),),
+    # One figure: everything there is to do with a jug, before the numbers get any bigger.
+    "scoops": (Recipe("Scoops", (SCOOPS,), "pour"),),
+    "topping_up": (Recipe("Topping up", (SCOOPS,), "pour", start=True),),
+    "every_other": (Recipe("Every other number", (SCOOPS_TWOS,), "pour", between=True, start=True),),
+    "five_and_ten": (Recipe("Five and ten", (SCOOPS_FIVES,), "pour", between=True, start=True),),
+    "two": (Recipe("Two in a jug", (SCOOPS,), "two"),),
+    "two_gaps": (Recipe("Two, with gaps", (SCOOPS_TWOS,), "two"),),
+    "three": (Recipe("Three in a jug", (SCOOPS,), "three"),),
+    "splashes": (Recipe("Big splashes", (BIG_POURS,), "pour", ladle=1),),
+    "odd_ladle": (Recipe("The odd ladle", (ODD_POURS,), "pour", ladle=3),),
+    "half_few": (Recipe("Half of a few", (SCOOPS,), "of", (HALF,), wholes=(2, 10)),),
+    "quarter_few": (Recipe("A quarter of a few", (SCOOPS,), "of", (QUARTER,), wholes=(4, 8)),),
+    # Two figures.
+    "twenty": (Recipe("Up to twenty", (TWENTY,), "pour", start=True),),
+    "tens": (Recipe("Count in tens", (TEN_ML,), "pour", start=True),),
+    "tens_gaps": (Recipe("Missing tens", (TEN_GAPS,), "pour", between=True, start=True),),
+    "fives": (Recipe("Count in fives", (FIVE_ML,), "pour", between=True, start=True),),
+    "two_tens": (Recipe("Two big amounts", (TEN_ML,), "two"),),
+    "warm": (Recipe("Warm it up", (TEN_ML,), "pour", stoves=(TENS,)),),
+    "degrees": (Recipe("Just warm enough", (TEN_GAPS,), "pour", between=True, stoves=(FIVES, TWOS), start=True),),
+    "half_tens": (Recipe("Half of that", (TEN_ML, TEN_GAPS, FIVE_ML), "of", (HALF,), wholes=(20, 100)),),
+    "quarter_tens": (Recipe("A quarter of that", (TEN_ML, FIVE_ML), "of", (QUARTER,), wholes=(40, 100)),),
+    # Hundreds, last of all.
+    "millilitres": (Recipe("Millilitres", (HUNDREDS,), "pour", start=True),),
+    "missing": (Recipe("The missing numbers", GAPPED, "pour", between=True, start=True),),
+    "tiny": (Recipe("Tiny marks", FINE, "pour", between=True, start=True),),
+    "half_of": (Recipe("Half of hundreds", (HUNDREDS, *GAPPED, *FINE), "of", (HALF,), start=True),),
+    "quarter_of": (Recipe("A quarter of hundreds", (HUNDREDS, *GAPPED, *FINE), "of", (QUARTER,), start=True),),
     "special": (
-        Recipe("Half of that", (HUNDREDS, *GAPPED, *FINE), "of", (HALF, QUARTER), start=True),
         Recipe("House special", (*GAPPED, FINE[1]), "two", (HALF, QUARTER), between=True, stoves=(TWOS, FIVES)),
     ),
 }
@@ -142,9 +175,15 @@ def said(amount: int, unit: str) -> str:
     return f"{amount} {unit}"
 
 
-def _share_of(share: Fraction, scale: Scale, rng: random.Random, most: int) -> tuple[int, str] | None:
+def _share_of(
+    share: Fraction, scale: Scale, rng: random.Random, most: int, between: tuple[int, int]
+) -> tuple[int, str] | None:
     """An amount asked for as a share of a round one: half of 400 ml."""
-    wholes = [w for w in WHOLES[share] if (w * share) % scale.mark == 0 and w * share <= most]
+    wholes = [
+        w
+        for w in WHOLES[share]
+        if between[0] <= w <= between[1] and (w * share) % scale.mark == 0 and w * share <= most
+    ]
     if not wholes:
         return None
     whole = rng.choice(wholes)
@@ -154,23 +193,30 @@ def _share_of(share: Fraction, scale: Scale, rng: random.Random, most: int) -> t
 def _draft(recipe: Recipe, rng: random.Random) -> tuple[Scale, list[Part]] | None:
     scale = rng.choice(recipe.scales)
     first, second = rng.sample(THINGS, 2)
-    if recipe.kind == "line":
-        return scale, [_part(first, rng.randint(2, 8), "up to the line")]
     if recipe.kind == "share":
         share = rng.choice(recipe.shares)
         asked = {Fraction(1, 2): "half a jug", Fraction(1): "a full jug"}.get(share, f"{WORDS[share]} of a jug")
         return scale, [_part(first, int(share * 8), asked)]
     if recipe.kind == "pour":
-        amount = rng.choice(_marks(scale, 2))
+        amounts = [a for a in _marks(scale, 2) if a < scale.top]
+        if recipe.ladle:  # not one a jar pours by itself, or all the way up
+            amounts = [a for a in _marks(scale) if a % scale.step and a < scale.top]
+        amount = rng.choice(amounts)
         return scale, [_part(first, amount, said(amount, scale.unit))]
     if recipe.kind == "of":
-        found = _share_of(rng.choice(recipe.shares), scale, rng, scale.top)
+        found = _share_of(rng.choice(recipe.shares), scale, rng, scale.top, recipe.wholes)
         return (scale, [_part(first, *found)]) if found else None
+    if recipe.kind == "three":
+        amounts = sorted(rng.sample(_marks(scale)[:-1], 3))
+        if sum(amounts) > scale.top:
+            return None
+        things = rng.sample(THINGS, 3)
+        return scale, [_part(t, n, said(n, scale.unit)) for t, n in zip(things, amounts, strict=True)]
     a = rng.choice(_marks(scale)[:-1])
     b = rng.choice(_marks(scale))
     asked = said(a, scale.unit)
     if recipe.shares:
-        found = _share_of(rng.choice(recipe.shares), scale, rng, scale.top - scale.mark)
+        found = _share_of(rng.choice(recipe.shares), scale, rng, scale.top - scale.mark, recipe.wholes)
         if not found:
             return None
         a, asked = found
@@ -208,10 +254,11 @@ def make(level: int, seed: int) -> Order:
             id=f"made-{level}-{seed}",
             name=recipe.name,
             customer=rng.choice(CUSTOMERS),
-            shape=rng.choice(SHAPES),
+            shape=rng.choice(recipe.shapes),
             jug=scale,
             start=start,
-            guide=recipe.kind == "line",
+            guide=recipe.guide,
+            ladle=recipe.ladle or scale.step,
             parts=parts,
             stove=stove,
             warmth=warmth,

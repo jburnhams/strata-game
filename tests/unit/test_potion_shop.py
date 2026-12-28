@@ -19,6 +19,7 @@ def order(jug: Scale, *parts: tuple[Thing, int, str], warmth: int | None = None)
         jug=jug,
         start=0,
         guide=False,
+        ladle=jug.step,
         parts=[Part(thing=thing, amount=amount, asked=asked) for thing, amount, asked in parts],
         stove=potion_shop.TENS if warmth else None,
         warmth=warmth,
@@ -34,11 +35,18 @@ def test_every_order_can_be_poured_and_fits_its_recipe(level: int):
         jug, ends = made.jug, stops(made)
         started += made.start > 0
         assert jug in recipe.scales
+        assert made.shape in recipe.shapes
+        assert made.guide == recipe.guide
         assert ends[-1] <= jug.top
-        assert all(part.amount > 0 and part.amount % jug.step == 0 for part in made.parts)
+        assert all(part.amount > 0 for part in made.parts)
+        assert made.ladle == (recipe.ladle or jug.step)
+        if recipe.ladle:  # it takes the ladle as well as the jar
+            assert all(part.amount % jug.step and part.amount < jug.top for part in made.parts)
+        else:
+            assert all(part.amount % jug.step == 0 for part in made.parts)
         assert made.start != ends[-1]  # there is always something to do
         assert made.start % jug.step == 0
-        assert len({part.thing for part in made.parts}) == len(made.parts) == (2 if recipe.kind == "two" else 1)
+        assert len({part.thing for part in made.parts}) == len(made.parts) == {"two": 2, "three": 3}.get(recipe.kind, 1)
         if jug.number:
             assert all(end % jug.mark == 0 for end in ends)  # every stop is on a mark
         if recipe.between:
@@ -51,13 +59,16 @@ def test_every_order_can_be_poured_and_fits_its_recipe(level: int):
             assert made.warmth % made.stove.mark == 0
             if recipe.between:
                 assert made.warmth % made.stove.number
-        assert made.guide == (level == 1)
     assert (started > 0) == recipe.start
+
+
+def level_of(chapter: str) -> int:
+    return LADDER.index(potion_shop.CHAPTERS[chapter][0]) + 1
 
 
 def test_shares_are_of_an_amount_somebody_can_halve():
     for seed in SEEDS:
-        [part] = make(11, seed).parts
+        [part] = make(level_of("half_of"), seed).parts
         share, whole = part.asked.split(" of ")
         number = int(whole.split()[0])
         times = {"half": 2, "a quarter": 4}[share]
@@ -67,18 +78,17 @@ def test_shares_are_of_an_amount_somebody_can_halve():
 
 def test_a_jug_that_no_easy_share_fits_is_drawn_again(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setitem(WHOLES, potion_shop.QUARTER, ())
-    assert {make(11, seed).parts[0].asked.split(" of ")[0] for seed in range(20)} == {"half"}
-    assert {make(12, seed).parts[0].asked.split(" of ")[0] for seed in range(20)} == {"half"}
+    assert {make(level_of("special"), seed).parts[0].asked.split(" of ")[0] for seed in range(20)} == {"half"}
 
 
 def test_orders_are_fresh_and_can_be_made_again():
-    assert make(4, 7) == make(4, 7)
-    assert len({make(4, seed).model_dump_json(exclude={"id"}) for seed in range(30)}) > 25
+    assert make(5, 7) == make(5, 7)
+    assert len({make(5, seed).model_dump_json(exclude={"id"}) for seed in range(30)}) > 25
 
 
 @pytest.mark.parametrize("level", [0, len(LADDER) + 1])
 def test_levels_that_are_not_there(level: int):
-    with pytest.raises(ValueError, match="levels 1 to 12"):
+    with pytest.raises(ValueError, match="levels 1 to 32"):
         make(level, 1)
 
 

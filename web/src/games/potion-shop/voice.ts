@@ -1,6 +1,6 @@
 // Every line the shop can say, for any order there is, so that all of it is recorded before anybody hears it. Lines made only
 // for the orders of one run were still being made when they were wanted, and the browser's own voice said them instead.
-import { between, count, extraOf, HERE, lookFor, more, onTop, ready, RED, share, unmarked, warmHelp } from './help'
+import { between, count, extraOf, HERE, lineFor, lookFor, more, onTop, ready, share, sizes, unmarked, warmHelp } from './help'
 import { chapterLines } from '../../chapters'
 import { CHAPTERS } from './chapters'
 import { LESSON } from './lesson'
@@ -12,6 +12,11 @@ const scale = (top: number, mark: number, number: number, step: number, unit: st
 const SCOOPS = scale(10, 1, 1, 1, 'scoops')
 const JUGS = [
   SCOOPS,
+  scale(10, 1, 2, 1, 'scoops'),
+  scale(10, 1, 5, 1, 'scoops'),
+  scale(20, 1, 5, 1, 'scoops'),
+  scale(100, 10, 10, 5, 'ml'),
+  scale(100, 10, 20, 5, 'ml'),
   scale(1000, 100, 100, 50, 'ml'),
   scale(1000, 100, 200, 50, 'ml'),
   scale(500, 50, 100, 25, 'ml'),
@@ -20,9 +25,15 @@ const JUGS = [
   scale(100, 5, 20, 5, 'ml'),
 ]
 const STOVES = [scale(100, 10, 10, 5, '°C'), scale(50, 2, 10, 1, '°C'), scale(100, 5, 10, 5, '°C')]
-const HALVES = [20, 40, 60, 80, 100, 200, 400, 600, 800, 1000].map(whole => `half of ${whole} ml`)
-const QUARTERS = [40, 80, 100, 200, 400, 800, 1000].map(whole => `a quarter of ${whole} ml`)
-const JUGFULS = ['up to the line', 'half a jug', 'a full jug', 'a quarter of a jug', 'three quarters of a jug']
+const HALVES = [
+  ...[2, 4, 6, 8, 10].map(whole => `half of ${whole} scoops`),
+  ...[20, 40, 60, 80, 100, 200, 400, 600, 800, 1000].map(whole => `half of ${whole} ml`),
+]
+const QUARTERS = [
+  ...[4, 8].map(whole => `a quarter of ${whole} scoops`),
+  ...[40, 80, 100, 200, 400, 800, 1000].map(whole => `a quarter of ${whole} ml`),
+]
+const JUGFULS = ['half a jug', 'a full jug', 'a quarter of a jug', 'three quarters of a jug']
 
 const upTo = (top: number, by: number) => Array.from({ length: top / by }, (_, n) => (n + 1) * by)
 const marked = JUGS.flatMap(({ top, mark, unit }) => upTo(top, mark).map(amount => ({ amount, unit })))
@@ -35,6 +46,7 @@ const order = (parts: readonly (readonly [Thing, string])[], warmth: number | nu
   jug: SCOOPS,
   start: 0,
   guide: false,
+  ladle: 1,
   parts: parts.map(([thing, asked]) => ({ thing, amount: 1, asked })),
   stove: null,
   warmth,
@@ -52,7 +64,6 @@ function pieces(): string[] {
       ]),
     ),
     ...THINGS.flatMap(thing => [
-      order([[thing, 'up to the line']]),
       order([
         [thing, '1 scoop'],
         [thing, '1 scoop'],
@@ -67,16 +78,18 @@ function pieces(): string[] {
 /** What Bramble says to help. */
 const helps = (): string[] => [
   ready.say,
-  RED,
   HERE,
+  sizes(3, 1),
+  sizes(5, 3),
   ...THINGS.flatMap(thing => [more(thing, true), more(thing, false), extraOf(thing)]),
-  ...upTo(8, 1).map(unmarked),
+  ...upTo(8, 1).flatMap(eighths => [unmarked(eighths), lineFor(eighths)]),
   ...HALVES.map(share),
   ...QUARTERS.map(share),
   ...marked.map(({ amount, unit }) => onTop(amount, unit)),
   ...JUGS.flatMap(jug => [
     ...upTo(jug.top, jug.step).map(value => count(jug, value)),
-    ...upTo(jug.top, jug.number).flatMap(near => [lookFor(near, true), lookFor(near, false), between(jug, near - jug.number)]),
+    ...upTo(jug.top, jug.step).map(value => lookFor(jug, value, 'jug')),
+    ...upTo(jug.top, jug.number).map(near => between(jug, near - jug.number)),
   ]),
   ...STOVES.flatMap(stove =>
     upTo(stove.top, stove.mark).flatMap(warmth =>
