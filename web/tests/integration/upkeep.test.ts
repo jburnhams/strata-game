@@ -45,6 +45,9 @@ describe('upkeep', () => {
     resize()
     expect(record).not.toHaveBeenCalled()
     expect(now.record).toHaveBeenCalledTimes(1)
+    const held = (app.lite.scene as unknown as { _frameGraph: { _tasks: unknown[] } })._frameGraph._tasks
+    expect(held).toContain(now)
+    expect(held).not.toContain(old) // or they would pile up, one more at each change of size
   })
 
   it('copes when the window changes size before the next picture, or the paint never saw one', async () => {
@@ -53,8 +56,11 @@ describe('upkeep', () => {
     const [seen, unseen] = [paint(), paint()]
     addTask(app.lite.scene, seen as unknown as Task)
     tidy()
-    addTaskAtStart(app.lite.scene, unseen as unknown as Task) // the engine puts some at the front
-    for (const old of [seen, unseen]) {
+    // Neither is there for a picture to see: one put at the front, as the engine does with some, and one at the end.
+    const appended = paint()
+    addTaskAtStart(app.lite.scene, unseen as unknown as Task)
+    addTask(app.lite.scene, appended as unknown as Task)
+    for (const old of [seen, unseen, appended]) {
       old.executionEnabled = false
       old.dispose()
     }
