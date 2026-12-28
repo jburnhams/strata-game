@@ -323,6 +323,24 @@ def make(level: int, seed: int) -> Day:
     if not 1 <= level <= len(LADDER):
         raise ValueError(f"Turn the Day has levels 1 to {len(LADDER)}, not {level}.")
     recipe, rng = LADDER[level - 1], random.Random(f"day:{level}:{seed}")  # noqa: S311 - deterministic puzzle RNG
+    # Opening puzzle of a Level 1 run: one focused 7am Bakery bell starting in the dark pre-dawn sky at 5am.
+    if level == 1 and seed % 5 == 0:
+        return Day(
+            id=f"made-{level}-{seed}",
+            name=recipe.name,
+            bells=[
+                Bell(
+                    job="The bakery opens",
+                    says="The bakery opens at seven o'clock in the morning.",
+                    answer=420,
+                    ask="at",
+                )
+            ],
+            step=60,
+            halves=True,
+            start=300,
+            steps=1,
+        )
     while True:
         day = _draft(level, seed, recipe, rng)
         if day and fits(recipe, day):
