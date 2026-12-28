@@ -2,17 +2,27 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
-## 2026-12-28 (Cube Cakes: fixes from the first play)
+## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
 
-**The handle and levers move, "one more row" can be pressed on a wide screen, and the mice come as families who take cake home in boxes of eight.** Asked, after playing: the lever doesn't move; the row up button doesn't work; the mice don't fit, "Could we have families of mice?", cake boxed 8 per box and shrinking as handed over; counter lower and the badger back; shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing.
+**Full soft shelves behind, no half-seen customers, Batch still unless he is speaking, and a tap on Games says to hold.** Asked, after playing: shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing. The other notes are in the entry below.
 
-- `web/src/games/cube-cakes/CubeCakesView.tsx`: Batch's button is now under the levers' (his tap area covered "one more row" on a wide screen); the handle and the knobs play their models' moves; the cake is boxed and handed over after sharing; Batch's mouth goes only while his words are heard (**new** `Talking`).
-- `web/src/games/cube-cakes/shop.ts`: families of one grown mouse and up to seven little ones, with a box each; its own lower counter and two shelves of bread, soft past the baker (`sharpAsFarAs`); Batch further back and clear of the edge upright; the hedgehog is gone and the goat shows only when there is cake over; a move is gone through once, not for ever.
-- `web/src/games/cube-cakes/assets.ts`: the `cake-box` and `bread-shelf` models, no hedgehog.
-- `web/src/bakery/index.ts`: `clear` is now `without`, and leaves out the named pieces as well as what stands on them.
-- `web/src/screens/HoldButton.tsx`: a tap says to hold. The Games button was working as meant (held for a second) but gave no sign. Every game has this.
-- `web/tests/integration/HoldButton.test.tsx` (**new**), `cube-cakes-room.test.ts`.
-- From review: a hold begun just as the tap hint fades is no longer cancelled, Batch stays quiet while a chapter screen speaks, and the room test checks that a whole party's cubes end up shut in boxes.
+- `web/src/games/cube-cakes/shop.ts`: two shelves of bread, soft past the baker; the hedgehog is gone and the goat shows only for cake over; a move is gone through once; on a phone the counter sits lower in the picture, so that the mice are no longer in front of Batch and he is not cut off.
+- `web/src/games/cube-cakes/CubeCakesView.tsx`: Batch's mouth goes only while his words are heard (**new** `Talking`).
+- `web/src/bakery/index.ts`: `without`, to leave a fixture out. `assets.ts`: the `bread-shelf` model.
+- `web/src/screens/HoldButton.tsx`: a tap says to hold. Every game has this. `web/tests/integration/HoldButton.test.tsx` (**new**).
+
+## 2026-12-28 (Cube Cakes: first play)
+
+**The rows lever works, the levers and handle move, the mice come in families and the cake is boxed.** Asked: "The lever
+doesn't move. The row up button doesn't work ... Could we have families of mice? ... Cake gets boxed up (8 per box) and
+shrinks as handed over? Counter needs lowering and badger standing back a bit."
+
+- The unseen button on Batch lay over the "one more row" knob and was on top of it, so pressing it asked for help. It now
+  comes first, under the levers', and Batch stands further back.
+- The handle and levers play their models' moves.
+- Mice come as a grown one with up to seven little ones. Each family's cake goes into a box of eight, which shrinks on its
+  way to them. The plates have gone.
+- The counter stands lower in this game (`Placing.sunk`).
 
 ## 2026-12-28 (A game that goes wrong says so and can be started again; a clean console in tests)
 

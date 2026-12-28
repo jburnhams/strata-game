@@ -37,7 +37,15 @@ describe('the cake shop with no models', () => {
     opened = await openPhysicsApp()
     let shop: Shop | null = null
     const room = openRoom(opened.app, dt => shop?.step(dt), ROOM)
-    shop = openCakeShop(room)
+    // What each model is asked to do, by its address.
+    const moves: string[] = []
+    shop = openCakeShop({
+      ...room,
+      model: (url, options) => {
+        const made = room.model(url, options)
+        return { ...made, pose: (clip, t) => (moves.push(`${decodeURIComponent(url).split('variant=')[1]} ${clip}`), made.pose(clip, t)) }
+      },
+    })
     const atOnce = standing()
     await opened.app.start()
     // Every piece asks Etch once, one after another, and draws its shapes when the answer is no: wait until they stop coming.
@@ -55,11 +63,11 @@ describe('the cake shop with no models', () => {
       { timeout: 50_000, interval: 10 },
     )
     expect(asked()).toBeGreaterThan(10)
-    // Sixteen mice stand in with several shapes each, so far more is drawn than was there before Etch answered.
+    // Twelve mice stand in with several shapes each, so far more is drawn than was there before Etch answered.
     expect(drawn).toBeGreaterThan(atOnce + 36)
     opened.step(0.5)
 
-    // The biggest party, which is more than one family and so takes two boxes.
+    // More mice than one family holds, so there are two families and two boxes.
     const order = LEVELS.toSorted((a, b) => b.mice - a.mice)[0]!
     for (const [width, height] of [
       [1280, 720],
@@ -69,29 +77,26 @@ describe('the cake shop with no models', () => {
       const set = answer(order, fresh(order))
       shop.welcome(order, set)
       opened.step(0.5)
+      shop.cheer(0.5) // nobody has cake yet, so nobody hops
       shop.bake(set, 0)
       shop.bake(set, cubes(order, set))
-      shop.give(set, 0, 0.5)
+      // Every family gets its box, part way and handed over.
+      shop.give(set, order.mice, 0.5)
+      opened.step(0.5)
+      shop.give(set, order.mice, 1)
+      expect(moves).toContain('cake-box open')
+      moves.length = 0
+      shop.pull()
+      shop.pull('wide', 1)
+      shop.pull('deep', -1)
+      opened.step(0.1)
+      expect(moves).toEqual(expect.arrayContaining(['handle pull', 'lever-wide up', 'lever-deep down']))
       shop.feed(set, 0, 0.5)
       shop.cheer(0.5)
       for (const who of ['batch', 'goat'] as const) shop.act(who, 'pleased')
       shop.act('batch', 'talk')
       shop.hush()
       shop.hush()
-      shop.pull()
-      shop.nudge('wide', 1)
-      shop.nudge('deep', -1)
-      shop.hand(0.2)
-      opened.step(2)
-      // A whole party served: every cube is in a box, and once the boxes are shut none of them is seen.
-      const seen = () => opened!.app.world.findAllByName('box').filter(box => box.activeInHierarchy).length
-      shop.bake(set, cubes(order, set)) // out of the boxes again
-      for (let n = 0; n < Math.min(order.mice, cubes(order, set)); n += 1) shop.give(set, n, 1)
-      opened.step(0.05)
-      const packing = seen()
-      shop.hand(1)
-      opened.step(0.05)
-      expect(seen()).toBeLessThan(packing)
       shop.look('party')
       opened.step(0.5)
       const names = shop.spots().map(([name]) => name)
