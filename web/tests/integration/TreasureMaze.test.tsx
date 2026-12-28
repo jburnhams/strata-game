@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { PACE } from '../../src/games/treasure-maze/TreasureMazeView'
 import { MiniMap } from '../../src/games/treasure-maze/MiniMap'
 import { follow, headingOf, hop, type Heading, LEVELS, type Level, same, type Spot, type Turn } from '../../src/games/treasure-maze/rules'
+import { CHAPTERS } from '../../src/games/treasure-maze/chapters'
 import { SAY, LESSON } from '../../src/games/treasure-maze/words'
 import type { RunOut } from '../../src/api'
-import { mock } from '../../src/mocks/handlers'
+import { mock, startRunFails, startRunWaits } from '../../src/mocks/handlers'
 import { timeFor } from '../../src/tutorial'
 import { picture } from '../utils/room'
+import { server } from '../utils/server'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
 let app: import('@ignifx/core').App | null = null
@@ -53,18 +55,29 @@ const pass = (seconds: number) => {
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const said = () => screen.getByRole('status').textContent
 
+/** Past the first chapter's splash screen, to its first maze, with every chapter opened. */
 async function open({ taught = true } = {}) {
   if (taught) localStorage.setItem('taught:treasure-maze:guest', 'yes')
+  localStorage.setItem('chapters:treasure-maze:guest', JSON.stringify({ done: [], opened: CHAPTERS.map(({ id }) => id) }))
   openApp('/games/treasure-maze')
+  fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
   await screen.findByRole('heading', { name: /In you go/ }, SLOW)
   await waitFor(() => expect(app).not.toBeNull(), SLOW)
+  await act(async () => {})
   pass(0.2)
 }
 
+/** By way of the map, to the maze that is this far down the list. */
 async function goTo(number: number) {
+  const level = LEVELS[number - 1]!
+  const chapter = CHAPTERS.find(({ id }) => id === level.chapter)!
+  const inChapter = LEVELS.filter(one => one.chapter === chapter.id).indexOf(level) + 1
   const before = app
-  for (let n = 1; n < number; n += 1) press('Next')
-  if (number > 1) await waitFor(() => expect(app).not.toBe(before), SLOW)
+  press('Chapters')
+  const levels = within(screen.getByRole('group', { name: `Levels of ${chapter.title}` }))
+  fireEvent.click(levels.getByRole('button', { name: `Level ${inChapter}, ${level.name}` }))
+  await screen.findByRole('heading', { name: `${inChapter}. ${level.name}` }, SLOW)
+  await waitFor(() => expect(app).not.toBe(before), SLOW)
   await act(async () => {})
   pass(0.2)
 }
@@ -116,7 +129,7 @@ describe('The Treasure Maze', () => {
     fireEvent.keyDown(document.body, { key: 'x' }) // not an arrow
     solve(level)
     expect(said()).toBe(SAY.found)
-    expect(screen.getByText('1 of 18 found')).toBeInTheDocument()
+    expect(screen.getByText('1 of 3 found')).toBeInTheDocument()
     fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // nothing moves once it is found
     expect(said()).toBe(SAY.found)
   })
@@ -179,16 +192,41 @@ describe('The Treasure Maze', () => {
       profile_id: null,
       level: 1,
       levels: 18,
+      chapter: 0,
       name: level.name,
       next_level: 2,
       puzzles: [{ puzzle: { ...level, id: 'made-1-1', traps: [...level.traps] }, tries: 0, done: false, helped: false }],
     } as unknown as RunOut)
     openApp('/games/treasure-maze?run=7&from=flashtap')
+    fireEvent.click(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW))
     await screen.findByRole('heading', { name: /In you go/ }, SLOW)
     await waitFor(() => expect(app).not.toBeNull(), SLOW)
     pass(0.2)
     solve(level)
     await waitFor(() => expect(mock.runs.get(7)!.puzzles[0]!.done).toBe(true), SLOW)
+  })
+
+  it('shows the new thing of a chapter on its splash screen, and offers surprise mazes from the map', async () => {
+    openApp('/games/treasure-maze')
+    await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    await waitFor(() => expect(app).not.toBeNull(), SLOW)
+    pass(20) // the hero walks the maze and starts again
+    press('Chapters')
+    expect(screen.getByRole('button', { name: 'Chapter 2, Just the arrows' })).toBeDisabled()
+    press('Surprise levels of Find the treasure')
+    await waitFor(() => expect([...mock.runs.values()].some(made => made.game_slug === 'treasure-maze')).toBe(true), SLOW)
+  })
+
+  it('says when surprise mazes are on their way, and when they do not come', async () => {
+    openApp('/games/treasure-maze')
+    await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)
+    press('Chapters')
+    server.use(startRunFails)
+    press('Surprise levels of Find the treasure')
+    expect(await screen.findByRole('alert', {}, SLOW)).toHaveTextContent('did not arrive')
+    server.use(startRunWaits)
+    press('Surprise levels of Find the treasure')
+    expect(await screen.findByText('Growing some surprises…', {}, SLOW)).toBeInTheDocument()
   })
 
   it('sends you back from the mud', async () => {

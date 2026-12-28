@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (The Treasure Maze: chapter map and bonus mazes)
+
+**The maze uses the shared chapter map.** Asked: "Chapters and levels need to be common strata game code", then "Deploy and continue work".
+
+- `web/src/games/treasure-maze/TreasureMazeView.tsx`: `useBook` and `Book` for the map, splash screens, unlocking, progress and surprise mazes; **new** `chapters.ts`, `ChapterShow.tsx` (the hero walks a maze of the chapter).
+- `levels.json`, `tests/utils/treasure_maze_levels.py`: a bonus maze after each chapter's three.
+- `words.ts`, `rules.ts`, `web/src/mocks/handlers.ts` and tests to match. Corrects the earlier entry: the shared chapter screens are now in.
+
 ## 2026-12-27 (Post Island: big steps and loops)
 
 **Two new chapters bring in cleverer cards: a big step goes two squares at once, and a loop does the next card or two again and again.** Asked: "having finite cards, the more complex cards like a double move, or a conditional, or an until or a loop". Until and if come next.

@@ -1,26 +1,27 @@
 // The Treasure Maze: look at it, then walk to the treasure. Later chapters bring the camera down into the hedges, time
 // the look and ration what helps (learning-research `games/treasure-maze/README.md`).
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, Volume2, VolumeX } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, LayoutGrid, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { type BlockScene, EngineStage, useSounds } from '../../engine'
 import type { MazeOut } from '../../api'
-import { Round, RunRound, useFromFlashtap, useRun } from '../../runs'
+import { Book, ChapterSplash, useBook } from '../../chapters'
+import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { HoldButton } from '../../screens/HoldButton'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
+import { ChapterShow } from './ChapterShow'
+import { CHAPTERS } from './chapters'
 import { glide, type Pose, poseFor, toWorld } from './camera'
 import { MiniMap } from './MiniMap'
 import { follow, type Heading, headingOf, hop, LEVELS, type Level, reach, type Spot, towards, type Turn, type Walk } from './rules'
 import { buildMaze, type Maze } from './scene'
-import { CHAPTERS, LESSON, LINES, opening, SAY } from './words'
+import { LESSON, LINES, SAY } from './words'
 
 /** Seconds to walk from one cell to the next. */
 export const PACE = 0.22
-
-const STARTERS = LEVELS.map(puzzle => ({ puzzle, tries: 0, done: false }))
 
 const ARROWS: readonly { readonly way: Heading; readonly turn: Turn; readonly key: string; readonly Icon: typeof ArrowUp }[] = [
   { way: 'west', turn: 'left', key: 'ArrowLeft', Icon: ArrowLeft },
@@ -189,7 +190,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
         <h2 className="type-title">
           {number}. {level.name}
         </h2>
-        <p className="type-caption text-muted-foreground">{opening(level.chapter)}</p>
+        <p className="type-caption text-muted-foreground">{CHAPTERS.find(({ id }) => id === level.chapter)!.hint}</p>
         {open ? (
           <Tutorial
             steps={steps}
@@ -291,25 +292,33 @@ function PressGrid({
   return <button type="button" aria-label="Walk to where you press" className="absolute inset-0 cursor-pointer" onClick={press} />
 }
 
-/** The mazes made by hand, chapter after chapter. */
-export function TreasureMazeView({ onExit, playerId, webgpuAvailable }: GameComponentProps) {
+/** The mazes made by hand, in chapters, or fresh ones from the server (`treasure_maze.py`). */
+export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   // A run in the address (Flashtap's, say) is played and reported; otherwise the mazes made by hand.
   const run = useRun('treasure-maze', playerId)
   const flashtap = useFromFlashtap()
+  const book = useBook({ slug: 'treasure-maze', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Flashtap's run opens with its chapter's splash screen. Surprise mazes from the map do not: that has been seen.
+  const [opened, setOpened] = useState(!flashtap)
   const [muted, setMuted] = useState(false)
   const [taught, setTaught] = useTaught('treasure-maze', playerId)
   const play = useSounds(soundUrls, muted)
-  const draw = (level: Level, number: number, onTry: (done: boolean) => void) => (
+  const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number) => (
     <MazeGame
       level={level}
       number={number}
       onFound={() => onTry(true)}
       muted={muted}
       play={play}
-      lesson={number === 1 && level.camera === 'whole' ? { taught, onTaught: setTaught } : undefined}
+      lesson={chapter === 0 && number === 1 && level.point ? { taught, onTaught: setTaught } : undefined}
       webgpuAvailable={webgpuAvailable}
     />
   )
+  const picture = (chapter: number) => <ChapterShow key={chapter} at={chapter} webgpuAvailable={webgpuAvailable} />
+  const toMap = () => {
+    run.close()
+    book?.goTo({ on: 'map' })
+  }
   return (
     <Narration game="treasure-maze" lines={LINES}>
       <SayButtons muted={muted}>
@@ -317,17 +326,62 @@ export function TreasureMazeView({ onExit, playerId, webgpuAvailable }: GameComp
           <header className="flex flex-wrap items-center gap-3">
             {!flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
             <h1 className="type-heading">The Treasure Maze</h1>
-            <p className="type-caption text-muted-foreground">
-              {CHAPTERS.length} chapters, {LEVELS.length} mazes
-            </p>
+            {!flashtap && (
+              <Button size="sm" variant="outline" disabled={run.id === null && book?.page.on === 'map'} onClick={toMap}>
+                <LayoutGrid aria-hidden />
+                Chapters
+              </Button>
+            )}
+            {run.starting && (
+              <p role="status" className="type-body-sm">
+                Growing some surprises…
+              </p>
+            )}
+            {run.failed && (
+              <p role="alert" className="type-body-sm text-danger">
+                The surprises did not arrive. Try again.
+              </p>
+            )}
             <Button size="sm" variant="ghost" className="ms-auto" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
               {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
           </header>
           {run.id === null ? (
-            <Round turns={STARTERS} doneWord="found" draw={draw} />
+            book && (
+              <Book
+                book={book}
+                doneWord="found"
+                draw={draw}
+                picture={picture}
+                onFresh={run.startChapter}
+                busy={run.starting}
+                muted={muted}
+                wide={false}
+              />
+            )
           ) : (
-            <RunRound<MazeOut> id={run.id} doneWord="found" draw={draw} onStart={run.start} busy={run.starting} />
+            <RunRound<MazeOut>
+              id={run.id}
+              doneWord="found"
+              draw={(level, number, onTry, made) =>
+                opened ? (
+                  draw(level, number, onTry, made.chapter!)
+                ) : (
+                  <ChapterSplash
+                    chapter={CHAPTERS[made.chapter!]!}
+                    at={made.chapter!}
+                    muted={muted}
+                    wide={false}
+                    onGo={() => setOpened(true)}
+                  >
+                    {picture(made.chapter!)}
+                  </ChapterSplash>
+                )
+              }
+              onStart={run.start}
+              onEnd={toMap}
+              busy={run.starting}
+            />
           )}
         </div>
       </SayButtons>

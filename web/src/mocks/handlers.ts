@@ -1,4 +1,5 @@
 import { delay, HttpResponse, http, type PathParams } from 'msw'
+import mazeLevels from '../games/treasure-maze/levels.json'
 import type { ProfileOut, ProgressOut, RunOut, ScoreOut, Settings } from '../api'
 import { defaultSettings, initialProfiles, initialScores, makeSilentWav, PIXEL_PNG, systemNearlyFull, systemStatus } from './fixtures'
 import postIsland from './post-island-runs.json'
@@ -78,7 +79,24 @@ export const paths = {
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
 } as const
 
+/** One surprise run, the first chapter's: enough for the maze to be asked for fresh ones. */
+const mazeRun = {
+  id: 0,
+  game_slug: 'treasure-maze',
+  profile_id: null,
+  ladder_version: 1,
+  level: 1,
+  levels: 18,
+  chapter: 0,
+  chapters: [{ id: 'find', first: 1 }],
+  name: 'In you go',
+  next_level: 2,
+  score: null,
+  puzzles: [{ puzzle: mazeLevels[0], tries: 0, done: false, helped: false, score: 0 }],
+} as unknown as RunOut
+
 const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
+  'treasure-maze': [mazeRun],
   'post-island': postIsland.runs as RunOut[],
   'potion-shop': potionShop.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],
