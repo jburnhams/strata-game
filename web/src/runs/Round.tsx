@@ -90,9 +90,12 @@ export function Round<P extends { readonly id: string }>({
       >
         {children}
         <p className="type-caption ms-auto text-muted-foreground">
-          {floating
-            ? `${record.filter(({ done }) => done).length}/${turns.length}`
-            : `${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}
+          {floating && (
+            <span aria-hidden>
+              {record.filter(({ done }) => done).length}/{turns.length}
+            </span>
+          )}
+          <span className={floating ? 'sr-only' : ''}>{`${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}</span>
         </p>
         <Button size="sm" variant="outline" disabled={position === 0} onClick={() => setPosition(position - 1)}>
           <ChevronLeft aria-hidden />
