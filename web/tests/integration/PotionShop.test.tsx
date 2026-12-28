@@ -73,7 +73,7 @@ const status = () => screen.getByRole('status').textContent
 const PAST = 15 // longer than any potion lasts, in seconds
 
 /** Opens the game on a run whose orders are these, and waits for the first customer to have asked. */
-async function open(orders: readonly Partial<Order>[], { level = 7, done = 0, query = '', user = {} } = {}) {
+async function open(orders: readonly Partial<Order>[], { level = 9, done = 0, query = '', user = {} } = {}) {
   const run = made.runs[level - 1] as unknown as RunOut
   const puzzles = run.puzzles.map((one, at) => ({
     ...one,
@@ -555,6 +555,17 @@ describe('Potion Shop', () => {
     expect(rest('Turn sound off', 'mouse')).toEqual([])
     expect(rest('Pull the lever', 'mouse')).toEqual([CALLED.lever])
     expect(rest('Ask Bramble for help', 'mouse')).toEqual([CALLED.bramble])
+  })
+
+  it('says the order again when its sign is pressed', async () => {
+    await open([TWO])
+    const words = () => speech.said.map(({ text }) => text)
+    await waitFor(() => expect(words()).not.toEqual([]), SLOW)
+    stopSpeaking()
+    const before = words().length
+    press('Hear the order again')
+    await waitFor(() => expect(words().slice(before).join(' ')).toContain('2 scoops'), SLOW)
+    expect(status()).toBe(asks({ parts: TWO.parts!, warmth: null } as Order))
   })
 
   it('keeps an order that was not saved until it is, though a later one was', async () => {

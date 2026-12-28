@@ -22,7 +22,7 @@ let acts: Act[] = []
 const heard: SoundName[] = []
 const play = (name: SoundName) => void heard.push(name)
 
-async function open(order = level(7), jars: readonly Thing[] = ['echo', 'cloud', 'thunder', 'wobble']) {
+async function open(order = level(9), jars: readonly Thing[] = ['echo', 'cloud', 'thunder', 'wobble']) {
   app = await openPhysicsApp()
   const room = openRoom(
     app.app,
@@ -238,7 +238,7 @@ describe('the shop', () => {
   it('stands plain shapes in for models that are not there', async () => {
     server.use(http.get('*/api/etch/v1/models/*', () => new HttpResponse(null, { status: 404 })))
     const count = () => app.app.world.findAllByName('ball').length + app.app.world.findAllByName('post').length
-    await open(level(23))
+    await open(level(25))
     const before = count()
     shop.spill(0)
     await vi.waitFor(() => {
@@ -252,7 +252,7 @@ describe('the shop', () => {
 
   it('draws the jug, the marks and the order, and the hints on them', async () => {
     const pen = fakePen()
-    const order: Order = { ...level(32), jug: { top: 400, mark: 20, number: 100, step: 10, unit: 'ml' } }
+    const order: Order = { ...level(34), jug: { top: 400, mark: 20, number: 100, step: 10, unit: 'ml' } }
     await open(order)
     expect(pen.wrote).toEqual(expect.arrayContaining(['100', '200', '300', '400', 'ml', `${order.warmth} °C`]))
     expect(pen.wrote).not.toContain('120') // a mark with no number
@@ -284,12 +284,12 @@ describe('the shop', () => {
     lit()
     shop.welcome(level(6), ['echo'], newJug(level(6))) // no lines at all
     expect(lit()).toEqual([0, 0])
-    shop.welcome({ ...level(7), parts: [] }, ['echo'], { layers: [], warmth: 10 })
+    shop.welcome({ ...level(9), parts: [] }, ['echo'], { layers: [], warmth: 10 })
     expect(pen.wrote).toContain('Anything you like!')
   })
 
   it('fills and empties the jug, with a stream from the jar that is tipped', async () => {
-    await open({ ...level(32) })
+    await open({ ...level(34) })
     const jug: Jug = { layers: [{ thing: 'echo', amount: 100 }], warmth: 80 }
     const boxes = () => app.app.world.findAllByName('box').length
     const none = boxes()
@@ -314,7 +314,7 @@ describe('the shop', () => {
   })
 
   it('has Bramble, the dragon, the penguin, the ladle and the sign move', async () => {
-    await open(level(32))
+    await open(level(34))
     shop.bramble.talk(true)
     shop.breathe('dragon')
     shop.breathe('penguin')
@@ -325,7 +325,7 @@ describe('the shop', () => {
     shop.sign(false)
     shop.bramble.talk(false)
     app.step(1)
-    shop.welcome(level(7), ['echo'], newJug(level(7))) // the next customer does not mind how warm it is
+    shop.welcome(level(9), ['echo'], newJug(level(9))) // the next customer does not mind how warm it is
     shop.breathe('dragon')
     shop.hint('stove', {})
     app.step(0.1)
@@ -333,7 +333,7 @@ describe('the shop', () => {
   })
 
   it('has a question mark beside Bramble while there is something to help with', async () => {
-    await open(level(7))
+    await open(level(9))
     const mark = () =>
       app.app.world
         .findAllByName('group')
@@ -345,14 +345,14 @@ describe('the shop', () => {
     app.step(0.1)
     expect(mark().active).toBe(true)
     expect(spot('help')[1][0]).toBeCloseTo(mark().transform.localPosition.x)
-    shop.welcome({ ...level(7), parts: [] }, ['echo'], newJug(level(7))) // a shop that is shut
+    shop.welcome({ ...level(9), parts: [] }, ['echo'], newJug(level(9))) // a shop that is shut
     app.step(0.1)
     expect(mark().active).toBe(false)
   })
 
   it('draws plain feathers where there is no model of one', async () => {
     server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
-    await open(level(7), ['feathers'])
+    await open(level(9), ['feathers'])
     await vi.waitFor(() => {
       app.step(0.1)
       const flat = app.app.world.findAllByName('ball').filter(({ transform }) => Math.abs(transform.localScale.z) < 0.03)
@@ -361,7 +361,7 @@ describe('the shop', () => {
   })
 
   it('moves everything about for a picture that is taller than it is wide', async () => {
-    await open(level(23))
+    await open(level(25))
     const spot = (name: string) => shop.spots().find(([one]) => one === name)![1]
     const wide = [spot('echo'), spot('lever'), spot('dragon')]
     shop.look('pour')

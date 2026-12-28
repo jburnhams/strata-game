@@ -33,7 +33,9 @@ const QUARTERS = [
   ...[4, 8].map(whole => `a quarter of ${whole} scoops`),
   ...[40, 80, 100, 200, 400, 800, 1000].map(whole => `a quarter of ${whole} ml`),
 ]
-const JUGFULS = ['half a jug', 'a full jug', 'a quarter of a jug', 'three quarters of a jug']
+const cut = (noun: string, of: number) =>
+  ['a', 'two', 'three', 'four', 'five'].slice(0, of).map((count, n) => `${count} ${noun}${n ? 's' : ''} of a jug`)
+const JUGFULS = ['half a jug', 'a full jug', ...cut('quarter', 4), ...cut('third', 3), ...cut('fifth', 5)]
 
 const upTo = (top: number, by: number) => Array.from({ length: top / by }, (_, n) => (n + 1) * by)
 const marked = JUGS.flatMap(({ top, mark, unit }) => upTo(top, mark).map(amount => ({ amount, unit })))
@@ -83,6 +85,7 @@ const helps = (): string[] => [
   sizes(5, 3),
   ...THINGS.flatMap(thing => [more(thing, true), more(thing, false), extraOf(thing)]),
   ...upTo(8, 1).flatMap(eighths => [unmarked(eighths), lineFor(eighths)]),
+  ...[6, 10].flatMap(top => upTo(top, 2).map(value => lineFor(value, { top, mark: 2 }))),
   ...HALVES.map(share),
   ...QUARTERS.map(share),
   ...marked.map(({ amount, unit }) => onTop(amount, unit)),

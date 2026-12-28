@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Potion Shop: hear the order again; two and four quarters, thirds and fifths)
+
+**Pressing the order's sign says it again, and there are more fractions to pour.** Asked: clicking the order reads it out again; asks for two and four quarters; thirds and fifths.
+
+- `web/src/games/potion-shop/PotionShopView.tsx`: a button over the sign says the order again.
+- `src/strata_game/potion_shop.py`: quarters are asked for in every count, so two quarters and four quarters too; **new** chapters `thirds` and `fifths`, with a line at each part. `src/strata_game/ladders.py`: the ladder is version 3, since levels after them have moved, so players start again from level 1.
+- `web/src/games/potion-shop/{help,voice}.ts`, `chapters.json`, `levels.json`, `web/src/games/registry.ts`, `README.md`: help, spoken lines, words and orders for them.
+- `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_levels.py`, `web/src/mocks/potion-shop-runs.json`, `web/tests/integration/PotionShop.test.tsx`: held to the above.
+
 ## 2026-12-28 (Turn the Day: the tower tells the time)
 
 **The clock on the 3D tower shows the time you set, and each close-up shows the front of its place.** The tower's own hands were fixed at ten o'clock, with the working clock hidden inside its walls. The buildings were twice as wide as their plots, so close-ups looked into roofs and walls.
