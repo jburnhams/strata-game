@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Turn the Day: chapters)
+
+**Turn the Day is told in chapters, on the shared chapter map**, so every game with levels now is. Asked: "move the other two as well".
+
+- Six chapters: "What time is it?", "Morning and evening", "One after another", "Five at a time", "Get ready first" and "The busy town". Thirty days made by hand (`tests/utils/turn_the_day_levels.py`), four and a bonus one in each, with the clues the maker gives and held to its rules.
+- Behind a chapter's title the town itself has a day of that kind, from morning to evening, over and over.
+- The dice bring surprise days of one chapter. The ladder has the same twelve levels in the same order, so its version stays 1.
+- "Free day" is a button on the map, and no longer only what comes after the last day of a run.
+- The whole town is there from the start. A day could name a place that was not built yet when the town was opened for the day before.
+
 ## 2026-12-28 (Potion Shop: chapters)
 
 **Potion Shop is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all", then "move the other two as well".

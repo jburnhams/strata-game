@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { playBellNote, soundUrls } from '../../src/games/turn-the-day/assets'
+import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { helpFor } from '../../src/games/turn-the-day/help'
 import {
   type Day,
@@ -14,6 +15,7 @@ import {
   toggleHalf,
 } from '../../src/games/turn-the-day/rules'
 import { planOutcome, tellDay } from '../../src/games/turn-the-day/story'
+import { FIXED_LINES } from '../../src/games/turn-the-day/words'
 import made from '../../src/mocks/turn-the-day-runs.json'
 import { TURN_THE_DAY_TOWN } from '../../src/town'
 
@@ -168,5 +170,16 @@ describe('Turn the Day rules parity with Python', () => {
     hook.onended?.()
     expect(close).toHaveBeenCalledTimes(1)
     vi.unstubAllGlobals()
+  })
+})
+
+describe('Turn the Day chapters', () => {
+  it('has days made by hand that work out, each chapter with one to show', () => {
+    for (const day of LEVELS) {
+      const plan = day.bells.map(({ answer }) => answer)
+      expect(planOutcome(day, plan, TURN_THE_DAY_TOWN).every(({ kind }) => kind === 'right')).toBe(true)
+    }
+    for (const { id, show } of CHAPTERS) expect(LEVELS.find(level => level.id === show.id)!.chapter).toBe(id)
+    expect(FIXED_LINES.filter(line => line.length > 200)).toEqual([])
   })
 })

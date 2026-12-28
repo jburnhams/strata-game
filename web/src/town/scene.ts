@@ -95,10 +95,8 @@ function interpolatePath(town: TownDocument, fromNode: string, toNode: string, p
   return [a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac, a.z + (b.z - a.z) * frac]
 }
 
-/** Open a miniature 3D town inside `room`. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
-export function openTown(room: Room, town: TownDocument, unlockedLevel: number, requiredPlaces: readonly string[] = []): TownStage {
-  const requiredBuildings = new Set(requiredPlaces.map(id => town.places[id]?.target_id).filter(Boolean))
-
+/** Open a miniature 3D town inside `room`, with the buildings there are by a level, or all of them. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
+export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinity): TownStage {
   for (const patch of town.patches) {
     room.add('box', {
       colour: SURFACE_COLOURS[patch.surface]!,
@@ -108,7 +106,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel: number, 
   }
 
   for (const b of town.buildings) {
-    if (b.unlock_level > unlockedLevel && !requiredBuildings.has(b.id)) continue
+    if (b.unlock_level > unlockedLevel) continue
     room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
       at: [b.x, b.y, b.z],
       turn: b.yaw_deg,
