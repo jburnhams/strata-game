@@ -3,7 +3,18 @@ import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { PACE } from '../../src/games/treasure-maze/TreasureMazeView'
 import { MiniMap } from '../../src/games/treasure-maze/MiniMap'
-import { follow, headingOf, hop, type Heading, LEVELS, type Level, same, type Spot, type Turn } from '../../src/games/treasure-maze/rules'
+import {
+  follow,
+  headingOf,
+  hop,
+  type Heading,
+  LEVELS,
+  type Level,
+  locked,
+  same,
+  type Spot,
+  type Turn,
+} from '../../src/games/treasure-maze/rules'
 import { CHAPTERS } from '../../src/games/treasure-maze/chapters'
 import { SAY, LESSON } from '../../src/games/treasure-maze/words'
 import type { RunOut } from '../../src/api'
@@ -88,21 +99,23 @@ const TURNS: Record<Turn, string> = { ahead: 'Ahead', back: 'Turn back', left: '
 /** The arrows to press, in order, to reach the treasure without stepping in the mud. */
 function solution(level: Level): string[] {
   const behind = level.camera === 'behind'
-  type State = { at: Spot; facing: Heading; presses: string[] }
-  const queue: State[] = [{ at: level.start, facing: level.facing, presses: [] }]
+  type State = { at: Spot; facing: Heading; presses: string[]; key: boolean }
+  const queue: State[] = [{ at: level.start, facing: level.facing, presses: [], key: false }]
   const seen = new Set<string>()
   for (const state of queue) {
     for (const turn of ['ahead', 'right', 'back', 'left'] as const) {
       const way = headingOf(state.facing, turn)
-      const walk = behind ? follow(level, state.at, way) : hop(level, state.at, way)
+      const ground = state.key ? level : locked(level)
+      const walk = behind ? follow(ground, state.at, way) : hop(ground, state.at, way)
       if (walk.end === 'wall' || walk.end === 'trapped') continue
+      const hasKey = state.key || walk.cells.some(cell => level.key && same(cell, level.key))
       const at = walk.cells[walk.cells.length - 1]!
       const presses = [...state.presses, behind ? TURNS[turn] : WAYS[way]]
       if (walk.end === 'found') return presses
-      const key = `${at.x},${at.y},${walk.facing}`
+      const key = `${at.x},${at.y},${walk.facing},${hasKey}`
       if (!seen.has(key)) {
         seen.add(key)
-        queue.push({ at, facing: walk.facing, presses })
+        queue.push({ at, facing: walk.facing, presses, key: hasKey })
       }
     }
   }
@@ -183,6 +196,16 @@ describe('The Treasure Maze', () => {
     expect(container.querySelectorAll('circle')).toHaveLength(level.traps.length + 1)
   })
 
+  it('draws the gate and its key on the little map until it is open', () => {
+    const level = LEVELS.find(one => one.gate)!
+    const { rerender } = render(<MiniMap level={level} hero={level.start} />)
+    expect(screen.getByTestId('map-gate')).toBeInTheDocument()
+    expect(screen.getByTestId('map-key')).toBeInTheDocument()
+    rerender(<MiniMap level={level} hero={level.start} unlocked />)
+    expect(screen.queryByTestId('map-gate')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('map-key')).not.toBeInTheDocument()
+  })
+
   it('plays a run it is given, such as one from Flashtap, and reports what is found', async () => {
     localStorage.setItem('taught:treasure-maze:guest', 'yes')
     const level = LEVELS[0]!
@@ -257,6 +280,33 @@ describe('The Treasure Maze', () => {
     expect(said()).toBe(SAY.found)
   })
 
+  it('keeps the gate shut until the key is fetched', async () => {
+    await open()
+    const number = numberOf(level => level.gate != null && level.traps.length === 0)
+    const level = LEVELS[number - 1]!
+    await goTo(number)
+    for (const name of toTheGate(level)) {
+      press(name)
+      pass(PACE * 40)
+    }
+    expect(said()).toBe(SAY.locked)
+    await goTo(number)
+    solve(level)
+    expect(said()).toBe(SAY.found)
+  })
+
+  it('can be looked through the hero’s own eyes', async () => {
+    await open()
+    const number = numberOf(level => level.camera === 'behind' && level.study === null)
+    await goTo(number)
+    press('Go')
+    press('Hero’s eyes')
+    expect(screen.getByRole('button', { name: 'Hero’s eyes' })).toHaveAttribute('aria-pressed', 'true')
+    pass(1)
+    solve(LEVELS[number - 1]!)
+    expect(said()).toBe(SAY.found)
+  })
+
   it('counts down the look, and only allows so many more', async () => {
     await open()
     const number = numberOf(level => level.study !== null)
@@ -280,6 +330,27 @@ describe('The Treasure Maze', () => {
     pass(PACE * 40)
   })
 })
+
+/** Arrow presses, without the key, up to and into the shut gate. */
+function toTheGate(level: Level): string[] {
+  const shut = locked(level)
+  const queue: { at: Spot; presses: string[] }[] = [{ at: level.start, presses: [] }]
+  const seen = new Set<string>()
+  for (const state of queue) {
+    for (const way of ['north', 'east', 'south', 'west'] as const) {
+      if (hop(shut, state.at, way).end === 'wall') {
+        if (hop(level, state.at, way).end !== 'wall') return [...state.presses, WAYS[way]]
+        continue
+      }
+      const walk = hop(shut, state.at, way)
+      const at = walk.cells[walk.cells.length - 1]!
+      if (walk.end !== 'stopped' || seen.has(`${at.x},${at.y}`) || walk.cells.some(cell => same(cell, level.key!))) continue
+      seen.add(`${at.x},${at.y}`)
+      queue.push({ at, presses: [...state.presses, WAYS[way]] })
+    }
+  }
+  throw new Error(`no way to the gate of ${level.id}`)
+}
 
 /** Presses that end in the mud, when one or two will do it. */
 function findMud(level: Level): string[] | null {

@@ -14,6 +14,8 @@ export const SAY = {
   wall: 'That way is a hedge.',
   mud: 'Splash! Mud. Back you go.',
   found: 'You found the treasure!',
+  locked: 'The gate is locked. Find the key first.',
+  key: 'You got the key! The gate is open.',
 } as const
 
 export const LINES: readonly string[] = [...Object.values(LESSON), ...Object.values(SAY), ...chapterLines(CHAPTERS)]

@@ -15,8 +15,15 @@ const HEDGE = 0.8
 
 const AHEAD: Record<Heading, readonly [x: number, z: number]> = { north: [0, 1], east: [1, 0], south: [0, -1], west: [-1, 0] }
 
-export function poseFor(mode: Camera, hero: Place, facing: Heading, side: number, aspect: number): Pose {
+/** `first` is a choice of view from behind, not a camera of any level: out of the hero's own eyes. */
+export type View = Camera | 'first'
+
+export function poseFor(mode: View, hero: Place, facing: Heading, side: number, aspect: number): Pose {
   const [x, , z] = hero
+  if (mode === 'first') {
+    const [dx, dz] = AHEAD[facing]
+    return { from: [x - dx * 0.3, 0.62, z - dz * 0.3], at: [x + dx * 1.5, 0.35, z + dz * 1.5] }
+  }
   if (mode === 'behind') {
     const [dx, dz] = AHEAD[facing]
     return { from: [x - dx * 2.6, 4.6, z - dz * 2.6], at: [x + dx * 1.1, 0, z + dz * 1.1] }
