@@ -130,7 +130,9 @@ def test_parts_use_tight_edge_and_distinct_hashes(client: TestClient, monkeypatc
     assert res.status_code == 200
     assert res.json()["making"] == 2
     # Both are made before the test ends, or the background thread would go on into the next one.
+    deadline = time.monotonic() + 10
     while client.post("/api/speech", json={"lines": ["Hi!"], "parts": ["blue hat"]}).json()["making"]:
+        assert time.monotonic() < deadline, "the lines were never made"
         time.sleep(0.01)
     assert client.post("/api/speech", json={"parts": ["x" * 201]}).status_code == 422
 
