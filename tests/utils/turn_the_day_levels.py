@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from strata_game.turn_the_day import CHAPTERS, Day, Planned, Recipe, tell
+from strata_game.turn_the_day import CHAPTERS, Day, Planned, Recipe, opening, tell
 
 LEVELS = Path(__file__).parents[2] / "web" / "src" / "games" / "turn-the-day" / "levels.json"
 
@@ -34,7 +34,8 @@ class Level:
 
 
 BY_HAND: tuple[Level, ...] = (
-    Level("time", "bread", "Bread and books", 0, (at("The bakery opens", AM, 6), at("The library opens", AM, 10))),
+    Level("time", "bakery", "The bakery opens", 0, ()),  # `opening`, which has no recipe
+    Level("time", "books", "Milk and books", 0, (at("The milk comes", AM, 7), at("The library opens", AM, 10))),
     Level("time", "school", "A school day", 1, (at("School starts", AM, 8, 30), at("Lunch", PM, 12, 30))),
     Level(
         "time",
@@ -42,13 +43,6 @@ BY_HAND: tuple[Level, ...] = (
         "Market day",
         2,
         (at("The market opens", AM, 8, 15), at("The band practises", AM, 10, 45), at("The ferry sails", PM, 2, 30)),
-    ),
-    Level(
-        "time",
-        "out",
-        "A day out",
-        2,
-        (at("The train goes", AM, 9, 15), at("The ducks are fed", PM, 3, 45), at("The show starts", PM, 6, 30)),
     ),
     Level(
         "time",
@@ -250,6 +244,9 @@ BY_HAND: tuple[Level, ...] = (
 
 
 def day(level: Level) -> Day:
+    id = f"{level.chapter}-{level.key}"
+    if not level.bells:
+        return opening(id, level.name)
     made: list[Planned] = []
     for bell in level.bells:
         if not isinstance(bell, Planned):
@@ -257,7 +254,7 @@ def day(level: Level) -> Day:
             bell = Planned(job, made[to].time + gap, to, gap)
         made.append(bell)
     order = level.order or tuple(range(len(made)))
-    return tell(f"{level.chapter}-{level.key}", level.name, level.recipe, made, order)
+    return tell(id, level.name, level.recipe, made, order)
 
 
 def text() -> str:

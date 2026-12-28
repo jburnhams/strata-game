@@ -1,4 +1,18 @@
-export { dayAt, type DayLight, type DayPhase } from './day'
+export {
+  altAzToUnit,
+  type MoonPosition,
+  type SeasonId,
+  SKY_PRESETS,
+  type SkyLocation,
+  type SkySnapshot,
+  skyAt,
+  STAR_CATALOG,
+  type SunPosition,
+  sunriseSunset,
+  type VisibleStar,
+} from './astronomy'
+export { type BakeryMode, type BakeryStage, createBakeryStage } from './bakery'
+export { dayAt, type DayLight, type DayPhase, mixHex } from './day'
 export {
   type AssetRef,
   findPath,
@@ -17,4 +31,5 @@ export {
   type Vec3,
   type ZoneKind,
 } from './layout'
-export { type Mood, openTown, OVERVIEW, type TownBeat, type TownStage } from './scene'
+export { CAMERA_PRESETS, type CameraPreset, type Mood, openTown, OVERVIEW, type TownBeat, type TownStage } from './scene'
+export { createSkyRig, type SkyRig } from './sky'

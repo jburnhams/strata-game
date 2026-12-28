@@ -33,6 +33,10 @@ FIXTURES = Path(__file__).parents[2] / "web" / "src" / "mocks" / "turn-the-day-r
 def test_make_is_deterministic_and_valid_across_all_levels() -> None:
     ladder = ladder_of("turn-the-day")
     assert ladder.levels == tuple(r.name for r in LADDER)
+    opening = make(1, 5)
+    assert opening.start == 300
+    assert opening.halves is True
+    assert [(b.job, b.answer) for b in opening.bells] == [("The bakery opens", 420)]
     for level in range(1, len(LADDER) + 1):
         d1 = make(level, 1)
         d2 = make(level, 1)
@@ -174,7 +178,10 @@ def test_each_chapter_has_its_words_four_days_and_a_bonus() -> None:
         assert chapter["show"] in {f"{level.chapter}-{level.key}" for level in own}
 
 
-@pytest.mark.parametrize("level", turn_the_day_levels.BY_HAND, ids=lambda level: f"{level.chapter}-{level.key}")
+MADE = [level for level in turn_the_day_levels.BY_HAND if level.bells]
+
+
+@pytest.mark.parametrize("level", MADE, ids=lambda level: f"{level.chapter}-{level.key}")
 def test_every_day_made_by_hand_is_as_fair_as_the_random_ones(level: turn_the_day_levels.Level) -> None:
     day, recipe = turn_the_day_levels.day(level), level.recipe
     assert fits(recipe, day)

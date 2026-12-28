@@ -2,13 +2,13 @@
 // The days are told in chapters. The town stays open behind all their pages, and has a day of its own on a splash screen.
 import { LayoutGrid, Link2, Play, Pause, RotateCcw, Ticket, Volume2, VolumeX, HelpCircle } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, Slider } from 'strata-react'
+import { Button, NativeSelect, Slider } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { createPlayhead, type Playhead, RoomStage, type Sequence, useSounds } from '../../engine'
 import { HoldButton } from '../../screens/HoldButton'
 import { Loading } from '../../screens/Loading'
 import { Narration, SayButtons } from '../../speech'
-import { openTown, OVERVIEW, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
+import { type CameraPreset, dayAt, openTown, OVERVIEW, type SeasonId, SKY_PRESETS, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
 import type { GameComponentProps } from '../registry'
 import { playBellNote, soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
@@ -80,7 +80,9 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
   const [helped, setHelped] = useState(false)
   const [show, setShow] = useState<ShowState | null>(null)
   const [town, setTown] = useState<TownStage | null>(null)
+  const [season, setSeason] = useState<SeasonId>('spring')
   const [roomReady, setRoomReady] = useState(false)
+  const dragRef = useRef<{ x: number; y: number } | null>(null)
   const headRef = useRef<Playhead | null>(null)
   const storyRef = useRef<Sequence<DayFrame> | null>(null)
   const planRef = useRef<readonly number[]>([])
@@ -109,7 +111,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
   })
   useEffect(() => loadDay(day), [day?.id, showing])
 
-  const wake = useEffectEvent(() => town?.applyDay(day ? clockMin : MORNING))
+  const wake = useEffectEvent(() => void town?.applyDay(day ? clockMin : MORNING))
   useEffect(() => wake(), [town])
 
   const setClock = useCallback(
@@ -163,7 +165,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
 
   const askDot = () => {
     if (!day || show || freeDay) return
-    const plan = hung.map(v => v ?? clockMin)
+    const plan = hung.map((v, i) => (v !== null ? v : clockMin === day.bells[i]!.answer ? (clockMin + 1) % 1440 : clockMin))
     const stage = misses + 1
     setMisses(stage)
     applyAdvice(helpFor(day, plan, stage))
@@ -204,9 +206,11 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
 
   const onFrame = useCallback(
     (dt: number) => {
+      town?.step(dt)
       if (demo) {
         if (demo.head.tick(dt)) demo.head.play() // over and over, without a sound
-        town?.poseBeat({ ...demo.story.sample(demo.head.time).beat, focus: 'overview' }) // the whole town, under the title
+        const { beat } = demo.story.sample(demo.head.time)
+        town?.poseBeat(beat.bakery ? beat : { ...beat, focus: 'overview' }) // the whole town, where there is no scene to see
         return
       }
       const head = headRef.current
@@ -283,15 +287,24 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
   const narrationLines = useMemo(() => (day ? [...FIXED_LINES, ...day.bells.map(bell => bell.says)] : FIXED_LINES), [day])
 
   const activeFrame = show ? show.story.sample(show.time) : null
-  const roomOptions = useMemo(
-    () => ({
+  const activeLocation = SKY_PRESETS[season]
+  const activeLight = useMemo(() => dayAt(clockMin, activeLocation), [clockMin, activeLocation])
+  const roomOptions = useMemo(() => {
+    const start = dayAt(300, SKY_PRESETS.spring)
+    return {
       view: OVERVIEW,
-      dusk: '#22304d',
-      duskStrength: 0.45,
-      moon: { from: [24, 18, -20] as const, colour: '#c5d8ff', strength: 0.8 },
-    }),
-    [],
-  )
+      dusk: start.skyColour,
+      duskStrength: start.skyIntensity,
+      moon: { from: start.sunAt, colour: start.sunColour, strength: start.sunIntensity },
+    }
+  }, [])
+  const cameraButtons: readonly { readonly id: CameraPreset; readonly label: string }[] = [
+    { id: 'overview', label: 'Town' },
+    { id: 'bakery', label: 'Bakery' },
+    { id: 'east', label: 'Sunrise' },
+    { id: 'west', label: 'Sunset' },
+    { id: 'sky', label: 'Sky' },
+  ]
 
   return (
     <Narration game="turn-the-day" lines={narrationLines}>
@@ -371,7 +384,26 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
             // The town is the same one under every page, so what is round it only changes its shape.
             <div role={over ? undefined : 'main'} className={over ? 'grid min-h-0 flex-1' : 'grid gap-3 lg:grid-cols-[1fr_20rem]'}>
               <section className="flex min-h-0 flex-col gap-3">
-                <div className={`relative ${over ? 'min-h-0 flex-1' : 'h-64 sm:h-80 lg:h-96'}`}>
+                <div
+                  className={`relative ${over ? 'min-h-0 flex-1' : 'h-64 touch-none sm:h-80 lg:h-96'}`}
+                  onPointerDown={ev => {
+                    dragRef.current = { x: ev.clientX, y: ev.clientY }
+                    ev.currentTarget.setPointerCapture(ev.pointerId)
+                  }}
+                  onPointerMove={ev => {
+                    if (!dragRef.current) return
+                    const dx = ev.clientX - dragRef.current.x
+                    const dy = ev.clientY - dragRef.current.y
+                    dragRef.current = { x: ev.clientX, y: ev.clientY }
+                    town?.orbit(dx * 0.25, -dy * 0.22)
+                  }}
+                  onPointerUp={() => {
+                    dragRef.current = null
+                  }}
+                  onPointerCancel={() => {
+                    dragRef.current = null
+                  }}
+                >
                   <RoomStage
                     label="Clock Tower Square"
                     room={roomOptions}
@@ -379,12 +411,14 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                     className={`size-full ${over && webgpuAvailable === false ? 'invisible' : ''}`}
                     onFrame={onFrame}
                     onOpen={room => {
-                      setTown(openTown(room, TURN_THE_DAY_TOWN))
+                      const stage = openTown(room, TURN_THE_DAY_TOWN)
+                      stage.setLocation(activeLocation)
+                      setTown(stage)
                       setRoomReady(true)
                     }}
                   />
                   {over && (
-                    <div className="absolute inset-0 p-2">
+                    <div className="absolute inset-0 p-2" onPointerDown={ev => ev.stopPropagation()}>
                       {showing === null ? (
                         <ChapterMap
                           book={play.book!}
@@ -405,6 +439,35 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                 </div>
                 {day && (
                   <>
+                    <div className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface px-2.5 py-2">
+                      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Camera views">
+                        {cameraButtons.map(btn => (
+                          <Button key={btn.id} size="sm" variant="outline" onClick={() => town?.setView(btn.id)}>
+                            {btn.label}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="w-32 shrink-0">
+                        <NativeSelect
+                          aria-label="Season"
+                          value={season}
+                          onChange={ev => {
+                            const next = ev.target.value as SeasonId
+                            setSeason(next)
+                            town?.setLocation(SKY_PRESETS[next])
+                          }}
+                        >
+                          <option value="spring">Spring</option>
+                          <option value="summer">Summer</option>
+                          <option value="autumn">Autumn</option>
+                          <option value="winter">Winter</option>
+                        </NativeSelect>
+                      </div>
+                      <span className="ms-auto type-body-sm text-muted-foreground">
+                        {activeLocation.label} · Sunrise {formatClock(activeLight.sky.sun.sunriseMinutes, true)} · Sunset{' '}
+                        {formatClock(activeLight.sky.sun.sunsetMinutes, true)} · {activeLight.sky.moon.phaseName}
+                      </span>
+                    </div>
                     {webgpuAvailable === false && (
                       <p className="rounded-control border border-border bg-surface px-3 py-2 type-body-sm text-muted-foreground">
                         Playing in clock mode (3D view needs WebGPU).

@@ -341,11 +341,20 @@ def fits(recipe: Recipe, day: Day) -> bool:
     return True
 
 
+def opening(id: str, name: str) -> Day:
+    """The very first day: one 7am Bakery bell, starting in the dark pre-dawn sky at 5am."""
+    says = "The bakery opens at seven o'clock in the morning."
+    bell = Bell(job="The bakery opens", says=says, answer=420, ask="at")
+    return Day(id=id, name=name, bells=[bell], step=60, halves=True, start=300, steps=1)
+
+
 def make(level: int, seed: int) -> Day:
     """The day for a level (from 1) and a seed; the same two always give the same one."""
     if not 1 <= level <= len(LADDER):
         raise ValueError(f"Turn the Day has levels 1 to {len(LADDER)}, not {level}.")
     recipe, rng = LADDER[level - 1], random.Random(f"day:{level}:{seed}")  # noqa: S311 - deterministic puzzle RNG
+    if level == 1 and seed % 5 == 0:  # the first of a run
+        return opening(f"made-{level}-{seed}", recipe.name)
     while True:
         day = _draft(level, seed, recipe, rng)
         if day and fits(recipe, day):
