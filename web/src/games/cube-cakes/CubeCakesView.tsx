@@ -59,7 +59,13 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     const begun = cake.kind === 'finish' ? cake.wide * cake.begun : 0
     const made = cubes(cake, set)
     return [
-      { seconds: 0.4, start: () => loud && sound('lever') },
+      {
+        seconds: 0.4,
+        start: () => {
+          into.pull()
+          if (loud) sound('lever')
+        },
+      },
       ...Array.from({ length: made - begun }, (_, n): Act => {
         const count = begun + n + 1
         const rowDone = count % set.wide === 0
@@ -73,18 +79,13 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
       }),
     ]
   }
-  /** A cube for every mouse; whatever is over goes to the goat. */
+  /** A cube for every mouse, boxed by family; whatever is over goes to the goat. */
   const sharing = (into: Shop, cake: Order, set: Tin, loud: boolean): Act[] => {
     const made = cubes(cake, set)
     const served = Math.min(made, cake.mice)
     const acted: Act[] = [
       { seconds: 0.5, start: () => into.look('party', 0.5) },
-      {
-        seconds: 1.1,
-        step: t => {
-          for (let n = 0; n < served; n += 1) into.give(set, n, Math.min(1, Math.max(0, t * 1.6 - (n / served) * 0.6)))
-        },
-      },
+      { seconds: 2.8, step: t => into.give(set, served, t) },
     ]
     if (made > cake.mice)
       acted.push({
@@ -212,6 +213,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     const next = Math.min(high, Math.max(low, tin[lever] + by))
     if (next === tin[lever]) return
     change({ ...tin, [lever]: next })
+    shop!.pull(lever, by)
     sound('tap', 0.8, 0.9 + next * 0.05)
   }
   const pull = () => {
@@ -295,6 +297,17 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
           <div data-teach="picture" className="pointer-events-none absolute inset-0" />
           {playing && (
             <>
+              {/* First, so that where Batch is behind a lever it is the lever that is pressed. */}
+              <button
+                ref={spots.ref('batch')}
+                type="button"
+                aria-label="Ask Batch for help"
+                data-say={NAMES.batch}
+                data-teach="help"
+                data-speaks=""
+                className={SPOT}
+                onClick={() => !watching && askBatch()}
+              />
               {(['wide', 'deep'] as const).map(
                 lever =>
                   levers![lever][0] < levers![lever][1] &&
@@ -323,16 +336,6 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
                 data-speaks=""
                 className={SPOT}
                 onClick={pull}
-              />
-              <button
-                ref={spots.ref('batch')}
-                type="button"
-                aria-label="Ask Batch for help"
-                data-say={NAMES.batch}
-                data-teach="help"
-                data-speaks=""
-                className={SPOT}
-                onClick={() => !watching && askBatch()}
               />
               <button
                 ref={spots.ref('ticket')}

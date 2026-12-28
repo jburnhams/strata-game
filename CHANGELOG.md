@@ -2,6 +2,19 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Cube Cakes: first play)
+
+**The rows lever works, the levers and handle move, the mice come in families and the cake is boxed.** Asked: "The lever
+doesn't move. The row up button doesn't work ... Could we have families of mice? ... Cake gets boxed up (8 per box) and
+shrinks as handed over? Counter needs lowering and badger standing back a bit."
+
+- The unseen button on Batch lay over the "one more row" knob and was on top of it, so pressing it asked for help. It now
+  comes first, under the levers', and Batch stands further back.
+- The handle and levers play their models' moves.
+- Mice come as a grown one with up to seven little ones. Each family's cake goes into a box of eight, which shrinks on its
+  way to them. The plates have gone.
+- The counter stands lower in this game (`Placing.sunk`).
+
 ## 2026-12-28 (Voice check: surprise levels)
 
 **The publish no longer fails now and then on The Treasure Maze.** The voice check pressed a surprise level and went back
