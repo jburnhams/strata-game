@@ -116,6 +116,8 @@ describe('Cube Cakes', () => {
     play(3)
     const order = chapter(3)[0]!
     expect(status()).toBe(asks(order))
+    // A lever that Batch stands behind is over him, or pressing it would ask him for help.
+    expect(button('Ask Batch for help').compareDocumentPosition(button('one more row'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     key(' ')
     press('Hear the order again')
     key('Enter') // nothing added
