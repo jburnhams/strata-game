@@ -1,7 +1,7 @@
 // Every line the game can say, for any order there is, so that all of it is recorded before anybody hears it.
 import { chapterLines } from '../../chapters'
 import { CHAPTERS } from './chapters'
-import { ADD, COUNT, countIn, thereAre, tryRow, WATCH } from './help'
+import { ADD, COUNT, countIn, FEWER, thereAre, tryRow, WATCH } from './help'
 import { LESSON } from './lesson'
 import { BEGUN, forMice, inARow, NAMES, phrases, RIGHT, rowsOf, total, WRONG } from './words'
 
@@ -15,6 +15,6 @@ export const PARTS = [
 ]
 
 export const LINES = [
-  ...[...chapterLines(CHAPTERS), ...RIGHT, ...Object.values(WRONG), COUNT, ADD, WATCH, ...Object.values(LESSON)].flatMap(phrases),
+  ...[...chapterLines(CHAPTERS), ...RIGHT, ...Object.values(WRONG), COUNT, ADD, FEWER, WATCH, ...Object.values(LESSON)].flatMap(phrases),
   ...Object.values(NAMES),
 ]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { LEVELS } from '../../src/games/cube-cakes/chapters'
-import { helpFor, SHOWS } from '../../src/games/cube-cakes/help'
+import { ADD, COUNT, FEWER, helpFor, SHOWS } from '../../src/games/cube-cakes/help'
 import { lesson } from '../../src/games/cube-cakes/lesson'
 import { answer, cubes, depths, fresh, judge, type Order, widths } from '../../src/games/cube-cakes/rules'
 import { LINES, PARTS } from '../../src/games/cube-cakes/voice'
@@ -44,5 +44,22 @@ describe('the rules of Cube Cakes', () => {
         .map(step => step.at)
     expect(waiting(1, 0)).toEqual(['handle', 'wide-up', 'wide-up', 'handle'])
     expect(waiting(3, 1)).toEqual(['handle'])
+  })
+})
+
+describe('Batch with a cake that is begun', () => {
+  it('says the way the rows need to go, and leaves a right setting alone', () => {
+    const order = LEVELS.find(one => one.id === 'one_more_row-1')!
+    expect(order).toMatchObject({ kind: 'finish' })
+    const right = answer(order, fresh(order))
+    for (const [deep, say] of [
+      [right.deep - 1, ADD],
+      [right.deep, COUNT],
+      [right.deep + 1, FEWER],
+    ] as const) {
+      const tin = { ...right, deep }
+      expect(helpFor(order, tin, 2).say).toBe(say)
+      expect(helpFor(order, tin, 3)).toEqual({ say, set: right })
+    }
   })
 })

@@ -19,7 +19,7 @@ import { openCakeShop, ROOM, type Shop } from './shop'
 import { LINES, PARTS } from './voice'
 import { asks, counted, NAMES, phrases, RIGHT, WRONG } from './words'
 
-type Phase = 'opening' | 'setting' | 'baking'
+type Phase = 'opening' | 'setting' | 'baking' | 'done'
 
 export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Order, Level>({ slug: 'cube-cakes', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
@@ -171,7 +171,8 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
           play.onTry(!fault, helped)
           if (fault) return again(shop, order, what)
         }
-        play.next()
+        // A run for Flashtap has no map after its last order: nothing is left to pull.
+        if (!play.next()) setPhase('done')
       },
     )
   }
@@ -241,7 +242,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
   }, [])
 
   const levers = order ? { wide: widths(order), deep: depths(order) } : null
-  const playing = order !== null && phase !== 'opening' && !over
+  const playing = order !== null && (phase === 'setting' || phase === 'baking') && !over
   return (
     <Narration game="cube-cakes" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/cube-cakes/CubeCakesView' // loaded ahead, so no test waits for the lazy import
 import type { RunOut } from '../../src/api'
 import { CHAPTERS, LEVELS } from '../../src/games/cube-cakes/chapters'
+import { helpFor } from '../../src/games/cube-cakes/help'
 import { LESSON } from '../../src/games/cube-cakes/lesson'
 import { answer, fresh, type Order } from '../../src/games/cube-cakes/rules'
 import { asks, WRONG } from '../../src/games/cube-cakes/words'
@@ -122,8 +123,8 @@ describe('Cube Cakes', () => {
     expect(status()).toBe(WRONG.short)
     press('Pull the handle')
     play(PAST)
-    await act(() => new Promise(done => setTimeout(done, 2000))) // Batch speaks up after the second miss
-    expect(status()).not.toBe(asks(order))
+    // Batch speaks up by himself after the second miss.
+    await waitFor(() => expect(status()).toBe(helpFor(order, fresh(order), 1).say), SLOW)
     press('Ask Batch for help')
     press('Ask Batch for help')
     press('Ask Batch for help')
@@ -218,5 +219,20 @@ describe('Cube Cakes', () => {
     server.resetHandlers()
     press('Save it again')
     await waitFor(() => expect(mock.runs.get(9)!.puzzles[0]).toMatchObject({ done: true }), SLOW)
+  })
+
+  it('puts the levers and the handle away after the last order for Flashtap', async () => {
+    localStorage.setItem('taught:cube-cakes:guest', 'yes')
+    const run = made.runs[0] as unknown as RunOut
+    const puzzles = run.puzzles.map(one => ({ ...one, done: one.position < run.puzzles.length - 1 }))
+    mock.runs.set(9, { ...run, id: 9, puzzles })
+    const { user } = openApp('/games/cube-cakes?run=9&from=flashtap')
+    const region = await screen.findByRole('region', { name: 'Cube Cakes' }, SLOW)
+    await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
+    const go = screen.queryByRole('button', { name: 'Let’s go!' })
+    if (go) await user.click(go)
+    play(3)
+    serve(puzzles.at(-1)!.puzzle as unknown as Order)
+    for (const name of ['Pull the handle', 'Skip']) expect(screen.queryByRole('button', { name })).toBeNull()
   })
 })

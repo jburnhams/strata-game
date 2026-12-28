@@ -38,6 +38,7 @@ describe('the cake shop with no models', () => {
     let shop: Shop | null = null
     const room = openRoom(opened.app, dt => shop?.step(dt), ROOM)
     shop = openCakeShop(room)
+    const atOnce = standing()
     await opened.app.start()
     // Every piece asks Etch once, one after another, and draws its shapes when the answer is no: wait until they stop coming.
     let drawn = 0
@@ -54,6 +55,8 @@ describe('the cake shop with no models', () => {
       { timeout: 50_000, interval: 10 },
     )
     expect(asked()).toBeGreaterThan(10)
+    // Twelve mice stand in with several shapes each, so far more is drawn than was there before Etch answered.
+    expect(drawn).toBeGreaterThan(atOnce + 36)
     opened.step(0.5)
 
     // More mice than one line holds, so the second line is used.

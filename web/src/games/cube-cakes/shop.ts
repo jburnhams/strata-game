@@ -298,7 +298,20 @@ export function openCakeShop(room: Room): Shop {
       mark.place(from + (across + 0.5) * CUBE, COUNTER + 0.008, FRONT + (row + 0.5) * CUBE)
     })
   }
+  // Cubes on their way to a mouse or on its plate, so that they go with the mice when the screen is turned.
+  const served = new Map<number, readonly [Tin, number]>()
+  const give = (tin: Tin, n: number, t: number) => {
+    served.set(n, [tin, t])
+    const { all } = cake[n]!
+    const [fx, fy, fz] = place(order!, n, tin.wide)
+    const [mx, my, mz] = layout.mouse(n, order!.mice)
+    const [tx, ty, tz] = [mx, my + 0.015, mz - 0.075]
+    all.place(fx + (tx - fx) * t, fy + (ty - fy) * t + Math.sin(t * Math.PI) * 0.4, fz + (tz - fz) * t)
+    const size = 1 - 0.3 * t // small enough for a plate
+    all.scale(size, size, size)
+  }
   const bake = (tin: Tin, count: number) => {
+    served.clear()
     cake.forEach(({ all }, n) => {
       const there = n < count
       all.visible(there)
@@ -333,6 +346,7 @@ export function openCakeShop(room: Room): Shop {
       all.visible(n < (order?.mice ?? 0))
       if (order && n < order.mice) all.place(...layout.mouse(n, order.mice))
     })
+    for (const [n, [tin, t]] of served) give(tin, n, t)
   }
   const look = (to: Look, seconds = 0) => {
     looking = to
@@ -356,15 +370,7 @@ export function openCakeShop(room: Room): Shop {
       bake(tin, count)
       if (count > 0) puffs.burst({ at: place(order!, count - 1, tin.wide), colour: '#fff3dc', count: 3, size: 0.035, speed: 0.3 })
     },
-    give: (tin, n, t) => {
-      const { all } = cake[n]!
-      const [fx, fy, fz] = place(order!, n, tin.wide)
-      const [mx, my, mz] = layout.mouse(n, order!.mice)
-      const [tx, ty, tz] = [mx, my + 0.015, mz - 0.075]
-      all.place(fx + (tx - fx) * t, fy + (ty - fy) * t + Math.sin(t * Math.PI) * 0.4, fz + (tz - fz) * t)
-      const size = 1 - 0.3 * t // small enough for a plate
-      all.scale(size, size, size)
-    },
+    give,
     feed: (tin, first, t) => {
       const count = cake.filter((_, n) => n >= first && n < tin.wide * rows(order!, tin))
       for (const { all, n } of count) {
