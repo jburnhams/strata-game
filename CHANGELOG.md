@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (The Silly Theatre: chapters)
+
+**The Silly Theatre is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all".
+
+- Five chapters: "Curtain up!", "How does it go?", "Read all about it", "Two at once" and "Why and when". Each opens on a splash screen where the cast act out a sentence of the new kind.
+- Fifteen more requests made by hand, so each chapter has four and a bonus one. Three of the four open the next.
+- The dice bring fresh requests of one chapter from the server. The ladder has the same ten levels in the same order, so its version stays 3.
+- "Requests" and "Levels" are gone from the top, for a Chapters button. The free stage has a button beside it.
+
 ## 2026-12-28 (Post Island: cards stay in stacks)
 
 **Once a hand of cards has been met, the cards to add are always in stacks and never buttons again.** Asked: "perhaps we keep that once crossed - ie instead of buttons then stack cards, with a number of each available (could be large or no number for infinite). same way as we stick with relative directions once established".

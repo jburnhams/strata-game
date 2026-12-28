@@ -1,5 +1,7 @@
 // Spoken prompt lines and stitched phrase chunks for The Silly Theatre (`strata-models` via `/api/speech`).
-import { REQUESTS } from './requests'
+import { chapterLines } from '../../chapters'
+import { CHAPTERS } from './chapters'
+import { LEVELS } from './requests'
 import { ACTORS, PROPS, type VerbTense, type WordDef, WORDS, displayWord } from './vocab'
 
 export const FREE_STAGE_PROMPT = 'Build any silly sentence, then press Go.'
@@ -39,10 +41,7 @@ const LADDER_ASKS: readonly string[] = [
   'Make someone use something useful when it rains.',
 ]
 
-const CONTROL_LINES =
-  'Games,Requests,Levels,Free stage,Back,Next,Easier,Harder,New set,Next level,Clear,Save it again,Real-world facts,Now,Before,Happening'.split(
-    ',',
-  )
+const CONTROL_LINES = 'Games,Free stage,Back,Next,Clear,Save it again,Real-world facts,Now,Before,Happening'.split(',')
 
 const EXCLAMATIONS: readonly string[] = ['Silly!', 'Oops!', 'Clank!', 'Yum!', 'Crash!', 'Wheee!', 'Plop!', 'Boo!']
 
@@ -68,7 +67,7 @@ const OUTCOME_LINES: readonly string[] = [
 /** Whole lines generated at normal edge trimming (`edge = None`). */
 export const PROMPT_LINES: readonly string[] = [
   ...new Set([
-    ...REQUESTS.map(r => r.ask),
+    ...LEVELS.map(r => r.ask),
     ...LADDER_ASKS,
     FREE_STAGE_PROMPT,
     'You did it!',
@@ -80,6 +79,7 @@ export const PROMPT_LINES: readonly string[] = [
     ...OUTCOME_LINES,
     ...Object.values(PUNCT_SAY),
     ...CONTROL_LINES,
+    ...chapterLines(CHAPTERS),
   ]),
 ]
 

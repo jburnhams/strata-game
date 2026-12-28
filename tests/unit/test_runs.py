@@ -97,8 +97,8 @@ def test_chapters_say_where_a_level_is_and_what_goes_with_it():
         assert 4 <= size <= 7
         assert list(ladder.mates(first + 2)) == [first]  # from the same chapter
         assert set(ladder.mates(first)) == set(range(firsts[max(0, chapter - 1)], first - 1))  # or the last one
-    assert LADDERS["silly-theatre"].chapter(1) is None
-    assert not LADDERS["silly-theatre"].mates(5)
+    assert LADDERS["potion-shop"].chapter(1) is None
+    assert not LADDERS["potion-shop"].mates(5)
 
 
 def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, player: int):

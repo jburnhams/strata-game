@@ -9,6 +9,7 @@ The declarative `TheatreGoal` is evaluated by `web/src/games/silly-theatre/reque
 written by `tests/utils/silly_theatre_runs.py`, holds Python and TypeScript to the same answers.
 """
 
+import itertools
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -283,18 +284,24 @@ def _l10(req_id: str, rng: random.Random) -> TheatreRequestOut:
     )
 
 
-LADDER: tuple[LevelSpec, ...] = (
-    LevelSpec("Pick the animal", _l1),
-    LevelSpec("How do they feel?", _l2),
-    LevelSpec("What do they do?", _l3),
-    LevelSpec("Who and what?", _l4),
-    LevelSpec("Slow, fast, loud, quiet", _l5),
-    LevelSpec("Colour and wear", _l6),
-    LevelSpec("Read the words!", _l7),
-    LevelSpec("Silly stage", _l8),
-    LevelSpec("Two things at once", _l9),
-    LevelSpec("Why or when it rains", _l10),
-)
+CHAPTERS: dict[str, tuple[LevelSpec, ...]] = {
+    "curtain": (
+        LevelSpec("Pick the animal", _l1),
+        LevelSpec("How do they feel?", _l2),
+        LevelSpec("What do they do?", _l3),
+    ),
+    "how": (
+        LevelSpec("Who and what?", _l4),
+        LevelSpec("Slow, fast, loud, quiet", _l5),
+        LevelSpec("Colour and wear", _l6),
+    ),
+    "read": (LevelSpec("Read the words!", _l7), LevelSpec("Silly stage", _l8)),
+    "two": (LevelSpec("Two things at once", _l9),),
+    "why": (LevelSpec("Why or when it rains", _l10),),
+}
+"""The levels by chapter. The words and the picture of each are in `web/src/games/silly-theatre/chapters.json`."""
+
+LADDER: tuple[LevelSpec, ...] = tuple(itertools.chain.from_iterable(CHAPTERS.values()))
 
 
 def make(level: int, seed: int) -> TheatreRequestOut:
