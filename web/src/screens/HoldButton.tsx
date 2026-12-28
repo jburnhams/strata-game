@@ -24,6 +24,8 @@ export function HoldButton({ children, onHold }: { children: string; onHold: () 
         setTapped(performance.now() - down.current < HOLD)
         fading.current = setTimeout(() => setTapped(false), TOLD)
       }}
+      // A press the browser takes away (a scroll, say) ends with no lifting of the finger.
+      onPointerCancelCapture={() => (fading.current = setTimeout(() => setTapped(false), TOLD))}
     >
       <HoldToConfirmButton
         label={tapped ? `Hold for ${children.toLowerCase()}` : children}

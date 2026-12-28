@@ -30,4 +30,16 @@ describe('a button to hold', () => {
     act(() => void vi.advanceTimersByTime(1100))
     expect(held).toHaveBeenCalledOnce()
   })
+
+  it('lets those words go when the next press is taken away', () => {
+    vi.useFakeTimers()
+    render(<HoldButton onHold={vi.fn()}>Games</HoldButton>)
+    const button = () => screen.getByRole('button')
+    fireEvent.pointerDown(button(), { pointerType: 'touch', button: 0 })
+    fireEvent.pointerUp(button(), { pointerType: 'touch', button: 0 })
+    fireEvent.pointerDown(button(), { pointerType: 'touch', button: 0 })
+    fireEvent.pointerCancel(button(), { pointerType: 'touch' })
+    act(() => void vi.advanceTimersByTime(3000))
+    expect(button()).toHaveAccessibleName('Games')
+  })
 })
