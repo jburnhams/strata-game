@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: fuller houses)
+
+**The three houses have much more detail, with the same shapes and colours.** Asked: "Improve house models - I think keep them same tho; that's key part of design and keep the wire frame as is".
+
+- `assets.ts`: `storybook` variants of house, cottage and cabin (scripts: strata-threedee `made/models/storybook_houses.py`): lapped roofs, framed windows, flower boxes, stone footings. The see-through frame house is unchanged.
+
 ## 2026-12-28 (Post Island: more trees and bushes)
 
 **Eleven kinds of tree and bush stand on the island instead of two.** Asked: "Have more and higher poly big tree / bush models".

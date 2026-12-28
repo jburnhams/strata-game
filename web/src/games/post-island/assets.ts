@@ -5,9 +5,9 @@ import { etchInstanceUrl, etchSoundUrl } from '../../api'
 /** `scale` takes each from its real size to the board's, where a square is 1 metre. */
 export const MODELS = {
   tuppence: { id: 5336, scale: 1.1 },
-  house: { id: 4559, scale: 0.1 },
-  cottage: { id: 4095, scale: 0.095 },
-  cabin: { id: 3990, scale: 0.17 },
+  house: { id: 5627, scale: 0.1 },
+  cottage: { id: 5626, scale: 0.095 },
+  cabin: { id: 5625, scale: 0.17 },
   tree: { id: 5542, scale: 0.15 },
   pine: { id: 5543, scale: 0.14 },
   duck: { id: 4169, scale: 0.7 },
