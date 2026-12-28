@@ -12,6 +12,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/bakery/index.ts`: `clear` is now `without`, and leaves out the named pieces as well as what stands on them.
 - `web/src/screens/HoldButton.tsx`: a tap says to hold. The Games button was working as meant (held for a second) but gave no sign. Every game has this.
 - `web/tests/integration/HoldButton.test.tsx` (**new**), `cube-cakes-room.test.ts`.
+- From review: a hold begun just as the tap hint fades is no longer cancelled, Batch stays quiet while a chapter screen speaks, and the room test checks that a whole party's cubes end up shut in boxes.
 
 ## 2026-12-28 (Treasure Maze: a living hedge)
 

@@ -10,16 +10,20 @@ const TOLD = 2500
 export function HoldButton({ children, onHold }: { children: string; onHold: () => void }): ReactNode {
   const [tapped, setTapped] = useState(false)
   const down = useRef(0)
-  useEffect(() => {
-    if (!tapped) return
-    const timer = setTimeout(() => setTapped(false), TOLD)
-    return () => clearTimeout(timer)
-  }, [tapped])
+  const fading = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(fading.current), [])
   return (
     <span
       className="contents"
-      onPointerDownCapture={() => (down.current = performance.now())}
-      onPointerUpCapture={() => setTapped(performance.now() - down.current < HOLD)}
+      // The words stay put while a finger is down: a change of label under it would start the hold again.
+      onPointerDownCapture={() => {
+        clearTimeout(fading.current)
+        down.current = performance.now()
+      }}
+      onPointerUpCapture={() => {
+        setTapped(performance.now() - down.current < HOLD)
+        fading.current = setTimeout(() => setTapped(false), TOLD)
+      }}
     >
       <HoldToConfirmButton
         label={tapped ? `Hold for ${children.toLowerCase()}` : children}

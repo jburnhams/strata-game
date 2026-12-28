@@ -59,7 +59,7 @@ describe('the cake shop with no models', () => {
     expect(drawn).toBeGreaterThan(atOnce + 36)
     opened.step(0.5)
 
-    // More mice than one line holds, so the second line is used.
+    // The biggest party, which is more than one family and so takes two boxes.
     const order = LEVELS.toSorted((a, b) => b.mice - a.mice)[0]!
     for (const [width, height] of [
       [1280, 720],
@@ -83,7 +83,15 @@ describe('the cake shop with no models', () => {
       shop.nudge('deep', -1)
       shop.hand(0.2)
       opened.step(2)
+      // A whole party served: every cube is in a box, and once the boxes are shut none of them is seen.
+      const seen = () => opened!.app.world.findAllByName('box').filter(box => box.activeInHierarchy).length
+      shop.bake(set, cubes(order, set)) // out of the boxes again
+      for (let n = 0; n < Math.min(order.mice, cubes(order, set)); n += 1) shop.give(set, n, 1)
+      opened.step(0.05)
+      const packing = seen()
       shop.hand(1)
+      opened.step(0.05)
+      expect(seen()).toBeLessThan(packing)
       shop.look('party')
       opened.step(0.5)
       const names = shop.spots().map(([name]) => name)

@@ -21,7 +21,7 @@ import { asks, counted, NAMES, phrases, RIGHT, WRONG } from './words'
 
 type Phase = 'opening' | 'setting' | 'baking' | 'done'
 
-/** Batch's mouth goes only while there are words to be heard, and not while they are Pip's. */
+/** Batch's mouth goes only while there are words to be heard, and not while they are Pip's or a chapter's. */
 function Talking({ shop, by }: { shop: Shop; by: 'batch' | 'pip' }) {
   const speaking = useSpeaking()
   useEffect(() => {
@@ -262,7 +262,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
   return (
     <Narration game="cube-cakes" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />
-      {shop && <Talking shop={shop} by={watching ? 'pip' : 'batch'} />}
+      {shop && <Talking shop={shop} by={watching || over ? 'pip' : 'batch'} />}
       <SayThings muted={muted} of={order?.id} tell={named}>
         <GamePage
           ref={page}
