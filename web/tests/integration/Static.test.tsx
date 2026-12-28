@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { TAXONOMY_CONCEPT_FIXTURES } from '../../src/mocks/taxonomyFixtures'
 import { server } from '../utils/server'
 import { screen, waitFor } from '../utils/render'
 
@@ -154,5 +155,30 @@ describe('the static edition', () => {
     expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play The Potion Shop' })).toBeInTheDocument()
+  })
+
+  it('has the theatre too, with its cast’s words from beside the page', async () => {
+    const { fetchVariedSoundUrls } = await import('../../src/games/silly-theatre/assets')
+    // One take of each sound is published, so there is no list to ask for.
+    expect(await fetchVariedSoundUrls('stage', 'applause')).toEqual([api.etchBestSoundUrl('stage', 'applause')])
+    const asked: string[] = []
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/theatre-world.json', ({ request }) => {
+        asked.push(request.url)
+        return HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring: [] })
+      }),
+      http.get('*/api/etch_*', () => new HttpResponse(null, { status: 404 })),
+    )
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Play The Silly Theatre' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Silly Theatre' }, { timeout: 20_000 })).toBeInTheDocument()
+    await waitFor(() => expect(asked).not.toHaveLength(0), { timeout: 20_000 })
+    // The word tiles ask for the one look that was published, whatever this device last chose.
+    const tiles = await screen.findByRole('group', { name: 'Add a word' }, { timeout: 20_000 })
+    for (const picture of tiles.querySelectorAll('img')) expect(picture.getAttribute('src')).toMatch(/api\/etch_v1_pictures_.*\.svg$/)
+    await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
+    expect(await screen.findByRole('link', { name: 'Play The Silly Theatre' })).toBeInTheDocument()
   })
 })

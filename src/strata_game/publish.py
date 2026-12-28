@@ -26,6 +26,9 @@ from strata_game import speech
 # The licences a file may have to be published. Anything else stops the export, so a person looks at it first.
 OPEN_LICENCES = frozenset({"CC0-1.0", "CC-BY-4.0", "Apache-2.0", "Public domain", "Stability AI Community License"})
 VOICE_CREDIT = {"name": "voice", "licence": "Apache-2.0", "source": "https://huggingface.co/hexgrad/Kokoro-82M"}
+WORDS_CREDIT = {"name": "word meanings", "licence": "CC-BY-4.0", "source": "https://en-word.net/"}
+# Drawings made for these games (by hand or by our own agent) carry no third-party licence.
+OWN_DRAWINGS = ("seed:", "strata-agent:")
 BITRATE = "48k"  # mono speech and short effects
 
 
@@ -35,6 +38,8 @@ class Game(ApiModel):
     painted: list[str] = Field(default_factory=list)  # a model repainted by Etch, as `number#rrggbb`
     sounds: list[int]
     lines: list[str]
+    parts: list[str] = Field(default_factory=list)  # pieces of lines, stitched as they are said
+    world: list[str] = Field(default_factory=list)  # concepts whose world facts go with the game
     asks: list[str] = Field(default_factory=list)  # asked of Etch by name, as the game's server is asked
 
 
@@ -92,11 +97,14 @@ def _mp3(wav: bytes) -> bytes:
 
 def _checked(kind: str, ident: int | str, meta: dict[str, Any]) -> dict[str, Any]:
     licence = str(meta.get("licence") or "")
+    source = str(meta.get("source") or meta.get("source_ref"))
+    if not licence and kind == "picture" and source.startswith(OWN_DRAWINGS):
+        return {"name": str(meta.get("name")), "licence": "Own work", "source": source}
     if licence not in OPEN_LICENCES:
         raise ValueError(f"Etch {kind} {ident} has licence {licence or 'none'}, which is not one to publish.")
-    credit = {"name": str(meta.get("name") or f"{kind} {ident}"), "licence": licence, "source": str(meta.get("source"))}
-    if meta.get("author"):
-        credit["author"] = str(meta["author"])
+    credit = {"name": str(meta.get("name") or f"{kind} {ident}"), "licence": licence, "source": source}
+    if author := meta.get("author") or meta.get("attribution"):
+        credit["author"] = str(author)
     return credit
 
 
@@ -119,29 +127,48 @@ def filed(path: str) -> str:
 
 
 def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
-    """The answer to a model or sound asked for by name, and the credit for it."""
+    """The answer to a model, sound, picture or model's details asked for by name, and the credit for it."""
     if not path.startswith("/api/etch/"):
         raise ValueError(f"{path} is not one of Etch's, so it cannot be published.")
     address = f"{etch}/api/{path.removeprefix('/api/etch/')}"
     asked = urllib.parse.urlsplit(address)
+    name = asked.path.rpartition("/")[2]
     if asked.path.endswith("/model.glb"):
         variant = urllib.parse.parse_qs(asked.query).get("variant", [""])[0]
         meta = f"{address.partition('/model.glb')[0]}/meta?variant={urllib.parse.quote(variant)}"
         return _get(address), _checked("model", path, json.loads(_get(meta)))
+    if "/v1/models/" in asked.path and name == "meta":
+        answer = _get(address)
+        return answer, _checked("model", path, json.loads(answer))
+    if "/v1/pictures/" in asked.path:
+        meta = f"{etch}{asked.path}/meta"
+        return _get(address), _checked("picture", path, json.loads(_get(meta)))
     if asked.path.endswith("/sounds/best.wav"):
         # The take that was served, not another of the same name, is the one whose licence counts.
         wav, take = _best(address)
         if not take:
             raise ValueError(f"Etch has no sound for {path}.")
         return wav, _checked("sound", path, json.loads(_get(f"{etch}/api/v1/sounds/{take}/meta")))
-    raise ValueError(f"{path} is neither a model nor a sound.")
+    raise ValueError(f"{path} is not something that can be published.")
 
 
-def _clips(spoken: speech.Speech, lines: list[str]) -> dict[str, Path]:
+def _world(taxonomy: str, names: list[str]) -> bytes:
+    """What the taxonomy says of these concepts, without their keywords and descriptions, which no game reads."""
+    every = json.loads(_get(f"{taxonomy}/api/v1/concepts"))["concepts"]
+    wanted = [{**c, "names": [], "description": ""} for c in every if c["name"] in set(names)]
+    missing = set(names) - {c["name"] for c in wanted}
+    if missing:
+        raise ValueError(f"The taxonomy has no {', '.join(sorted(missing))}.")
+    asked = urllib.parse.urlencode([("concept", c["id"]) for c in wanted])
+    colouring = json.loads(_get(f"{taxonomy}/api/v1/colouring?{asked}"))
+    return json.dumps({"concepts": wanted, "colouring": colouring}, sort_keys=True).encode()
+
+
+def _clips(spoken: speech.Speech, lines: list[str], parts: list[str]) -> dict[str, Path]:
     """Every line's clip, made now if it has none."""
-    if spoken.clips(lines).making:
+    if spoken.clips(lines, parts).making:
         spoken.wait()
-    made = spoken.clips(lines)
+    made = spoken.clips(lines, parts)
     if made.making:
         raise ValueError(f"{made.making} lines have no clip. Is strata-models running?")
     return {line: spoken.path_of(Path(address).stem) for line, address in made.clips.items()}
@@ -152,6 +179,7 @@ def build(
     *,
     etch: str,
     spoken: speech.Speech,
+    taxonomy: str = "",
     cards: Path,
     out: Path,
     encode: Callable[[bytes], bytes] = _mp3,
@@ -176,7 +204,10 @@ def build(
             if credit not in credits:
                 credits.append(credit)
             files[filed(path)] = encode(answer) if ".wav" in path else answer
-        for line, clip in _clips(spoken, game.lines).items():
+        if game.world:
+            files["api/theatre-world.json"] = _world(taxonomy, game.world)
+            credits.append(WORDS_CREDIT)
+        for line, clip in _clips(spoken, game.lines, game.parts).items():
             name = f"speech/{clip.stem}.mp3"
             said[line] = name
             if name not in files:

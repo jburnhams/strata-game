@@ -29,7 +29,7 @@ tar -xzf "$work/$file" -C "$site"
 # A game that asks for something the bundle lacks must not go out: export and release again.
 jq -r '.games[] | (.models[] | "etch/models/\(.).glb"), (.sounds[] | "etch/sounds/\(.).mp3")' web/publish.json |
   while read -r needed; do test -f "$site/$needed" || { echo "the bundle lacks $needed" >&2; exit 1; }; done
-jq -e --slurpfile want web/publish.json '. as $said | [$want[0].games[].lines[]] - ($said | keys) == []' \
+jq -e --slurpfile want web/publish.json '. as $said | [$want[0].games[] | .lines[], (.parts // [])[]] - ($said | keys) == []' \
   "$site/speech.json" >/dev/null || { echo "the bundle lacks clips for some lines" >&2; exit 1; }
 
 # Files named by their content or an Etch number never change, so a browser may keep them.
