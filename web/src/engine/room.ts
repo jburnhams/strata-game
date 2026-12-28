@@ -1,3 +1,4 @@
+import { type Mesh, setSubtreeVisible } from '@babylonjs/lite'
 import {
   type App,
   Camera,
@@ -273,6 +274,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   let lit = 0 // how brightly the lamps shone for it
   const arrived = (): void => {
     wanted = 2
+    show()
   }
   app.world.onEntityCreated.connect(arrived) // such as a model that has loaded
   app.world.onEntityDestroyed.connect(arrived)
@@ -281,6 +283,30 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const stirring = () => {
     for (const [thing, { speed }] of loose) if (!(thing as Entity).isDestroyed && speed() > STIRRING) return true
     return Math.abs(brightness() - lit) > lit * 0.02 // a lamp that only flickers does not count
+  }
+  // While nothing stirs behind the photograph, all that is wholly behind it is taken out of the picture, and out of the shadows,
+  // which would draw it again for each lamp. The lamps are in front, so none of those shadows fall on what is near.
+  const hidden = new Set<Mesh>()
+  const hide = (far: number) => {
+    const { x, y, z } = eye.transform.position
+    const { x: fx, y: fy, z: fz } = eye.transform.forward
+    for (const mesh of app.lite.scene.meshes) {
+      const { boundMin: low, boundMax: high, worldMatrix: m } = mesh
+      if (!low || !high || mesh.skeleton || mesh.visible === false) continue // a body's bones may take it anywhere
+      // How far off the nearest corner of the box round it is, along the way the camera looks.
+      let near = -(x * fx + y * fy + z * fz) + m[12]! * fx + m[13]! * fy + m[14]! * fz
+      for (const side of [0, 1, 2] as const) {
+        const along = m[side * 4]! * fx + m[side * 4 + 1]! * fy + m[side * 4 + 2]! * fz
+        near += Math.min(along * low[side], along * high[side])
+      }
+      if (near <= far + 0.02) continue // the photograph itself is at just that distance
+      setSubtreeVisible(mesh, false)
+      hidden.add(mesh)
+    }
+  }
+  const show = () => {
+    for (const mesh of hidden) setSubtreeVisible(mesh, true)
+    hidden.clear()
   }
   const photograph = async (canvas: { readonly width: number; readonly height: number }, far: number, look: number) => {
     // The film is always the same size, so on a wider picture the lens takes in more above and below to reach the sides.
@@ -302,12 +328,14 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     else shown = panel(hang, size, PHOTO.wide, PHOTO.tall, pixels)
     hang.transform.localScale.set(size[0], -size[1], 1)
     hang.transform.localPosition.set(0, 0, far) // a place given when it is made would be one in the room
-    if (photos >= PHOTO.over) camera.far = far + 0.01 // nothing shows through it now
+    if (photos < PHOTO.over) return
+    camera.far = far + 0.01 // nothing shows through it now
+    if (wanted === 0) hide(far)
   }
   const defocus = () => {
     const canvas = app.renderer.surface
     if (!canvas || to.sharpTo === undefined || photographing || spoilt === PHOTO.tries) return
-    if (stirring() || canvas.width / canvas.height !== shapeThen) wanted = 2
+    if (stirring() || canvas.width / canvas.height !== shapeThen) arrived()
     if (clock - photographed < PHOTO.again || (photos >= PHOTO.over && wanted === 0)) return
     photographing = true
     photographed = clock
@@ -335,6 +363,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       photographed = Number.NEGATIVE_INFINITY
       putAway()
       camera.far = FURTHEST
+      show()
       from =
         taken >= over
           ? to

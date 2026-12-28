@@ -7,10 +7,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **The shop asks much less of the graphics card and looks the same.** Asked: "It was noticeably demanding for my m4 MacBook Pro to display! [...] cheat by pre-rendering the background and then have limited live stuff on top [...] Make all this reusable code for other stuff". All of it is in `web/src/engine/`, so every game has it.
 
 - `room.ts`: what is out of focus is photographed until the blur is there, and then the camera looks no further than the photograph, so nothing behind it is drawn. It is taken again only when a loose thing moves, the lamps change a board is drawn again or something comes or goes. Before, it was taken eight times a second for ever, with everything behind it drawn as well.
+- While nothing stirs behind the photograph, all that is wholly behind it is left out of the picture and of the shadows too. With the next line, the pouring view takes 247 draws for a picture and not 665 to 885.
+- **new** `upkeep.ts`, for every 3D game: the lamps take turns to draw their shadows, half of them each picture. It also mends a fault: changing the size of the window, or turning a phone, stopped the picture for good in a game with a painted look, because the engine set up again a paint that it had thrown away.
 - **new** `pace.ts`, used by `block-scene.ts`: at most about 60 pictures a second on a screen that would show 120.
 - `paint.post.wgsl`: the brush reads 17 dots for each one it paints and not 65, by reading between dots.
 - `quality.ts`: a painted picture is drawn at no more than one and a half pixels for each CSS pixel, as the brush is wider than that.
-- Tests: **new** `pace.test.ts`; `room.test.ts` and `quality.test.ts`.
+- Tests: **new** `pace.test.ts` and `upkeep.test.ts`; `room.test.ts` and `quality.test.ts`.
 
 ## 2026-12-28 (Post Island has its voice back)
 

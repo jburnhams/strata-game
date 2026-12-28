@@ -203,6 +203,36 @@ describe('what is far off', () => {
     expect(lens.far).toBe(200)
   })
 
+  it('is taken out of the picture and its shadows while nothing there stirs', async () => {
+    const room = await open()
+    // There are no shapes to draw without a graphics card, so these stand for them: a metre and a half each way, turned a quarter.
+    const at = (z: number, more: object = {}) => ({
+      boundMin: [-1.5, -0.5, -0.5],
+      boundMax: [1.5, 0.5, 0.5],
+      worldMatrix: [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, z, 1],
+      children: [],
+      visible: true,
+      ...more,
+    })
+    const things = [at(0), at(2), at(4), at(4, { skeleton: {} }), at(4, { boundMin: undefined })]
+    app.app.lite.scene.meshes.push(...(things as unknown as typeof app.app.lite.scene.meshes))
+    const seen = () => things.map(({ visible }) => visible)
+    picture(app.app, 800, 400)
+    film()
+    room.look(SHARP) // five metres from an eye that is four in front of the middle
+    await step(0.2)
+    expect(seen()).toEqual([true, true, true, true, true])
+    await step(1)
+    expect(seen()).toEqual([true, true, false, true, true])
+    room.group() // something new: it is all wanted for another photograph
+    expect(seen()).toEqual([true, true, true, true, true])
+    await step(1)
+    expect(seen()).toEqual([true, true, false, true, true])
+    room.look(FAR)
+    expect(seen()).toEqual([true, true, true, true, true])
+    app.app.lite.scene.meshes.length = 0 // the engine has nothing of theirs to throw away
+  })
+
   it('stays sharp when the view changes before its photograph is ready', async () => {
     const room = await open()
     picture(app.app, 800, 400)
