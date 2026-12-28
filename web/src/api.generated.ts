@@ -2236,6 +2236,7 @@ export interface operations {
     proxy_etch_instance_glb_api_etch_v1_instances__model_id__model_glb_get: {
         parameters: {
             query?: {
+                detail?: string;
                 colour?: string | null;
             };
             header?: never;

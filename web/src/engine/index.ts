@@ -58,6 +58,17 @@ export {
   zUpToCanonicalPos,
 } from './frames'
 export { lowSpec } from './quality'
+export {
+  type ChooseDetailOptions,
+  chooseDetailLevel,
+  createLodController,
+  DEFAULT_LOD_BANDS,
+  DETAIL_ORDER,
+  type DetailLevel,
+  type LodBands,
+  type LodController,
+  type LodModelOptions,
+} from './lod'
 export { createScenery, type Scenery, type SceneryHooks } from './scenery'
 export {
   intersectRayAabb,

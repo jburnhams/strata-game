@@ -231,7 +231,7 @@ function WorldExplorerLoaded({
         exteriorCtrlRef.current?.dispose()
         exteriorCtrlRef.current = null
         builtSliceRef.current = null
-        interiorCtrlRef.current = buildBuildingInterior(scene, payload, nextState.openness, sliceRef.current.complexity)
+        interiorCtrlRef.current = buildBuildingInterior(scene, payload, nextState.openness)
         setPose(scene, interiorCameraPose(nextState), 0)
       }
     } catch (err) {
@@ -263,6 +263,7 @@ function WorldExplorerLoaded({
         setMode('birdseye')
         setPose(scene, birdsEyeCameraPose(nextBirds), 0.65)
       }
+      exteriorCtrlRef.current?.stepFrame()
     },
     [slice, birdsEye, mountExterior],
   )
@@ -334,17 +335,13 @@ function WorldExplorerLoaded({
     (scene: WorldScene) => {
       sceneRef.current = scene
       if (modeRef.current === 'interior' && payloadRef.current && interiorRef.current) {
-        interiorCtrlRef.current = buildBuildingInterior(
-          scene,
-          payloadRef.current,
-          interiorRef.current.openness,
-          sliceRef.current.complexity,
-        )
+        interiorCtrlRef.current = buildBuildingInterior(scene, payloadRef.current, interiorRef.current.openness)
         setPose(scene, interiorCameraPose(interiorRef.current), 0)
       } else {
         mountExterior(scene, sliceRef.current)
         const pose = modeRef.current === 'street' ? streetCameraPose(streetRef.current) : birdsEyeCameraPose(birdsEyeRef.current)
         setPose(scene, pose, 0)
+        exteriorCtrlRef.current?.stepFrame()
       }
     },
     [mountExterior],
@@ -352,7 +349,7 @@ function WorldExplorerLoaded({
 
   const handleFrame = useCallback(
     (dt: number) => {
-      exteriorCtrlRef.current?.stepSky()
+      exteriorCtrlRef.current?.stepFrame()
       const pressed = keysDownRef.current
       const fwd = (pressed.has('w') || pressed.has('arrowup') ? 1 : 0) - (pressed.has('s') || pressed.has('arrowdown') ? 1 : 0)
       const right = (pressed.has('d') ? 1 : 0) - (pressed.has('a') ? 1 : 0)
@@ -403,10 +400,12 @@ function WorldExplorerLoaded({
         setStreet(nextStreet)
         setMode('street')
         setPose(sceneRef.current, streetCameraPose(nextStreet), 0.5)
+        exteriorCtrlRef.current?.stepFrame()
         return
       }
       setBirdsEye(next)
       setPose(sceneRef.current, birdsEyeCameraPose(next), 0)
+      exteriorCtrlRef.current?.stepFrame()
     },
     [birdsEye, slice, selectedMeta.approach_node_id],
   )
@@ -421,6 +420,7 @@ function WorldExplorerLoaded({
           const next = focusOnBuilding(birdsEye, found)
           setBirdsEye(next)
           setPose(sceneRef.current, birdsEyeCameraPose(next), 0.6)
+          exteriorCtrlRef.current?.stepFrame()
         }
       } else if (hit.target.kind === 'door' && hit.target.id === 'exit_door') {
         leaveToExterior('street', selectedBuilding)
@@ -566,11 +566,13 @@ function WorldExplorerLoaded({
                           const next = focusOnBuilding(birdsEye, b)
                           setBirdsEye(next)
                           setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65)
+                          exteriorCtrlRef.current?.stepFrame()
                         } else {
                           setSelectedId(b.id)
                           const next = streetStartState(slice, meta.approach_node_id)
                           setStreet(next)
                           setPose(sceneRef.current, streetCameraPose(next), 0.55)
+                          exteriorCtrlRef.current?.stepFrame()
                         }
                       }}
                       className={`flex items-center justify-between gap-2 rounded-surface border px-2.5 py-2 text-left text-sm transition ${

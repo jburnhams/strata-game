@@ -1094,8 +1094,8 @@
             2.8600000000000003
           ],
           "asset": {
-            "etch_name": "tree",
-            "variant": "",
+            "etch_name": "deciduous tree",
+            "variant": "oak",
             "generator_kind": "street_prop",
             "generator_type": "tree",
             "seed": 0,
@@ -1116,13 +1116,13 @@
           "z": -10.5,
           "yaw_deg": 0.0,
           "size_m": [
-            3.12,
-            6.0,
-            3.12
+            2.9899999999999998,
+            5.75,
+            2.9899999999999998
           ],
           "asset": {
-            "etch_name": "tree",
-            "variant": "",
+            "etch_name": "deciduous tree",
+            "variant": "birch",
             "generator_kind": "street_prop",
             "generator_type": "tree",
             "seed": 0,
@@ -1251,13 +1251,13 @@
           "z": 12.0,
           "yaw_deg": 0.0,
           "size_m": [
-            2.4699999999999998,
-            4.75,
-            2.4699999999999998
+            2.9899999999999998,
+            5.75,
+            2.9899999999999998
           ],
           "asset": {
-            "etch_name": "tree",
-            "variant": "",
+            "etch_name": "deciduous tree",
+            "variant": "apple",
             "generator_kind": "street_prop",
             "generator_type": "tree",
             "seed": 0,
@@ -1278,15 +1278,69 @@
           "z": 12.5,
           "yaw_deg": 0.0,
           "size_m": [
-            2.7300000000000004,
-            5.25,
-            2.7300000000000004
+            2.9899999999999998,
+            5.75,
+            2.9899999999999998
           ],
           "asset": {
-            "etch_name": "tree",
-            "variant": "",
+            "etch_name": "evergreen tree",
+            "variant": "spruce",
             "generator_kind": "street_prop",
             "generator_type": "tree",
+            "seed": 0,
+            "params": {
+              "complexity": 3
+            }
+          },
+          "state": {}
+        },
+        {
+          "id": "bush_sq_w",
+          "label": "Bush",
+          "prop_type": "bush",
+          "lot_id": null,
+          "edge_id": null,
+          "x": -8.8,
+          "y": 0.0,
+          "z": 3.6,
+          "yaw_deg": 0.0,
+          "size_m": [
+            1.7,
+            1.1,
+            1.6
+          ],
+          "asset": {
+            "etch_name": "bush",
+            "variant": "flowering",
+            "generator_kind": "street_prop",
+            "generator_type": "bush",
+            "seed": 0,
+            "params": {
+              "complexity": 3
+            }
+          },
+          "state": {}
+        },
+        {
+          "id": "bush_sq_e",
+          "label": "Bush",
+          "prop_type": "bush",
+          "lot_id": null,
+          "edge_id": null,
+          "x": 8.8,
+          "y": 0.0,
+          "z": 3.6,
+          "yaw_deg": 0.0,
+          "size_m": [
+            1.7,
+            1.1,
+            1.6
+          ],
+          "asset": {
+            "etch_name": "bush",
+            "variant": "berry",
+            "generator_kind": "street_prop",
+            "generator_type": "bush",
             "seed": 0,
             "params": {
               "complexity": 3
@@ -1306,12 +1360,12 @@
           "yaw_deg": 90.0,
           "size_m": [
             1.8,
-            0.45,
-            0.68
+            0.85,
+            0.6
           ],
           "asset": {
             "etch_name": "bench",
-            "variant": "",
+            "variant": "detailed",
             "generator_kind": "street_prop",
             "generator_type": "bench",
             "seed": 0,
@@ -1333,12 +1387,12 @@
           "yaw_deg": -90.0,
           "size_m": [
             1.8,
-            0.45,
-            0.68
+            0.85,
+            0.6
           ],
           "asset": {
             "etch_name": "bench",
-            "variant": "",
+            "variant": "detailed",
             "generator_kind": "street_prop",
             "generator_type": "bench",
             "seed": 0,
@@ -1360,12 +1414,12 @@
           "yaw_deg": 0.0,
           "size_m": [
             1.8,
-            0.45,
-            0.68
+            0.85,
+            0.6
           ],
           "asset": {
             "etch_name": "bench",
-            "variant": "",
+            "variant": "detailed",
             "generator_kind": "street_prop",
             "generator_type": "bench",
             "seed": 0,
@@ -1391,8 +1445,8 @@
             2.9899999999999998
           ],
           "asset": {
-            "etch_name": "tree",
-            "variant": "",
+            "etch_name": "deciduous tree",
+            "variant": "willow",
             "generator_kind": "street_prop",
             "generator_type": "tree",
             "seed": 0,
@@ -1413,15 +1467,69 @@
           "z": 25.0,
           "yaw_deg": 0.0,
           "size_m": [
-            2.6,
-            5.0,
-            2.6
+            2.7300000000000004,
+            5.25,
+            2.7300000000000004
           ],
           "asset": {
-            "etch_name": "tree",
-            "variant": "",
+            "etch_name": "deciduous tree",
+            "variant": "poplar",
             "generator_kind": "street_prop",
             "generator_type": "tree",
+            "seed": 0,
+            "params": {
+              "complexity": 3
+            }
+          },
+          "state": {}
+        },
+        {
+          "id": "bush_cottage",
+          "label": "Bush",
+          "prop_type": "bush",
+          "lot_id": null,
+          "edge_id": null,
+          "x": 6.2,
+          "y": 0.0,
+          "z": 23.6,
+          "yaw_deg": 0.0,
+          "size_m": [
+            1.7,
+            1.1,
+            1.6
+          ],
+          "asset": {
+            "etch_name": "bush",
+            "variant": "flowering",
+            "generator_kind": "street_prop",
+            "generator_type": "bush",
+            "seed": 0,
+            "params": {
+              "complexity": 3
+            }
+          },
+          "state": {}
+        },
+        {
+          "id": "bush_park",
+          "label": "Bush",
+          "prop_type": "bush",
+          "lot_id": null,
+          "edge_id": null,
+          "x": -10.5,
+          "y": 0.0,
+          "z": 24.5,
+          "yaw_deg": 0.0,
+          "size_m": [
+            1.7,
+            1.1,
+            1.6
+          ],
+          "asset": {
+            "etch_name": "bush",
+            "variant": "",
+            "generator_kind": "street_prop",
+            "generator_type": "bush",
             "seed": 0,
             "params": {
               "complexity": 3
@@ -1865,12 +1973,16 @@
         "supports_lod": false
       },
       "tree": {
-        "model_scale": 0.65,
+        "model_scale": 1.22,
+        "supports_lod": true
+      },
+      "bush": {
+        "model_scale": 1.0,
         "supports_lod": true
       },
       "bench": {
-        "model_scale": 0.5,
-        "supports_lod": false
+        "model_scale": 1.0,
+        "supports_lod": true
       },
       "fountain": {
         "model_scale": 0.6,
@@ -2982,8 +3094,8 @@
               2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "oak",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -3004,13 +3116,13 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              3.12,
-              6.0,
-              3.12
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "birch",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -3456,12 +3568,16 @@
           "supports_lod": false
         },
         "tree": {
-          "model_scale": 0.65,
+          "model_scale": 1.22,
+          "supports_lod": true
+        },
+        "bush": {
+          "model_scale": 1.0,
           "supports_lod": true
         },
         "bench": {
-          "model_scale": 0.5,
-          "supports_lod": false
+          "model_scale": 1.0,
+          "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
@@ -4572,8 +4688,8 @@
               2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "oak",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -4594,13 +4710,13 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              3.12,
-              6.0,
-              3.12
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "birch",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -4729,13 +4845,13 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.4699999999999998,
-              4.75,
-              2.4699999999999998
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "apple",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -4756,15 +4872,69 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
-              5.25,
-              2.7300000000000004
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "evergreen tree",
+              "variant": "spruce",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 2
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_w",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 2
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_e",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "berry",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 2
@@ -5208,12 +5378,16 @@
           "supports_lod": false
         },
         "tree": {
-          "model_scale": 0.65,
+          "model_scale": 1.22,
+          "supports_lod": true
+        },
+        "bush": {
+          "model_scale": 1.0,
           "supports_lod": true
         },
         "bench": {
-          "model_scale": 0.5,
-          "supports_lod": false
+          "model_scale": 1.0,
+          "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
@@ -6324,8 +6498,8 @@
               2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "oak",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -6346,13 +6520,13 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              3.12,
-              6.0,
-              3.12
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "birch",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -6481,13 +6655,13 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.4699999999999998,
-              4.75,
-              2.4699999999999998
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "apple",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -6508,15 +6682,69 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
-              5.25,
-              2.7300000000000004
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "evergreen tree",
+              "variant": "spruce",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 3
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_w",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 3
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_e",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "berry",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 3
@@ -6536,12 +6764,12 @@
             "yaw_deg": 90.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -6563,12 +6791,12 @@
             "yaw_deg": -90.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -6590,12 +6818,12 @@
             "yaw_deg": 0.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -6621,8 +6849,8 @@
               2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "willow",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -6643,15 +6871,69 @@
             "z": 25.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.6,
-              5.0,
-              2.6
+              2.7300000000000004,
+              5.25,
+              2.7300000000000004
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "poplar",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 3
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_cottage",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 6.2,
+            "y": 0.0,
+            "z": 23.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 3
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_park",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -10.5,
+            "y": 0.0,
+            "z": 24.5,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 3
@@ -7095,12 +7377,16 @@
           "supports_lod": false
         },
         "tree": {
-          "model_scale": 0.65,
+          "model_scale": 1.22,
+          "supports_lod": true
+        },
+        "bush": {
+          "model_scale": 1.0,
           "supports_lod": true
         },
         "bench": {
-          "model_scale": 0.5,
-          "supports_lod": false
+          "model_scale": 1.0,
+          "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
@@ -8211,8 +8497,8 @@
               2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "oak",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -8233,13 +8519,13 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              3.12,
-              6.0,
-              3.12
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "birch",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -8368,13 +8654,13 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.4699999999999998,
-              4.75,
-              2.4699999999999998
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "apple",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -8395,15 +8681,69 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
-              5.25,
-              2.7300000000000004
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "evergreen tree",
+              "variant": "spruce",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 4
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_w",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 4
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_e",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "berry",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 4
@@ -8423,12 +8763,12 @@
             "yaw_deg": 90.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -8450,12 +8790,12 @@
             "yaw_deg": -90.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -8477,12 +8817,12 @@
             "yaw_deg": 0.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -8508,8 +8848,8 @@
               2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "willow",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -8530,15 +8870,69 @@
             "z": 25.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.6,
-              5.0,
-              2.6
+              2.7300000000000004,
+              5.25,
+              2.7300000000000004
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "poplar",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 4
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_cottage",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 6.2,
+            "y": 0.0,
+            "z": 23.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 4
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_park",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -10.5,
+            "y": 0.0,
+            "z": 24.5,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 4
@@ -8666,14 +9060,41 @@
             "yaw_deg": 0.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
+              "seed": 0,
+              "params": {
+                "complexity": 4
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_school_w",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -4.8,
+            "y": 0.0,
+            "z": -14.0,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "berry",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 4
@@ -9117,12 +9538,16 @@
           "supports_lod": false
         },
         "tree": {
-          "model_scale": 0.65,
+          "model_scale": 1.22,
+          "supports_lod": true
+        },
+        "bush": {
+          "model_scale": 1.0,
           "supports_lod": true
         },
         "bench": {
-          "model_scale": 0.5,
-          "supports_lod": false
+          "model_scale": 1.0,
+          "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,
@@ -10233,8 +10658,8 @@
               2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "oak",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -10255,13 +10680,13 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              3.12,
-              6.0,
-              3.12
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "birch",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -10390,13 +10815,13 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.4699999999999998,
-              4.75,
-              2.4699999999999998
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "apple",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -10417,15 +10842,69 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
-              5.25,
-              2.7300000000000004
+              2.9899999999999998,
+              5.75,
+              2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "evergreen tree",
+              "variant": "spruce",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 5
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_w",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 5
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_sq_e",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 8.8,
+            "y": 0.0,
+            "z": 3.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "berry",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 5
@@ -10445,12 +10924,12 @@
             "yaw_deg": 90.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -10472,12 +10951,12 @@
             "yaw_deg": -90.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -10499,12 +10978,12 @@
             "yaw_deg": 0.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
               "seed": 0,
@@ -10530,8 +11009,8 @@
               2.9899999999999998
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "willow",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -10552,15 +11031,69 @@
             "z": 25.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.6,
-              5.0,
-              2.6
+              2.7300000000000004,
+              5.25,
+              2.7300000000000004
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "poplar",
               "generator_kind": "street_prop",
               "generator_type": "tree",
+              "seed": 0,
+              "params": {
+                "complexity": 5
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_cottage",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": 6.2,
+            "y": 0.0,
+            "z": 23.6,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "flowering",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
+              "seed": 0,
+              "params": {
+                "complexity": 5
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_park",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -10.5,
+            "y": 0.0,
+            "z": 24.5,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 5
@@ -10688,14 +11221,41 @@
             "yaw_deg": 0.0,
             "size_m": [
               1.8,
-              0.45,
-              0.68
+              0.85,
+              0.6
             ],
             "asset": {
               "etch_name": "bench",
-              "variant": "",
+              "variant": "detailed",
               "generator_kind": "street_prop",
               "generator_type": "bench",
+              "seed": 0,
+              "params": {
+                "complexity": 5
+              }
+            },
+            "state": {}
+          },
+          {
+            "id": "bush_school_w",
+            "label": "Bush",
+            "prop_type": "bush",
+            "lot_id": null,
+            "edge_id": null,
+            "x": -4.8,
+            "y": 0.0,
+            "z": -14.0,
+            "yaw_deg": 0.0,
+            "size_m": [
+              1.7,
+              1.1,
+              1.6
+            ],
+            "asset": {
+              "etch_name": "bush",
+              "variant": "berry",
+              "generator_kind": "street_prop",
+              "generator_type": "bush",
               "seed": 0,
               "params": {
                 "complexity": 5
@@ -10719,8 +11279,8 @@
               2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "deciduous tree",
+              "variant": "oak",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -10741,13 +11301,13 @@
             "z": 24.29,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
-              5.25,
-              2.7300000000000004
+              2.8600000000000003,
+              5.5,
+              2.8600000000000003
             ],
             "asset": {
-              "etch_name": "tree",
-              "variant": "",
+              "etch_name": "evergreen tree",
+              "variant": "spruce",
               "generator_kind": "street_prop",
               "generator_type": "tree",
               "seed": 0,
@@ -11247,12 +11807,16 @@
           "supports_lod": false
         },
         "tree": {
-          "model_scale": 0.65,
+          "model_scale": 1.22,
+          "supports_lod": true
+        },
+        "bush": {
+          "model_scale": 1.0,
           "supports_lod": true
         },
         "bench": {
-          "model_scale": 0.5,
-          "supports_lod": false
+          "model_scale": 1.0,
+          "supports_lod": true
         },
         "fountain": {
           "model_scale": 0.6,

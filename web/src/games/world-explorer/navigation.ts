@@ -1,5 +1,4 @@
 import type {
-  WorldAssetHint,
   WorldDistrictSlice,
   WorldFurniture,
   WorldInteriorPayload,
@@ -79,14 +78,6 @@ export function cameraPoseToEngine(pose: CameraPose): CameraPose {
     at: canonicalToEnginePos(pose.at),
     fov: pose.fov,
   }
-}
-
-/** Choose the Etch GLB `?detail=` parameter; textured models opt out via `supports_lod = false`. */
-export function resolveEtchDetail(hint: WorldAssetHint, complexity: number, isLowSpec: boolean): '' | 'low' | 'full' {
-  if (!hint.supports_lod) return ''
-  if (isLowSpec || complexity <= 1) return 'low'
-  if (complexity >= 4) return 'full'
-  return ''
 }
 
 export function initialBirdsEye(): BirdsEyeState {

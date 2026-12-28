@@ -53,6 +53,20 @@ def test_district_slice_structure_and_refs() -> None:
         assert prop.asset.etch_name
         assert prop.prop_type in district.prop_hints
 
+    by_id = {p.id: p for p in town.props}
+    assert by_id["tree_nw"].asset is not None
+    assert (by_id["tree_nw"].asset.etch_name, by_id["tree_nw"].asset.variant) == ("deciduous tree", "oak")
+    assert by_id["tree_se"].asset is not None
+    assert (by_id["tree_se"].asset.etch_name, by_id["tree_se"].asset.variant) == ("evergreen tree", "spruce")
+    assert by_id["bush_sq_w"].asset is not None
+    assert (by_id["bush_sq_w"].asset.etch_name, by_id["bush_sq_w"].asset.variant) == ("bush", "flowering")
+    assert by_id["bench_sq_w"].asset is not None
+    assert (by_id["bench_sq_w"].asset.etch_name, by_id["bench_sq_w"].asset.variant) == ("bench", "detailed")
+    for ptype in ("tree", "bush", "bench", "fountain", "postbox"):
+        assert district.prop_hints[ptype].supports_lod is True
+    for ptype in ("lamp", "bollard"):
+        assert district.prop_hints[ptype].supports_lod is False
+
     river = next(p for p in town.grid.patches if p.name == "river")
     assert "unwalkable" in river.tags
     for p in town.grid.patches:
@@ -66,7 +80,7 @@ def test_district_slice_structure_and_refs() -> None:
 
 def test_complexity_tiers_and_seed_determinism() -> None:
     counts = [len(world.get_district_slice(complexity=tier).town.props) for tier in (1, 2, 3, 4, 5)]
-    assert counts == [6, 12, 17, 22, 26]
+    assert counts == [6, 14, 21, 27, 31]
     assert world.get_district_slice(complexity="simple").complexity == 1
     assert world.get_district_slice(complexity="showcase").complexity == 5
     assert world.get_district_slice(complexity=3).town.props[0].asset is not None
@@ -152,7 +166,7 @@ def test_world_http_routes(client: TestClient) -> None:
     assert data["world_id"] == "market-town"
     assert data["complexity"] == 3
     assert len(data["town"]["buildings"]) == 9
-    assert len(data["town"]["props"]) == 17
+    assert len(data["town"]["props"]) == 21
 
     res_simple = client.get("/api/world/town?complexity=simple&seed=7")
     assert res_simple.status_code == 200

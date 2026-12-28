@@ -7,6 +7,8 @@ import {
   canonicalToEnginePos,
   canonicalToZUpPos,
   canonicalYawToEngineDeg,
+  chooseDetailLevel,
+  createLodController,
   engineToCanonicalPos,
   intersectRayAabb,
   intersectRayGround,
@@ -34,7 +36,6 @@ import {
   nearbyEnterableDoor,
   orbitBirdsEye,
   panBirdsEye,
-  resolveEtchDetail,
   setFurnitureOpenness,
   stepInteriorWalk,
   stepStreetWalk,
@@ -85,16 +86,131 @@ describe('frames', () => {
   })
 })
 
-describe('world-stage pure helpers', () => {
-  it('resolves Etch GLB detail levels strictly for models that support LODs', () => {
-    expect(resolveEtchDetail({ model_scale: 1, supports_lod: false }, 1, true)).toBe('')
-    expect(resolveEtchDetail({ model_scale: 1, supports_lod: false }, 5, false)).toBe('')
-    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 3, true)).toBe('low')
-    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 1, false)).toBe('low')
-    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 4, false)).toBe('full')
-    expect(resolveEtchDetail({ model_scale: 1, supports_lod: true }, 3, false)).toBe('')
+describe('distance LOD controller', () => {
+  it('chooses detail levels with hysteresis and bounds', () => {
+    expect(chooseDetailLevel(10, null)).toBe('full')
+    expect(chooseDetailLevel(20, null)).toBe('medium')
+    expect(chooseDetailLevel(40, null)).toBe('low')
+    expect(chooseDetailLevel(60, null)).toBe('tiny')
+    expect(chooseDetailLevel(100, null)).toBe('speck')
+
+    // Hysteresis holds inside deadband, then steps coarser/finer cleanly.
+    expect(chooseDetailLevel(18, 'full')).toBe('full')
+    expect(chooseDetailLevel(19, 'full')).toBe('medium')
+    expect(chooseDetailLevel(14, 'medium')).toBe('medium')
+    expect(chooseDetailLevel(13, 'medium')).toBe('full')
+    expect(chooseDetailLevel(100, 'full')).toBe('speck')
+    expect(chooseDetailLevel(5, 'speck')).toBe('full')
+
+    // Respects finest/coarsest bounds and custom thresholds.
+    expect(chooseDetailLevel(2, null, { finest: 'medium', coarsest: 'low' })).toBe('medium')
+    expect(chooseDetailLevel(100, 'speck', { finest: 'medium', coarsest: 'low', bands: { full: 10, medium: 20, hysteresis: 1 } })).toBe(
+      'low',
+    )
+    expect(chooseDetailLevel(2, 'full', { finest: 'medium' })).toBe('medium')
   })
 
+  it('loads coarse levels afar, upgrades up close, falls back on failure, caches, and ignores late callbacks after dispose', () => {
+    const groups: { place: ReturnType<typeof vi.fn>; turn: ReturnType<typeof vi.fn>; visible: ReturnType<typeof vi.fn> }[] = []
+    const calls: { url: string; onLoad: () => void; instead: () => void; visible: ReturnType<typeof vi.fn> }[] = []
+    const makeBlock = () => ({ place: vi.fn(), turn: vi.fn(), visible: vi.fn() })
+    const fakeScene = {
+      group: () => {
+        const g = makeBlock()
+        groups.push(g)
+        return g
+      },
+      model: (url: string, opts: { onLoad?: () => void; instead: () => void }) => {
+        const b = makeBlock()
+        calls.push({ url, onLoad: opts.onLoad!, instead: opts.instead, visible: b.visible })
+        return b
+      },
+    } as never
+
+    const ctrl = createLodController(fakeScene)
+    const onLoadSpy = vi.fn()
+    const standInSpy = vi.fn()
+    ctrl.add({
+      at: [0, 0, 0],
+      turn: 90,
+      supportsLod: true,
+      urlFor: level => `/m?detail=${level}`,
+      onLoad: onLoadSpy,
+      instead: standInSpy,
+    })
+    ctrl.add({
+      at: [0, 0, 0],
+      supportsLod: false,
+      urlFor: level => `/b?detail=${level}`,
+      instead: vi.fn(),
+    })
+
+    // Far away: plain model asks for `tiny` (60m), non-LOD always asks for `full`.
+    ctrl.update([0, 0, 60])
+    expect(calls.map(c => c.url)).toEqual(['/m?detail=tiny', '/b?detail=full'])
+    // Repeated update while loading does not re-fetch.
+    ctrl.update([0, 0, 60])
+    expect(calls).toHaveLength(2)
+
+    // `tiny` fails (e.g. HTTP 422) -> falls back to `low`; `low` loads and displays.
+    calls[0]!.instead()
+    expect(calls[2]!.url).toBe('/m?detail=low')
+    calls[2]!.onLoad()
+    expect(onLoadSpy).toHaveBeenCalledTimes(1)
+    expect(standInSpy).not.toHaveBeenCalled()
+    expect(calls[2]!.visible).toHaveBeenLastCalledWith(true)
+
+    // Non-LOD resolves without onLoad callback.
+    calls[1]!.onLoad()
+    expect(calls[1]!.visible).toHaveBeenLastCalledWith(true)
+
+    // Move closer to `full`, but trigger a late load after switching target back to `low`.
+    ctrl.update([0, 0, 5])
+    expect(calls[3]!.url).toBe('/m?detail=full')
+    ctrl.update([0, 0, 40]) // back to `low` (already ready -> stays shown)
+    calls[3]!.onLoad() // late `full` arrives while target is `low` -> stays cached & hidden
+    expect(calls[3]!.visible).toHaveBeenLastCalledWith(false)
+
+    // Move back up close: switches instantly from cache without re-fetching.
+    const countBefore = calls.length
+    ctrl.update([0, 0, 5])
+    expect(calls).toHaveLength(countBefore)
+    expect(calls[2]!.visible).toHaveBeenLastCalledWith(false)
+    expect(calls[3]!.visible).toHaveBeenLastCalledWith(true)
+
+    // Separate entry where low/medium/full all fail -> draws stand-in once, then a higher `speck` succeeds and hides it.
+    const failStandIn = vi.fn()
+    const ctrl2 = createLodController(fakeScene)
+    ctrl2.add({
+      at: [0, 0, 0],
+      supportsLod: true,
+      urlFor: level => `/f?detail=${level}`,
+      instead: failStandIn,
+    })
+    ctrl2.update([0, 0, 40]) // low
+    calls.at(-1)!.instead() // -> medium
+    calls.at(-1)!.instead() // -> full
+    calls.at(-1)!.instead() // all <= low failed -> standIn created
+    expect(failStandIn).toHaveBeenCalledTimes(1)
+    ctrl2.update([0, 0, 40]) // still all failed -> does not recreate standIn
+    expect(failStandIn).toHaveBeenCalledTimes(1)
+    ctrl2.update([0, 0, 100]) // speck unrequested -> succeeds & hides standIn
+    expect(calls.at(-1)!.url).toBe('/f?detail=speck')
+    calls.at(-1)!.onLoad()
+    expect(groups.at(-1)!.visible).toHaveBeenCalledWith(false)
+
+    // Disposing ignores subsequent update, onLoad, and instead callbacks.
+    ctrl2.update([0, 0, 60]) // tiny loading
+    const pendingTiny = calls.at(-1)!
+    ctrl2.dispose()
+    ctrl2.update([0, 0, 5])
+    pendingTiny.onLoad()
+    pendingTiny.instead()
+    expect(failStandIn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('world-stage pure helpers', () => {
   it('intersects rays with AABBs and the ground plane', () => {
     expect(intersectRayAabb([0, 1, 5], [0, 0, -1], [0, 1, 0], [2, 2, 2])).toBeCloseTo(4)
     expect(intersectRayAabb([5, 1, 5], [0, 0, -1], [0, 1, 0], [2, 2, 2])).toBeNull()
@@ -121,29 +237,40 @@ describe('openWorldScene and scene-builder', () => {
       initialAt: [0, 0, 0],
     })
 
-    // First pass: every Etch GLB load fails so every building/prop/furniture/item stand-in branch runs (including bollards).
+    // First pass: every Etch GLB load fails so every building/prop/furniture/item stand-in branch runs (including bushes & bollards).
+    vi.stubGlobal('location', { search: '?quality=low' })
     const loadSpy = vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('offline'))
     const ext = buildTownExterior(scene, ornateSlice)
-    // Calling stepSky before applySky is a safe no-op; wait for rejected GLB callbacks so lampBulbs populates before applySky.
-    ext.stepSky()
-    await new Promise(resolve => setTimeout(resolve, 10))
+    // Calling stepFrame before applySky is a safe no-op; wait for rejected GLB callbacks so lampBulbs populates before applySky.
+    ext.stepFrame()
+    await new Promise(resolve => setTimeout(resolve, 20))
     const night = ext.applySky(60, SKY_PRESETS.winter)
     expect(night.lampGlow).toBe(1)
     const noon = ext.applySky(720, SKY_PRESETS.summer)
     expect(noon.lampGlow).toBe(0)
-    ext.stepSky()
+    ext.stepFrame()
     expect(loadSpy).toHaveBeenCalled()
     expect(scene.cameraEye()[1]).toBeCloseTo(20)
     ext.dispose()
 
-    // Second pass: real GLB asset loads succeed via stubbed fetch for exterior models.
+    // Second pass: real GLB asset loads succeed via stubbed fetch for exterior models (including clock_tower hand turns).
+    vi.stubGlobal('location', { search: '' })
     loadSpy.mockRestore()
     const realHandle = await app.assets.loadAsync<ModelAsset>('http://game/mock.glb', { type: MODEL_ASSET_TYPE })
     Object.defineProperty(realHandle, 'value', { value: { lite: {} } })
     const loadOkSpy = vi.spyOn(app.assets, 'loadAsync').mockResolvedValue(realHandle)
     const extOk = buildTownExterior(scene, slice)
     extOk.applySky(780, SKY_PRESETS.spring)
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await new Promise(resolve => setTimeout(resolve, 20))
+    // Buildings always request `detail=full`; far props request coarse levels and upgrade up close.
+    const requestedUrls = () => loadOkSpy.mock.calls.map(([arg]) => (typeof arg === 'string' ? arg : ''))
+    expect(requestedUrls().some(url => url.includes('clock%20tower') && url.includes('detail=full'))).toBe(true)
+    expect(requestedUrls().some(url => url.includes('deciduous%20tree') && /detail=(low|tiny|speck)/.test(url))).toBe(true)
+    // Move camera close to square: upgrades trees/benches toward `full`.
+    scene.setCamera([0, 1.65, 2], [0, 1.65, -2], 58, 0)
+    extOk.stepFrame()
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(requestedUrls().some(url => url.includes('bench') && url.includes('detail=full'))).toBe(true)
     extOk.dispose()
     scene.clear()
 
@@ -198,8 +325,9 @@ describe('openWorldScene and scene-builder', () => {
     buildBuildingInterior(scene, house43, {})
     buildBuildingInterior(scene, potionShop, {})
     await new Promise(resolve => setTimeout(resolve, 10))
-    buildBuildingInterior(scene, bakery, {}, 4)
+    buildBuildingInterior(scene, bakery, {})
     await new Promise(resolve => setTimeout(resolve, 10))
+    expect(requestedUrls().some(url => url.includes('bread') && url.includes('detail=full'))).toBe(true)
     buildBuildingInterior(scene, cottage1, {})
 
     scene.dispose()

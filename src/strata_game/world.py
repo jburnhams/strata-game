@@ -208,23 +208,25 @@ class WorldInteriorPayload(ApiModel):
 WORLD_ID = "market-town"
 WORLD_REVISION = "v1"
 
-# Textured Etch buildings/props return HTTP 400 on `?detail=low|medium`; only plain solid models opt into LODs.
+# Textured Etch buildings/props return HTTP 400 on `?detail=low|medium|tiny|speck`; plain solid models opt into LODs.
 _PROP_HINTS: dict[str, WorldAssetHint] = {
     "lamp": WorldAssetHint(model_scale=1.0, supports_lod=False),
-    "tree": WorldAssetHint(model_scale=0.65, supports_lod=True),
-    "bench": WorldAssetHint(model_scale=0.5, supports_lod=False),
+    "tree": WorldAssetHint(model_scale=1.22, supports_lod=True),
+    "bush": WorldAssetHint(model_scale=1.0, supports_lod=True),
+    "bench": WorldAssetHint(model_scale=1.0, supports_lod=True),
     "fountain": WorldAssetHint(model_scale=0.6, supports_lod=True),
     "postbox": WorldAssetHint(model_scale=1.0, supports_lod=True),
     "bollard": WorldAssetHint(model_scale=1.0, supports_lod=False),
 }
 
-_PROP_ASSET_NAMES: dict[str, str] = {
-    "lamp": "street lamp",
-    "tree": "tree",
-    "bench": "bench",
-    "fountain": "fountain",
-    "postbox": "postbox",
-    "bollard": "bollard",
+_PROP_ASSET_DEFAULTS: dict[str, tuple[str, str]] = {
+    "lamp": ("street lamp", ""),
+    "tree": ("deciduous tree", "oak"),
+    "bush": ("bush", ""),
+    "bench": ("bench", "detailed"),
+    "fountain": ("fountain", ""),
+    "postbox": ("postbox", ""),
+    "bollard": ("bollard", ""),
 }
 
 
@@ -341,15 +343,19 @@ def _prop(
     *,
     yaw_deg: float = 0.0,
     scale: float = 1.0,
+    etch_name: str | None = None,
+    variant: str | None = None,
 ) -> PlacedProp:
     size_by_type: dict[str, Vec3] = {
         "lamp": (0.45, 3.44, 0.45),
         "tree": (2.6 * scale, 5.0 * scale, 2.6 * scale),
-        "bench": (1.8, 0.45, 0.68),
+        "bush": (1.7 * scale, 1.1 * scale, 1.6 * scale),
+        "bench": (1.8, 0.85, 0.6),
         "fountain": (3.0, 2.4, 3.0),
         "postbox": (0.84, 1.4, 0.6),
         "bollard": (0.26, 0.92, 0.26),
     }
+    default_name, default_variant = _PROP_ASSET_DEFAULTS[prop_type]
     return PlacedProp(
         id=prop_id,
         label=prop_type.capitalize(),
@@ -360,7 +366,8 @@ def _prop(
         yaw_deg=yaw_deg,
         size_m=size_by_type[prop_type],
         asset=AssetRef(
-            etch_name=_PROP_ASSET_NAMES[prop_type],
+            etch_name=default_name if etch_name is None else etch_name,
+            variant=default_variant if variant is None else variant,
             generator_kind="street_prop",
             generator_type=prop_type,
             params={"complexity": complexity},
@@ -718,14 +725,14 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
     places = {entry[2].id: entry[2] for entry in entries}
     buildings_meta = {entry[1].id: entry[3] for entry in entries}
 
-    # Tier-gated streetscape props driven by `strata_python.model3d.params.ComplexityTier` (default 3 matches W1).
+    # Tier-gated streetscape props driven by `strata_python.model3d.params.ComplexityTier`.
     props: list[PlacedProp] = [
         _prop("lamp_sq_w", "lamp", -5.5, 2.2, tier),
         _prop("lamp_sq_e", "lamp", 5.5, 2.2, tier),
         _prop("fountain_sq", "fountain", 0.0, 2.0, tier),
         _prop("postbox_1", "postbox", 10.8, -8.2, tier),
-        _prop("tree_nw", "tree", -24.5, -10.0, tier, scale=1.1),
-        _prop("tree_ne", "tree", 25.0, -10.5, tier, scale=1.2),
+        _prop("tree_nw", "tree", -24.5, -10.0, tier, scale=1.1, etch_name="deciduous tree", variant="oak"),
+        _prop("tree_ne", "tree", 25.0, -10.5, tier, scale=1.15, etch_name="deciduous tree", variant="birch"),
     ]
     if tier >= 2:
         props.extend(
@@ -734,8 +741,10 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
                 _prop("lamp_road_w", "lamp", -10.0, 8.8, tier),
                 _prop("lamp_bridge", "lamp", -3.2, 15.8, tier),
                 _prop("lamp_park", "lamp", 4.0, 22.0, tier),
-                _prop("tree_sw", "tree", -22.5, 12.0, tier, scale=0.95),
-                _prop("tree_se", "tree", 16.5, 12.5, tier, scale=1.05),
+                _prop("tree_sw", "tree", -22.5, 12.0, tier, scale=1.15, etch_name="deciduous tree", variant="apple"),
+                _prop("tree_se", "tree", 16.5, 12.5, tier, scale=1.15, etch_name="evergreen tree", variant="spruce"),
+                _prop("bush_sq_w", "bush", -8.8, 3.6, tier, etch_name="bush", variant="flowering"),
+                _prop("bush_sq_e", "bush", 8.8, 3.6, tier, etch_name="bush", variant="berry"),
             ]
         )
     if tier >= 3:
@@ -744,8 +753,14 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
                 _prop("bench_sq_w", "bench", -6.2, -1.5, tier, yaw_deg=90.0),
                 _prop("bench_sq_e", "bench", 6.2, -1.5, tier, yaw_deg=-90.0),
                 _prop("bench_park", "bench", -6.0, 24.0, tier),
-                _prop("tree_park_w", "tree", -14.5, 25.5, tier, scale=1.15),
-                _prop("tree_park_e", "tree", 22.0, 25.0, tier, scale=1.0),
+                _prop(
+                    "tree_park_w", "tree", -14.5, 25.5, tier, scale=1.15, etch_name="deciduous tree", variant="willow"
+                ),
+                _prop(
+                    "tree_park_e", "tree", 22.0, 25.0, tier, scale=1.05, etch_name="deciduous tree", variant="poplar"
+                ),
+                _prop("bush_cottage", "bush", 6.2, 23.6, tier, etch_name="bush", variant="flowering"),
+                _prop("bush_park", "bush", -10.5, 24.5, tier, etch_name="bush", variant=""),
             ]
         )
     if tier >= 4:
@@ -756,6 +771,7 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
                 _prop("bollard_bridge_w", "bollard", -2.8, 15.6, tier),
                 _prop("bollard_bridge_e", "bollard", 2.8, 15.6, tier),
                 _prop("bench_park_e", "bench", 6.0, 24.0, tier),
+                _prop("bush_school_w", "bush", -4.8, -14.0, tier, etch_name="bush", variant="berry"),
             ]
         )
     if tier >= 5:
@@ -768,6 +784,8 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
                     round(24.5 + prop_rng.uniform(-0.4, 0.4), 2),
                     tier,
                     scale=1.1,
+                    etch_name="deciduous tree",
+                    variant="oak",
                 ),
                 _prop(
                     "tree_edge_e",
@@ -775,7 +793,9 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
                     round(24.0 + prop_rng.uniform(-0.4, 0.4), 2),
                     round(24.5 + prop_rng.uniform(-0.4, 0.4), 2),
                     tier,
-                    scale=1.05,
+                    scale=1.1,
+                    etch_name="evergreen tree",
+                    variant="spruce",
                 ),
                 _prop(
                     "lamp_corner_nw",

@@ -13,20 +13,21 @@ import {
   canonicalAxisToEngine,
   canonicalToEnginePos,
   canonicalYawToEngineDeg,
+  createLodController,
+  type DetailLevel,
   type Lamp,
   lowSpec,
   type Vec3Tuple,
   type WorldScene,
 } from '../../engine'
 import { createSkyRig, dayAt, type DayLight, type SkyLocation } from '../../town'
-import { resolveEtchDetail } from './navigation'
 
-// Builds Market World exteriors (live Etch GLBs + shared UK astronomical sky) and lazy-loaded interiors on `WorldScene`.
-// All canonical RH Y-up coordinates pass through `frames.ts` so `ignifx`'s LH Y-up mirror never drifts.
+// Builds Market World exteriors (full Etch GLBs up close, distance-based coarse LODs afar, shared UK sky)
+// and lazy-loaded interiors on `WorldScene`. All canonical RH Y-up coordinates pass through `frames.ts`.
 
 export type ExteriorSceneController = {
   readonly applySky: (minutes: number, location: SkyLocation) => DayLight
-  readonly stepSky: () => void
+  readonly stepFrame: () => void
   readonly dispose: () => void
 }
 
@@ -46,6 +47,17 @@ const SURFACE_COLOURS: Readonly<Record<string, string>> = {
   cliff: '#7c7770',
   pitch: '#4d8a3f',
 }
+
+/** The clock tower model's four clocks, the axis their hands turn about, and clockwise sign from in front. */
+const TOWER_CLOCKS = [
+  ['clock_nz', 'z', 1],
+  ['clock_pz', 'z', -1],
+  ['clock_nx', 'x', 1],
+  ['clock_px', 'x', -1],
+] as const
+const HOUR_HAND_MADE_AT = 300 // hour hand points at 10 o'clock as authored; minute hand points at 12
+const minuteHandAt = (minutes: number) => (minutes % 60) * 6
+const hourHandAt = (minutes: number) => ((minutes % 720) / 720) * 360
 
 function addBuildingStandIn(scene: WorldScene, b: WorldPlacedBuilding, meta: WorldBuildingMeta, parent: Block): void {
   const [w, h, d] = b.size_m
@@ -74,6 +86,10 @@ function addPropStandIn(scene: WorldScene, prop: WorldPlacedProp, on: Block, lam
     const s = prop.size_m[1] / 5.0
     scene.add('post', { on, at: [0, 1.0 * s, 0], size: [0.45 * s, 2.0 * s, 0.45 * s], colour: '#6b492b' })
     scene.add('ball', { on, at: [0, 2.8 * s, 0], size: [2.6 * s, 2.8 * s, 2.6 * s], colour: '#467a3e' })
+  } else if (prop.prop_type === 'bush') {
+    const s = prop.size_m[1] / 1.1
+    scene.add('ball', { on, at: [0, 0.42 * s, 0], size: [1.5 * s, 0.9 * s, 1.4 * s], colour: '#3e7338' })
+    scene.add('ball', { on, at: [0.35 * s, 0.36 * s, 0.25 * s], size: [0.85 * s, 0.7 * s, 0.85 * s], colour: '#4d8a44' })
   } else if (prop.prop_type === 'bench') {
     scene.add('box', { on, at: [0, 0.42, 0], size: [1.5, 0.12, 0.45], colour: '#7f5434' })
     scene.add('box', { on, at: [0, 0.72, -0.2], size: [1.5, 0.36, 0.08], colour: '#7f5434' })
@@ -91,9 +107,12 @@ function addPropStandIn(scene: WorldScene, prop: WorldPlacedProp, on: Block, lam
 export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice): ExteriorSceneController {
   scene.clear()
   scene.clearPickTargets()
-  const isLow = lowSpec()
+  const finest: DetailLevel = lowSpec() ? 'medium' : 'full'
+  const lod = createLodController(scene)
   const lamps: Lamp[] = []
   const lampBulbs: Block[] = []
+  let currentMinutes = 660
+  let turnHands = (_minutes: number) => {}
 
   // Wide unshadowed countryside skirt so the horizon meets the sky dome cleanly.
   scene.add('box', {
@@ -116,11 +135,25 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   for (const b of slice.town.buildings) {
     const meta = slice.buildings_meta[b.id]!
     const [w, h, d] = b.size_m
-    const detail = resolveEtchDetail(meta.asset_hint, slice.complexity, isLow)
-    scene.model(etchModelUrl(b.asset.etch_name!, b.asset.variant, detail), {
+    const isTower = b.id === 'clock_tower'
+    lod.add({
       at: canonicalToEnginePos([b.x, b.y, b.z]),
       turn: canonicalYawToEngineDeg(b.yaw_deg),
       scale: meta.asset_hint.model_scale,
+      supportsLod: meta.asset_hint.supports_lod,
+      urlFor: level => etchModelUrl(b.asset.etch_name!, b.asset.variant, level),
+      finest,
+      onLoad: isTower
+        ? (_level, model) => {
+            turnHands = minutes => {
+              for (const [clock, axis, way] of TOWER_CLOCKS) {
+                model.turnPart(`${clock}.minute_hand`, axis, way * minuteHandAt(minutes))
+                model.turnPart(`${clock}.hour_hand`, axis, way * (hourHandAt(minutes) - HOUR_HAND_MADE_AT))
+              }
+            }
+            turnHands(currentMinutes)
+          }
+        : undefined,
       instead: on => addBuildingStandIn(scene, b, meta, on),
     })
 
@@ -137,13 +170,15 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
 
   for (const prop of slice.town.props) {
     const hint = slice.prop_hints[prop.prop_type]!
-    const detail = resolveEtchDetail(hint, slice.complexity, isLow)
-    const scale = hint.model_scale * (prop.prop_type === 'tree' ? prop.size_m[1] / 5.0 : 1)
+    const sizeScale = prop.prop_type === 'tree' ? prop.size_m[1] / 5.0 : prop.prop_type === 'bush' ? prop.size_m[1] / 1.1 : 1
     const base = canonicalToEnginePos([prop.x, prop.y, prop.z])
-    scene.model(etchModelUrl(prop.asset!.etch_name!, prop.asset!.variant, detail), {
+    lod.add({
       at: base,
       turn: canonicalYawToEngineDeg(prop.yaw_deg),
-      scale,
+      scale: hint.model_scale * sizeScale,
+      supportsLod: hint.supports_lod,
+      urlFor: level => etchModelUrl(prop.asset!.etch_name!, prop.asset!.variant, level),
+      finest,
       instead: on => addPropStandIn(scene, prop, on, lampBulbs),
     })
     if (prop.prop_type === 'lamp') {
@@ -153,9 +188,11 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
 
   const skyRig = createSkyRig(scene)
   let lastLight: DayLight | null = null
+  lod.update(scene.cameraEye())
 
   return {
     applySky: (minutes, location) => {
+      currentMinutes = minutes
       const light = dayAt(minutes, location)
       lastLight = light
       scene.setSky(light.skyHex)
@@ -171,12 +208,16 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
       for (const lamp of lamps) lamp.shine(light.lampGlow * 18)
       const bulbScale = 0.9 + light.lampGlow * 0.45
       for (const bulb of lampBulbs) bulb.scale(bulbScale, bulbScale, bulbScale)
+      turnHands(light.minutes)
       return light
     },
-    stepSky: () => {
-      if (lastLight) skyRig.update(lastLight, scene.cameraEye())
+    stepFrame: () => {
+      const eye = scene.cameraEye()
+      if (lastLight) skyRig.update(lastLight, eye)
+      lod.update(eye)
     },
     dispose: () => {
+      lod.dispose()
       for (const lamp of lamps) lamp.remove()
       lamps.length = 0
       skyRig.setVisible(false)
@@ -193,13 +234,12 @@ function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent
   }
 }
 
-function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block, complexity: number, isLow: boolean): void {
+function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block): void {
   const local = canonicalToEnginePos(item.local_pos)
   const etchName = item.asset?.etch_name
   if (etchName) {
     const sy = item.size[1]
-    const detail = resolveEtchDetail(item.asset_hint, complexity, isLow)
-    scene.model(etchModelUrl(etchName, item.asset!.variant, detail), {
+    scene.model(etchModelUrl(etchName, item.asset!.variant, 'full'), {
       on: parent,
       at: [local[0], local[1] - sy * 0.5, local[2]],
       scale: item.asset_hint.model_scale,
@@ -225,8 +265,6 @@ function buildArticulatedCabinet(
   f: WorldFurniture,
   childItems: readonly WorldItemInstance[],
   initialOpenness: number,
-  complexity: number,
-  isLow: boolean,
 ): (openness01: number) => void {
   const root = scene.group()
   const basePos = canonicalToEnginePos([f.x, f.y, f.z])
@@ -251,7 +289,7 @@ function buildArticulatedCabinet(
   scene.add('box', { on: drawer, at: [0, dy, dd * 0.5], size: [dw, dh, wt], colour: f.colour })
   scene.add('box', { on: drawer, at: [0, dy, dd * 0.5 + 0.04], size: [0.18, 0.04, 0.04], colour: '#d5dbe0' })
 
-  for (const item of childItems) addItemShape(scene, item, drawer, complexity, isLow)
+  for (const item of childItems) addItemShape(scene, item, drawer)
 
   const joint = f.joint!
   const axis: Vec3Tuple = canonicalAxisToEngine(joint.axis)
@@ -274,7 +312,6 @@ export function buildBuildingInterior(
   scene: WorldScene,
   payload: WorldInteriorPayload,
   openness: Readonly<Record<string, number>>,
-  complexity = 3,
 ): InteriorSceneController {
   scene.clear()
   scene.clearPickTargets()
@@ -287,7 +324,6 @@ export function buildBuildingInterior(
     skyIntensity: 0.95,
     groundColour: '#5a5047',
   })
-  const isLow = lowSpec()
   const setters = new Map<string, (openness01: number) => void>()
 
   for (const room of payload.rooms) {
@@ -319,7 +355,7 @@ export function buildBuildingInterior(
   for (const f of payload.furniture) {
     if (f.joint && f.drawer_instance_id) {
       const childItems = payload.items.filter(item => item.parent_instance_id === f.drawer_instance_id)
-      const setter = buildArticulatedCabinet(scene, f, childItems, openness[f.id] ?? f.joint.default_openness, complexity, isLow)
+      const setter = buildArticulatedCabinet(scene, f, childItems, openness[f.id] ?? f.joint.default_openness)
       setters.set(f.id, setter)
       continue
     }
@@ -328,8 +364,7 @@ export function buildBuildingInterior(
     group.place(...pos)
     const etchName = f.asset?.etch_name
     if (etchName) {
-      const detail = resolveEtchDetail(f.asset_hint, complexity, isLow)
-      scene.model(etchModelUrl(etchName, f.asset!.variant, detail), {
+      scene.model(etchModelUrl(etchName, f.asset!.variant, 'full'), {
         on: group,
         at: [0, -f.height_m * 0.5, 0],
         scale: f.asset_hint.model_scale,
@@ -339,7 +374,7 @@ export function buildBuildingInterior(
       addFallbackFurniture(scene, f, group)
     }
     const onTopItems = payload.items.filter(item => item.parent_instance_id === f.instance_id)
-    for (const item of onTopItems) addItemShape(scene, item, group, complexity, isLow)
+    for (const item of onTopItems) addItemShape(scene, item, group)
     scene.registerPickTarget({ id: f.id, kind: 'furniture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })
   }
 

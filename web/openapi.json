@@ -3760,6 +3760,16 @@
      },
      {
       "in": "query",
+      "name": "detail",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Detail",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
       "name": "colour",
       "required": false,
       "schema": {
