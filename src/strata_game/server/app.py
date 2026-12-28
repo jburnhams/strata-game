@@ -15,7 +15,7 @@ from strata_python import web
 from strata_python.db.web import DbSession, add_database
 from strata_python.svg import strip_svg_background
 
-from strata_game import __version__, db, etch_proxy, profiles, runs, scores, settings, speech, storage, system
+from strata_game import __version__, db, etch_proxy, profiles, runs, scores, settings, speech, storage, system, world
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "server", "static") if os.path.basename(HERE) != "server" else os.path.join(HERE, "static")
@@ -468,6 +468,14 @@ def create_app() -> FastAPI:
         if meaning:
             params.append(("meaning", meaning))
         return _taxonomy("/api/v1/pronunciations", params)
+
+    @app.get("/api/world/town")
+    def get_world_town() -> world.WorldDistrictSlice:
+        return world.get_district_slice()
+
+    @app.get("/api/world/buildings/{building_id}/interior")
+    def get_world_interior(building_id: str) -> world.WorldInteriorPayload:
+        return world.get_building_interior(building_id)
 
     web.add_web(app, STATIC, LANDING)
     return app

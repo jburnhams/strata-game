@@ -45,3 +45,27 @@ export {
 } from './room'
 export { RoomStage, type RoomStageProps } from './RoomStage'
 export { openPuffs, type PuffOptions, type Puffs } from './puffs'
+export {
+  canonicalAxisToEngine,
+  canonicalHingeLimitsToEngine,
+  canonicalToEnginePos,
+  canonicalToZUpPos,
+  canonicalYawToEngineDeg,
+  engineToCanonicalPos,
+  isPointInsideVolume,
+  type UsableVolume,
+  type Vec3Tuple,
+  zUpToCanonicalPos,
+} from './frames'
+export {
+  daylightAt,
+  type DaylightState,
+  intersectRayAabb,
+  intersectRayGround,
+  openWorldScene,
+  type WorldPickHit,
+  type WorldPickTarget,
+  type WorldScene,
+  type WorldSceneOptions,
+} from './world-stage'
+export { WorldStage, type WorldStageProps } from './WorldStage'

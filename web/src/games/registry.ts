@@ -114,6 +114,27 @@ export const GAMES: readonly GameDefinition[] = [
     ],
     load: () => import('./playground-3d'),
   },
+  {
+    slug: 'world',
+    title: 'Market World',
+    summary: 'Zoom from bird’s-eye town view into street view and step inside buildings, drawers, and live world state.',
+    coverName: 'map',
+    modes: [
+      { id: 'birdseye', title: "Bird's Eye" },
+      { id: 'street', title: 'Street View' },
+      { id: 'interior', title: 'Interior' },
+    ],
+    packs: [
+      { id: 'market-town', title: 'Market Town' },
+      { id: 'house_42', title: '42 Market Row' },
+    ],
+    launchActions: [
+      { label: 'Explore Market Town', mode: 'birdseye', pack: 'market-town' },
+      { label: 'Street View', mode: 'street', pack: 'market-town' },
+      { label: '42 Market Row', mode: 'interior', pack: 'house_42' },
+    ],
+    load: () => import('./world-explorer'),
+  },
 ]
 
 export const findGame = (slug: string | undefined) => GAMES.find(g => g.slug === slug)

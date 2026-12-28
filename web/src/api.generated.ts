@@ -673,6 +673,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/world/buildings/{building_id}/interior": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get World Interior */
+        get: operations["get_world_interior_api_world_buildings__building_id__interior_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/world/town": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get World Town */
+        get: operations["get_world_town_api_world_town_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -712,6 +746,35 @@ export interface components {
             first: number;
             /** Id */
             id: string;
+        };
+        /**
+         * CoordinateFrame
+         * @description Explicit coordinate convention carried by every world slice and payload.
+         */
+        CoordinateFrame: {
+            /**
+             * Front Axis
+             * @default +Z
+             * @enum {string}
+             */
+            front_axis: "+Z" | "-Z" | "+X" | "+Y";
+            /**
+             * Handedness
+             * @default right
+             * @enum {string}
+             */
+            handedness: "right" | "left";
+            /**
+             * Meters Per Unit
+             * @default 1
+             */
+            meters_per_unit: number;
+            /**
+             * Up Axis
+             * @default Y
+             * @enum {string}
+             */
+            up_axis: "Y" | "Z";
         };
         /** Day */
         Day: {
@@ -1312,6 +1375,442 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * WorldBuildingSummary
+         * @description Exterior building metadata returned in the district slice (never contains interior geometry).
+         */
+        WorldBuildingSummary: {
+            /** Concept Id */
+            concept_id: string;
+            /** Contents Known */
+            contents_known: boolean;
+            /** Depth M */
+            depth_m: number;
+            door: components["schemas"]["WorldDoorway"];
+            /** Enterable */
+            enterable: boolean;
+            /** Etch Model */
+            etch_model: string | null;
+            /** Game Slug */
+            game_slug: string | null;
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /** Instance Id */
+            instance_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "landmark" | "terraced_house" | "shop" | "cottage" | "civic";
+            /** Name */
+            name: string;
+            /** Roof Colour */
+            roof_colour: string;
+            /**
+             * Roof Style
+             * @enum {string}
+             */
+            roof_style: "gable" | "hip" | "flat" | "spire";
+            /** Summary */
+            summary: string;
+            /** Trim Colour */
+            trim_colour: string;
+            /** Wall Colour */
+            wall_colour: string;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldDistrictSlice
+         * @description Read-only district slice of the immutable master world.
+         */
+        WorldDistrictSlice: {
+            /** Buildings */
+            buildings: components["schemas"]["WorldBuildingSummary"][];
+            /** Depth M */
+            depth_m: number;
+            frame: components["schemas"]["CoordinateFrame"];
+            /** Name */
+            name: string;
+            /** Network Edges */
+            network_edges: components["schemas"]["WorldNetworkEdge"][];
+            /** Network Nodes */
+            network_nodes: components["schemas"]["WorldNetworkNode"][];
+            /** Props */
+            props: components["schemas"]["WorldProp"][];
+            /**
+             * Start Node Id
+             * @default n_sq_south
+             */
+            start_node_id: string;
+            /** Terrain */
+            terrain: components["schemas"]["WorldTerrainPatch"][];
+            /** Width M */
+            width_m: number;
+            /** World Id */
+            world_id: string;
+            /** World Revision */
+            world_revision: string;
+        };
+        /**
+         * WorldDoorway
+         * @description Exterior doorway anchor in district coordinates where players enter or exit.
+         */
+        WorldDoorway: {
+            /** Approach Node Id */
+            approach_node_id: string;
+            /**
+             * Width M
+             * @default 1.1
+             */
+            width_m: number;
+            /** X */
+            x: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldFurniture
+         * @description Interior furniture item or articulated container in building-local coordinates.
+         */
+        WorldFurniture: {
+            /** Colour */
+            colour: string;
+            /** Concept Id */
+            concept_id: string;
+            /**
+             * Contents Known
+             * @default true
+             */
+            contents_known: boolean;
+            /** Depth M */
+            depth_m: number;
+            /** Drawer Concept Id */
+            drawer_concept_id: string | null;
+            /** Drawer Instance Id */
+            drawer_instance_id: string | null;
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /** Instance Id */
+            instance_id: string;
+            joint: components["schemas"]["WorldJointBinding"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cabinet" | "counter" | "table" | "shelf" | "cauldron_bench" | "oven";
+            /** Name */
+            name: string;
+            /** Room Id */
+            room_id: string;
+            /** Trim Colour */
+            trim_colour: string;
+            usable_volume: components["schemas"]["WorldUsableVolume"] | null;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldInteriorPayload
+         * @description Lazy-loaded building interior slice in building-local RH Y-up metres.
+         */
+        WorldInteriorPayload: {
+            /** Building Id */
+            building_id: string;
+            /** Building Instance Id */
+            building_instance_id: string;
+            /** Contents Known */
+            contents_known: boolean;
+            /** Depth M */
+            depth_m: number;
+            /** Exit Door Pos */
+            exit_door_pos: [
+                number,
+                number,
+                number
+            ];
+            frame: components["schemas"]["CoordinateFrame"];
+            /** Furniture */
+            furniture: components["schemas"]["WorldFurniture"][];
+            /** Game Slug */
+            game_slug: string | null;
+            /** Height M */
+            height_m: number;
+            /** Items */
+            items: components["schemas"]["WorldItemInstance"][];
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Rooms */
+            rooms: components["schemas"]["WorldRoom"][];
+            /** Spawn Pos */
+            spawn_pos: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Spawn Yaw Deg
+             * @default 0
+             */
+            spawn_yaw_deg: number;
+            /** Walls */
+            walls: components["schemas"]["WorldWallSegment"][];
+            /** Width M */
+            width_m: number;
+            /** World Id */
+            world_id: string;
+            /** World Revision */
+            world_revision: string;
+        };
+        /**
+         * WorldItemInstance
+         * @description One persistent world instance positioned relative to its parent container or room.
+         */
+        WorldItemInstance: {
+            /** Colour */
+            colour: string;
+            /** Concept Id */
+            concept_id: string;
+            /** Instance Id */
+            instance_id: string;
+            /** Local Pos */
+            local_pos: [
+                number,
+                number,
+                number
+            ];
+            /** Name */
+            name: string;
+            /** Parent Instance Id */
+            parent_instance_id: string | null;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "inside" | "ontop";
+            /** Room Id */
+            room_id: string;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "fork" | "mug" | "bottle" | "loaf" | "box";
+            /** Size */
+            size: [
+                number,
+                number,
+                number
+            ];
+        };
+        /**
+         * WorldJointBinding
+         * @description Articulated joint mapping semantic openness `[0, 1]` to authored limits.
+         */
+        WorldJointBinding: {
+            /** Axis */
+            axis: [
+                number,
+                number,
+                number
+            ];
+            /** Default Openness */
+            default_openness: number;
+            /** Joint Id */
+            joint_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "prismatic" | "revolute";
+            /** Lower Limit */
+            lower_limit: number;
+            /** Upper Limit */
+            upper_limit: number;
+        };
+        /**
+         * WorldNetworkEdge
+         * @description Undirected navigable segment connecting two `WorldNetworkNode`s.
+         */
+        WorldNetworkEdge: {
+            /** End */
+            end: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "road" | "footpath" | "bridge";
+            /** Start */
+            start: string;
+            /**
+             * Width M
+             * @default 3
+             */
+            width_m: number;
+        };
+        /**
+         * WorldNetworkNode
+         * @description Navigable street/footpath/doorway waypoint for Street View pathfinding.
+         */
+        WorldNetworkNode: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "junction" | "square" | "door" | "bridge" | "park";
+            /** X */
+            x: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldProp
+         * @description Exterior street furniture or landscape prop.
+         */
+        WorldProp: {
+            /** Id */
+            id: string;
+            /**
+             * Prop Type
+             * @enum {string}
+             */
+            prop_type: "lamp" | "tree" | "bench" | "fountain" | "postbox" | "bollard";
+            /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+            /** X */
+            x: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldRoom
+         * @description One interior room footprint in building-local coordinates.
+         */
+        WorldRoom: {
+            /** Concept Id */
+            concept_id: string;
+            /** Depth M */
+            depth_m: number;
+            /** Floor Colour */
+            floor_colour: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Wall Colour */
+            wall_colour: string;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldTerrainPatch
+         * @description Rectangular exterior ground patch in canonical district coordinates.
+         */
+        WorldTerrainPatch: {
+            /** Depth M */
+            depth_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Surface
+             * @enum {string}
+             */
+            surface: "grass" | "cobble" | "road" | "water" | "bridge" | "park";
+            /**
+             * Walkable
+             * @default true
+             */
+            walkable: boolean;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * WorldUsableVolume
+         * @description Container usable inner box in the moving container's local frame (RH Y-up metres).
+         */
+        WorldUsableVolume: {
+            /** Center */
+            center: [
+                number,
+                number,
+                number
+            ];
+            /** Size */
+            size: [
+                number,
+                number,
+                number
+            ];
+        };
+        /**
+         * WorldWallSegment
+         * @description Axis-aligned interior or exterior wall box in building-local RH Y-up metres.
+         */
+        WorldWallSegment: {
+            /** Colour */
+            colour: string;
+            /** Depth M */
+            depth_m: number;
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
         };
     };
     responses: never;
@@ -2755,6 +3254,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_world_interior_api_world_buildings__building_id__interior_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                building_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldInteriorPayload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_world_town_api_world_town_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldDistrictSlice"];
                 };
             };
         };

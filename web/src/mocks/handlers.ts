@@ -14,6 +14,7 @@ import {
   TAXONOMY_WORLD_GAPS_FIXTURE,
   THEATRE_MODEL_META_FIXTURES,
 } from './taxonomyFixtures'
+import worldFixtures from './worldFixtures.json'
 
 type StoredRecord = { kind: 'json'; json: string; bytes_base64: null } | { kind: 'bytes'; json: null; bytes_base64: string }
 
@@ -77,6 +78,8 @@ export const paths = {
   taxonomyMaterials: '/api/taxonomy/v1/materials',
   taxonomyConceptMaterials: '/api/taxonomy/v1/concepts/:id/materials',
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
+  worldTown: '/api/world/town',
+  worldInterior: '/api/world/buildings/:buildingId/interior',
 } as const
 
 /** A surprise run for each chapter, so that the one asked for is the one that comes. */
@@ -320,7 +323,19 @@ export const handlers = [
   }),
   http.get(at(paths.taxonomyConceptMaterials), () => HttpResponse.json({ main: TAXONOMY_MATERIAL_FIXTURES, parts: {} })),
   http.get(at(paths.taxonomyWorldGaps), () => HttpResponse.json(TAXONOMY_WORLD_GAPS_FIXTURE)),
+  http.get(at(paths.worldTown), () => HttpResponse.json(worldFixtures.town)),
+  http.get(at(paths.worldInterior), ({ params }) => {
+    const id = String(params.buildingId)
+    const building = worldFixtures.town.buildings.find(b => b.id === id)
+    if (!building) return refused(`There is no building named '${id}'.`, 404)
+    const interiors = worldFixtures.interiors as Record<string, object>
+    if (!(id in interiors)) return refused(`${building.name} has no enterable interior yet.`, 400)
+    return HttpResponse.json(interiors[id])
+  }),
 ]
+
+export const worldTownError = http.get(at(paths.worldTown), down)
+export const worldInteriorError = http.get(at(paths.worldInterior), down)
 
 export const taxonomyConceptsLoading = http.get(at(paths.taxonomyConcepts), () => delay('infinite'))
 export const taxonomyConceptsError = http.get(at(paths.taxonomyConcepts), down)
