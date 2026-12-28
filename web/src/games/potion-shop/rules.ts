@@ -46,11 +46,11 @@ export function pour(jug: Jug, thing: Thing, scale: Scale): Jug {
   return { ...jug, layers }
 }
 
-/** One tap of the ladle takes the same off the top. */
-export function ladle(jug: Jug, scale: Scale): Jug {
+/** One tap of the ladle takes some off the top: as much as a tap pours, unless the order's ladle is another size. */
+export function ladle(jug: Jug, scale: Scale, by = scale.step): Jug {
   const top = jug.layers.at(-1)
   if (!top) return jug
-  const left = top.amount - scale.step
+  const left = top.amount - by
   return { ...jug, layers: left > 0 ? jug.layers.with(-1, { ...top, amount: left }) : jug.layers.slice(0, -1) }
 }
 
@@ -76,10 +76,11 @@ export function slip(order: Order, jug: Jug): Slip | null {
   const got = poured(jug)
   const have = order.parts.map(({ thing }) => got[thing] ?? 0)
   const [first, second] = order.parts
-  if (second) {
-    return have[0] === first!.amount && have[0]! + have[1]! === second.amount ? 'poured up to it' : null
+  if (order.parts.length === 2) {
+    return have[0] === first!.amount && have[0]! + have[1]! === second!.amount ? 'poured up to it' : null
   }
   const { mark, number } = order.jug
+  if (second) return null
   const whole = /of (\d+)/.exec(first!.asked)
   if (whole && have[0] === Number(whole[1])) return 'poured the whole'
   if (number > mark && first!.amount % number !== 0) {

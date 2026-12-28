@@ -59,7 +59,7 @@ const DEEPEST = 1.12
 
 const WIDE: Layout = {
   views: {
-    pour: { from: [1.4, 1.62, -3.55], at: [1.4, 1.5, 0], fov: 31, across: 3.45, sharpAsFarAs: DEEPEST },
+    pour: { from: [1.4, 1.4, -5.06], at: [1.4, 1.45, 0], fov: 22, across: 3.45, sharpAsFarAs: DEEPEST },
     shop: { from: [0.35, 1.75, -5.7], at: [0.35, 1.62, 0], fov: 36, across: 4.6 },
   },
   jars: (n, warming) => [1.42 + n * (warming ? 0.4 : 0.5), COUNTER, 0],
@@ -77,7 +77,7 @@ const WIDE: Layout = {
 const LEDGE = 0.5
 const TALL: Layout = {
   views: {
-    pour: { from: [0.72, 1.24, -4.6], at: [0.72, 1.16, 0], fov: 31, across: 1.4, sharpAsFarAs: DEEPEST },
+    pour: { from: [0.72, 1.16, -6.56], at: [0.72, 1.16, 0], fov: 22, across: 1.4, sharpAsFarAs: DEEPEST },
     shop: { from: [-0.7, 1.7, -5.9], at: [-0.7, 1.6, 0], fov: 36, across: 2 },
   },
   jars: n => [0.47 + n * 0.26, LEDGE, -0.72],
@@ -124,8 +124,9 @@ export const RAINBOW = ['#e8303a', '#ff8a1f', '#ffd21f', '#35b454', '#2f7fe0', '
 const BACK = 2.35
 const CEILING = 3.32
 export const CUSTOMER_AT = [-1.15, 0, 0.1] as const
-const SIZES = { tall: [0.44, 0.84], wide: [0.78, 0.66], small: [0.46, 0.58] } as const
 const DEEP = 0.26
+// Wide, tall and front to back. The flat one shows hardly any of its top, so the level reads as a line.
+const SIZES = { flat: [0.46, 0.84, 0.07], tall: [0.44, 0.84, DEEP], wide: [0.78, 0.66, DEEP], small: [0.46, 0.58, DEEP] } as const
 /** How wide the question mark is. */
 const ASK = 0.32
 
@@ -727,18 +728,18 @@ function fill(room: Room, thing: Thing, on: Block) {
 }
 
 function buildJug(room: Room, order: Order): JugView {
-  const [wide, tall] = SIZES[order.shape]
+  const [wide, tall, deep] = SIZES[order.shape]
   const { top, mark, number, unit } = order.jug
   const root = room.group()
   root.place(...JUG_AT)
   const inner = tall - 0.05
   const glass = { on: root, colour: '#cfe8ee', solid: 0.22 }
-  room.add('box', { ...glass, at: [0, tall / 2, DEEP / 2], size: [wide, tall, 0.02] })
-  for (const x of [-1, 1]) room.add('box', { ...glass, solid: 0.35, at: [(x * wide) / 2, tall / 2, 0], size: [0.022, tall, DEEP] })
-  room.add('box', { on: root, colour: '#b9862f', at: [0, 0.012, 0], size: [wide + 0.05, 0.025, DEEP + 0.05] })
+  room.add('box', { ...glass, at: [0, tall / 2, deep / 2], size: [wide, tall, 0.02] })
+  for (const x of [-1, 1]) room.add('box', { ...glass, solid: 0.35, at: [(x * wide) / 2, tall / 2, 0], size: [0.022, tall, deep] })
+  room.add('box', { on: root, colour: '#b9862f', at: [0, 0.012, 0], size: [wide + 0.05, 0.025, deep + 0.05] })
   for (const x of [-1, 1])
     for (const z of [-1, 1])
-      room.add('box', { on: root, colour: '#b9862f', at: [(x * wide) / 2, tall / 2, (z * DEEP) / 2], size: [0.026, tall, 0.026] })
+      room.add('box', { on: root, colour: '#b9862f', at: [(x * wide) / 2, tall / 2, (z * deep) / 2], size: [0.026, tall, 0.026] })
 
   // The marks, on the front glass. Each is drawn at its own height, and so is the liquid.
   const [w, h] = [Math.round(wide * 900), Math.round(tall * 900)]
@@ -757,7 +758,7 @@ function buildJug(room: Room, order: Order): JugView {
             ['#2a140a', 13],
             ['#fff3d6', 7],
           ] as const) {
-            const lit = value === hinted.glow || (hinted.spaces && value > hinted.spaces[0] && value <= hinted.spaces[1])
+            const lit = hinted.glow?.includes(value) || (hinted.spaces && value > hinted.spaces[0] && value <= hinted.spaces[1])
             pen.strokeStyle = lit && thick === 7 ? '#ffb01f' : style
             pen.lineWidth = big ? thick : thick * 0.8
             pen.beginPath()
@@ -774,7 +775,7 @@ function buildJug(room: Room, order: Order): JugView {
           pen.lineJoin = 'round'
           pen.strokeStyle = '#2a140a'
           pen.strokeText(String(value), w - 138, y)
-          pen.fillStyle = value === hinted.glow ? '#ffb01f' : '#fff3d6'
+          pen.fillStyle = hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6'
           pen.fillText(String(value), w - 138, y)
         }
         if (unit === 'ml') {
@@ -783,10 +784,25 @@ function buildJug(room: Room, order: Order): JugView {
           pen.fillStyle = '#fff3d6'
           pen.fillText('ml', 24, 60)
         }
+      } else if (mark < top) {
+        // Lines with no numbers: the half way one reaches right across, so that it can be told from the quarters.
+        for (let value = mark; value <= top; value += mark) {
+          const half = value * 2 === top || value === top
+          for (const [style, thick] of [
+            ['#2a140a', 15],
+            [hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6', 8],
+          ] as const) {
+            pen.strokeStyle = style
+            pen.lineWidth = half ? thick : thick * 0.8
+            pen.beginPath()
+            pen.moveTo(half ? w * 0.35 : w * 0.68, at(value))
+            pen.lineTo(w - 18, at(value))
+            pen.stroke()
+          }
+        }
       }
-      const stopAt = hinted.line ?? (order.guide ? order.parts[0]!.amount : null)
-      if (stopAt !== null) {
-        const y = at(stopAt)
+      if (hinted.line !== undefined) {
+        const y = at(hinted.line)
         pen.strokeStyle = '#ff5436'
         pen.lineWidth = 16
         pen.setLineDash([42, 30])
@@ -799,7 +815,11 @@ function buildJug(room: Room, order: Order): JugView {
     },
     root,
   )
-  board.block.place(0, tall / 2, -DEEP / 2 - 0.012)
+  board.block.place(0, tall / 2, -deep / 2 - 0.012)
+
+  // The helper line: on the front glass at the top of the potion, and reaching past it to the marks.
+  const helper = order.guide ? room.add('box', { on: root, colour: '#ff5436', glow: 1.2, size: [wide + 0.07, 0.01, 0.006] }) : null
+  helper?.visible(false)
 
   const layers: { block: Block; thing: Thing; height: number }[] = []
   let wave = 0
@@ -830,7 +850,7 @@ function buildJug(room: Room, order: Order): JugView {
         }
         layer.height += ((amount / top) * inner - layer.height) * Math.min(1, dt * 16)
         layer.block.place(0, from + layer.height / 2, 0)
-        layer.block.scale(wide - 0.024, Math.max(0.001, layer.height), DEEP - 0.02)
+        layer.block.scale(wide - 0.024, Math.max(0.001, layer.height), deep - 0.02)
         from += layer.height
       })
       while (layers.length > jug.layers.length) layers.pop()!.block.entity.destroy()
@@ -843,11 +863,13 @@ function buildJug(room: Room, order: Order): JugView {
       if (last) {
         lidOf ??= {
           thing: last.thing,
-          block: room.add('box', { on: lid, colour: THING_COLOURS[last.thing], glow: 0.7, size: [wide - 0.03, 0.012, DEEP - 0.022] }),
+          block: room.add('box', { on: lid, colour: THING_COLOURS[last.thing], glow: 0.7, size: [wide - 0.03, 0.012, deep - 0.022] }),
         }
         lid.place(0, from - 0.006, 0)
         lid.turn(0, 0, wave * 60)
       }
+      helper?.visible(!!last)
+      helper?.place(0, from, -deep / 2 - 0.02)
     },
     remove: () => root.entity.destroy(),
   }
@@ -880,7 +902,7 @@ function buildStove(room: Room, scale: Scale): StoveView {
       pen.textBaseline = 'middle'
       for (let value = 0; value <= scale.top; value += scale.mark) {
         const big = value % scale.number === 0
-        pen.strokeStyle = value === hinted.glow ? '#ffb01f' : '#fff3d6'
+        pen.strokeStyle = hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6'
         pen.lineWidth = big ? 6 : 3.5
         pen.beginPath()
         pen.moveTo(74, at(value))
@@ -889,7 +911,7 @@ function buildStove(room: Room, scale: Scale): StoveView {
         if (!big) continue
         const size = Math.min(48, (run / tall) * h * (scale.number / scale.top) * 0.84)
         pen.font = `800 ${size}px "Instrument Sans Variable", sans-serif`
-        pen.fillStyle = value === hinted.glow ? '#ffb01f' : '#fff3d6'
+        pen.fillStyle = hinted.glow?.includes(value) ? '#ffb01f' : '#fff3d6'
         pen.fillText(String(value), w - 14, at(value))
       }
       if (hinted.line === undefined) return

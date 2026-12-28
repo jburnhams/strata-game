@@ -962,6 +962,8 @@ export interface components {
             /** Id */
             id: string;
             jug: components["schemas"]["Scale"];
+            /** Ladle */
+            ladle: number;
             /** Name */
             name: string;
             /** Parts */
@@ -970,7 +972,7 @@ export interface components {
              * Shape
              * @enum {string}
              */
-            shape: "tall" | "wide" | "small";
+            shape: "flat" | "tall" | "wide" | "small";
             /** Start */
             start: number;
             stove: components["schemas"]["Scale"] | null;

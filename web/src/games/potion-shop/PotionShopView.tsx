@@ -49,6 +49,7 @@ const closedOrder = (n: number): Order => ({
   jug: { top: 10, mark: 1, number: 1, step: 1, unit: 'scoops' },
   start: 0,
   guide: false,
+  ladle: 1,
   parts: [],
   stove: null,
   warmth: null,
@@ -140,6 +141,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
     setAsking(0)
     setWatching(false)
     setPhase('arriving')
+    into.tidy() // what the last potion shook off the shelves is put back, so that it can all come down again
     into.welcome(next, jars, first)
     into.sign(false)
     into.look('shop', 0.5)
@@ -209,7 +211,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
   }
   const take = () => {
     if (!order || phase !== 'pouring') return
-    const next = ladle(jug, order.jug)
+    const next = ladle(jug, order.jug, order.ladle)
     if (!may(next)) return
     shop!.dip()
     change(next)
@@ -562,9 +564,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             </div>
           )}
           <p aria-live="polite" className="sr-only">
-            {pouring &&
-              order &&
-              `${reads(order.jug, total(jug), 'The potion', order.guide ? order.parts[0]!.amount : null)} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
+            {pouring && order && `${reads(order.jug, total(jug))} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
           </p>
           <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
             {!play.flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
