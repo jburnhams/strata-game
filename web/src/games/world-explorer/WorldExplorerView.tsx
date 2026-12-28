@@ -434,7 +434,7 @@ function WorldExplorerLoaded({
       : mode === 'street'
         ? 'Street View'
         : "Bird's Eye"
-  const problem = detailError ?? interiorError
+  const problem = [detailError, interiorError].filter(Boolean).join(' ')
 
   return (
     <GamePage
@@ -471,7 +471,6 @@ function WorldExplorerLoaded({
         </>
       }
     >
-      {problem && <Notice text={problem} />}
       {/* The town takes the window, but for the panel while that is open: below on an upright screen, beside on any other. */}
       <div className={`absolute inset-0 -z-10 ${showPlaces ? 'portrait:bottom-[45%] landscape:end-[min(21rem,45%)]' : ''}`}>
         <WorldStage
@@ -485,6 +484,7 @@ function WorldExplorerLoaded({
           onZoom={handleZoom}
           className="size-full touch-none"
         />
+        {problem && <Notice text={problem} />}
         {mode !== 'birdseye' && (
           <div
             role="group"
