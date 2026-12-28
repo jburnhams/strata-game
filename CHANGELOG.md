@@ -10,6 +10,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - Behind a chapter's title the town itself has a day of that kind, from morning to evening, over and over.
 - The dice bring surprise days of one chapter. The ladder has the same twelve levels in the same order, so its version stays 1.
 - "Free day" is a button on the map, and no longer only what comes after the last day of a run.
+- **removed** Easier, Harder and "New set" from `RunRound`, and `start` from `useRun`: every game now has the map instead.
 - The whole town is there from the start. A day could name a place that was not built yet when the town was opened for the day before.
 
 ## 2026-12-28 (Potion Shop: chapters)
