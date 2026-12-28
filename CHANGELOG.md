@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-28
 
+**From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
+
+- `web/src/games/treasure-maze/{rules.ts,TreasureMazeView.tsx}`: Ahead walks straight, to the next way off or hedge, and never round a bend; Left and Right only turn a quarter, Turn back turns round; a held key counts once.
+- `web/src/games/treasure-maze/chapters.json`: the chapter's line says so.
+- `web/tests/`: all of it.
+
 **The maze's small map moves as you walk, and is there from the start.** Asked: the overview map should update smoothly, not in jumps, and be present from the start of a level.
 
 - `web/src/games/treasure-maze/{MiniMap.tsx,TreasureMazeView.tsx}`: the hero's dot is moved every frame; the map stays up while studying and looking from above, on every level that has one and comes down into the maze; presses go through it.

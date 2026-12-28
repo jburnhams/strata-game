@@ -17,7 +17,6 @@ import { CHAPTERS } from './chapters'
 import { glide, type Pose, poseFor, toWorld, type View } from './camera'
 import { MiniMap } from './MiniMap'
 import {
-  follow,
   type Heading,
   headingOf,
   hop,
@@ -31,6 +30,7 @@ import {
   towards,
   type Turn,
   type Walk,
+  straight,
 } from './rules'
 import { buildMaze, type Maze } from './scene'
 import { LESSON, LINES, SAY, SAY_BUTTON } from './words'
@@ -126,8 +126,13 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const busy = going || found || (behind && !set)
   const press = (arrow: (typeof ARROWS)[number]) => {
     if (busy) return
-    const way = behind ? headingOf(facing, arrow.turn) : arrow.way
-    start(behind ? follow(ground, at, way) : hop(ground, at, way), way)
+    if (!behind) return start(hop(ground, at, arrow.way), arrow.way)
+    if (arrow.turn === 'ahead') return start(straight(ground, at, facing), facing)
+    // The other arrows only turn the hero where they stand, a quarter turn a press (or right round).
+    setFacing(headingOf(facing, arrow.turn))
+    setAbove(false)
+    setSaid(SAY.walk)
+    play('tap')
   }
   const tap = (spot: Spot) => {
     if (busy || !level.point) return
@@ -144,7 +149,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const arrow = ARROWS.find(({ key }) => key === event.key)
     if (!arrow) return
     event.preventDefault()
-    press(arrow)
+    // From behind, a held key is one press: turning twice takes two.
+    if (!(behind && event.repeat)) press(arrow)
   })
   useEffect(() => {
     const listen = (event: KeyboardEvent) => onKey(event)

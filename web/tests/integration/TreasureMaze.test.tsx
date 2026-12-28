@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { PACE } from '../../src/games/treasure-maze/TreasureMazeView'
 import { MiniMap } from '../../src/games/treasure-maze/MiniMap'
 import {
-  follow,
+  straight,
   headingOf,
   hop,
   type Heading,
@@ -106,16 +106,19 @@ function solution(level: Level): string[] {
     for (const turn of ['ahead', 'right', 'back', 'left'] as const) {
       const way = headingOf(state.facing, turn)
       const ground = state.key ? level : locked(level)
-      const walk = behind ? follow(ground, state.at, way) : hop(ground, state.at, way)
-      if (walk.end === 'wall' || walk.end === 'trapped') continue
-      const hasKey = state.key || walk.cells.some(cell => level.key && same(cell, level.key))
-      const at = walk.cells[walk.cells.length - 1]!
+      // From behind, only Ahead walks: the other arrows turn where the hero stands.
+      const turns = behind && turn !== 'ahead'
+      const walk = turns ? null : behind ? straight(ground, state.at, way) : hop(ground, state.at, way)
+      if (walk && (walk.end === 'wall' || walk.end === 'trapped')) continue
+      const hasKey = state.key || (walk?.cells.some(cell => level.key && same(cell, level.key)) ?? false)
+      const at = walk ? walk.cells[walk.cells.length - 1]! : state.at
+      const facing = walk ? walk.facing : way
       const presses = [...state.presses, behind ? TURNS[turn] : WAYS[way]]
-      if (walk.end === 'found') return presses
-      const key = `${at.x},${at.y},${walk.facing},${hasKey}`
+      if (walk?.end === 'found') return presses
+      const key = `${at.x},${at.y},${facing},${hasKey}`
       if (!seen.has(key)) {
         seen.add(key)
-        queue.push({ at, facing: walk.facing, presses, key: hasKey })
+        queue.push({ at, facing, presses, key: hasKey })
       }
     }
   }
@@ -292,12 +295,26 @@ describe('The Treasure Maze', () => {
       return [Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy'))] as const
     }
     const [x, y] = spot()
-    fireEvent.click(within(screen.getByRole('group', { name: 'Arrows' })).getByRole('button', { name: firstTurn(level) }))
+    for (const name of firstWalk(level)) press(name)
     pass(PACE / 2)
     const [midX, midY] = spot()
     const moved = Math.abs(midX - x) + Math.abs(midY - y)
     expect(moved).toBeGreaterThan(0)
     expect(moved).toBeLessThan(1)
+  })
+
+  it('turns a quarter a press from behind, without walking, and a held key turns once', async () => {
+    await open()
+    const number = numberOf(level => level.camera === 'behind' && level.study === null && level.overview)
+    await goTo(number)
+    press('Go')
+    const where = () => screen.getByTestId('map-hero').getAttribute('cx') + ',' + screen.getByTestId('map-hero').getAttribute('cy')
+    const before = where()
+    press('Right')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    fireEvent.keyDown(document.body, { key: 'ArrowRight', repeat: true })
+    pass(PACE * 4)
+    expect(where()).toBe(before)
   })
 
   it('keeps the gate shut until the key is fetched', async () => {
@@ -351,12 +368,15 @@ describe('The Treasure Maze', () => {
   })
 })
 
-/** A turn that leads somewhere from the start. */
-function firstTurn(level: Level): string {
-  const turn = (Object.keys(TURNS) as Turn[]).find(
-    turn => follow(locked(level), level.start, headingOf(level.facing, turn)).cells.length > 0,
-  )!
-  return TURNS[turn]
+/** The presses that set the hero walking from the start: turns until there is a way ahead, then Ahead. */
+function firstWalk(level: Level): string[] {
+  let facing = level.facing
+  const turns: string[] = []
+  while (straight(locked(level), level.start, facing).cells.length === 0) {
+    facing = headingOf(facing, 'right')
+    turns.push(TURNS.right)
+  }
+  return [...turns, TURNS.ahead]
 }
 
 /** Arrow presses, without the key, up to and into the shut gate. */

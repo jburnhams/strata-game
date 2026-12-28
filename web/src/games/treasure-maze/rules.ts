@@ -71,8 +71,25 @@ export function hop(level: Level, from: Spot, way: Heading): Walk {
 }
 
 /**
+ * Straight that way, never round a bend, as far as a way off to the side, a hedge, a trap or the treasure: what Ahead does
+ * from behind the hero, where the turning is the player's to do.
+ */
+export function straight(level: Level, from: Spot, way: Heading): Walk {
+  const cells: Spot[] = []
+  let at = from
+  while (isOpen(level.grid, step(at, way))) {
+    at = step(at, way)
+    cells.push(at)
+    const end = ended(level, at)
+    if (end) return { cells, facing: way, end }
+    if (waysFrom(level.grid, at).some(next => next !== way && next !== opposite(way))) break
+  }
+  return { cells, facing: way, end: cells.length ? 'stopped' : 'wall' }
+}
+
+/**
  * Along that way and round its bends until there is a choice to make, a dead end, a trap or the treasure: what pressing
- * the maze does, and what an arrow does from behind the hero, so nobody has to steer into walls.
+ * the maze does, so nobody has to steer into walls.
  */
 export function follow(level: Level, from: Spot, way: Heading): Walk {
   const cells: Spot[] = []
