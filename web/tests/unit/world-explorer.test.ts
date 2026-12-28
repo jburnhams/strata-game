@@ -202,10 +202,13 @@ describe('distance LOD controller', () => {
     // Disposing ignores subsequent update, onLoad, and instead callbacks.
     ctrl2.update([0, 0, 60]) // tiny loading
     const pendingTiny = calls.at(-1)!
+    const told = () => [...calls, ...groups].map(({ visible }) => visible.mock.calls.length)
+    const before = told()
     ctrl2.dispose()
     ctrl2.update([0, 0, 5])
     pendingTiny.onLoad()
     pendingTiny.instead()
+    expect(told()).toEqual(before) // nothing is shown, hidden or asked for
     expect(failStandIn).toHaveBeenCalledTimes(1)
   })
 })

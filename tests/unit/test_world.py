@@ -179,6 +179,9 @@ def test_world_http_routes(client: TestClient) -> None:
 
     res_bad = client.get("/api/world/town?complexity=99")
     assert res_bad.status_code == 400
+    assert client.get(f"/api/world/town?seed={2**31 - 1}").status_code == 200
+    for seed in ("-1", str(2**31)):
+        assert client.get(f"/api/world/town?seed={seed}").status_code == 422
 
     res_h42 = client.get("/api/world/buildings/house_42/interior")
     assert res_h42.status_code == 200

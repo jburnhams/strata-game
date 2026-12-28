@@ -30,6 +30,7 @@ describe('the static edition', () => {
 
   it('takes models and sounds from beside the page', () => {
     expect(api.etchInstanceUrl(5)).toMatch(/etch\/models\/5\.glb$/)
+    expect(api.etchInstanceUrl(5, undefined, 'low')).toBe(api.etchInstanceUrl(5))
     expect(api.etchSoundUrl(6)).toMatch(/etch\/sounds\/6\.mp3$/)
   })
 

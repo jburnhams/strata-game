@@ -176,8 +176,12 @@ describe('WorldExplorerView', () => {
 
     // Switch detail tier while live stage is mounted -> rebuilds exterior cleanly without unmounting canvas.
     const sameApp = lastApp
+    const lamps = () => lastApp!.world.findAllByName('lamp').filter(lamp => !lamp.isDestroyed).length
+    const lampsBefore = lamps()
+    expect(lampsBefore).toBe(worldFixtures.towns['3'].town.props.filter(p => p.prop_type === 'lamp').length)
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '1')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Town detail' })).toHaveValue('1'))
+    await waitFor(() => expect(lamps()).toBeLessThan(lampsBefore)) // the simple town has fewer
     expect(lastApp).toBe(sameApp)
 
     // Drag to orbit & wheel zoom into Street View (covering pointer capture + pointer leave).
@@ -411,6 +415,9 @@ describe('WorldExplorerView', () => {
     const simpleRes = await fetch('/api/world/town?complexity=simple')
     expect(simpleRes.status).toBe(200)
     expect((await simpleRes.json()).town.props).toHaveLength(6)
+    const seeded = await (await fetch('/api/world/town?seed=27')).json()
+    expect([seeded.seed, seeded.town.seed]).toEqual([27, 27])
+    for (const seed of ['-1', '2147483648', 'x']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)
     const badRes = await fetch('/api/world/town?complexity=99')
     expect(badRes.status).toBe(400)
     const extRes = await fetch('/api/world/buildings/clock_tower/interior')

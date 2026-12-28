@@ -326,11 +326,16 @@ export const handlers = [
   http.get(at(paths.taxonomyConceptMaterials), () => HttpResponse.json({ main: TAXONOMY_MATERIAL_FIXTURES, parts: {} })),
   http.get(at(paths.taxonomyWorldGaps), () => HttpResponse.json(TAXONOMY_WORLD_GAPS_FIXTURE)),
   http.get(at(paths.worldTown), ({ request }) => {
-    const raw = (new URL(request.url).searchParams.get('complexity') ?? '3').trim().toLowerCase()
+    const asked = new URL(request.url).searchParams
+    const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
+    const seed = Number(asked.get('seed') ?? 0)
+    if (!Number.isInteger(seed) || seed < 0 || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
-    const towns = worldFixtures.towns as Record<string, object>
+    const towns = worldFixtures.towns as Record<string, { town: object }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
-    return HttpResponse.json(towns[key])
+    // The seed is told back, though the town drawn is always the one made with 0.
+    const town = towns[key]!
+    return HttpResponse.json({ ...town, seed, town: { ...town.town, seed } })
   }),
   http.get(at(paths.worldInterior), ({ params }) => {
     const id = String(params.buildingId)
