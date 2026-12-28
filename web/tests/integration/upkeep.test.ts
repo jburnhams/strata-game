@@ -1,4 +1,4 @@
-import { addTask, type Task } from '@babylonjs/lite'
+import { addTask, addTaskAtStart, type Task } from '@babylonjs/lite'
 import type { App } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { upkeep } from '../../src/engine/upkeep'
@@ -31,18 +31,34 @@ describe('upkeep', () => {
   it('lets the window change size after what is painted over the picture was made anew', async () => {
     app = (await openPhysicsApp()).app
     const [old, now] = [paint(), paint()]
+    const { record } = old
     addTask(app.lite.scene, old as unknown as Task)
     const tidy = upkeep(app)
     tidy()
     resize()
     old.executionEnabled = false
     old.dispose()
-    expect(resize).toThrow('thrown away') // which is why any of this is here
     addTask(app.lite.scene, now as unknown as Task)
     tidy()
+    record.mockClear()
     now.record.mockClear()
     resize()
+    expect(record).not.toHaveBeenCalled()
     expect(now.record).toHaveBeenCalledTimes(1)
+  })
+
+  it('copes when the window changes size before the next picture, or the paint never saw one', async () => {
+    app = (await openPhysicsApp()).app
+    const tidy = upkeep(app)
+    const [seen, unseen] = [paint(), paint()]
+    addTask(app.lite.scene, seen as unknown as Task)
+    tidy()
+    addTaskAtStart(app.lite.scene, unseen as unknown as Task) // the engine puts some at the front
+    for (const old of [seen, unseen]) {
+      old.executionEnabled = false
+      old.dispose()
+    }
+    expect(resize).not.toThrow()
   })
 
   it('has the lamps take turns to draw their shadows, except when a map is new', async () => {

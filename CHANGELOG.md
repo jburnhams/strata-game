@@ -6,6 +6,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **The order sign draws each fraction as a coloured pie beside its words.** Asked: "can the requests for fractions also display coloured pie-charts segments ... next to the request".
 
+- `web/src/engine/upkeep.ts`: thrown-away paint is never set up again, even when the window changes size before the next picture (the engine threw `missing uniform binding 0` in its rebuild). Test in `web/tests/integration/upkeep.test.ts`. Not shown to be the cause of the reported black screen.
 - `words.ts`: **new** `slices`, the slices a request comes to. `shop.ts`: draws them on the sign, in the thing's colour. Drawn there rather than with strata-react's pie, because the sign is painted inside the 3D room.
 - `web/tests/unit/potion-shop.test.ts`: the slices.
 - `shop.ts`: the lines on the unnumbered jugs are twice as thick and longer, since they were faint ("yes please bolder lines").
