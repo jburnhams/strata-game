@@ -14,15 +14,25 @@ export const outcomeOf = ({ end, moves }: Run): Outcome => (moves.at(-1)?.hit ==
 export const outcomesFor = (level: Level): readonly Guessable[] =>
   HAZARDS.some(kind => has(level, kind)) ? ['there', 'short', 'splash', 'bump', 'caught'] : ['there', 'short', 'splash', 'bump']
 
+/** Whether taking out the card in this square leaves a plan that delivers. */
+const mends = (level: Level, at: number) => run(level, level.given.toSpliced(at, 1)).end === 'delivered'
+
+/** Whether an answer is right. Of two cards of a kind side by side, either can be the one to take out. */
+export const isRight = (level: Level, answer: string) =>
+  level.asks === 'extra' ? mends(level, Number(answer)) : answer === answerTo(level)
+
 /** The right answer: a door's mark, yes or no, an outcome, the square of a card, or the card for the gap. */
 export function answerTo(level: Level): string {
   if (level.asks === 'door' || level.asks === 'miss') return level.answer!
   if (level.asks === 'gap') return level.given[level.gap!]!
+  if (level.asks === 'extra') return String(level.given.findIndex((_, at) => mends(level, at)))
   const found = run(level, level.given)
   if (level.asks === 'works') return found.end === 'delivered' ? 'yes' : 'no'
   return level.asks === 'end' ? outcomeOf(found) : String(found.moves.at(-1)!.at)
 }
 
-/** The plan with this card in its gap, if it has one. */
-export const filled = (level: Level, answer: string): readonly Card[] =>
-  level.asks === 'gap' ? level.given.with(level.gap!, answer as Card) : level.given
+/** The plan that is played once this is the answer: with the card in its gap, or with the one taken out. */
+export const filled = (level: Level, answer: string): readonly Card[] => {
+  if (level.asks === 'gap') return level.given.with(level.gap!, answer as Card)
+  return level.asks === 'extra' ? level.given.toSpliced(Number(answer), 1) : level.given
+}

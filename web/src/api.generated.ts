@@ -894,7 +894,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            asks: "" | "door" | "works" | "end" | "card" | "miss" | "gap";
+            asks: "" | "door" | "works" | "end" | "card" | "miss" | "gap" | "extra";
             /**
              * Body
              * @default 1

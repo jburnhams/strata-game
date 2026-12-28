@@ -63,7 +63,7 @@ LADDERS = {
     for ladder in (
         Ladder(
             "post-island",
-            11,
+            12,
             tuple(recipe.name for recipe in post_island.LADDER),
             post_island.make,
             _firsts({chapter: len(recipes) for chapter, recipes in post_island.CHAPTERS.items()}),

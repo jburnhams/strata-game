@@ -3,7 +3,7 @@ import { has, type Hazard, HAZARDS, ITEMS, type Level, type Run, type Solid, tim
 import { chapterLines } from '../../chapters/words'
 import { CHAPTERS } from './chapters'
 import { CARD_NAMES } from './cards'
-import { LESSON_LINES } from './lesson'
+import { INTRO_LINES, LESSON_LINES } from './lesson'
 import { type Guessable, type Outcome, outcomeOf } from './reading'
 import { type DoorMark, DOORS } from './scene'
 
@@ -25,6 +25,7 @@ const worksFor = (to: string) => `${FOLLOW} Will Tuppence get to the ${to} doorm
 const HAPPENS = `${FOLLOW} What will happen to Tuppence? Press your answer.`
 const TROUBLE = 'This plan goes wrong on the way. Press the card where it happens.'
 const MISSED = `${FOLLOW} One door gets no parcel. Press its colour.`
+const EXTRA = 'This plan has one card too many. Press the card to take out, to make it work.'
 const gapTo = (where: string) => `One card is missing. Press the card that takes ${where}.`
 const GAP_ALL = gapTo('a parcel to every coloured doormat')
 const gapFor = (to: string) => gapTo(`Tuppence to the ${to} doormat`)
@@ -35,6 +36,7 @@ const question = ({ asks, answer, stops }: Level) =>
     end: HAPPENS,
     card: TROUBLE,
     miss: MISSED,
+    extra: EXTRA,
     door: PREDICT,
     gap: stops ? GAP_ALL : gapFor(home(answer)),
   })[asks as Exclude<Level['asks'], '' | undefined>]
@@ -167,7 +169,8 @@ export function ending(level: Level, { end, moves, mat, place }: Run): string {
   if (end === 'caught') return caught(mat as Hazard, has(level, ITEMS[mat as Hazard]))
   if (end === 'too soon') return tooSoon(mat, stops![place.got.length]!)
   if (end === 'stopped short') {
-    if (answer && mat in DOORS) return wrongDoor(mat, answer)
+    // Where there are several doors to visit, `answer` is the one left out, which is no place for a parcel.
+    if (answer && !stops && mat in DOORS) return wrongDoor(mat, answer)
     if (moves.length === squares) return FULL
     if (!stops) return short(home(answer))
     return place.got.length === stops.length ? PAST : SHORT_ALL
@@ -179,6 +182,7 @@ export function ending(level: Level, { end, moves, mat, place }: Run): string {
 const RIGHT = 'You read it right!'
 const WRONG = 'Not this time.'
 const FILLED = 'That is the missing card! Delivered!'
+const TAKEN_OUT = 'You took out the right card! Delivered!'
 const HAPPENED: Record<Outcome | 'elsewhere', string> = {
   there: 'She gets there.',
   short: 'The cards run out before she gets there.',
@@ -197,6 +201,7 @@ const leftOut = (right: boolean, mark: string) =>
 export function guessed(level: Level, right: boolean, run: Run): string {
   const { asks, answer = '' } = level
   if (asks === 'gap') return right ? FILLED : ending(level, run)
+  if (asks === 'extra') return right ? TAKEN_OUT : ending(level, run)
   if (asks === 'miss') return leftOut(right, answer)
   if (asks === 'door') return stoppedAt(right, answer)
   const outcome = outcomeOf(run)
@@ -223,6 +228,9 @@ export const LINES: readonly string[] = [
   MISSED,
   GAP_ALL,
   FILLED,
+  EXTRA,
+  TAKEN_OUT,
+  ...INTRO_LINES,
   ...YES_NO,
   ...Object.values(OUTCOME_NAMES),
   DELIVER_ALL,
@@ -238,6 +246,7 @@ export const LINES: readonly string[] = [
       TROUBLE,
       MISSED,
       GAP_ALL,
+      EXTRA,
       gapFor(home()),
       worksFor(home()),
       ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),

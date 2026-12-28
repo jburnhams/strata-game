@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: reading a route, slowly)
+
+**Post Island brings in its reading puzzles one kind at a time, in 22 chapters instead of 14, and has a new one: a card too many.** Asked: "the controls for the new options … should be mostly a big icon with small text", "more careful introduction", "remove one card to make the route work", "later chapters and slower", "which colour house" early and again later on far more complex routes, and "we generally need more chapters".
+
+- `post_island.py`: a new question, `extra` (a plan with one card too many, where only one plan can be had by taking one out). `CHAPTERS` has eight new chapters for reading, between the building ones; `others` raised where a door question had fewer than four doors. Ladder version 12 (`ladders.py`).
+- `levels.json`, `chapters.json`: the reading levels moved into the new chapters and more added from the map maker. Progress is kept by level id, so ticks stay.
+- `Answers.tsx`: each answer is a big picture with its name small under it. `PostIslandView.tsx`, `lesson.ts` (`intro`): Pip brings in each question the first time, and a card can be taken out of the plan.
+- `words.ts`: fixed a line that could say "That is the blue door. The parcel is for the blue door." of a plan that leaves a door out.
+- Tests, `post-island-runs.json`, `publish.json` if changed, and visual baselines updated. The baselines were written with the machine's Chromium 159, not the pinned one.
+
 ## 2026-12-28 (Voice check: surprise levels)
 
 **The publish no longer fails now and then on The Treasure Maze.** The voice check pressed a surprise level and went back

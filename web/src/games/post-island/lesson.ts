@@ -68,3 +68,58 @@ export function lesson({ answer, start, place }: ReturnType<typeof routeOf>, { l
     { say: LESSON.yours, at: 'island', mood: 'cheer' },
   ]
 }
+
+/** A question about a plan that Pip brings in: every kind but none at all. */
+export type Question = Exclude<NonNullable<Level['asks']>, ''>
+
+/** What Pip says the first time each question comes up: what is new, how to work it out, and where to answer. */
+const INTROS: Record<Question, readonly [hello: string, how: string, answer: string]> = {
+  door: [
+    'Something new! This time the plan is already made.',
+    'Put your finger on Tuppence, and move it one square for each card.',
+    'Where does your finger stop? Press the colour of that door.',
+  ],
+  works: [
+    'Here is a new puzzle. Will this plan work?',
+    'Follow the cards with your finger, one square for each card.',
+    'Does she end on the doormat? Press yes, or no.',
+  ],
+  end: [
+    'Now plans can go wrong in different ways!',
+    'Follow the cards with your finger, and watch out for what is in the way.',
+    'What will happen to her? Press the picture.',
+  ],
+  gap: [
+    'Uh oh, a card has fallen out of this plan!',
+    'Follow the cards up to the question mark. Where does she need to go next?',
+    'Press the card that belongs in the gap.',
+  ],
+  miss: [
+    'This plan visits some doors, but not all of them.',
+    'Follow the cards, and remember each door she comes to.',
+    'Which door gets no parcel? Press its colour.',
+  ],
+  card: [
+    'This plan has a mistake in it. Can you spot it?',
+    'Follow the cards one at a time, until something goes wrong.',
+    'Press the card where it goes wrong.',
+  ],
+  extra: [
+    'Somebody put one card too many in this plan!',
+    'Follow the cards, and find the one that sends her the wrong way.',
+    'Press that card to take it out.',
+  ],
+}
+
+export const INTRO_LINES: readonly string[] = Object.values(INTROS).flat()
+
+/** Pip's steps through a new question. Those answered in the plan are pointed at there, and the rest at the answers. */
+export function intro(asks: Question, answered: boolean): readonly Step[] {
+  const [hello, how, answer] = INTROS[asks]
+  const where = asks === 'card' || asks === 'extra' ? 'cards' : 'answers'
+  return [
+    { say: hello, at: 'island', mood: 'wave' },
+    { say: how, at: 'cards' },
+    { say: answer, at: where, todo: true, over: answered },
+  ]
+}

@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react'
+import { answerTo } from '../../src/games/post-island/reading'
 import { stopSpeaking } from 'strata-react'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -11,7 +12,7 @@ import { REST } from '../../src/runs/Round'
 import { type Level, LEVELS, solve } from '../../src/games/post-island/rules'
 import { opening } from '../../src/chapters'
 import { CHAPTERS } from '../../src/games/post-island/chapters'
-import { LESSON, LESSON_LINES, lesson, routeOf, suits } from '../../src/games/post-island/lesson'
+import { LESSON, LESSON_LINES, lesson, routeOf, suits, intro } from '../../src/games/post-island/lesson'
 import { ask, LINES } from '../../src/games/post-island/words'
 import { LINGER } from '../../src/speech'
 import { timeFor } from '../../src/tutorial'
@@ -41,7 +42,9 @@ const mainOf = (id: string) => LEVELS.filter(({ chapter, bonus }) => chapter ===
 
 beforeEach(() => {
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
-  for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:post-island:${player}`, 'yes')
+  // Pip has brought everything in, unless a test forgets it: the first delivery, and each kind of question.
+  for (const game of ['', '-door', '-works', '-end', '-gap', '-miss', '-card', '-extra'])
+    for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:post-island${game}:${player}`, 'yes')
   has({})
 })
 
@@ -82,7 +85,7 @@ const visitFromHere = async (user: User, id: string) => {
   await stage(`Delivery ${[...own.filter(({ bonus }) => !bonus), ...own.filter(({ bonus }) => bonus)].indexOf(level) + 1}, ${level.name}`)
 }
 /** The first level of the map maker's that deals turning cards. */
-const FIRST_HAND_OF_TURNS = 79
+const FIRST_HAND_OF_TURNS = 77
 const button = (name: string) => screen.getByRole('button', { name })
 const plan = () =>
   within(screen.getByRole('list', { name: 'Cards in order' }))
@@ -149,10 +152,10 @@ describe('Pip', () => {
     expect(step()).toBe(LESSON.watch) // for as long as she takes
     play(8)
     expect(says()).toBe(LESSON.yours)
-    expect(screen.getByText('0 of 9 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 5 delivered')).toBeInTheDocument()
     step()
     expect(screen.queryByTestId('pip')).toBeNull()
-    expect(screen.getByText('1 of 9 delivered')).toBeInTheDocument() // the plan was the player's own
+    expect(screen.getByText('1 of 5 delivered')).toBeInTheDocument() // the plan was the player's own
   })
 
   it('can be skipped, keeping the cards so far, and asked for again', async () => {
@@ -200,58 +203,59 @@ describe('Post Island', () => {
     await user.click(button('Chapters'))
     expect(button('Chapters')).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('Pick a chapter.')
-    await user.click(button('Chapter 4, Something nasty'))
+    await user.click(button('Chapter 5, Something nasty'))
     await stage('Something nasty')
     expect(screen.getByRole('status')).toHaveTextContent('Can you find a way round?')
     await begin(user)
     await stage('Delivery 1, Sticky slime')
     // From the last of its levels, Next goes to the map.
-    for (let i = 0; i < 7; i += 1) await user.click(button('Next'))
+    for (let i = 0; i < 5; i += 1) await user.click(button('Next'))
     expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next chapter' })).not.toBeInTheDocument()
   })
 
   it('opens the next chapter after most of the levels, and then has a bonus level', async () => {
-    has({ opened: [], done: mainOf('start').slice(0, 5) })
+    has({ opened: [], done: mainOf('start').slice(0, 2) })
     const { user } = openApp('/games/post-island')
     await begin(user)
-    await stage('Delivery 6, The muddled note')
+    await stage('Delivery 3, Round the corner')
     await user.click(button('Chapters'))
     expect(button('Chapter 2, So many parcels')).toBeDisabled()
     expect(screen.queryByRole('button', { name: /^Bonus level/ })).not.toBeInTheDocument()
-    await user.click(button('Level 6, The muddled note'))
-    await stage('Delivery 6, The muddled note')
-    await user.click(button('Card 3, Right'))
-    await user.click(button('Up'))
-    await user.click(button('Card 4, Up'))
-    await user.click(button('Right'))
-    await user.click(button('Go'))
+    await user.click(button('Level 3, Round the corner'))
+    await stage('Delivery 3, Round the corner')
+    for (const card of ['Right', 'Right', 'Up', 'Up', 'Go']) await user.click(button(card))
     play(9)
     expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
     await user.click(button('Chapters'))
-    expect(button('Level 6, The muddled note, done')).toBeInTheDocument()
+    expect(button('Level 3, Round the corner, done')).toBeInTheDocument()
     expect(button('Chapter 2, So many parcels')).toBeEnabled()
     expect(button('Bonus level, Two ways round')).toBeInTheDocument()
     // A grown-up can open one before its time. (A press of a key counts as a hold.)
     const later = within(screen.getByRole('listitem', { name: 'Jump!' }))
     fireEvent.click(later.getByRole('button', { name: 'Open' }), { detail: 0 })
-    expect(button('Chapter 11, Jump!')).toBeEnabled()
-    expect(button('Chapter 12, Hop or step?')).toBeDisabled()
+    expect(button('Chapter 16, Jump!')).toBeEnabled()
+    expect(button('Chapter 17, Hop or step?')).toBeDisabled()
   })
 
   it.each([
     ['start', true],
-    ['tour', false],
+    ['detective', false],
   ])('goes on by itself at the end of a chapter: %s', async (id, goesOn) => {
     const own = LEVELS.filter(({ chapter }) => chapter === id)
     has({ done: own.map(level => level.id), last: id })
     const { user } = openApp('/games/post-island')
     await visit(user, own[0]!.id)
-    for (const card of solve(own[0]!)!)
-      key({ up: 'ArrowUp', right: 'ArrowRight', forward: 'f', turn_left: 'l', turn_right: 'r', jump: 'j' }[card as 'up']!)
-    await user.click(button('Go'))
+    // The first chapter opens on building, and the last on reading.
+    if (goesOn) {
+      for (const card of solve(own[0]!)!) key({ up: 'ArrowUp', right: 'ArrowRight' }[card as 'up']!)
+      await user.click(button('Go'))
+    } else {
+      const at = Number(answerTo(own[0]!))
+      await user.click(within(screen.getByRole('list', { name: 'Cards in order' })).getAllByRole('button')[at]!)
+    }
     play(16)
-    expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
+    expect(screen.getByRole('status')).toHaveTextContent(goesOn ? 'Delivered!' : 'You read it right!')
     // Straight to the next chapter's splash screen, with no map on the way; only after the very last is there one.
     if (goesOn) expect(await screen.findByRole('heading', { name: 'So many parcels' }, SLOW)).toBeInTheDocument()
     else expect(await screen.findByText(/the very last chapter/, undefined, SLOW)).toBeInTheDocument()
@@ -331,7 +335,7 @@ describe('Post Island', () => {
     expect(button('Card 1, Right')).toHaveAttribute('aria-current', 'step')
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Delivered!')
-    expect(screen.getByText('1 of 9 delivered')).toBeInTheDocument()
+    expect(screen.getByText('1 of 5 delivered')).toBeInTheDocument()
 
     await user.click(button('Card 2, Right'))
     expect(button('Card 2, Right')).toHaveAttribute('aria-current', 'step')
@@ -478,13 +482,13 @@ describe('Post Island', () => {
     await user.click(button('Go'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('The cards ran out, and she is not on the red doormat yet.')
-    for (let i = 0; i < 8; i += 1) await user.click(button('Next'))
-    await stage('Delivery 9, Mind the pond')
+    for (let i = 0; i < 4; i += 1) await user.click(button('Next'))
+    await stage('Delivery 5, Mind the pond')
     await user.click(button('Right'))
     await user.click(button('Go'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Splash! She went in the water. The parcel goes to the red doormat.')
-    expect(screen.getByText('0 of 9 delivered')).toBeInTheDocument()
+    expect(screen.getByText('0 of 5 delivered')).toBeInTheDocument()
   })
 
   it('asks which door, with nothing to press but the doors', async () => {
@@ -504,7 +508,7 @@ describe('Post Island', () => {
     await user.click(button('Purple'))
     play(7)
     expect(screen.getByRole('status')).toHaveTextContent('Yes, the purple door!')
-    expect(screen.getByText('1 of 9 delivered')).toBeInTheDocument()
+    expect(screen.getByText('1 of 5 delivered')).toBeInTheDocument()
   })
 
   it.each([
@@ -561,6 +565,49 @@ describe('Post Island', () => {
     play(16)
     expect(screen.getByRole('status')).toHaveTextContent('That is the missing card! Delivered!')
     expect(screen.getByText(/^1 of/)).toBeInTheDocument()
+  })
+
+  it('has a card too many, and takes out the one that is pressed', async () => {
+    const { user } = openApp('/games/post-island')
+    await visit(user, 'extra-round-1')
+    expect(screen.getByRole('status')).toHaveTextContent('This plan has one card too many.')
+    const level = LEVELS.find(one => one.id === 'extra-round-1')!
+    const cards = () => within(screen.getByRole('list', { name: 'Cards in order' })).queryAllByRole('button')
+    expect(cards()).toHaveLength(level.given.length)
+    await user.click(cards()[Number(answerTo(level))]!)
+    expect(within(screen.getByRole('list', { name: 'Cards in order' })).getAllByRole('button')).toHaveLength(level.given.length - 1)
+    for (const card of cards()) expect(card).toBeDisabled()
+    play(16)
+    expect(screen.getByRole('status')).toHaveTextContent('You took out the right card! Delivered!')
+  })
+
+  it.each([
+    ['green-7', 'door', 'Purple'],
+    ['extra-round-1', 'extra', null],
+  ])('has Pip bring in a question the first time: %s', async (id, asks, answer) => {
+    localStorage.removeItem(`taught:post-island-${asks}:guest`)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { user } = openApp('/games/post-island', { user: { advanceTimers: vi.advanceTimersByTime } })
+    await begin(user)
+    await user.click(button('Sound'))
+    await visitFromHere(user, id)
+    const says = () => screen.getByRole('status').textContent!
+    const lines = intro(asks as 'door', false).map(({ say }) => say)
+    for (const line of lines) {
+      expect(says()).toBe(line)
+      act(() => {
+        vi.advanceTimersByTime(timeFor(line))
+      })
+    }
+    expect(says()).toBe(lines.at(-1)) // for as long as it takes
+    const level = LEVELS.find(one => one.id === id)!
+    await user.click(
+      answer
+        ? button(answer)
+        : within(screen.getByRole('list', { name: 'Cards in order' })).getAllByRole('button')[Number(answerTo(level))]!,
+    )
+    expect(screen.queryByTestId('pip')).toBeNull()
+    expect(localStorage.getItem(`taught:post-island-${asks}:guest`)).toBe('yes')
   })
 
   it('asks which card goes wrong, and is answered in the plan', async () => {
@@ -1007,7 +1054,7 @@ describe('Post Island', () => {
   })
 
   it('goes on with the same run after a reload', async () => {
-    const run = made.runs.at(-1) as RunOut
+    const run = made.runs.find(one => one.name === 'The grand round') as RunOut
     mock.runs.set(7, { ...run, id: 7, puzzles: run.puzzles.map((one, at) => (at < 2 ? { ...one, tries: 1, done: true } : one)) })
     const { user } = openApp('/games/post-island?run=7')
     await stage('Delivery 3, The grand round')

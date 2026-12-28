@@ -1,4 +1,4 @@
-import { BrickWall, Check, Flame, Footprints, House, type LucideIcon, Waves, X } from 'lucide-react'
+import { BrickWall, Check, DoorClosed, Flame, Footprints, House, type LucideIcon, Waves, X } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CARD_NAMES } from './cards'
 import { Face } from './Face'
@@ -30,22 +30,35 @@ function choicesFor(level: Level): readonly Choice[] {
     return level.choices!.map(id => {
       // As on the card itself, with how many times for a loop.
       const picture = (
-        <span className="relative grid size-12 shrink-0 place-items-center [&>svg]:size-7">
+        <span className="relative grid size-[clamp(2rem,9dvh,4rem)] shrink place-items-center [&>svg]:size-full">
           <Face card={id} />
         </span>
       )
       return { id, name: CARD_NAMES[id], picture }
     })
-  return (Object.keys(DOORS) as DoorMark[]).map(mark => ({ id: mark, name: DOORS[mark], style: paint(mark) }))
+  return (Object.keys(DOORS) as DoorMark[]).map(mark => ({
+    id: mark,
+    name: DOORS[mark],
+    picture: <DoorClosed aria-hidden />,
+    style: paint(mark),
+  }))
 }
 
-const GROUPS = { door: 'Which door?', miss: 'Which door?', works: 'Yes or no?', end: 'What will happen?', gap: 'Which card is missing?' }
+const GROUPS = {
+  extra: 'Which card?',
+  door: 'Which door?',
+  miss: 'Which door?',
+  works: 'Yes or no?',
+  end: 'What will happen?',
+  gap: 'Which card is missing?',
+}
 
 /** The answers to a question about a plan, each a button. Where the answer is a card, it is one of the plan's own. */
 export function Answers({ level, guess, onAnswer }: { level: Level; guess: string | null; onAnswer: (id: string) => void }) {
-  if (!level.asks || level.asks === 'card') return null
+  if (!level.asks || level.asks === 'card' || level.asks === 'extra') return null
   return (
     <div
+      data-teach="answers"
       role="group"
       aria-label={GROUPS[level.asks]}
       className="flex flex-wrap gap-3 col-start-1 col-end-3 row-start-3 landscape:col-end-2 landscape:col-start-2 landscape:row-end-4 landscape:row-start-2 landscape:min-h-0 landscape:flex-col landscape:flex-nowrap landscape:justify-center landscape:gap-1"
@@ -60,11 +73,9 @@ export function Answers({ level, guess, onAnswer }: { level: Level; guess: strin
           aria-pressed={guess === id}
           onClick={() => onAnswer(id)}
           style={style}
-          className={`flex min-w-32 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control outline-offset-2 aria-pressed:ring-4 aria-pressed:ring-foreground aria-pressed:ring-offset-2 [&>svg]:size-7 [&>svg]:shrink-0 ${
-            // Five answers have to fit down the side of a phone held sideways, still big enough to press.
-            style
-              ? 'min-h-16 type-title landscape:min-h-11'
-              : 'min-h-14 border-2 border-border bg-background px-2 text-foreground type-body-sm font-bold landscape:min-h-11'
+          // A big picture with its name small under it: the picture is what is chosen by.
+          className={`flex min-h-20 min-w-24 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-center font-bold leading-tight outline-offset-2 type-body-sm aria-pressed:ring-4 aria-pressed:ring-foreground aria-pressed:ring-offset-2 landscape:min-h-0 [&>svg]:size-[clamp(2rem,9dvh,4rem)] [&>svg]:shrink ${
+            style ? '' : 'border-2 border-border bg-background text-foreground'
           }`}
         >
           {picture}
