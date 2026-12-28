@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: more trees and bushes)
+
+**Eleven kinds of tree and bush stand on the island instead of two.** Asked: "Have more and higher poly big tree / bush models".
+
+- `assets.ts`, `scene.ts`: oak, birch, willow, poplar, apple, spruce and three bushes from Etch (scripts: strata-agent `made/models/trees_1.py`), dealt in turn, with their own shades.
+- A weak device keeps the two plain trees and does not fetch the rest (`preload.ts`).
+
 ## 2026-12-28 (The Silly Theatre: chapters)
 
 **The Silly Theatre is told in chapters, on the shared chapter map.** Asked: "Chapters and levels need to be common strata game code / concept as we will use in all".
