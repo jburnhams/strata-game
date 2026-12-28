@@ -82,7 +82,7 @@ BY_HAND: tuple[Level, ...] = (
     Level("halves", "wobble", "Half a wobble", "cow", "flat", MARKED, (("wobble", HALF),), guide=True),
     Level("halves", "bonus", "A full moon", "owl", "flat", MARKED, (("moonlight", FULL),), bonus=True, guide=True),
     Level("quarters", "wobble", "Just a little wobble", "cow", "flat", MARKED, (("wobble", Of(1, 4)),), guide=True),
-    Level("quarters", "echo", "Two quarters of an echo", "fox", "flat", MARKED, (("echo", Of(2, 4)),), guide=True),
+    Level("quarters", "two", "Two quarters of an echo", "fox", "flat", MARKED, (("echo", Of(2, 4)),), guide=True),
     Level(
         "quarters", "moon", "Three quarters of a moon", "owl", "flat", MARKED, (("moonlight", Of(3, 4)),), guide=True
     ),
