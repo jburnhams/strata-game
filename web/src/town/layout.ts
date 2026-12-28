@@ -74,6 +74,16 @@ export type TownPlace = {
   readonly jobs: readonly string[]
 }
 
+/** Something that shows what a place is for where it has no building, or not only one. */
+export type TownProp = {
+  readonly etch_name: string
+  readonly at: Vec3
+  readonly turn: number
+  readonly scale: number
+  /** The plain shape that stands for it when there is no model. */
+  readonly plain: { readonly shape: 'box' | 'ball' | 'cone' | 'post'; readonly colour: string; readonly size: Vec3 }
+}
+
 export type TownDocument = {
   readonly id: string
   readonly name: string
@@ -82,6 +92,7 @@ export type TownDocument = {
   readonly buildings: readonly PlacedBuilding[]
   readonly places: Readonly<Record<string, TownPlace>>
   readonly lamps: readonly Vec3[]
+  readonly props: readonly TownProp[]
 }
 
 /** Shortest sequence of node IDs from `startId` to `goalId` via A*, or `[]` if unreachable. */
@@ -188,6 +199,16 @@ const bldg = (
   unlock_level,
 })
 
+const prop = (
+  etch_name: string,
+  at: Vec3,
+  turn: number,
+  scale: number,
+  shape: TownProp['plain']['shape'],
+  colour: string,
+  size: Vec3,
+): TownProp => ({ etch_name, at, turn, scale, plain: { shape, colour, size } })
+
 export const TURN_THE_DAY_TOWN: TownDocument = {
   id: 'turn_the_day',
   name: 'Clock Tower Square',
@@ -197,6 +218,7 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
     { name: 'high_street', surface: 'road', x: 0, z: -7, width_m: 48, depth_m: 4, y: 0.03, zone: 'none' },
     { name: 'park', surface: 'park', x: -20, z: 2, width_m: 14, depth_m: 14, y: 0.01, zone: 'park' },
     { name: 'pitch', surface: 'pitch', x: -20, z: 5.5, width_m: 9, depth_m: 5.5, y: 0.02, zone: 'park' },
+    { name: 'track', surface: 'road', x: 22, z: 9.4, width_m: 13, depth_m: 1.8, y: 0.02, zone: 'none' },
     { name: 'river', surface: 'water', x: 0, z: 16, width_m: 64, depth_m: 6, y: -0.04, zone: 'none' },
     { name: 'bridge', surface: 'bridge', x: 0, z: 16, width_m: 4.5, depth_m: 6.8, y: 0.14, zone: 'none' },
   ],
@@ -276,8 +298,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'cottage',
       approach_node_id: 'hs_w',
       stand_spot: [-18, 0, -10],
-      camera_spot: [-18, 7, -22],
-      camera_look_at: [-18, 1.8, -13],
+      camera_spot: [-14, 5, 3.5],
+      camera_look_at: [-16.8, 2.1, -11],
       bell_note: 'D4',
       jobs: ['The milk comes', 'Breakfast', 'Tea', 'Bath time', 'Bedtime'],
     },
@@ -287,8 +309,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'school',
       approach_node_id: 'door_school',
       stand_spot: [0, 0, -9.8],
-      camera_spot: [0, 8, -25],
-      camera_look_at: [0, 2.2, -13.5],
+      camera_spot: [1.5, 4.5, 2],
+      camera_look_at: [0, 2.6, -12],
       bell_note: 'E4',
       jobs: ['School starts', 'Lunch', 'School ends'],
     },
@@ -298,8 +320,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'post_office',
       approach_node_id: 'door_post',
       stand_spot: [10, 0, -9.8],
-      camera_spot: [10, 8, -24],
-      camera_look_at: [10, 2, -13],
+      camera_spot: [6.5, 4.5, 1.2],
+      camera_look_at: [10, 2.4, -11.5],
       bell_note: 'F4',
       jobs: ['The post goes out'],
     },
@@ -309,8 +331,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'market_stall',
       approach_node_id: 'sq_center',
       stand_spot: [5.2, 0, 0.2],
-      camera_spot: [9, 7, -14],
-      camera_look_at: [5.2, 1.5, -2.5],
+      camera_spot: [6, 3.2, 5.5],
+      camera_look_at: [5.2, 1.2, -2],
       bell_note: 'G4',
       jobs: ['The market opens'],
     },
@@ -320,8 +342,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'library',
       approach_node_id: 'door_library',
       stand_spot: [-6.5, 0, 2],
-      camera_spot: [-16, 8, -12],
-      camera_look_at: [-10, 2, 2],
+      camera_spot: [2.6, 4.5, 2.7],
+      camera_look_at: [-8.5, 2.4, 2],
       bell_note: 'A4',
       jobs: ['The library opens'],
     },
@@ -331,8 +353,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'bandstand',
       approach_node_id: 'park_entry',
       stand_spot: [-17, 0, 0.5],
-      camera_spot: [-17, 8, -15],
-      camera_look_at: [-17, 1.8, -2.5],
+      camera_spot: [-19.5, 4, 8],
+      camera_look_at: [-16.5, 1.7, -2.5],
       bell_note: 'B4',
       jobs: ['The band practises'],
     },
@@ -342,8 +364,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'park_pond',
       approach_node_id: 'park_pond',
       stand_spot: [-22, 0, -1],
-      camera_spot: [-24, 7, -13],
-      camera_look_at: [-22, 0.4, -1],
+      camera_spot: [-18, 4.2, 2.8],
+      camera_look_at: [-24.8, 0.8, -1],
       bell_note: 'C5',
       jobs: ['The ducks are fed'],
     },
@@ -353,8 +375,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'park_pitch',
       approach_node_id: 'park_pitch',
       stand_spot: [-20, 0, 5.5],
-      camera_spot: [-20, 9, -8],
-      camera_look_at: [-20, 0.6, 5.5],
+      camera_spot: [-20, 6, -6],
+      camera_look_at: [-20, 0.8, 5.5],
       bell_note: 'D5',
       jobs: ['Football'],
     },
@@ -364,8 +386,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'station',
       approach_node_id: 'door_station',
       stand_spot: [16, 0, 7.2],
-      camera_spot: [18, 8, -9],
-      camera_look_at: [16, 2, 4],
+      camera_spot: [14, 5, 18.5],
+      camera_look_at: [17.5, 1.8, 5.5],
       bell_note: 'E5',
       jobs: ['The train goes'],
     },
@@ -375,8 +397,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'boathouse',
       approach_node_id: 'landing',
       stand_spot: [-5, 0, 12.6],
-      camera_spot: [-5, 8, -2],
-      camera_look_at: [-5, 0.8, 15],
+      camera_spot: [-1, 4.5, 4],
+      camera_look_at: [-6.6, 1.3, 14.5],
       bell_note: 'F5',
       jobs: ['The ferry sails'],
     },
@@ -386,8 +408,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'theatre',
       approach_node_id: 'door_theatre',
       stand_spot: [6.5, 0, 2],
-      camera_spot: [16, 9, -12],
-      camera_look_at: [10, 2.2, 2],
+      camera_spot: [-2.7, 4.5, 2.7],
+      camera_look_at: [8.5, 2.4, 2],
       bell_note: 'G5',
       jobs: ['The show starts'],
     },
@@ -397,8 +419,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'clock_tower',
       approach_node_id: 'sq_center',
       stand_spot: [0, 0, 4.5],
-      camera_spot: [0, 14, -22],
-      camera_look_at: [0, 3, 0],
+      camera_spot: [0, 9.5, 28],
+      camera_look_at: [0, 8.6, 0],
       bell_note: 'A5',
       jobs: ['The street lamps come on'],
     },
@@ -408,8 +430,8 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
       target_id: 'owl_perch',
       approach_node_id: 'owl_perch',
       stand_spot: [-24, 0, 9],
-      camera_spot: [-24, 8, -5],
-      camera_look_at: [-24, 2.5, 9],
+      camera_spot: [-29, 3.5, 1],
+      camera_look_at: [-25.2, 2.5, 9.4],
       bell_note: 'B5',
       jobs: ['The owl goes to bed', 'The owl gets up'],
     },
@@ -419,5 +441,16 @@ export const TURN_THE_DAY_TOWN: TownDocument = {
     [6.5, 0, -4.5],
     [-6.5, 0, 7.5],
     [6.5, 0, 7.5],
+  ],
+  props: [
+    prop('duck pond', [-26.6, 0, -1], 0, 0.9, 'box', '#4c80a8', [5, 0.2, 4]),
+    prop('duck', [-26, 0.12, -0.4], 70, 2, 'ball', '#f0e6cf', [0.5, 0.6, 0.8]),
+    prop('duck', [-27.4, 0.12, -1.3], 130, 2, 'ball', '#f0e6cf', [0.5, 0.6, 0.8]),
+    prop('football goal', [-24.3, 0, 5.5], 90, 1.1, 'box', '#f4f1e8', [0.2, 2, 3.4]),
+    prop('football goal', [-15.7, 0, 5.5], -90, 1.1, 'box', '#f4f1e8', [0.2, 2, 3.4]),
+    prop('oak', [-26.8, 0, 10], 0, 0.6, 'cone', '#4d7a3a', [4.5, 6, 4.5]),
+    prop('owl', [-25, 1.8, 8.2], 180, 3, 'ball', '#8a6b4a', [0.8, 1.2, 0.8]),
+    prop('ferry', [-6.4, -0.1, 16.2], 90, 0.28, 'box', '#c9543c', [7, 1.6, 2.6]),
+    prop('steam train', [20.8, 0.05, 9.4], 90, 0.8, 'box', '#2f6a4e', [4.8, 2.6, 2]),
   ],
 }
