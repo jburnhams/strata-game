@@ -13,6 +13,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `paint.post.wgsl`: the brush reads 17 dots for each one it paints and not 65, by reading between dots.
 - `quality.ts`: a painted picture is drawn at no more than one and a half pixels for each CSS pixel, as the brush is wider than that.
 - Tests: **new** `pace.test.ts` and `upkeep.test.ts`; `room.test.ts` and `quality.test.ts`.
+- `tests/unit/test_post_island.py`, `tests/utils/post_island_runs.py`: the browser's maps are checked a level at a time and not all in one test, which ran past its five minutes on a busy CI machine. The two longest web tests are given longer for the same reason.
 
 ## 2026-12-28 (The Treasure Maze: chapter map and bonus mazes)
 
