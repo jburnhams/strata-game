@@ -2,6 +2,19 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (A game that goes wrong says so and can be started again; a clean console in tests)
+
+Asked for: more robust error handling so games do not break, a repeated failure logged once, and integration tests that fail on any warning or error, with the causes fixed rather than hidden.
+
+- **new** `web/src/engine/trouble.ts`: a failure in something that runs on every picture is logged and reported once; also passes on what the engine catches in a game's scripts.
+- **new** `web/src/screens/GameGuard.tsx`, `web/src/screens/PlayScreen.tsx`, `web/src/static/routes.tsx`: a game that cannot be drawn says so with "Start again" and "Back to games"; one that throws while running offers to start again or carry on.
+- `web/src/engine/block-scene.ts`, `physics-3d.ts`, `room.ts`: each game's step is caught, a pose that cannot be struck no longer stops the scene, and the camera still moves when a step throws.
+- `web/tests/utils/setup.ts`: a `console.warn`, `console.error` or jsdom "Not implemented" fails the integration test that caused it. jsdom has no sound or canvas, so stand-ins are put in for them.
+- `web/tests/utils/server.ts`: the tests serve the shader files the app fetches, which were unanswered requests.
+- `web/src/mocks/handlers.ts`: a go reported for a run that has gone answers 404 instead of throwing.
+- `web/tests/integration/TurnTheDay.test.tsx`: the second copy of the app no longer mounts a second toast region.
+- **new** `web/tests/integration/game-guard.test.tsx`, and tests in `web/tests/unit/`.
+
 ## 2026-12-28 (Animations: copies of one model share what plays them)
 
 **A second copy of an animated model no longer throws.** Asked: "potion error", with a log: `AnimationGroup "idle" is already attached to another AnimationManager`, from the potions spilt over the floor.

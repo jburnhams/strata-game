@@ -131,6 +131,23 @@ describe('openBlockScene', () => {
     app.dispose()
   })
 
+  it('says once that a game’s step has thrown, however many pictures follow', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const clock = createManualClock()
+    const app = await createApp({ headless: true, clock, logLevel: 'error' })
+    openBlockScene(app, () => {
+      throw new Error('a block step')
+    })
+    await app.start()
+    for (let picture = 0; picture < 30; picture += 1) {
+      clock.advance(16)
+      app.step(1 / 60)
+    }
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
+    app.dispose()
+  })
+
   it('places blocks, clears them, and calls back each frame', async () => {
     const clock = createManualClock()
     const app = await createApp({ headless: true, clock, logLevel: 'error' })
@@ -399,6 +416,15 @@ describe('openBlockScene', () => {
     again.pose('walk', 0.5)
     expect(animMocks.createAnimationManager).toHaveBeenCalledOnce()
     expect(headNode.position.set).toHaveBeenCalledWith(0, 2, 0)
+
+    // A pose that cannot be struck says so and lets the game go on.
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    animMocks.updateAnimationManager.mockImplementationOnce(() => {
+      throw new Error('no pose')
+    })
+    expect(() => again.pose('walk', 0.5)).not.toThrow()
+    expect(said).toHaveBeenCalledOnce()
+    said.mockRestore()
 
     // Keep camera fixed on step when fixedCamera was provided.
     const camZ = app.world.findByName('camera')!.transform.position.z

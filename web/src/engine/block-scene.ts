@@ -15,6 +15,7 @@ import {
   type Texture2D,
   updateAnimationManager,
 } from '@babylonjs/lite'
+import { failed, watchApp } from './trouble'
 import {
   type App,
   type AssetHandle,
@@ -403,6 +404,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     eye.transform.localPosition.set(0, away * Math.sin(slope), -away * Math.cos(slope))
     eye.transform.lookAt({ x: 0, y: 0, z: 0 })
   }
+  watchApp(app)
   const low = lowSpec()
   const watch = frameWatch()
   const calm = unhurried(app, upkeep(app))
@@ -416,11 +418,16 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     }
   }
   eye.addComponent(FrameDriver).onFrame = dt => {
-    calm()
-    watch(dt)
-    fit()
-    turnEarly()
-    onFrame(dt)
+    // Caught here, as the engine would log the same failure on every picture from now on.
+    try {
+      calm()
+      watch(dt)
+      fit()
+      turnEarly()
+      onFrame(dt)
+    } catch (error) {
+      failed(error)
+    }
   }
   const sun = app.world.createEntity('sun')
   // In full the sun is lower, like late afternoon, so things throw longer shadows.
@@ -572,8 +579,13 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     },
     pose: (clip, t) => {
       if (!state) return
-      flushAttachments(state)
-      applyPose(state, clip, t)
+      // A pose is only how something looks, so one that cannot be struck must not stop the game's step partway.
+      try {
+        flushAttachments(state)
+        applyPose(state, clip, t)
+      } catch (error) {
+        failed(error)
+      }
     },
     attach: (bone, child) => {
       if (!state || child.entity.isDestroyed) return false
