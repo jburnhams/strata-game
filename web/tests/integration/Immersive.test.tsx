@@ -230,4 +230,87 @@ describe('full screen', () => {
     expect(button()).toHaveAttribute('aria-pressed', 'true')
     vi.restoreAllMocks()
   })
+
+  it('gives Silly Theatre the window, with its controls floating, and back again', async () => {
+    device('coarse', 'landscape')
+    screenOf(null)
+    const { user } = openApp('/games/silly-theatre')
+    const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(document.querySelector('[data-full]')).not.toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+    expect(screen.getByRole('heading', { name: '1. Pick the animal' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Let the frog jump!')
+    expect(screen.queryByRole('button', { name: 'Real-world facts' })).not.toBeInTheDocument()
+    // Editing updates the strip while Clear sits directly beside Go.
+    await user.click(screen.getByRole('button', { name: 'frog' }))
+    expect(screen.getByRole('button', { name: 'Blank 1, frog' })).toBeInTheDocument()
+    const clearBtn = screen.getByRole('button', { name: 'Clear' })
+    const goBtn = screen.getByRole('button', { name: 'Go' })
+    expect(clearBtn).toHaveTextContent('')
+    expect(clearBtn.nextElementSibling).toBe(goBtn)
+    await user.click(goBtn)
+    expect(screen.getByRole('button', { name: 'Again' })).toBeEnabled()
+    expect(screen.getByRole('status')).not.toHaveTextContent('Let the frog jump!')
+    // Reading level in full screen hides the hover-to-hear helper line.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    fireEvent.click(within(screen.getByRole('listitem', { name: 'Read all about it' })).getByRole('button', { name: 'Open' }), {
+      detail: 0,
+    })
+    await user.click(screen.getByRole('button', { name: 'Level 1, Read the words!' }))
+    expect(screen.queryByText('Hover or tap any word to hear it.')).not.toBeInTheDocument()
+    // Free stage floats Tense over the edge and works in full screen.
+    await user.click(screen.getByRole('button', { name: 'Free stage' }))
+    expect(screen.getByRole('radiogroup', { name: 'Tense' })).toBeInTheDocument()
+    await user.click(toggle)
+    expect(document.querySelector('[data-full]')).toBeNull()
+  }, 60_000)
+
+  it('keeps Silly Theatre compact on a phone held sideways, with Clear beside Go', async () => {
+    device('coarse', 'landscape', 'max-height')
+    screenOf(null)
+    const { user } = openApp('/games/silly-theatre')
+    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+    expect(document.querySelector('[data-full]')).not.toBeNull()
+    const clearBtn = screen.getByRole('button', { name: 'Clear' })
+    const goBtn = screen.getByRole('button', { name: 'Go' })
+    expect(clearBtn).toHaveTextContent('')
+    expect(goBtn).toHaveTextContent('')
+    expect(clearBtn.nextElementSibling).toBe(goBtn)
+    await user.click(screen.getByRole('button', { name: 'frog' }))
+    await user.click(goBtn)
+    expect(screen.getByRole('button', { name: 'Go again' })).toHaveTextContent('')
+    // A mixed-hint request with 6 slots turns on the crowded landscape layout for a request.
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    fireEvent.click(within(screen.getByRole('listitem', { name: 'How does it go?' })).getByRole('button', { name: 'Open' }), {
+      detail: 0,
+    })
+    await user.click(screen.getByRole('button', { name: 'Level 3, A blue hat' }))
+    await user.click(screen.getByRole('button', { name: 'blue' }))
+    expect(screen.getByRole('button', { name: 'Blank 1, blue' })).toBeInTheDocument()
+    // Free stage with >3 words turns on the crowded landscape layout.
+    await user.click(screen.getByRole('button', { name: 'Free stage' }))
+    for (const word of ['bear', 'jumps', 'cat', 'sings']) {
+      await user.click(screen.getByRole('button', { name: word }))
+    }
+    expect(screen.getByRole('button', { name: 'Word 4, sings' })).toBeInTheDocument()
+  }, 60_000)
+
+  it('starts Silly Theatre windowed on a phone held upright and toggles full screen', async () => {
+    device('max-width')
+    screenOf(null)
+    const { user } = openApp('/games/silly-theatre')
+    const toggle = await screen.findByRole('button', { name: 'Full screen' }, { timeout: 20_000 })
+    expect(document.querySelector('[data-full]')).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Let’s go!' }, { timeout: 20_000 }))
+    const clearBtn = screen.getByRole('button', { name: 'Clear' })
+    const goBtn = screen.getByRole('button', { name: 'Go' })
+    expect(clearBtn).toHaveTextContent('')
+    expect(goBtn).toHaveTextContent('')
+    expect(clearBtn.nextElementSibling).toBe(goBtn)
+    await user.click(toggle)
+    expect(document.querySelector('[data-full]')).not.toBeNull()
+    await user.click(toggle)
+    expect(document.querySelector('[data-full]')).toBeNull()
+  }, 60_000)
 })

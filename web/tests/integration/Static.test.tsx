@@ -127,6 +127,8 @@ describe('the static edition', () => {
     // The finished game is above the drafts' heading, the maze below it.
     const heading = screen.getByRole('heading', { name: 'Draft games' })
     expect(heading.compareDocumentPosition(screen.getByRole('link', { name: 'Play Post Island' }))).toBe(Node.DOCUMENT_POSITION_PRECEDING)
+    const maze = screen.getByRole('link', { name: 'Play The Treasure Maze' })
+    expect(heading.compareDocumentPosition(maze)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     await user.click(screen.getByRole('link', { name: 'Play The Treasure Maze' }))
     expect(await screen.findByRole('button', { name: 'Chapters' }, { timeout: 20_000 })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Surprise/ })).not.toBeInTheDocument()

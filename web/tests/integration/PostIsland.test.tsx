@@ -465,6 +465,8 @@ describe('Post Island', () => {
     expect(plan()).toHaveLength(7)
     key('ArrowRight')
     await user.click(button('Card 1, Up'))
+    key('ArrowDown') // replaces the picked card in place
+    expect(plan()[0]).toBe('Down')
     key('Backspace') // the picked one, not the last
     expect(plan().at(-1)).toBe('Right')
   })
