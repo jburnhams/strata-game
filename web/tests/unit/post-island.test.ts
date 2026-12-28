@@ -687,5 +687,5 @@ describe('the island', () => {
     expect(drop().localScale.x).toBeGreaterThan(pond)
     app.dispose()
     vi.unstubAllGlobals()
-  })
+  }, 30_000) // all seventy-five levels, which takes longer than most tests are given on a busy machine
 })

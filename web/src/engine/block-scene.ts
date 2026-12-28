@@ -34,6 +34,8 @@ import {
   type ScriptCallbacks,
   Vec3,
 } from '@ignifx/core'
+import { unhurried } from './pace'
+import { upkeep } from './upkeep'
 import { frameWatch, lowSpec } from './quality'
 
 // A 3D scene of plain coloured shapes and of models from Etch, where a shape can stand in for a model that is missing.
@@ -385,7 +387,9 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   }
   const low = lowSpec()
   const watch = frameWatch()
+  const calm = unhurried(app, upkeep(app))
   eye.addComponent(FrameDriver).onFrame = dt => {
+    calm()
     watch(dt)
     fit()
     onFrame(dt)
