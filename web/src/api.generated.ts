@@ -799,9 +799,9 @@ export interface components {
              */
             facing: "up" | "right" | "down" | "left";
             /** Given */
-            given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4")[];
+            given: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4" | "until" | "if_low")[];
             /** Hand */
-            hand: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4")[];
+            hand: ("up" | "right" | "down" | "left" | "forward" | "turn_left" | "turn_right" | "jump" | "up_two" | "right_two" | "down_two" | "left_two" | "loop_2" | "loop_3" | "loop_4" | "until" | "if_low")[];
             /** Id */
             id: string;
             /**

@@ -34,10 +34,20 @@ const dealt = (useAll: boolean, all: boolean) => {
     ? `Play every card in your hand to ${where}. Then press Go.`
     : `You have more cards than you need. Pick the ones that ${where}, then press Go.`
 }
-/** What a loop does, when there is one. */
+/** What the clever cards do, when there are any. */
 const LOOPY = ['The purple card does the next card again and again.', 'The purple card does the next two cards, over and over.'] as const
-const loopy = ({ body = 1 }: Level) => LOOPY[body - 1]!
-const loops = ({ hand, given }: Level) => [...(hand ?? []), ...given].some(card => timesOf(card))
+const ON = [
+  'The purple card keeps on doing the next card, until something is in the way.',
+  'The purple card keeps on doing the next two cards, until something is in the way.',
+] as const
+const LOOK_AHEAD = 'The orange card looks ahead. Water or a log? Do the next card. If not, the one after.'
+/** What is said of them, before what to do. An if comes in loops that have been met already, so only it is new. */
+function clever({ hand = [], given, body = 1 }: Level): string {
+  const cards = [...hand, ...given]
+  if (cards.includes('if_low')) return `${LOOK_AHEAD} `
+  if (cards.includes('until')) return `${ON[body - 1]} `
+  return cards.some(card => timesOf(card)) ? `${LOOPY[body - 1]} ` : ''
+}
 /** Said for pressing Go with cards still in a hand that has to be played. */
 export const NOT_YET = 'Not yet! Play every card in your hand first.'
 
@@ -81,7 +91,7 @@ function warn(level: Level): string | null {
 export function ask(level: Level): string {
   const { kind, stops, in_order, squares, answer } = level
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
-  const first = loops(level) ? `${loopy(level)} ` : ''
+  const first = clever(level)
   if (kind === 'predict') return first + PREDICT
   if (level.hand?.length) return first + dealt(level.use_all === true, Boolean(stops))
   if (squares) return squaresFor(squares, Boolean(stops))
@@ -161,7 +171,7 @@ export const LINES: readonly string[] = [
   ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(squares => [squaresFor(squares, false), squaresFor(squares, true)]),
   ...[BOTH, HERS, ...Object.values(ONE_WAY)].map(first => `${first} ${DELIVER}`),
   ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),
-  ...LOOPY.flatMap(first =>
+  ...[...LOOPY, ...ON, LOOK_AHEAD].flatMap(first =>
     [PREDICT, ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)])].map(then => `${first} ${then}`),
   ),
   NOT_YET,

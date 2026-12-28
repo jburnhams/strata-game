@@ -17,4 +17,6 @@ export const CARD_NAMES: Record<Card, string> = {
   loop_2: 'Do it two times',
   loop_3: 'Do it three times',
   loop_4: 'Do it four times',
+  until: 'Keep going',
+  if_low: 'Look ahead',
 }

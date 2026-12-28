@@ -9,6 +9,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `assets.ts`, `scene.ts`, `ambient.ts`: 28 new Etch models (scripts: strata-agent `made/models/ground_1.py`). A weak device draws none of them, as before.
 - Still drawn from code: the board itself (tiles, cliffs, water, holes), gates, buttons, mats, flags and planks.
 
+## 2026-12-28 (Post Island has its voice back)
+
+**What the orange card does is said more shortly.** With what to do after it, it came to more than the 200 characters that the speech service takes, which refused the whole list, so nothing in the game was spoken aloud. A test now holds every published line to that length.
+
+## 2026-12-27 (Post Island: keep going, and look ahead)
+
+**Two more chapters: a loop that goes on until something is in the way, and a card that looks ahead and picks what to do.** Asked: "having finite cards, the more complex cards like a double move, or a conditional, or an until or a loop".
+
+- "Keep going!": `until` does the next card or two until a tree, a house, a log, a shut gate or the edge is in the way. Water is not, so she can still walk into that.
+- "Hop or step?": `if_low`, the orange card, does the first card after it with water or a log ahead, and otherwise the second. In a loop, the one short plan hops over whatever is in a long row.
+- What a plan comes to now depends on where she is, so `run` works it out as it goes, in both `rules.ts` and `post_island.py` (`trace`).
+- The map maker starts a level with an if from a long straight way with something low on it, as those are not come upon by chance.
+- Twelve maps made by hand, ten new kinds of made-up level: seventy-five in all, ladder version 9.
+
 ## 2026-12-28 (Post Island faces straight on again)
 
 **The island is no longer turned.** Asked: "I only meant isometric as a reference to art style, please put back with same orientation so up and left and right still have clear meanings". The long lens and richer colours stay.

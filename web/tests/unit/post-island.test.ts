@@ -2,7 +2,7 @@ import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
-import { acts, type Card, leftOf, type Level, LEVELS, loopAt, run, solve, unplayed } from '../../src/games/post-island/rules'
+import { type Card, ifAt, leftOf, type Level, LEVELS, loopAt, run, solve, unplayed } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { opening } from '../../src/chapters/words'
 import { CHAPTERS } from '../../src/games/post-island/chapters'
@@ -182,24 +182,27 @@ describe('the rules', () => {
 })
 
 describe('big steps and loops', () => {
-  const doing = (one: Level, plan: string) => acts(one, cards(plan)).map(({ card, at, pass }) => `${at} ${card}${pass ? ` ${pass}` : ''}`)
+  const row = '.'.repeat(15)
+  const open = small([...Array<string>(7).fill(row), '.......S.......', ...Array<string>(7).fill(row)])
+  const doing = (one: Level, plan: string) =>
+    run(one, cards(plan)).moves.map(({ card, at, pass }) => `${at} ${card}${pass ? ` ${pass}` : ''}`)
   const line = small(['S...G'])
 
   it('takes a big step as two, either of which can go wrong', () => {
-    expect(doing(line, 'up_two right')).toEqual(['0 up', '0 up', '1 right'])
+    expect(doing(open, 'up_two right')).toEqual(['0 up', '0 up', '1 right'])
     expect(run(line, cards('right_two right_two')).end).toBe('delivered')
     const wet = run(small(['S.~.G']), cards('right_two right'))
     expect([wet.end, wet.moves.length, wet.moves.at(-1)!.at]).toEqual(['splash', 2, 0])
   })
 
   it('goes round a loop with the card or cards after it', () => {
-    expect(doing(line, 'loop_2 right up')).toEqual(['1 right 1', '1 right 2', '2 up'])
-    expect(doing({ ...line, body: 2 }, 'down loop_2 right up_two')).toEqual(
+    expect(doing(open, 'loop_2 right up')).toEqual(['1 right 1', '1 right 2', '2 up'])
+    expect(doing({ ...open, body: 2 }, 'down loop_2 right up_two')).toEqual(
       '2 right 1,3 up 1,3 up 1,2 right 2,3 up 2,3 up 2'.split(',').toSpliced(0, 0, '0 down'),
     )
-    expect(doing({ ...line, body: 2 }, 'loop_3 right')).toEqual(['1 right 1', '1 right 2', '1 right 3']) // not full yet
-    expect(doing(line, 'loop_4')).toEqual([])
-    expect(doing(line, 'loop_2 loop_3 up right')).toHaveLength(7) // one in another
+    expect(doing({ ...open, body: 2 }, 'loop_3 right')).toEqual(['1 right 1', '1 right 2', '1 right 3']) // not full yet
+    expect(doing(open, 'loop_4')).toEqual([])
+    expect(doing(open, 'loop_2 loop_3 up right')).toHaveLength(7) // one in another
     expect(run(line, cards('loop_4 right')).end).toBe('delivered')
   })
 
@@ -222,6 +225,46 @@ describe('big steps and loops', () => {
       expect(LINES).toContain(ask(one))
     }
     expect(ask({ ...line, hand: cards('right right_two') })).not.toContain('purple')
+  })
+
+  it.each([
+    ['S...T', 'until right', 'stopped short', 3],
+    ['S...', 'until right', 'stopped short', 3], // the edge is in the way too
+    ['S..~', 'until right', 'splash', 3], // water is not
+    ['S.GH', 'until right', 'delivered', 2],
+    ['S..', 'until', 'stopped short', 0],
+    ['S..', 'until left', 'stopped short', 0],
+  ])('goes on until something is in the way: %s with %s', (map, plan, end, x) => {
+    const found = run(small([map]), cards(plan))
+    expect([found.end, found.place.x]).toEqual([end, x])
+  })
+
+  it('stops going round and round where nothing will stop her', () => {
+    const spin = small(['S..'], { cards: 'turn' })
+    expect(run(spin, cards('until turn_left')).moves).toHaveLength(4)
+    expect(run(spin, cards('until loop_2 turn_left')).moves).toHaveLength(4)
+  })
+
+  it('looks ahead, and does one card or the other', () => {
+    const hop = (map: string, plan: string) => doing(small([map], { cards: 'turn', jump: true }), plan)
+    expect(hop('S.~.L.GH', 'until if_low jump forward')).toEqual(['3 forward 1', '2 jump 2', '2 jump 3', '3 forward 4'])
+    expect(hop('S.~.', 'if_low jump forward if_low jump forward')).toEqual(['2 forward', '4 jump'])
+    expect(hop('S~..', 'if_low forward')).toEqual(['1 forward']) // the second card is not there yet
+    expect(hop('S...', 'if_low forward')).toEqual([])
+  })
+
+  it('knows which squares go with an if, in a loop or not', () => {
+    const where = (plan: string) => [0, 1, 2, 3, 4].map(index => ifAt(line, cards(plan), index))
+    expect(where('until if_low jump')).toEqual([undefined, 1, 1, 1, undefined])
+    expect([0, 1, 2, 3, 4].map(index => loopAt(line, cards('until if_low jump'), index))).toEqual([0, 0, 0, 0, undefined])
+  })
+
+  it('says what the orange card does, and what stops the purple one', () => {
+    const said = ask({ ...line, hand: cards('jump forward if_low until') })
+    expect(said).toMatch(/^The orange card looks ahead\. /)
+    const on = ask({ ...line, hand: cards('right until') })
+    expect(on).toMatch(/^The purple card keeps on doing the next card, until something is in the way\. /)
+    for (const one of [said, on]) expect(LINES).toContain(one)
   })
 })
 
