@@ -1,6 +1,6 @@
 // Every line the shop can say, for any order there is, so that all of it is recorded before anybody hears it. Lines made only
 // for the orders of one run were still being made when they were wanted, and the browser's own voice said them instead.
-import { between, count, extraOf, HERE, lineFor, lookFor, more, onTop, ready, share, sizes, unmarked, warmHelp } from './help'
+import { between, count, extraOf, HERE, lineFor, lookFor, more, onTop, ready, FACTS, share, sizes, unmarked, warmHelp } from './help'
 import { chapterLines } from '../../chapters'
 import { CHAPTERS } from './chapters'
 import { LESSON } from './lesson'
@@ -80,6 +80,7 @@ function pieces(): string[] {
 /** What Bramble says to help. */
 const helps = (): string[] => [
   ready.say,
+  ...Object.values(FACTS),
   HERE,
   sizes(3, 1),
   sizes(5, 3),

@@ -16,7 +16,9 @@ export const spoken = (text: string) => text.replace(/\bml\b/, 'millilitres')
 
 /** An order in the pieces it is recorded in, so that a few hundred clips say every order there is. */
 export const phrases = (text: string) =>
-  text.split(/(?<=^Watch\.) | (?=of (?:giggles|moonlight|wobble|thunder|rainbow|cloud|feathers|echo)\b|and \d(?!\d* on the)|at \d|please)/)
+  text.split(
+    /(?<=^Watch\.) |(?<=please!) | (?=of (?:giggles|moonlight|wobble|thunder|rainbow|cloud|feathers|echo)\b|and \d(?!\d* on the)|at \d|please)/,
+  )
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 

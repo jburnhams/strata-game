@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import made from '../../src/mocks/potion-shop-runs.json'
-import { countTo, helpFor, reads } from '../../src/games/potion-shop/help'
+import { countTo, helpFor, reads, factsFor } from '../../src/games/potion-shop/help'
 import {
   type Jug,
   judge,
@@ -97,6 +97,13 @@ describe('the rules', () => {
 })
 
 describe('help', () => {
+  it('adds what parts of a jug come to, where the jug has lines and no numbers', () => {
+    const thirds = order({ ...PLAIN, top: 6, mark: 2 }, [{ thing: 'echo', amount: 6, asked: 'three thirds of a jug' }])
+    expect(factsFor(thirds)).toBe('Three thirds make one whole jug.')
+    expect(factsFor({ ...thirds, jug: { ...thirds.jug, number: 2 } })).toBe('')
+    expect(factsFor(order(thirds.jug, [{ thing: 'echo', amount: 2, asked: '2 scoops' }]))).toBe('')
+  })
+
   it('names a value half way between two numbers as that', () => {
     const jug: Scale = { top: 500, mark: 50, number: 100, step: 25, unit: 'ml' }
     const asked = order(jug, [{ thing: 'echo', amount: 350, asked: '350 ml' }])
