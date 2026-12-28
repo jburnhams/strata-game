@@ -15,6 +15,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - Tests: **new** `pace.test.ts` and `upkeep.test.ts`; `room.test.ts` and `quality.test.ts`.
 - `tests/unit/test_post_island.py`, `tests/utils/post_island_runs.py`: the browser's maps are checked a level at a time and not all in one test, which ran past its five minutes on a busy CI machine. The two longest web tests are given longer for the same reason.
 
+## 2026-12-28 (Post Island: a meadow of many plants, all from Etch)
+
+**The ground has many kinds of grass, flowers, mushrooms and stones, and the boats, gulls, butterflies and cliff stones are models too.** Asked: "Need far more varied little flowers and grass etc on the ground; similar total amount. Ensure all assets in and fetched from etch".
+
+- `assets.ts`, `scene.ts`, `ambient.ts`: 28 new Etch models (scripts: strata-agent `made/models/ground_1.py`). A weak device draws none of them, as before.
+- Still drawn from code: the board itself (tiles, cliffs, water, holes), gates, buttons, mats, flags and planks.
+
 ## 2026-12-28 (The Treasure Maze: chapter map and bonus mazes)
 
 **The maze uses the shared chapter map.** Asked: "Chapters and levels need to be common strata game code", then "Deploy and continue work".
