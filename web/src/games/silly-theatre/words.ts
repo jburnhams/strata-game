@@ -172,7 +172,6 @@ function tokenizeVocab(text: string): string[] | null {
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-  if (words.length === 0) return null
   const out: string[] = []
   let i = 0
   while (i < words.length) {

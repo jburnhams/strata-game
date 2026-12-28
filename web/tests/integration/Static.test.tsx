@@ -180,7 +180,8 @@ describe('the static edition', () => {
       http.get('*/speech.json', () => HttpResponse.json({})),
       http.get('*/api/theatre-world.json', ({ request }) => {
         asked.push(request.url)
-        return HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring: [] })
+        const colouring = [{ concept_id: TAXONOMY_CONCEPT_FIXTURES[0]!.id, colours: ['brown'] }]
+        return HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring })
       }),
       http.get('*/api/etch_*', () => new HttpResponse(null, { status: 404 })),
     )
