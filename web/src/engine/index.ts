@@ -2,7 +2,6 @@
 // from ignifx to our own code without any game changing (tests/unit/engine.test.ts holds the line).
 export { type Act, type Acts, createActs } from './acts'
 export { type MeshData, packed, readGlb } from './mesh-data'
-export { lowSpec } from './quality'
 export { createPlayhead, type Playhead, sequence, type Sequence, type SequenceClip } from './timeline'
 export {
   type Block,
