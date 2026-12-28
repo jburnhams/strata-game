@@ -207,12 +207,24 @@ describe('openBlockScene', () => {
     const body = app.world.findByName('body')!
     expect(body.getComponent(Model)).not.toBeNull()
     expect(() => there.swing('left arm', [0, 0], 30)).not.toThrow() // an empty model has no parts
-    expect(() => there.turnPart('hand', 'z', 30)).not.toThrow()
+    // A clock's hand asked to turn before the model has its parts is turned once it has, to where it was last asked.
+    const set = vi.fn()
+    there.turnPart('hand', 'z', 30)
+    there.turnPart('hand', 'z', 180)
+    app.step(1 / 60)
+    expect(set).not.toHaveBeenCalled()
+    const parts = vi.spyOn(Model.prototype, 'nodes', 'get').mockReturnValue(new Map([['hand', { rotationQuaternion: { set } }]]) as never)
+    app.step(1 / 60)
+    app.step(1 / 60)
+    expect(set).toHaveBeenCalledExactlyOnceWith(0, 0, 1, expect.closeTo(0))
+    there.turnPart('hand', 'x', 180)
+    expect(set).toHaveBeenLastCalledWith(1, 0, 0, expect.closeTo(0))
+    parts.mockRestore()
     expect(body.transform.localScale.x).toBe(2)
     expect(there.entity.transform.position.x).toBe(1)
 
     // Clearing the level first leaves nothing to put them on.
-    scene.model('3.glb', { instead })
+    scene.model('3.glb', { instead }).turnPart('hand', 'z', 30)
     scene.model('4.glb', { instead })
     scene.clear()
     app.step(1 / 60)

@@ -1,13 +1,15 @@
 import type {
-  WorldBuildingSummary,
   WorldDistrictSlice,
   WorldFurniture,
   WorldInteriorPayload,
   WorldItemInstance,
-  WorldNetworkEdge,
   WorldNetworkNode,
+  WorldPlacedBuilding,
 } from '../../api'
 import { canonicalToEnginePos, isPointInsideVolume, type Vec3Tuple } from '../../engine'
+import { findPath } from '../../town'
+
+export { findPath }
 
 // Pure deterministic navigation, collision, A* pathfinding, and BDDL container evaluation for Market World.
 // Zero DOM/WebGPU imports so every rule runs identically in Node unit tests and browser gameplay.
@@ -117,7 +119,7 @@ export function zoomBirdsEye(state: BirdsEyeState, deltaY: number): { state: Bir
   }
 }
 
-export function focusOnBuilding(state: BirdsEyeState, building: WorldBuildingSummary): BirdsEyeState {
+export function focusOnBuilding(state: BirdsEyeState, building: WorldPlacedBuilding): BirdsEyeState {
   return {
     ...state,
     focusX: building.x,
@@ -128,77 +130,16 @@ export function focusOnBuilding(state: BirdsEyeState, building: WorldBuildingSum
 }
 
 /** Rotate a building's local footprint `(width_m, depth_m)` by multiples of 90° (or general yaw AABB). */
-export function buildingFootprintHalfExtents(building: WorldBuildingSummary): readonly [hx: number, hz: number] {
+export function buildingFootprintHalfExtents(building: WorldPlacedBuilding): readonly [hx: number, hz: number] {
   const rad = building.yaw_deg * DEG
   const c = Math.abs(Math.cos(rad))
   const s = Math.abs(Math.sin(rad))
-  return [(building.width_m * c + building.depth_m * s) * 0.5, (building.width_m * s + building.depth_m * c) * 0.5]
+  const [widthM, , depthM] = building.size_m
+  return [(widthM * c + depthM * s) * 0.5, (widthM * s + depthM * c) * 0.5]
 }
 
-export function findNetworkPath(
-  nodes: readonly WorldNetworkNode[],
-  edges: readonly WorldNetworkEdge[],
-  startId: string,
-  goalId: string,
-): string[] {
-  const byId = new Map(nodes.map(n => [n.id, n]))
-  if (!byId.has(startId) || !byId.has(goalId)) return []
-  if (startId === goalId) return [startId]
-
-  const adj = new Map<string, { to: string; w: number }[]>()
-  for (const n of nodes) adj.set(n.id, [])
-  for (const e of edges) {
-    const a = byId.get(e.start)
-    const b = byId.get(e.end)
-    if (!a || !b) continue
-    const w = Math.hypot(b.x - a.x, b.z - a.z)
-    adj.get(e.start)!.push({ to: e.end, w })
-    adj.get(e.end)!.push({ to: e.start, w })
-  }
-
-  const goal = byId.get(goalId)!
-  const distToGoal = (id: string) => {
-    const n = byId.get(id)!
-    return Math.hypot(goal.x - n.x, goal.z - n.z)
-  }
-
-  const open = new Set<string>([startId])
-  const cameFrom = new Map<string, string>()
-  const gScore = new Map<string, number>([[startId, 0]])
-  const fScore = new Map<string, number>([[startId, distToGoal(startId)]])
-
-  while (open.size > 0) {
-    let current = ''
-    let bestF = Number.POSITIVE_INFINITY
-    for (const id of open) {
-      const f = fScore.get(id)!
-      if (f < bestF) {
-        bestF = f
-        current = id
-      }
-    }
-    if (current === goalId) {
-      const path = [current]
-      let prev = cameFrom.get(current)
-      while (prev !== undefined) {
-        path.push(prev)
-        prev = cameFrom.get(prev)
-      }
-      path.reverse()
-      return path
-    }
-    open.delete(current)
-    for (const edge of adj.get(current)!) {
-      const tentative = gScore.get(current)! + edge.w
-      if (tentative < (gScore.get(edge.to) ?? Number.POSITIVE_INFINITY)) {
-        cameFrom.set(edge.to, current)
-        gScore.set(edge.to, tentative)
-        fScore.set(edge.to, tentative + distToGoal(edge.to))
-        open.add(edge.to)
-      }
-    }
-  }
-  return []
+export function findWorldPath(slice: WorldDistrictSlice, startId: string, goalId: string): string[] {
+  return findPath(slice.town.network, startId, goalId)
 }
 
 export function nearestNetworkNode(nodes: readonly WorldNetworkNode[], x: number, z: number): WorldNetworkNode | null {
@@ -215,7 +156,8 @@ export function nearestNetworkNode(nodes: readonly WorldNetworkNode[], x: number
 }
 
 export function streetStartState(slice: WorldDistrictSlice, nodeId?: string): StreetState {
-  const chosen = slice.network_nodes.find(n => n.id === (nodeId ?? slice.start_node_id)) ?? slice.network_nodes[0]
+  const nodes = slice.town.network.nodes
+  const chosen = nodes.find(n => n.id === (nodeId ?? slice.start_node_id)) ?? nodes[0]
   if (!chosen) return { x: 0, z: 6.5, yawDeg: 180, pitchDeg: 0 }
   return { x: chosen.x, z: chosen.z, yawDeg: 180, pitchDeg: 0 }
 }
@@ -247,18 +189,18 @@ function isStreetBlocked(x: number, z: number, slice: WorldDistrictSlice): boole
   const halfD = slice.depth_m * 0.5 - 1.0
   if (Math.abs(x) > halfW || Math.abs(z) > halfD) return true
 
-  for (const b of slice.buildings) {
+  for (const b of slice.town.buildings) {
     const [hx, hz] = buildingFootprintHalfExtents(b)
     if (Math.abs(x - b.x) < hx + PLAYER_RADIUS && Math.abs(z - b.z) < hz + PLAYER_RADIUS) return true
   }
 
   let onBridge = false
   let onWater = false
-  for (const p of slice.terrain) {
+  for (const p of slice.town.grid.patches) {
     const inside = Math.abs(x - p.x) <= p.width_m * 0.5 && Math.abs(z - p.z) <= p.depth_m * 0.5
     if (!inside) continue
     if (p.surface === 'bridge') onBridge = true
-    if (!p.walkable) onWater = true
+    if (p.surface === 'water') onWater = true
   }
   return onWater && !onBridge
 }
@@ -296,16 +238,12 @@ export function stepStreetWalk(state: StreetState, input: WalkInput, dt: number,
   return { ...state, x, z, yawDeg }
 }
 
-export function nearbyEnterableDoor(
-  state: StreetState,
-  buildings: readonly WorldBuildingSummary[],
-  maxDist = 4.5,
-): WorldBuildingSummary | null {
-  let best: WorldBuildingSummary | null = null
+export function nearbyEnterableDoor(state: StreetState, slice: WorldDistrictSlice, maxDist = 4.5): WorldPlacedBuilding | null {
+  let best: WorldPlacedBuilding | null = null
   let bestDist = maxDist
-  for (const b of buildings) {
-    if (!b.enterable) continue
-    const d = Math.hypot(state.x - b.door.x, state.z - b.door.z)
+  for (const b of slice.town.buildings) {
+    if (!slice.buildings_meta[b.id]!.enterable) continue
+    const d = Math.hypot(state.x - b.door_world[0], state.z - b.door_world[2])
     if (d <= bestDist) {
       bestDist = d
       best = b

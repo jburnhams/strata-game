@@ -24,6 +24,8 @@ describe('api helpers', () => {
     expect(etchPictureUrl('cat', 64)).toBe('/api/etch/v1/pictures/cat?format=svg&background=transparent')
     expect(etchPictureUrl('cat', 64, 'noto')).toBe('/api/etch/v1/pictures/cat?format=svg&background=transparent&look=noto')
     expect(etchInstanceUrl(7)).toBe('/api/etch/v1/instances/7/model.glb')
+    expect(etchInstanceUrl(7, '#aabbcc', 'low')).toBe('/api/etch/v1/instances/7/model.glb?colour=%23aabbcc&detail=low')
+    expect(etchInstanceUrl(7, undefined, 'full')).toBe('/api/etch/v1/instances/7/model.glb?detail=full')
     expect(etchSoundUrl(7)).toBe('/api/etch/v1/sounds/7.wav')
     expect(etchModelUrl('chair')).toBe('/api/etch/v1/models/chair/model.glb')
     expect(etchModelUrl('chair', 'oak', 'low')).toBe('/api/etch/v1/models/chair/model.glb?variant=oak&detail=low')

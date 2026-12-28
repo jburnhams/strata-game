@@ -18,11 +18,14 @@ export type ProgressOut = Schema<'ProgressOut'>
 export type Folder = Schema<'Folder'>
 export type SystemStatus = Schema<'StrataGameSystemInfo'>
 export type WorldDistrictSlice = Schema<'WorldDistrictSlice'>
-export type WorldBuildingSummary = Schema<'WorldBuildingSummary'>
-export type WorldTerrainPatch = Schema<'WorldTerrainPatch'>
-export type WorldNetworkNode = Schema<'WorldNetworkNode'>
-export type WorldNetworkEdge = Schema<'WorldNetworkEdge'>
-export type WorldProp = Schema<'WorldProp'>
+export type WorldBuildingMeta = Schema<'WorldBuildingMeta'>
+export type WorldAssetHint = Schema<'WorldAssetHint'>
+export type WorldTownDocument = Schema<'TownDocument'>
+export type WorldPlacedBuilding = Schema<'PlacedBuilding'>
+export type WorldPlacedProp = Schema<'PlacedProp'>
+export type WorldTerrainPatch = Schema<'TerrainPatch'>
+export type WorldNetworkNode = Schema<'NetworkNode'>
+export type WorldNetworkEdge = Schema<'NetworkEdge'>
 export type WorldInteriorPayload = Schema<'WorldInteriorPayload'>
 export type WorldRoom = Schema<'WorldRoom'>
 export type WorldFurniture = Schema<'WorldFurniture'>
@@ -37,7 +40,7 @@ export const keys = {
   scores: (gameSlug: string) => ['scores', gameSlug],
   run: (id: number) => ['run', id],
   progress: (profileId: number | null) => ['progress', profileId],
-  worldTown: ['world', 'town'],
+  worldTown: (complexity: number) => ['world', 'town', complexity] as const,
 } as const
 
 export const profileLimits = { name: 40 } as const
@@ -101,11 +104,16 @@ export const etchModelMetaUrl = (name: string, variant = '') => {
 }
 /** A game's wide picture, for while it loads. */
 export const cardUrl = (slug: string) => (STATIC ? bundled(`cards/${slug}.jpg`) : api.url(`/api/cards/${slug}.jpg`))
-/** One model or sound by its number in Etch, which always means the same bytes. */
-export const etchInstanceUrl = (id: number, colour?: string) =>
-  STATIC
-    ? bundled(`etch/models/${id}${colour ? `-${colour.slice(1)}` : ''}.glb`)
-    : api.url(`/api/etch/v1/instances/${id}/model.glb${colour ? `?colour=${encodeURIComponent(colour)}` : ''}`)
+/** One model or sound by its number in Etch, which always means the same bytes. The public site keeps each model in full
+ * only, so `detail` changes nothing there. */
+export const etchInstanceUrl = (id: number, colour?: string, detail?: string) => {
+  if (STATIC) return bundled(`etch/models/${id}${colour ? `-${colour.slice(1)}` : ''}.glb`)
+  const params = new URLSearchParams()
+  if (colour) params.set('colour', colour)
+  if (detail) params.set('detail', detail)
+  const qs = params.toString()
+  return api.url(`/api/etch/v1/instances/${id}/model.glb${qs ? `?${qs}` : ''}`)
+}
 export const etchSoundUrl = (id: number) => (STATIC ? bundled(`etch/sounds/${id}.mp3`) : api.url(`/api/etch/v1/sounds/${id}.wav`))
 export const storageBaseUrl = (profileId: number, gameSlug: string) =>
   api.url(`/api/profiles/${profileId}/games/${encodeURIComponent(gameSlug)}/storage`)

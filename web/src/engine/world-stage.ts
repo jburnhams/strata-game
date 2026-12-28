@@ -1,9 +1,10 @@
-import { type App, Camera, createRay, Light, Vec3 } from '@ignifx/core'
-import { type BlockScene, openBlockScene, srgb } from './block-scene'
+import { type App, Camera, createRay, Vec3 } from '@ignifx/core'
+import { type BlockScene, openBlockScene } from './block-scene'
 import type { Vec3Tuple } from './frames'
+import { type Board, createScenery, type Lamp, type LampOptions } from './scenery'
 
-// Reusable world-explorer 3D scene built on `openBlockScene`: smooth camera glides, a pure time-of-day sky/sun model
-// (shared by Market World and future Turn the Day), and deterministic ray-AABB picking with ground-plane fallback.
+// Reusable world-explorer 3D scene built on `openBlockScene` + shared `createScenery` primitives:
+// smooth camera glides, equirectangular sky dome & lamps (shared with Turn the Day), and deterministic ray-AABB picking.
 
 export type WorldPickTarget = {
   readonly id: string
@@ -16,79 +17,35 @@ export type WorldPickHit =
   | { readonly kind: 'target'; readonly target: WorldPickTarget; readonly distance: number; readonly point: Vec3Tuple }
   | { readonly kind: 'ground'; readonly point: Vec3Tuple }
 
-export type DaylightState = {
-  readonly minutes: number
-  readonly sky: string
-  readonly sunPos: Vec3Tuple
-  readonly sunIntensity: number
-  readonly sunColour: string
-  readonly skyIntensity: number
-  readonly skyColour: string
-  readonly lampGlow: number
-}
-
 export type WorldSceneOptions = {
   readonly initialFrom: Vec3Tuple
   readonly initialAt: Vec3Tuple
   readonly fov?: number
-  readonly minutes?: number
-  readonly onLampGlow?: (glow: number) => void
+  readonly sky?: string
 }
 
 export type WorldScene = Omit<BlockScene, 'setCamera'> & {
   readonly setCamera: (from: Vec3Tuple, at: Vec3Tuple, fov?: number, smoothSeconds?: number) => void
-  readonly setTimeOfDay: (minutes: number) => DaylightState
+  readonly cameraEye: () => Vec3Tuple
+  readonly lamp: (options: LampOptions) => Lamp
+  readonly board: (
+    size: readonly [number, number],
+    pixels: readonly [number, number],
+    draw: (on: CanvasRenderingContext2D) => void,
+  ) => Board
+  readonly skyDome: (radius: number, pixels: readonly [number, number], draw: (on: CanvasRenderingContext2D) => void) => Board
   readonly registerPickTarget: (target: WorldPickTarget) => void
   readonly clearPickTargets: () => void
   readonly pickAt: (normX: number, normY: number) => WorldPickHit | null
   readonly dispose: () => void
 }
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 const ease = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: Vec3Tuple, b: Vec3Tuple, t: number): Vec3Tuple => [
   a[0] + (b[0] - a[0]) * t,
   a[1] + (b[1] - a[1]) * t,
   a[2] + (b[2] - a[2]) * t,
 ]
-
-function mixHex(a: string, b: string, t: number): string {
-  const c = clamp01(t)
-  const ch = (hex: string, i: number) => Number.parseInt(hex.slice(i, i + 2), 16)
-  const part = (i: number) =>
-    Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * c)
-      .toString(16)
-      .padStart(2, '0')
-  return `#${part(1)}${part(3)}${part(5)}`
-}
-
-/** Pure function mapping minutes of day (`[0, 1440)`) to sky, sun arc, ambient fill, and lamp glow. */
-export function daylightAt(rawMinutes: number): DaylightState {
-  const minutes = ((rawMinutes % 1440) + 1440) % 1440
-  const dayFactor = Math.max(0, Math.sin(((minutes - 360) / 720) * Math.PI))
-  const angle = ((minutes - 360) / 720) * Math.PI
-  const sunX = -Math.cos(angle) * 34
-  const sunY = Math.max(5, Math.sin(angle) * 38)
-  const sunZ = 18
-  const twilight = Math.max(0, 1 - Math.abs(dayFactor - 0.25) / 0.25) * (minutes >= 300 && minutes <= 1260 ? 1 : 0)
-
-  const skyBase = mixHex('#141c2e', '#9ec9f0', dayFactor)
-  const sky = mixHex(skyBase, '#e09a78', twilight * 0.48)
-  const sunColour = mixHex('#b7c8e8', '#fff4d6', Math.min(1, dayFactor * 1.4))
-  const skyColour = mixHex('#435378', '#e6f0ff', dayFactor)
-  const lampGlow = clamp01(1 - dayFactor * 1.8)
-
-  return {
-    minutes,
-    sky,
-    sunPos: [sunX, sunY, sunZ],
-    sunIntensity: 0.45 + dayFactor * 2.35,
-    sunColour,
-    skyIntensity: 0.35 + dayFactor * 0.85,
-    skyColour,
-    lampGlow,
-  }
-}
 
 /** Ray-AABB intersection returning entry distance `>= 0`, or `null` on miss. */
 export function intersectRayAabb(origin: Vec3Tuple, dir: Vec3Tuple, center: Vec3Tuple, size: Vec3Tuple): number | null {
@@ -122,7 +79,6 @@ export function intersectRayGround(origin: Vec3Tuple, dir: Vec3Tuple, planeY = 0
 }
 
 export function openWorldScene(app: App, onFrame: (dt: number) => void, options: WorldSceneOptions): WorldScene {
-  const startDay = daylightAt(options.minutes ?? 660)
   const initialFov = options.fov ?? 45
   let startFrom: Vec3Tuple = options.initialFrom
   let startAt: Vec3Tuple = options.initialAt
@@ -149,21 +105,14 @@ export function openWorldScene(app: App, onFrame: (dt: number) => void, options:
       onFrame(dt)
     },
     {
-      sky: startDay.sky,
+      sky: options.sky ?? '#79b8e6',
       camera: { position: options.initialFrom, lookAt: options.initialAt, fov: initialFov },
-      sunAt: startDay.sunPos,
-      sunIntensity: startDay.sunIntensity,
-      sunColour: startDay.sunColour,
-      skyIntensity: startDay.skyIntensity,
-      skyColour: startDay.skyColour,
     },
   )
 
+  const scenery = createScenery(app, scene)
   const eye = scene.camera
   const camera = eye.getComponent(Camera)!
-  const sun = app.world.findByName('sun')!
-  const sunLight = sun.getComponent(Light)!
-  const skyLight = app.world.findByName('sky light')!.getComponent(Light)!
   const pickTargets: WorldPickTarget[] = []
   const ray = createRay()
   const vec = new Vec3()
@@ -191,18 +140,10 @@ export function openWorldScene(app: App, onFrame: (dt: number) => void, options:
         applyCamera(from, at, fov)
       }
     },
-    setTimeOfDay: minutes => {
-      const day = daylightAt(minutes)
-      scene.setSky(day.sky)
-      sun.transform.localPosition.set(...day.sunPos)
-      sun.transform.lookAt({ x: 0, y: 0, z: 0 })
-      sunLight.intensity = day.sunIntensity
-      sunLight.color = srgb(day.sunColour)
-      skyLight.intensity = day.skyIntensity
-      skyLight.color = srgb(day.skyColour)
-      options.onLampGlow?.(day.lampGlow)
-      return day
-    },
+    cameraEye: () => [eye.transform.localPosition.x, eye.transform.localPosition.y, eye.transform.localPosition.z],
+    lamp: scenery.lamp,
+    board: scenery.board,
+    skyDome: scenery.skyDome,
     registerPickTarget: target => {
       pickTargets.push(target)
     },

@@ -1,127 +1,264 @@
-import type { WorldBuildingSummary, WorldDistrictSlice, WorldFurniture, WorldInteriorPayload, WorldItemInstance } from '../../api'
+import {
+  etchModelUrl,
+  type WorldBuildingMeta,
+  type WorldDistrictSlice,
+  type WorldFurniture,
+  type WorldInteriorPayload,
+  type WorldItemInstance,
+  type WorldPlacedBuilding,
+  type WorldPlacedProp,
+} from '../../api'
 import {
   type Block,
   canonicalAxisToEngine,
   canonicalToEnginePos,
   canonicalYawToEngineDeg,
+  createLodController,
+  type DetailLevel,
+  type Lamp,
+  lowSpec,
   type Vec3Tuple,
   type WorldScene,
 } from '../../engine'
+import { createSkyRig, dayAt, type DayLight, type SkyLocation } from '../../town'
 
-// Builds Market World exteriors and lazy-loaded building interiors on top of `WorldScene`.
-// All canonical RH Y-up coordinates pass through `frames.ts` so `ignifx`'s LH Y-up mirror never drifts.
+// Builds Market World exteriors (full Etch GLBs up close, distance-based coarse LODs afar, shared UK sky)
+// and lazy-loaded interiors on `WorldScene`. All canonical RH Y-up coordinates pass through `frames.ts`.
 
 export type ExteriorSceneController = {
-  readonly setLampGlow: (glow: number) => void
+  readonly applySky: (minutes: number, location: SkyLocation) => DayLight
+  readonly stepFrame: () => void
+  readonly dispose: () => void
 }
 
 export type InteriorSceneController = {
   readonly setOpenness: (furnitureId: string, openness01: number) => void
 }
 
-const TERRAIN_COLOUR: Record<string, string> = {
+const SURFACE_COLOURS: Readonly<Record<string, string>> = {
   grass: '#6b9454',
   cobble: '#a49d91',
   road: '#545861',
   water: '#4c86b3',
   bridge: '#c9bfb0',
   park: '#5c8c4a',
+  plaza: '#b8b1a3',
+  sand: '#d8c599',
+  cliff: '#7c7770',
+  pitch: '#4d8a3f',
 }
 
-function addBuildingStandIn(scene: WorldScene, b: WorldBuildingSummary, parent: Block): void {
-  const { width_m: w, height_m: h, depth_m: d } = b
-  scene.add('box', { on: parent, at: [0, h * 0.5, 0], size: [w, h, d], colour: b.wall_colour })
+/** The clock tower model's four clocks, the axis their hands turn about, and clockwise sign from in front. */
+const TOWER_CLOCKS = [
+  ['clock_nz', 'z', 1],
+  ['clock_pz', 'z', -1],
+  ['clock_nx', 'x', 1],
+  ['clock_px', 'x', -1],
+] as const
+const HOUR_HAND_MADE_AT = 300 // hour hand points at 10 o'clock as authored; minute hand points at 12
+const minuteHandAt = (minutes: number) => (minutes % 60) * 6
+const hourHandAt = (minutes: number) => ((minutes % 720) / 720) * 360
+
+function addBuildingStandIn(scene: WorldScene, b: WorldPlacedBuilding, meta: WorldBuildingMeta, parent: Block): void {
+  const [w, h, d] = b.size_m
+  scene.add('box', { on: parent, at: [0, h * 0.5, 0], size: [w, h, d], colour: meta.wall_colour })
   // Front door on canonical +Z (unchanged sign in LH Y-up).
-  scene.add('box', { on: parent, at: [0, 1.05, d * 0.5 + 0.04], size: [1.15, 2.1, 0.1], colour: b.trim_colour })
+  scene.add('box', { on: parent, at: [0, 1.05, d * 0.5 + 0.04], size: [1.15, 2.1, 0.1], colour: meta.trim_colour })
   // Two simple front windows flanking or above the door.
   scene.add('box', { on: parent, at: [-w * 0.28, h * 0.62, d * 0.5 + 0.04], size: [0.95, 1.05, 0.08], colour: '#f2dba0', glow: 0.25 })
   scene.add('box', { on: parent, at: [w * 0.28, h * 0.62, d * 0.5 + 0.04], size: [0.95, 1.05, 0.08], colour: '#f2dba0', glow: 0.25 })
 
-  if (b.roof_style === 'spire') {
-    scene.add('cone', { on: parent, at: [0, h + 2.4, 0], size: [w * 1.05, 4.8, d * 1.05], colour: b.roof_colour })
+  if (meta.roof_style === 'spire') {
+    scene.add('cone', { on: parent, at: [0, h + 2.4, 0], size: [w * 1.05, 4.8, d * 1.05], colour: meta.roof_colour })
     scene.add('ball', { on: parent, at: [0, h * 0.78, d * 0.5 + 0.08], size: [1.5, 1.5, 0.15], colour: '#f6f2e8', glow: 0.45 })
-  } else if (b.roof_style === 'flat') {
-    scene.add('box', { on: parent, at: [0, h + 0.25, 0], size: [w + 0.3, 0.5, d + 0.3], colour: b.roof_colour })
+  } else if (meta.roof_style === 'flat') {
+    scene.add('box', { on: parent, at: [0, h + 0.25, 0], size: [w + 0.3, 0.5, d + 0.3], colour: meta.roof_colour })
   } else {
-    scene.add('cone', { on: parent, at: [0, h + 1.4, 0], size: [w * 1.12, 2.8, d * 1.12], colour: b.roof_colour })
+    scene.add('cone', { on: parent, at: [0, h + 1.4, 0], size: [w * 1.12, 2.8, d * 1.12], colour: meta.roof_colour })
+  }
+}
+
+function addPropStandIn(scene: WorldScene, prop: WorldPlacedProp, on: Block, lampBulbs: Block[]): void {
+  if (prop.prop_type === 'lamp') {
+    scene.add('post', { on, at: [0, 1.6, 0], size: [0.16, 3.2, 0.16], colour: '#2d3138' })
+    lampBulbs.push(scene.add('ball', { on, at: [0, 3.3, 0], size: [0.45, 0.45, 0.45], colour: '#ffd480', glow: 0.2 }))
+  } else if (prop.prop_type === 'tree') {
+    const s = prop.size_m[1] / 5.0
+    scene.add('post', { on, at: [0, 1.0 * s, 0], size: [0.45 * s, 2.0 * s, 0.45 * s], colour: '#6b492b' })
+    scene.add('ball', { on, at: [0, 2.8 * s, 0], size: [2.6 * s, 2.8 * s, 2.6 * s], colour: '#467a3e' })
+  } else if (prop.prop_type === 'bush') {
+    const s = prop.size_m[1] / 1.1
+    scene.add('ball', { on, at: [0, 0.42 * s, 0], size: [1.5 * s, 0.9 * s, 1.4 * s], colour: '#3e7338' })
+    scene.add('ball', { on, at: [0.35 * s, 0.36 * s, 0.25 * s], size: [0.85 * s, 0.7 * s, 0.85 * s], colour: '#4d8a44' })
+  } else if (prop.prop_type === 'bench') {
+    scene.add('box', { on, at: [0, 0.42, 0], size: [1.5, 0.12, 0.45], colour: '#7f5434' })
+    scene.add('box', { on, at: [0, 0.72, -0.2], size: [1.5, 0.36, 0.08], colour: '#7f5434' })
+  } else if (prop.prop_type === 'fountain') {
+    scene.add('post', { on, at: [0, 0.35, 0], size: [2.6, 0.7, 2.6], colour: '#b8b2a7' })
+    scene.add('post', { on, at: [0, 0.48, 0], size: [2.1, 0.5, 2.1], colour: '#5aa2cc' })
+    scene.add('post', { on, at: [0, 1.0, 0], size: [0.45, 1.4, 0.45], colour: '#c5bfb3' })
+  } else if (prop.prop_type === 'bollard') {
+    scene.add('post', { on, at: [0, 0.46, 0], size: [0.24, 0.92, 0.24], colour: '#2d3138' })
+  } else {
+    scene.add('post', { on, at: [0, 0.75, 0], size: [0.48, 1.5, 0.48], colour: '#bc2828' })
   }
 }
 
 export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice): ExteriorSceneController {
   scene.clear()
   scene.clearPickTargets()
+  const finest: DetailLevel = lowSpec() ? 'medium' : 'full'
+  const lod = createLodController(scene)
+  const lamps: Lamp[] = []
   const lampBulbs: Block[] = []
+  let currentMinutes = 660
+  let turnHands = (_minutes: number) => {}
 
-  for (const patch of slice.terrain) {
+  // Wide unshadowed countryside skirt so the horizon meets the sky dome cleanly.
+  scene.add('box', {
+    colour: '#4d6a3c',
+    at: [0, -0.25, 0],
+    size: [260, 0.1, 260],
+    castShadows: false,
+    receiveShadows: false,
+  })
+
+  for (const patch of slice.town.grid.patches) {
     const pos = canonicalToEnginePos([patch.x, patch.y - 0.05, patch.z])
     scene.add('box', {
       at: pos,
       size: [patch.width_m, 0.1, patch.depth_m],
-      colour: TERRAIN_COLOUR[patch.surface]!,
+      colour: SURFACE_COLOURS[patch.surface]!,
     })
   }
 
-  for (const b of slice.buildings) {
-    const root = scene.group()
-    root.place(...canonicalToEnginePos([b.x, 0, b.z]))
-    root.turn(canonicalYawToEngineDeg(b.yaw_deg))
-    addBuildingStandIn(scene, b, root)
+  for (const b of slice.town.buildings) {
+    const meta = slice.buildings_meta[b.id]!
+    const [w, h, d] = b.size_m
+    const isTower = b.id === 'clock_tower'
+    lod.add({
+      at: canonicalToEnginePos([b.x, b.y, b.z]),
+      turn: canonicalYawToEngineDeg(b.yaw_deg),
+      scale: meta.asset_hint.model_scale,
+      supportsLod: meta.asset_hint.supports_lod,
+      urlFor: level => etchModelUrl(b.asset.etch_name!, b.asset.variant, level),
+      finest,
+      onLoad: isTower
+        ? (_level, model) => {
+            turnHands = minutes => {
+              for (const [clock, axis, way] of TOWER_CLOCKS) {
+                model.turnPart(`${clock}.minute_hand`, axis, way * minuteHandAt(minutes))
+                model.turnPart(`${clock}.hour_hand`, axis, way * (hourHandAt(minutes) - HOUR_HAND_MADE_AT))
+              }
+            }
+            turnHands(currentMinutes)
+          }
+        : undefined,
+      instead: on => addBuildingStandIn(scene, b, meta, on),
+    })
 
     const rad = (b.yaw_deg * Math.PI) / 180
-    const hw = b.width_m * Math.abs(Math.cos(rad)) + b.depth_m * Math.abs(Math.sin(rad))
-    const hd = b.width_m * Math.abs(Math.sin(rad)) + b.depth_m * Math.abs(Math.cos(rad))
+    const hw = w * Math.abs(Math.cos(rad)) + d * Math.abs(Math.sin(rad))
+    const hd = w * Math.abs(Math.sin(rad)) + d * Math.abs(Math.cos(rad))
     scene.registerPickTarget({
       id: b.id,
       kind: 'building',
-      center: canonicalToEnginePos([b.x, b.height_m * 0.5, b.z]),
-      size: [hw, b.height_m + 1.5, hd],
+      center: canonicalToEnginePos([b.x, h * 0.5, b.z]),
+      size: [hw, h + 1.5, hd],
     })
   }
 
-  for (const prop of slice.props) {
-    const base = canonicalToEnginePos([prop.x, 0, prop.z])
+  for (const prop of slice.town.props) {
+    const hint = slice.prop_hints[prop.prop_type]!
+    const sizeScale = prop.prop_type === 'tree' ? prop.size_m[1] / 5.0 : prop.prop_type === 'bush' ? prop.size_m[1] / 1.1 : 1
+    const base = canonicalToEnginePos([prop.x, prop.y, prop.z])
+    lod.add({
+      at: base,
+      turn: canonicalYawToEngineDeg(prop.yaw_deg),
+      scale: hint.model_scale * sizeScale,
+      supportsLod: hint.supports_lod,
+      urlFor: level => etchModelUrl(prop.asset!.etch_name!, prop.asset!.variant, level),
+      finest,
+      instead: on => addPropStandIn(scene, prop, on, lampBulbs),
+    })
     if (prop.prop_type === 'lamp') {
-      scene.add('post', { at: [base[0], 1.6, base[2]], size: [0.16, 3.2, 0.16], colour: '#2d3138' })
-      const bulb = scene.add('ball', { at: [base[0], 3.3, base[2]], size: [0.45, 0.45, 0.45], colour: '#ffd480', glow: 0.2 })
-      lampBulbs.push(bulb)
-    } else if (prop.prop_type === 'tree') {
-      const s = prop.scale
-      scene.add('post', { at: [base[0], 1.0 * s, base[2]], size: [0.45 * s, 2.0 * s, 0.45 * s], colour: '#6b492b' })
-      scene.add('ball', { at: [base[0], 2.8 * s, base[2]], size: [2.6 * s, 2.8 * s, 2.6 * s], colour: '#467a3e' })
-    } else if (prop.prop_type === 'bench') {
-      const root = scene.group()
-      root.place(...base)
-      root.turn(canonicalYawToEngineDeg(prop.yaw_deg))
-      scene.add('box', { on: root, at: [0, 0.42, 0], size: [1.5, 0.12, 0.45], colour: '#7f5434' })
-      scene.add('box', { on: root, at: [0, 0.72, -0.2], size: [1.5, 0.36, 0.08], colour: '#7f5434' })
-    } else if (prop.prop_type === 'fountain') {
-      scene.add('post', { at: [base[0], 0.35, base[2]], size: [2.6, 0.7, 2.6], colour: '#b8b2a7' })
-      scene.add('post', { at: [base[0], 0.48, base[2]], size: [2.1, 0.5, 2.1], colour: '#5aa2cc' })
-      scene.add('post', { at: [base[0], 1.0, base[2]], size: [0.45, 1.4, 0.45], colour: '#c5bfb3' })
-    } else {
-      // postbox / bollard
-      scene.add('post', { at: [base[0], 0.75, base[2]], size: [0.48, 1.5, 0.48], colour: '#bc2828' })
+      lamps.push(scene.lamp({ at: [base[0], 3.3, base[2]], colour: '#ffcf7a', strength: 0, reach: 14 }))
     }
   }
 
+  const skyRig = createSkyRig(scene)
+  let lastLight: DayLight | null = null
+  lod.update(scene.cameraEye())
+
   return {
-    setLampGlow: glow => {
-      const scale = 0.9 + glow * 0.45
-      for (const bulb of lampBulbs) bulb.scale(scale, scale, scale)
+    applySky: (minutes, location) => {
+      currentMinutes = minutes
+      const light = dayAt(minutes, location)
+      lastLight = light
+      scene.setSky(light.skyHex)
+      scene.setSun({
+        at: light.sunAt,
+        intensity: light.sunIntensity,
+        colour: light.sunColour,
+        skyColour: light.skyColour,
+        skyIntensity: light.skyIntensity,
+        groundColour: light.groundColour,
+      })
+      skyRig.update(light, scene.cameraEye())
+      for (const lamp of lamps) lamp.shine(light.lampGlow * 18)
+      const bulbScale = 0.9 + light.lampGlow * 0.45
+      for (const bulb of lampBulbs) bulb.scale(bulbScale, bulbScale, bulbScale)
+      turnHands(light.minutes)
+      return light
     },
+    stepFrame: () => {
+      const eye = scene.cameraEye()
+      if (lastLight) skyRig.update(lastLight, eye)
+      lod.update(eye)
+    },
+    dispose: () => {
+      lod.dispose()
+      for (const lamp of lamps) lamp.remove()
+      lamps.length = 0
+      skyRig.setVisible(false)
+    },
+  }
+}
+
+function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block, at: Vec3Tuple): void {
+  const [sx, sy, sz] = item.size
+  if (item.shape === 'mug' || item.shape === 'bottle') {
+    scene.add('post', { on: parent, at, size: [sx, sy, sz], colour: item.colour, glow: item.shape === 'bottle' ? 0.3 : 0 })
+  } else {
+    scene.add('box', { on: parent, at, size: [sx, sy, sz], colour: item.colour })
   }
 }
 
 function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block): void {
   const local = canonicalToEnginePos(item.local_pos)
-  const [sx, sy, sz] = item.size
-  if (item.shape === 'fork') {
-    scene.add('box', { on: parent, at: local, size: [sx, sy, sz], colour: item.colour })
-  } else if (item.shape === 'mug' || item.shape === 'bottle') {
-    scene.add('post', { on: parent, at: local, size: [sx, sy, sz], colour: item.colour, glow: item.shape === 'bottle' ? 0.3 : 0 })
-  } else {
-    scene.add('box', { on: parent, at: local, size: [sx, sy, sz], colour: item.colour })
+  const etchName = item.asset?.etch_name
+  if (etchName) {
+    const sy = item.size[1]
+    scene.model(etchModelUrl(etchName, item.asset!.variant, 'full'), {
+      on: parent,
+      at: [local[0], local[1] - sy * 0.5, local[2]],
+      turn: canonicalYawToEngineDeg(item.asset_hint.yaw_deg),
+      scale: item.asset_hint.model_scale,
+      instead: on => addFallbackItemShape(scene, item, on, [0, sy * 0.5, 0]),
+    })
+    return
   }
+  addFallbackItemShape(scene, item, parent, local)
+}
+
+function addFallbackFurniture(scene: WorldScene, f: WorldFurniture, group: Block): void {
+  scene.add('box', { on: group, at: [0, 0, 0], size: [f.width_m, f.height_m, f.depth_m], colour: f.colour })
+  scene.add('box', {
+    on: group,
+    at: [0, f.height_m * 0.5 + 0.02, 0],
+    size: [f.width_m + 0.04, 0.05, f.depth_m + 0.04],
+    colour: f.trim_colour,
+  })
 }
 
 function buildArticulatedCabinet(
@@ -179,6 +316,15 @@ export function buildBuildingInterior(
 ): InteriorSceneController {
   scene.clear()
   scene.clearPickTargets()
+  scene.setSky('#1b1a1e')
+  scene.setSun({
+    at: [6, 14, 8],
+    intensity: 2.2,
+    colour: '#fff4df',
+    skyColour: '#dce6f5',
+    skyIntensity: 0.95,
+    groundColour: '#5a5047',
+  })
   const setters = new Map<string, (openness01: number) => void>()
 
   for (const room of payload.rooms) {
@@ -217,13 +363,18 @@ export function buildBuildingInterior(
     const group = scene.group()
     const pos = canonicalToEnginePos([f.x, f.y, f.z])
     group.place(...pos)
-    scene.add('box', { on: group, at: [0, 0, 0], size: [f.width_m, f.height_m, f.depth_m], colour: f.colour })
-    scene.add('box', {
-      on: group,
-      at: [0, f.height_m * 0.5 + 0.02, 0],
-      size: [f.width_m + 0.04, 0.05, f.depth_m + 0.04],
-      colour: f.trim_colour,
-    })
+    const etchName = f.asset?.etch_name
+    if (etchName) {
+      scene.model(etchModelUrl(etchName, f.asset!.variant, 'full'), {
+        on: group,
+        at: [0, -f.height_m * 0.5, 0],
+        turn: canonicalYawToEngineDeg(f.asset_hint.yaw_deg),
+        scale: f.asset_hint.model_scale,
+        instead: on => addFallbackFurniture(scene, f, on),
+      })
+    } else {
+      addFallbackFurniture(scene, f, group)
+    }
     const onTopItems = payload.items.filter(item => item.parent_instance_id === f.instance_id)
     for (const item of onTopItems) addItemShape(scene, item, group)
     scene.registerPickTarget({ id: f.id, kind: 'furniture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })

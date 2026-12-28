@@ -95,9 +95,16 @@ export type TownDocument = {
   readonly props: readonly TownProp[]
 }
 
+type PathNode = Pick<NetworkNode, 'id' | 'x' | 'y' | 'z'>
+type PathEdge = Pick<NetworkEdge, 'start' | 'end' | 'kind' | 'bidirectional'>
+type PathNetwork = {
+  readonly nodes: readonly PathNode[]
+  readonly edges: readonly PathEdge[]
+}
+
 /** Shortest sequence of node IDs from `startId` to `goalId` via A*, or `[]` if unreachable. */
 export function findPath(
-  network: TownNetwork,
+  network: PathNetwork,
   startId: string,
   goalId: string,
   allowedKinds: readonly NetworkEdgeKind[] = ['footpath', 'road', 'bridge'],
@@ -109,7 +116,7 @@ export function findPath(
   const allowed = new Set(allowedKinds)
   const adj = new Map<string, { id: string; cost: number }[]>()
   for (const node of network.nodes) adj.set(node.id, [])
-  const dist = (a: NetworkNode, b: NetworkNode) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+  const dist = (a: PathNode, b: PathNode) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
   for (const edge of network.edges) {
     if (!allowed.has(edge.kind)) continue

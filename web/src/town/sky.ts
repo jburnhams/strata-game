@@ -7,6 +7,7 @@ import type { Vec3 } from './layout'
 
 export type SkyRig = {
   readonly update: (light: DayLight, eye: Vec3) => void
+  readonly setVisible: (visible: boolean) => void
 }
 
 const SUN_DIST = 124
@@ -201,9 +202,12 @@ function drawMoonDisc(pen: CanvasRenderingContext2D, size: number, light: DayLig
   pen.restore()
 }
 
-export function createSkyRig(room: Room): SkyRig {
+export function createSkyRig(room: Pick<Room, 'skyDome' | 'board'>): SkyRig {
   let activeLight: DayLight | null = null
   let lastKey = ''
+  let shown = true
+  let sunShown = false
+  let moonShown = false
 
   const dome: Board = room.skyDome(DOME_RADIUS, [512, 256], pen => {
     if (activeLight) drawSkyDome(pen, 512, 256, activeLight)
@@ -214,6 +218,12 @@ export function createSkyRig(room: Room): SkyRig {
   const moonBoard: Board = room.board([11, 11], [128, 128], pen => {
     if (activeLight) drawMoonDisc(pen, 128, activeLight)
   })
+
+  const applyVisible = () => {
+    dome.block.visible(shown)
+    sunBoard.block.visible(shown && sunShown)
+    moonBoard.block.visible(shown && moonShown)
+  }
 
   return {
     update: (light, eye) => {
@@ -230,14 +240,19 @@ export function createSkyRig(room: Room): SkyRig {
       dome.block.place(eye[0], eye[1], eye[2])
 
       const [sx, sy, sz] = altAzToUnit(light.sky.sun.altitudeDeg, light.sky.sun.azimuthDeg)
-      sunBoard.block.visible(light.sky.sun.altitudeDeg > -1.8)
+      sunShown = light.sky.sun.altitudeDeg > -1.8
       sunBoard.block.place(eye[0] + sx * SUN_DIST, eye[1] + sy * SUN_DIST, eye[2] + sz * SUN_DIST)
       sunBoard.block.lookAt(eye[0], eye[1], eye[2])
 
       const [mx, my, mz] = altAzToUnit(light.sky.moon.altitudeDeg, light.sky.moon.azimuthDeg)
-      moonBoard.block.visible(light.sky.moon.altitudeDeg > -1.5 && light.sky.moon.visibility > 0.02)
+      moonShown = light.sky.moon.altitudeDeg > -1.5 && light.sky.moon.visibility > 0.02
       moonBoard.block.place(eye[0] + mx * MOON_DIST, eye[1] + my * MOON_DIST, eye[2] + mz * MOON_DIST)
       moonBoard.block.lookAt(eye[0], eye[1], eye[2])
+      applyVisible()
+    },
+    setVisible: visible => {
+      shown = visible
+      applyVisible()
     },
   }
 }
