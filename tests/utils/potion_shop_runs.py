@@ -10,7 +10,7 @@ from pathlib import Path
 from strata_game import potion_shop, runs
 from strata_game.ladders import LADDERS
 from strata_game.potion_shop import LADDER, SHOP_WARMTH, Order, Thing
-from strata_game.runs import RunOut, RunPuzzleOut
+from strata_game.runs import ChapterOut, RunOut, RunPuzzleOut
 
 FILE = Path(__file__).parents[2] / "web" / "src" / "mocks" / "potion-shop-runs.json"
 SEED = 1
@@ -31,7 +31,7 @@ def made(level: int) -> RunOut:
             score=None,
             puzzle=ladder.make(slot.level, SEED * runs.LENGTH + n),
         )
-        for n, slot in enumerate(runs.compose(level))
+        for n, slot in enumerate(runs.compose(level, mate=next(iter(ladder.mates(level)), None)))
     ]
     return RunOut(
         id=level,
@@ -43,8 +43,8 @@ def made(level: int) -> RunOut:
         name=ladder.name(level),
         score=None,
         next_level=level,
-        chapter=None,
-        chapters=[],
+        chapter=ladder.chapter(level),
+        chapters=[ChapterOut(id=chapter, first=first) for chapter, first in ladder.chapters],
         puzzles=puzzles,
     )
 

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { Round } from '../runs'
 import { ChapterMap } from './ChapterMap'
 import { ChapterSplash } from './ChapterSplash'
-import type { ChapterLevel, Standing } from './progress'
+import { type ChapterLevel, levelsFrom, type Standing } from './progress'
 import type { BookState } from './useBook'
 
 type BookProps<L extends ChapterLevel> = {
@@ -59,13 +59,9 @@ type LevelsProps<L extends ChapterLevel> = {
   onLeave: (praised: boolean) => void
 }
 
-/** The levels of one chapter in a row. Its bonus ones are among them only for someone who picked one, or has done the rest. */
+/** The levels of one chapter in a row. */
 function Levels<L extends ChapterLevel>({ levels, done, from, doneWord, wide, draw, onDone, onLeave }: LevelsProps<L>) {
-  const { main, bonus } = levels
-  const [turns] = useState(() => {
-    const extra = bonus.some(({ id }) => id === from) || main.every(({ id }) => done.includes(id))
-    return (extra ? [...main, ...bonus] : main).map(level => ({ puzzle: level, tries: 0, done: done.includes(level.id) }))
-  })
+  const [turns] = useState(() => levelsFrom(levels, done, from).map(level => ({ puzzle: level, tries: 0, done: done.includes(level.id) })))
   return (
     <Round
       turns={turns}

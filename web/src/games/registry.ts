@@ -56,7 +56,7 @@ export const GAMES: readonly GameDefinition[] = [
     title: 'Potion Shop',
     summary: 'Pour what odd customers ask for, up to the right mark, and see what it does to them.',
     coverName: 'potion',
-    modes: [{ id: 'shop', title: 'Open shop' }],
+    modes: [{ id: 'shop', title: 'Six chapters' }],
     packs: [{ id: 'jars', title: 'Eight jars' }],
     launchActions: [{ label: 'Play Potion Shop', mode: 'shop', pack: 'jars' }],
     load: () => import('./potion-shop'),
@@ -113,6 +113,27 @@ export const GAMES: readonly GameDefinition[] = [
       { label: 'Moon Gravity', mode: 'moon', pack: 'drawer' },
     ],
     load: () => import('./playground-3d'),
+  },
+  {
+    slug: 'world',
+    title: 'Market World',
+    summary: 'Zoom from bird’s-eye town view into street view and step inside buildings, drawers, and live world state.',
+    coverName: 'map',
+    modes: [
+      { id: 'birdseye', title: "Bird's Eye" },
+      { id: 'street', title: 'Street View' },
+      { id: 'interior', title: 'Interior' },
+    ],
+    packs: [
+      { id: 'market-town', title: 'Market Town' },
+      { id: 'house_42', title: '42 Market Row' },
+    ],
+    launchActions: [
+      { label: 'Explore Market Town', mode: 'birdseye', pack: 'market-town' },
+      { label: 'Street View', mode: 'street', pack: 'market-town' },
+      { label: '42 Market Row', mode: 'interior', pack: 'house_42' },
+    ],
+    load: () => import('./world-explorer'),
   },
 ]
 

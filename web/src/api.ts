@@ -17,6 +17,16 @@ export type TheatreRequestOut = Schema<'TheatreRequestOut'>
 export type ProgressOut = Schema<'ProgressOut'>
 export type Folder = Schema<'Folder'>
 export type SystemStatus = Schema<'StrataGameSystemInfo'>
+export type WorldDistrictSlice = Schema<'WorldDistrictSlice'>
+export type WorldBuildingSummary = Schema<'WorldBuildingSummary'>
+export type WorldTerrainPatch = Schema<'WorldTerrainPatch'>
+export type WorldNetworkNode = Schema<'WorldNetworkNode'>
+export type WorldNetworkEdge = Schema<'WorldNetworkEdge'>
+export type WorldProp = Schema<'WorldProp'>
+export type WorldInteriorPayload = Schema<'WorldInteriorPayload'>
+export type WorldRoom = Schema<'WorldRoom'>
+export type WorldFurniture = Schema<'WorldFurniture'>
+export type WorldItemInstance = Schema<'WorldItemInstance'>
 
 export const api = createTypedApi<paths>()
 
@@ -27,6 +37,7 @@ export const keys = {
   scores: (gameSlug: string) => ['scores', gameSlug],
   run: (id: number) => ['run', id],
   progress: (profileId: number | null) => ['progress', profileId],
+  worldTown: ['world', 'town'],
 } as const
 
 export const profileLimits = { name: 40 } as const
