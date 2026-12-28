@@ -1,3 +1,4 @@
+import { type Ground, growHedge } from './foliage'
 import {
   acquireTexture,
   addAnimationGroup,
@@ -150,6 +151,8 @@ export type BlockScene = {
     lookAt: readonly [x: number, y: number, z: number],
     fov?: number,
   ) => void
+  /** Grows a continuous living hedge over the wall cells, the corner cell's corner at `origin`. */
+  readonly hedge: (ground: Ground, origin: readonly [number, number, number], seed: number) => void
   /** Removes every block. */
   readonly clear: () => void
 }
@@ -664,6 +667,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       eye.transform.lookAt({ x: lookAt[0], y: lookAt[1], z: lookAt[2] })
       if (fov !== undefined) camera.fov = fov
     },
+    hedge: (ground, origin, seed) => growHedge(app, ground, [origin[0], origin[1], origin[2]], seed),
     clear: () => {
       for (const mixer of mixers) disposeMixer(mixer)
       mixers = []
