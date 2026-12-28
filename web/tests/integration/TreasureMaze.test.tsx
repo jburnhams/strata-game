@@ -215,6 +215,7 @@ describe('The Treasure Maze', () => {
     expect(screen.getByRole('button', { name: 'Chapter 2, Just the arrows' })).toBeDisabled()
     press('Surprise levels of Find the treasure')
     await waitFor(() => expect([...mock.runs.values()].some(made => made.game_slug === 'treasure-maze')).toBe(true), SLOW)
+    expect(await screen.findByRole('heading', { name: /In you go/ }, SLOW)).toBeInTheDocument()
   })
 
   it('says when surprise mazes are on their way, and when they do not come', async () => {

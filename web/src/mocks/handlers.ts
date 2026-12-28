@@ -79,24 +79,28 @@ export const paths = {
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
 } as const
 
-/** One surprise run, the first chapter's: enough for the maze to be asked for fresh ones. */
-const mazeRun = {
-  id: 0,
-  game_slug: 'treasure-maze',
-  profile_id: null,
-  ladder_version: 1,
-  level: 1,
-  levels: 18,
-  chapter: 0,
-  chapters: [{ id: 'find', first: 1 }],
-  name: 'In you go',
-  next_level: 2,
-  score: null,
-  puzzles: [{ puzzle: mazeLevels[0], tries: 0, done: false, helped: false, score: 0 }],
-} as unknown as RunOut
+/** A surprise run for each chapter, so that the one asked for is the one that comes. */
+const mazeChapters = [...new Set(mazeLevels.map(level => level.chapter))].map((id, at) => ({ id, first: at * 3 + 1 }))
+const mazeRuns = mazeChapters.map(
+  ({ id, first }, chapter) =>
+    ({
+      id: 0,
+      game_slug: 'treasure-maze',
+      profile_id: null,
+      ladder_version: 1,
+      level: first,
+      levels: 18,
+      chapter,
+      chapters: mazeChapters,
+      name: mazeLevels.find(level => level.chapter === id)!.name,
+      next_level: first + 1,
+      score: null,
+      puzzles: [{ puzzle: mazeLevels.find(level => level.chapter === id), tries: 0, done: false, helped: false, score: 0 }],
+    }) as unknown as RunOut,
+)
 
 const RUN_POOLS: Readonly<Record<string, RunOut[]>> = {
-  'treasure-maze': [mazeRun],
+  'treasure-maze': mazeRuns,
   'post-island': postIsland.runs as RunOut[],
   'potion-shop': potionShop.runs as RunOut[],
   'silly-theatre': sillyTheatre.runs as RunOut[],

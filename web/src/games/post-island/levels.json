@@ -255,6 +255,42 @@
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
+      "id": "until-1", "name": "Keep going", "chapter": "until", "cards": "point", "facing": "right",
+      "map": ["..T..~", "~.S.GH", ".....T"],
+      "given": [], "kind": "deliver", "hand": ["right", "until"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "until-2", "name": "Round the corner", "chapter": "until", "cards": "point", "facing": "right",
+      "map": ["T..TT~", "..S..T", ".T.HG~", "......"],
+      "given": [], "kind": "deliver", "hand": ["right", "down", "until"], "use_all": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "until-3", "name": "What will stop her?", "chapter": "until", "cards": "point", "facing": "right",
+      "map": [".B....", ".H.CH.", "......", "......", ".HDSHA"],
+      "given": ["up", "until", "right", "down"], "kind": "predict", "answer": "A",
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "until-4", "name": "Down the steps", "chapter": "until", "cards": "point", "facing": "right",
+      "map": ["..~T..", ".~.~..", ".ST.~.", "...H..", ".~.G~T"],
+      "given": [], "kind": "deliver", "hand": ["right", "down", "until"], "use_all": true, "body": 2,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "until-5", "name": "On and on to two doors", "chapter": "until", "cards": "point", "facing": "right",
+      "map": [".T..AH", "......", "..~T..", "...S..", "..~HB."],
+      "given": [], "kind": "deliver", "hand": ["up", "right", "down", "until"], "use_all": true, "stops": "AB",
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "until-6", "name": "Two too many", "chapter": "until", "bonus": true, "cards": "point", "facing": "right",
+      "map": ["~T..S.", "......", "~.T.~.", ".~..GH", "~.TT.."],
+      "given": [], "kind": "deliver", "hand": ["right", "right", "down", "down", "left", "until"],
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
       "id": "village-0", "name": "Two kinds of card", "chapter": "eyes", "cards": "both", "compass": true, "facing": "right",
       "map": ["..GH", "S..T", "T..."],
       "given": [], "kind": "deliver",
@@ -342,6 +378,42 @@
       "id": "jump-5", "name": "Jump about", "chapter": "jump", "bonus": true, "cards": "turn", "facing": "up",
       "map": ["T...~", "..GH.", "....~", ".LT..", "~.S.."],
       "given": [], "kind": "deliver", "jump": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "if-1", "name": "Hop or step", "chapter": "if", "cards": "turn", "facing": "right",
+      "map": ["T.....T.", "S.~..LGH", "..T...~."],
+      "given": [], "kind": "deliver", "hand": ["forward", "jump", "if_low", "until"], "use_all": true, "jump": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "if-2", "name": "Turn, then hop or step", "chapter": "if", "cards": "turn", "facing": "up",
+      "map": ["..T.~...", "S.~.L.GH", "T.....~."],
+      "given": [], "kind": "deliver", "hand": ["forward", "turn_right", "jump", "if_low", "until"], "use_all": true, "jump": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "if-3", "name": "Which door, hopping?", "chapter": "if", "cards": "turn", "facing": "left",
+      "map": ["TC.~.L.S", ".H....BA", "...LDHHH", ".......L"],
+      "given": ["until", "if_low", "jump", "forward"], "kind": "predict", "answer": "C", "jump": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "if-4", "name": "Two to leave behind", "chapter": "if", "cards": "turn", "facing": "right",
+      "map": ["........", "......TH", "S.~..~.G"],
+      "given": [], "kind": "deliver", "hand": ["forward", "turn_left", "jump", "jump", "if_low", "until"], "jump": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "if-5", "name": "Two doors, hop or step", "chapter": "if", "cards": "turn", "facing": "right",
+      "map": ["T..H...H", "S.~A.L.B", "..~.T..."],
+      "given": [], "kind": "deliver", "hand": ["forward", "jump", "if_low", "until"], "use_all": true, "stops": "AB", "jump": true,
+      "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
+    },
+    {
+      "id": "if-6", "name": "Hop, step and turn", "chapter": "if", "bonus": true, "cards": "turn", "facing": "right",
+      "map": ["S.~.L.T.", ".~.T.GH.", "..T...~."],
+      "given": [], "kind": "deliver", "hand": ["forward", "forward", "turn_right", "jump", "if_low", "until"], "use_all": true, "jump": true,
       "skills": ["computing.cs.algorithms_instructions", "maths.geometry.position.directed_movement"]
     },
     {
