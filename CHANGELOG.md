@@ -2,6 +2,17 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Post Island: cards stay in stacks)
+
+**Once a hand of cards has been met, the cards to add are always in stacks and never buttons again.** Asked: "perhaps we keep that once crossed - ie instead of buttons then stack cards, with a number of each available (could be large or no number for infinite). same way as we stick with relative directions once established".
+
+- `stacks` on a level is set for every chapter after "A hand of cards". A stack has a number where its cards can run out, and none where there is no end of them.
+- Eleven maps made by hand and twelve kinds of made-up level now have a number of each card: what the shortest plan needs, and up to two to spare (`stock` in `post_island.py`). They have the same names and order, so the ladder's version stays.
+- What is said there is about the island, such as the dragon, before the cards. The strip still holds eight or twelve.
+- The first hand is still spread out, as it is the new thing there.
+- The made-up levels with an if come much sooner: shorter searches begun more often, and a step on the same map is worked out once. A bag of the slowest took over a minute.
+- The length of the published lines is now checked against the speech service's own limit, in `test_speech.py`.
+
 ## 2026-12-28 (Potion Shop is light to draw)
 
 **The shop asks much less of the graphics card and looks the same.** Asked: "It was noticeably demanding for my m4 MacBook Pro to display! [...] cheat by pre-rendering the background and then have limited live stuff on top [...] Make all this reusable code for other stuff". All of it is in `web/src/engine/`, so every game has it.

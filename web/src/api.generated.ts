@@ -832,6 +832,11 @@ export interface components {
              */
             squares: number;
             /**
+             * Stacks
+             * @default false
+             */
+            stacks: boolean;
+            /**
              * Stops
              * @default
              */

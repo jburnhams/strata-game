@@ -2,7 +2,7 @@ import { createApp, createManualClock } from '@ignifx/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { openBlockScene } from '../../src/engine'
 import made from '../../src/mocks/post-island-runs.json'
-import { type Card, ifAt, leftOf, type Level, LEVELS, loopAt, run, solve, unplayed } from '../../src/games/post-island/rules'
+import { type Card, ifAt, leftOf, type Level, LEVELS, loopAt, maxCards, run, solve, unplayed } from '../../src/games/post-island/rules'
 import data from '../../src/games/post-island/levels.json'
 import { opening } from '../../src/chapters/words'
 import { CHAPTERS } from '../../src/games/post-island/chapters'
@@ -83,6 +83,24 @@ describe('the rules', () => {
     expect(solve({ ...all, use_all: false })).toEqual(cards('right right right'))
     expect(solve({ ...all, hand: cards('right right') })).toBeNull()
     for (const line of [NOT_YET, ask(all), ask({ ...all, use_all: false }), ask({ ...all, stops: 'AB' })]) expect(LINES).toContain(line)
+  })
+
+  it('says what matters on the island rather than that there are cards to spare', () => {
+    const hand = cards('right right right right up')
+    const some = small(['T.T..', 'S..GH', '~T.~.'], { hand, stacks: true })
+    expect(ask(some)).toMatch(/^You have more cards than you need\./)
+    expect(ask({ ...some, map: ['TRT..', 'S..GH'] })).toMatch(/^Keep away from the dragon/)
+    expect(ask({ ...some, stops: 'AB', in_order: true })).toMatch(/^Take the parcels in this order/)
+    expect(ask({ ...some, compass: true })).toMatch(/^These cards are from where Tuppence is looking/)
+  })
+
+  it('has stacks from the hand of cards on, and room for no more than the strip holds', () => {
+    const from = CHAPTERS.findIndex(({ id }) => id === 'hand')
+    for (const one of LEVELS) {
+      expect([one.id, one.stacks === true]).toEqual([one.id, CHAPTERS.findIndex(({ id }) => id === one.chapter) > from])
+      if (one.hand?.length && !one.use_all) expect(maxCards(one)).toBeLessThanOrEqual(12)
+    }
+    expect(maxCards(level('village-3'))).toBe(8)
   })
 
   it('green-12 goes to the wrong door as given, and one card mends it', () => {

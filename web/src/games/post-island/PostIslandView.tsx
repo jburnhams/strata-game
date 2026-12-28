@@ -311,7 +311,7 @@ const DEALT =
 /** Paper, for the cards of a hand, wherever they are. */
 const PAPER = 'border-[#c9b68f] bg-[#fffaf0] text-[#1c1917]'
 
-/** The cards of the hand, those of a kind together. A press lays the top one, or it can be dragged. */
+/** The hand as it is dealt at first, spread out with those of a kind together. A press lays the top one, or it can be dragged. */
 function HandOfCards({
   hand,
   left,
@@ -358,6 +358,74 @@ function HandOfCards({
               )}
             </span>
           ))}
+        </button>
+      </div>
+    )
+  })
+}
+
+/** The cards in stacks, each with how many are left, or no number for as many as are wanted. A press or a drag takes the top one. */
+function Stacks({
+  cards,
+  left,
+  counted,
+  full,
+  wide,
+  onLay,
+  onHold,
+}: {
+  cards: readonly Card[]
+  left: readonly Card[]
+  counted: boolean
+  /** There is no room for another, unless it takes the place of one. */
+  full: boolean
+  wide: boolean
+  onLay: (card: Card) => void
+  onHold: (card: Card) => PointerEventHandler
+}) {
+  return [...new Set(cards)].map(card => {
+    const more = counted ? left.filter(one => one === card).length : Infinity
+    return (
+      <div key={card} role="presentation" className="touch-none" onPointerDownCapture={more > 0 ? onHold(card) : undefined}>
+        <button
+          type="button"
+          aria-label={counted ? `${CARD_NAMES[card]}, ${more} left` : CARD_NAMES[card]}
+          data-say={CARD_NAMES[card]}
+          disabled={more === 0 || full}
+          onClick={() => onLay(card)}
+          className="group relative block cursor-grab rounded-[10px] pe-2 pb-2 outline-offset-2 disabled:cursor-default"
+        >
+          {/* The ones underneath show at the edge, up to two of them. */}
+          {[2, 1].map(
+            under =>
+              more > under && (
+                <span
+                  key={under}
+                  aria-hidden
+                  className={`absolute inset-0 rounded-[10px] border-2 ${paintOf(card, PAPER)}`}
+                  style={{ margin: `${under * 4}px ${8 - under * 4}px ${8 - under * 4}px ${under * 4}px` }}
+                />
+              ),
+          )}
+          <span
+            className={`relative grid h-16 w-14 place-items-center rounded-[10px] border-2 transition-[translate] duration-200 motion-reduce:transition-none ${
+              wide ? 'landscape:h-[clamp(2.25rem,10dvh,4rem)] landscape:w-12' : ''
+            } ${
+              more === 0
+                ? 'border-dashed border-border opacity-50'
+                : `${paintOf(card, PAPER)} shadow-[0_2px_5px_rgb(0_0_0/0.35)] group-enabled:group-hover:-translate-y-1 group-disabled:opacity-60`
+            }`}
+          >
+            {more > 0 && <Face card={card} className="size-8" />}
+          </span>
+          {counted && (
+            <span
+              aria-hidden
+              className={`absolute end-0 -top-1 grid size-6 place-items-center rounded-full bg-[#1c1917] text-sm font-bold text-[#ffffff] ${wide ? 'landscape:-end-1 landscape:size-5 landscape:text-xs' : ''}`}
+            >
+              {more}
+            </span>
+          )}
         </button>
       </div>
     )
@@ -690,7 +758,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
               const now = doing?.at === index ? 'step' : undefined
               const round = doing?.loop === index && doing.pass
               const square = drag.target(String(index))
-              const look = `${lookOf(card, dealt)} ${wide ? FITS : ''}`
+              const look = `${lookOf(card, dealt || level.stacks)} ${wide ? FITS : ''}`
               return (
                 <li
                   key={`${index}-${card}`}
@@ -835,11 +903,21 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             aria-label={dealt ? 'Your hand' : 'Add a card'}
             className={
               wide
-                ? `col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt ? 'landscape:grid-cols-1 landscape:justify-items-center' : 'landscape:grid-cols-2'} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`
+                ? `col-start-1 row-start-3 flex flex-wrap justify-center gap-2 landscape:col-start-2 landscape:grid ${dealt && !level.stacks ? 'landscape:grid-cols-1' : 'landscape:grid-cols-2'} ${dealt || level.stacks ? 'landscape:justify-items-center' : ''} ${level.stacks ? 'landscape:gap-y-1 landscape:pt-1' : ''} landscape:content-end landscape:overflow-y-auto ${crowded ? 'landscape:row-start-1 landscape:row-end-3 landscape:pt-13' : 'landscape:row-start-2'}`
                 : 'flex flex-wrap gap-2'
             }
           >
-            {level.hand && dealt ? (
+            {level.stacks ? (
+              <Stacks
+                cards={dealt ? level.hand! : deckOf(level)}
+                left={left}
+                counted={dealt}
+                full={full && picked === null}
+                wide={wide}
+                onLay={card => !drag.dragged() && add(card)}
+                onHold={card => drag.source(card).onPointerDown}
+              />
+            ) : level.hand && dealt ? (
               <HandOfCards
                 hand={level.hand}
                 left={left}
@@ -862,7 +940,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                     <Button
                       size="lg"
                       variant="outline"
-                      className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${isHers(card) ? HERS : ''} ${watching && !off(card) ? WANTED : ''}`}
+                      className={`${wide ? 'size-14 min-w-0 px-0' : 'min-w-fit flex-1 px-4'} ${watching && !off(card) ? WANTED : ''}`}
                       disabled={(full && picked === null) || off(card)}
                       onClick={() => !drag.dragged() && add(card)}
                     >
@@ -880,7 +958,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         <span
           data-testid="held-card"
           aria-hidden
-          className={`${lookOf(held, dealt)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
+          className={`${lookOf(held, dealt || level.stacks)} pointer-events-none z-50 -translate-1/2 rotate-6 shadow-lg`}
           style={{ position: 'fixed', left: drag.drag!.x, top: drag.drag!.y }}
         >
           <Face card={held} />
