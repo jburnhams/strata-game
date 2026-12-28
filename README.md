@@ -14,7 +14,7 @@ Host app and arcade for internal Strata games built on [ignifx](https://github.c
 
 ## Shared modules
 
-- `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `createScenery`, `createLodController`/`chooseDetailLevel`, `RoomStage`/`openRoom` for a lit room with physics, `frames.ts` coordinate conversions, `WorldStage`/`openWorldScene`, `openPuffs`, `sequence`/`createPlayhead`, `useSounds`).
+- `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene` with `surface` and instanced `scatter` for scenery, `readGlb`, `createScenery`, `createLodController`/`chooseDetailLevel`, `RoomStage`/`openRoom` for a lit room with physics, `frames.ts` coordinate conversions, `WorldStage`/`openWorldScene`, `openPuffs`, `sequence`/`createPlayhead`, `useSounds`).
 - `web/src/bakery/` with `src/strata_game/bakery.json` — the one Corner Bakery that Cube Cakes, Turn the Day and Market World all draw.
 - `web/src/town/` — shared 3D town kit (`astronomy.ts` UK ephemeris for Sun/Moon/stars, `dayAt(minutes, location)` physically grounded lighting with zero phantom shadows on moonless nights, `sky.ts` equirectangular sky dome & phased Moon billboard, `bakery.ts` the shared bakery at 7am with Batch the baker and bread-carrying customers, 6-layer `TownDocument` + A* `findPath()` + `TURN_THE_DAY_TOWN`, and `openTown()` loading Etch models with plain-shape fallbacks and animated clock hands).
 - `web/src/games/world.ts` — live `strata-taxonomy` world-facts client via `strata-react/taxonomy` (`createTaxonomyApi`), propagating errors to callers with no built-in fallback catalogue (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
