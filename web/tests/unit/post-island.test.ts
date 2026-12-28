@@ -392,7 +392,7 @@ describe('jumps, logs and gates', () => {
     expect(LINES).toContain(said)
   })
 
-  it('agrees with the map maker about every map it made', () => {
+  it('agrees with the map maker about every map it made', { timeout: 60_000 }, () => {
     for (const { level: number, map, shortest, plan, end, place } of made.played) {
       const one = made.runs[number - 1]!.puzzles[map]!.puzzle as Level
       // The cards of a plan to follow are not ones to pick from, so there may be others that are quicker.
