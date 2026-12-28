@@ -6,7 +6,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **From behind the hero, the turning is yours.** Asked: forward seems to turn by itself; arrows should turn 90 degrees a press, and holding one should make no difference.
 
-- `web/src/games/treasure-maze/{rules.ts,TreasureMazeView.tsx}`: Ahead walks straight, to the next way off or hedge, and never round a bend; Left and Right only turn a quarter, Turn back turns round; a held key counts once.
+- `web/src/games/treasure-maze/{rules.ts,TreasureMazeView.tsx}`: Ahead walks one square a press and, held, on to the next turning, never round a bend, at a walking pace; Left and Right only turn a quarter, Turn back turns round; a held key counts once.
 - `web/src/games/treasure-maze/chapters.json`: the chapter's line says so.
 - `web/tests/`: all of it.
 

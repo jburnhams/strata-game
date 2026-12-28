@@ -1,10 +1,11 @@
 import { fireEvent, render } from '@testing-library/react'
 import { installFakeSpeech } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { PACE } from '../../src/games/treasure-maze/TreasureMazeView'
+import { PACE, STRIDE } from '../../src/games/treasure-maze/TreasureMazeView'
 import { MiniMap } from '../../src/games/treasure-maze/MiniMap'
 import {
-  straight,
+  ahead,
+  goesOn,
   headingOf,
   hop,
   type Heading,
@@ -108,7 +109,7 @@ function solution(level: Level): string[] {
       const ground = state.key ? level : locked(level)
       // From behind, only Ahead walks: the other arrows turn where the hero stands.
       const turns = behind && turn !== 'ahead'
-      const walk = turns ? null : behind ? straight(ground, state.at, way) : hop(ground, state.at, way)
+      const walk = turns ? null : behind ? ahead(ground, state.at, way) : hop(ground, state.at, way)
       if (walk && (walk.end === 'wall' || walk.end === 'trapped')) continue
       const hasKey = state.key || (walk?.cells.some(cell => level.key && same(cell, level.key)) ?? false)
       const at = walk ? walk.cells[walk.cells.length - 1]! : state.at
@@ -128,7 +129,7 @@ function solution(level: Level): string[] {
 function solve(level: Level) {
   for (const name of solution(level)) {
     press(name)
-    pass(PACE * level.grid.length * 3)
+    pass(level.camera === 'behind' ? STRIDE * 1.2 : PACE * level.grid.length * 3)
   }
 }
 
@@ -297,7 +298,7 @@ describe('The Treasure Maze', () => {
     }
     const [x, y] = spot()
     for (const name of firstWalk(level)) press(name)
-    pass(PACE / 2)
+    pass(STRIDE / 2)
     const [midX, midY] = spot()
     const moved = Math.abs(midX - x) + Math.abs(midY - y)
     expect(moved).toBeGreaterThan(0)
@@ -316,6 +317,33 @@ describe('The Treasure Maze', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowRight', repeat: true })
     pass(PACE * 4)
     expect(where()).toBe(before)
+  })
+
+  it('walks one square for a press, and on to the next turning while Ahead is held', async () => {
+    await open()
+    const number = numberOf(level => level.camera === 'behind' && level.study === null && run(level) > 1)
+    const level = LEVELS[number - 1]!
+    await goTo(number)
+    press('Go')
+    for (const name of firstWalk(level).slice(0, -1)) press(name)
+    const spot = () => {
+      const dot = screen.getByTestId('map-hero')
+      return [Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy'))] as const
+    }
+    const walked = (from: readonly [number, number]) => Math.abs(spot()[0] - from[0]) + Math.abs(spot()[1] - from[1])
+    const start = spot()
+    press('Ahead')
+    pass(STRIDE * 4)
+    expect(walked(start)).toBeCloseTo(1)
+    press('Turn back')
+    press('Turn back')
+    const second = spot()
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' })
+    pass(STRIDE * (run(level) + 2))
+    expect(walked(second)).toBeCloseTo(run(level) - 1)
+    fireEvent.keyUp(document.body, { key: 'ArrowLeft' }) // another key coming up lets nothing go
+    fireEvent.keyUp(document.body, { key: 'ArrowUp' })
+    fireEvent.blur(window) // a key let go while looking elsewhere is let go too
   })
 
   it('keeps the gate shut until the key is fetched', async () => {
@@ -373,11 +401,25 @@ describe('The Treasure Maze', () => {
 function firstWalk(level: Level): string[] {
   let facing = level.facing
   const turns: string[] = []
-  while (straight(locked(level), level.start, facing).cells.length === 0) {
+  while (ahead(locked(level), level.start, facing).end === 'wall') {
     facing = headingOf(facing, 'right')
     turns.push(TURNS.right)
   }
   return [...turns, TURNS.ahead]
+}
+
+/** How many squares a held Ahead covers from the start, the first way the hero can walk. */
+function run(level: Level): number {
+  const ground = locked(level)
+  let facing = level.facing
+  while (ahead(ground, level.start, facing).end === 'wall') facing = headingOf(facing, 'right')
+  let at = level.start
+  let squares = 0
+  do {
+    at = ahead(ground, at, facing).cells[0]!
+    squares += 1
+  } while (goesOn(ground, at, facing))
+  return squares
 }
 
 /** Arrow presses, without the key, up to and into the shut gate. */

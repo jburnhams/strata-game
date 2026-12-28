@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { soundUrls } from '../../src/games/treasure-maze/assets'
 import { glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
-import { follow, headingOf, hop, LEVELS, type Level, locked, reach, safeWay, straight, waysFrom } from '../../src/games/treasure-maze/rules'
+import {
+  follow,
+  headingOf,
+  hop,
+  LEVELS,
+  type Level,
+  locked,
+  reach,
+  safeWay,
+  ahead,
+  goesOn,
+  waysFrom,
+} from '../../src/games/treasure-maze/rules'
 import type { BlockScene } from '../../src/engine'
 import { buildMaze } from '../../src/games/treasure-maze/scene'
 import { opening } from '../../src/chapters'
@@ -39,12 +51,11 @@ describe('the maze rules', () => {
     expect(hop(level, { x: 5, y: 3 }, 'east').end).toBe('trapped')
   })
 
-  it('goes straight ahead only, stopping at a bend, a way off, the mud or the treasure', () => {
-    expect(straight(level, level.start, 'east').facing).toBe('east')
-    expect(straight(level, level.start, 'east').cells.every(cell => cell.y === level.start.y)).toBe(true)
-    expect(straight(level, { x: 3, y: 3 }, 'west').end).toBe('found')
-    expect(straight(level, { x: 3, y: 3 }, 'east').end).toBe('trapped')
-    expect(straight(level, level.start, 'west').end).toBe('wall')
+  it('steps one square ahead, and walks on only where there is no way off', () => {
+    expect(ahead(level, level.start, 'east').cells).toHaveLength(1)
+    expect(ahead(level, level.start, 'west').end).toBe('wall')
+    expect(goesOn(level, level.start, 'east')).toBe(true)
+    expect(goesOn(level, level.start, 'west')).toBe(false)
   })
 
   it('follows a passage round its bends as far as the next split, the mud or the treasure', () => {

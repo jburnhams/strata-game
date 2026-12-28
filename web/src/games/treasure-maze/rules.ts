@@ -70,22 +70,16 @@ export function hop(level: Level, from: Spot, way: Heading): Walk {
   return { cells, facing: way, end: cells.length ? 'stopped' : 'wall' }
 }
 
-/**
- * Straight that way, never round a bend, as far as a way off to the side, a hedge, a trap or the treasure: what Ahead does
- * from behind the hero, where the turning is the player's to do.
- */
-export function straight(level: Level, from: Spot, way: Heading): Walk {
-  const cells: Spot[] = []
-  let at = from
-  while (isOpen(level.grid, step(at, way))) {
-    at = step(at, way)
-    cells.push(at)
-    const end = ended(level, at)
-    if (end) return { cells, facing: way, end }
-    if (waysFrom(level.grid, at).some(next => next !== way && next !== opposite(way))) break
-  }
-  return { cells, facing: way, end: cells.length ? 'stopped' : 'wall' }
+/** One square straight ahead: what Ahead does from behind the hero, where the turning is the player's to do. */
+export function ahead(level: Level, from: Spot, way: Heading): Walk {
+  const at = step(from, way)
+  if (!isOpen(level.grid, at)) return { cells: [], facing: way, end: 'wall' }
+  return { cells: [at], facing: way, end: ended(level, at) ?? 'stopped' }
 }
+
+/** Whether a held Ahead walks on from this cell: there is a way straight on, and none off to the side. */
+export const goesOn = (level: Level, at: Spot, way: Heading) =>
+  isOpen(level.grid, step(at, way)) && waysFrom(level.grid, at).every(next => next === way || next === opposite(way))
 
 /**
  * Along that way and round its bends until there is a choice to make, a dead end, a trap or the treasure: what pressing

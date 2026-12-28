@@ -30,13 +30,16 @@ import {
   towards,
   type Turn,
   type Walk,
-  straight,
+  ahead,
+  goesOn,
 } from './rules'
 import { buildMaze, type Maze } from './scene'
 import { LESSON, LINES, SAY, SAY_BUTTON } from './words'
 
 /** Seconds to walk from one cell to the next. */
 export const PACE = 0.22
+/** The same from behind the hero, slow enough to be walked and to let go in time. */
+export const STRIDE = 0.6
 
 const ARROWS: readonly { readonly way: Heading; readonly turn: Turn; readonly key: string; readonly Icon: typeof ArrowUp }[] = [
   { way: 'west', turn: 'left', key: 'ArrowLeft', Icon: ArrowLeft },
@@ -47,8 +50,8 @@ const ARROWS: readonly { readonly way: Heading; readonly turn: Turn; readonly ke
 const TURN_NAMES: Record<Turn, string> = { ahead: 'Ahead', back: 'Turn back', left: 'Left', right: 'Right' }
 const WAY_NAMES: Record<Heading, string> = { north: 'Up', south: 'Down', west: 'Left', east: 'Right' }
 
-/** A walk under way. `seen` counts the cells already put on the trail. */
-type Going = Walk & { readonly from: Spot; time: number; seen: number }
+/** A walk under way. `back` is where mud sends the hero; `seen` counts the cells already put on the trail. */
+type Going = Walk & { readonly from: Spot; readonly back: Spot; time: number; seen: number }
 
 type GameProps = {
   level: Level
@@ -87,6 +90,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const trail = useRef<Spot[]>([level.start])
   const pose = useRef<Pose | null>(null)
   const mapHero = useRef<SVGCircleElement>(null)
+  const holding = useRef(false) // Ahead is being held down
+  const pace = behind ? STRIDE : PACE
 
   // From behind, the camera looks from above until the hero sets off, and again whenever asked.
   const mode: View = above || found || !set ? 'whole' : behind && firstPerson ? 'first' : level.camera
@@ -121,13 +126,13 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     setGoing(true)
     setMoved(true)
     play('tap')
-    walk.current = { ...next, from: at, time: 0, seen: 0 }
+    walk.current = { ...next, from: at, back: at, time: 0, seen: 0 }
   }
   const busy = going || found || (behind && !set)
   const press = (arrow: (typeof ARROWS)[number]) => {
     if (busy) return
     if (!behind) return start(hop(ground, at, arrow.way), arrow.way)
-    if (arrow.turn === 'ahead') return start(straight(ground, at, facing), facing)
+    if (arrow.turn === 'ahead') return start(ahead(ground, at, facing), facing)
     // The other arrows only turn the hero where they stand, a quarter turn a press (or right round).
     setFacing(headingOf(facing, arrow.turn))
     setAbove(false)
@@ -149,29 +154,48 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const arrow = ARROWS.find(({ key }) => key === event.key)
     if (!arrow) return
     event.preventDefault()
-    // From behind, a held key is one press: turning twice takes two.
-    if (!(behind && event.repeat)) press(arrow)
+    // From behind, a held key is one press: turning twice takes two, and Ahead watches for the key coming up.
+    if (behind && event.repeat) return
+    if (arrow.turn === 'ahead') holding.current = true
+    press(arrow)
   })
   useEffect(() => {
     const listen = (event: KeyboardEvent) => onKey(event)
+    const lift = (event: Event) => {
+      if (!('key' in event) || event.key === 'ArrowUp') holding.current = false
+    }
     window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
+    window.addEventListener('keyup', lift)
+    window.addEventListener('blur', lift)
+    return () => {
+      window.removeEventListener('keydown', listen)
+      window.removeEventListener('keyup', lift)
+      window.removeEventListener('blur', lift)
+    }
   }, [])
 
   const arrive = (now: Going) => {
     walk.current = null
-    setGoing(false)
     const last = now.cells[now.cells.length - 1]!
     if (now.end === 'trapped') {
       play('splash')
       setSaid(SAY.mud)
-      setAt(now.from)
+      setAt(now.back)
+      setGoing(false)
       return
     }
     setFacing(now.facing)
     setAt(last)
     const key = level.key
-    if (!hasKey && key && now.cells.some(cell => same(cell, key))) {
+    const fetched = !hasKey && key != null && now.cells.some(cell => same(cell, key))
+    // Still held: on to the next square without a break, until a turning.
+    if (behind && holding.current && !fetched && now.end === 'stopped' && goesOn(ground, last, now.facing)) {
+      const spare = now.time - now.cells.length * pace
+      walk.current = { ...ahead(ground, last, now.facing), from: last, back: now.back, time: spare, seen: 0 }
+      return
+    }
+    setGoing(false)
+    if (fetched) {
       play('cheer')
       setSaid(SAY.key)
       setHasKey(true)
@@ -195,7 +219,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const now = walk.current
     if (now) {
       now.time += dt
-      const done = now.time / PACE
+      const done = now.time / pace
       const whole = Math.min(Math.floor(done), now.cells.length)
       const from = whole === 0 ? now.from : now.cells[whole - 1]!
       const to = now.cells[whole] ?? from
@@ -287,8 +311,17 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
                 variant="outline"
                 className="size-16"
                 aria-label={behind ? TURN_NAMES[arrow.turn] : WAY_NAMES[arrow.way]}
-                disabled={busy}
-                onClick={() => press(arrow)}
+                // Ahead stays live while walking, so letting go of it is heard.
+                disabled={behind && arrow.turn === 'ahead' ? found : busy}
+                {...(behind && arrow.turn === 'ahead'
+                  ? {
+                      onPressStart: () => {
+                        holding.current = true
+                        press(arrow)
+                      },
+                      onPressEnd: () => (holding.current = false),
+                    }
+                  : { onClick: () => press(arrow) })}
               >
                 <arrow.Icon aria-hidden />
               </Button>
