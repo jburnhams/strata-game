@@ -1,6 +1,6 @@
 // What Pip the glove says while the player makes a first potion.
 import type { Step } from '../../tutorial'
-import { type Jug, ladle, newJug, type Order, pour, poured, type Thing, warm } from './rules'
+import { type Jug, ladle, newJug, type Order, pour, poured, type Thing, total, warm } from './rules'
 import { asks } from './words'
 
 export const LESSON = {
@@ -8,7 +8,6 @@ export const LESSON = {
   sign: 'This sign says what to pour.',
   tap: 'Tap this jar to pour some in. Glug!',
   more: 'Keep pouring. I will say when there is enough.',
-  line: 'Keep pouring, up to the red line.',
   next: 'That is enough. Now pour some of this one on top.',
   out: 'There is too much in here. Tap the ladle to take some out.',
   dragon: 'Now it needs to be warmer. Tap the dragon.',
@@ -20,6 +19,25 @@ export const LESSON = {
 /** What is pressed, and what is in the jug after each press. */
 type Presses = { readonly at: Thing | 'ladle' | 'dragon' | 'penguin'; readonly jugs: readonly Jug[] }
 
+/** The fewest taps of the jar and the ladle that leave just this much of the thing. */
+function fewest(order: Order, from: Jug, thing: Thing, amount: number): (Thing | 'ladle')[] {
+  const seen = new Set<number>()
+  let ways: { jug: Jug; presses: (Thing | 'ladle')[] }[] = [{ jug: from, presses: [] }]
+  while (ways.length > 0) {
+    const found = ways.find(({ jug }) => (poured(jug)[thing] ?? 0) === amount)
+    if (found) return found.presses
+    ways = ways.flatMap(({ jug, presses }) =>
+      ([thing, 'ladle'] as const).flatMap(at => {
+        const next = at === 'ladle' ? ladle(jug, order.jug, order.ladle) : pour(jug, thing, order.jug)
+        if (seen.has(total(next))) return []
+        seen.add(total(next))
+        return [{ jug: next, presses: [...presses, at] }]
+      }),
+    )
+  }
+  return []
+}
+
 /** The presses that make an order, one lot for each thing that is pressed. */
 export function pressesFor(order: Order): Presses[] {
   const lots: Presses[] = []
@@ -30,11 +48,21 @@ export function pressesFor(order: Order): Presses[] {
     if (jugs.length > 0) lots.push({ at, jugs })
   }
   for (const { thing, amount } of order.parts) {
+    if (order.ladle !== order.jug.step) {
+      // Jar and ladle are different sizes, so the way there is looked for: the fewest presses.
+      for (const at of fewest(order, jug, thing, amount)) {
+        const next = at === 'ladle' ? ladle(jug, order.jug, order.ladle) : pour(jug, thing, order.jug)
+        const last = lots.at(-1)
+        if (last?.at === at) (last.jugs as Jug[]).push((jug = next))
+        else lots.push({ at, jugs: [(jug = next)] })
+      }
+      continue
+    }
     const has = () => poured(jug)[thing] ?? 0
     until(
       'ladle',
       () => has() <= amount,
-      () => ladle(jug, order.jug),
+      () => ladle(jug, order.jug, order.ladle),
     )
     until(
       thing,
@@ -82,7 +110,7 @@ export function lesson(order: Order, jug: Jug, sign: () => readonly [left: numbe
     if (at === 'dragon' || at === 'penguin') return [step(LESSON[at])]
     if (!first) return [step(LESSON.next)]
     first = false
-    return [step(LESSON.tap, one), ...(jugs.length > 1 ? [step(order.guide ? LESSON.line : LESSON.more)] : [])]
+    return [step(LESSON.tap, one), ...(jugs.length > 1 ? [step(LESSON.more)] : [])]
   })
   return [
     { say: LESSON.hello, at: 'picture', mood: 'wave' },

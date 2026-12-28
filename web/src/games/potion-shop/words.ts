@@ -3,9 +3,7 @@ import type { Order, Thing } from './rules'
 
 /** "Six scoops of cloud, please!" in the pieces it is asked in. */
 export function asks(order: Order): string {
-  const wants = order.parts.map(({ thing, asked }) =>
-    asked === 'up to the line' ? `${thing} up to the line` : `${spoken(asked)} of ${thing}`,
-  )
+  const wants = order.parts.map(({ thing, asked }) => `${spoken(asked)} of ${thing}`)
   const warm = order.warmth === null ? '' : `, at ${order.warmth} degrees`
   return `${capital(wants.join(' and '))}${warm}, please!`
 }
@@ -18,7 +16,7 @@ export const spoken = (text: string) => text.replace(/\bml\b/, 'millilitres')
 
 /** An order in the pieces it is recorded in, so that a few hundred clips say every order there is. */
 export const phrases = (text: string) =>
-  text.split(/(?<=^Watch\.) | (?=of (?:giggles|moonlight|wobble|thunder|rainbow|cloud|feathers|echo)\b|and \d|at \d|please)/)
+  text.split(/(?<=^Watch\.) | (?=of (?:giggles|moonlight|wobble|thunder|rainbow|cloud|feathers|echo)\b|and \d(?!\d* on the)|at \d|please)/)
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 

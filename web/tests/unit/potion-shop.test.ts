@@ -38,6 +38,7 @@ const order = (jug: Scale, parts: Order['parts'], more: Partial<Order> = {}): Or
   jug,
   start: 0,
   guide: false,
+  ladle: jug.step,
   parts,
   stove: null,
   warmth: null,
@@ -96,6 +97,16 @@ describe('the rules', () => {
 })
 
 describe('help', () => {
+  it('names a value half way between two numbers as that', () => {
+    const jug: Scale = { top: 500, mark: 50, number: 100, step: 25, unit: 'ml' }
+    const asked = order(jug, [{ thing: 'echo', amount: 350, asked: '350 ml' }])
+    expect(helpFor(asked, jugOf({}), 2)).toEqual({
+      say: 'It is half way between 300 and 400 on the jug.',
+      on: 'jug',
+      hint: { glow: [300, 400] },
+    })
+  })
+
   it('leads to the right potion, whatever the order, one thing at a time', () => {
     for (const asked of ORDERS) {
       let jug = newJug(asked)
@@ -104,7 +115,8 @@ describe('help', () => {
         expect(helpFor(asked, jug, 1).say).toBe(`It needs more ${thing}.`)
         const { on, hint } = helpFor(asked, jug, 3)
         expect([on, hint.line]).toEqual(['jug', stops(asked)[n]])
-        while (total(jug) < hint.line!) jug = pour(jug, thing, asked.jug)
+        if (asked.ladle === asked.jug.step) while (total(jug) < hint.line!) jug = pour(jug, thing, asked.jug)
+        else jug = pressesFor(asked).at(-1)!.jugs.at(-1)! // a jar and ladle of different sizes take both
       }
       if (asked.stove) {
         const { on, hint } = helpFor(asked, jug, 3)
@@ -167,13 +179,12 @@ describe('help', () => {
   })
 
   it('says where to look before it shows', () => {
-    expect(helpFor(scoops(4), jugOf({ echo: 1 }), 2)).toEqual({ say: 'Look for 4 on the jug.', on: 'jug', hint: { glow: 4 } })
+    expect(helpFor(scoops(4), jugOf({ echo: 1 }), 2)).toEqual({ say: 'Look for 4 on the jug.', on: 'jug', hint: { glow: [4] } })
     const fine = order(FINE, [{ thing: 'echo', amount: 90, asked: '90 ml' }])
-    expect(helpFor(fine, jugOf({}), 2)).toEqual({ say: 'It is close to 100 on the jug.', on: 'jug', hint: { glow: 100 } })
+    expect(helpFor(fine, jugOf({}), 2)).toEqual({ say: 'It is close to 100 on the jug.', on: 'jug', hint: { glow: [100] } })
     expect(helpFor(fine, jugOf({}), 3).say).toBe('Count up: 50, 60, 70, 80, 90. Stop at the line.')
     expect(helpFor(scoops(1), jugOf({}), 3).say).toBe('The first mark is 1. Stop at the line.')
-    const line = order(PLAIN, [{ thing: 'echo', amount: 3, asked: 'up to the line' }], { guide: true })
-    expect(helpFor(line, jugOf({}), 2).say).toBe('Stop at the red line.')
+    const line = order(PLAIN, [{ thing: 'echo', amount: 3, asked: 'half a jug' }])
     expect(helpFor(line, jugOf({}), 3)).toEqual({ say: 'Here is a line. Stop there.', on: 'jug', hint: { line: 3 } })
     const share = (amount: number) => helpFor(order(PLAIN, [{ thing: 'echo', amount, asked: 'half a jug' }]), jugOf({}), 2).say
     expect([2, 4, 6, 8].map(share)).toEqual([
@@ -189,7 +200,11 @@ describe('help', () => {
     const asked = scoops(2, { stove, warmth: 35 })
     expect(helpFor(asked, jugOf({ echo: 2 }), 1).say).toBe('It is too cold. Poke the dragon.')
     expect(helpFor(asked, jugOf({ echo: 2 }, 60), 1).say).toBe('It is too hot. Poke the penguin.')
-    expect(helpFor(asked, jugOf({ echo: 2 }), 2)).toEqual({ say: 'Look for 40 on the thermometer.', on: 'stove', hint: { glow: 40 } })
+    expect(helpFor(asked, jugOf({ echo: 2 }), 2)).toEqual({
+      say: 'It is half way between 30 and 40 on the thermometer.',
+      on: 'stove',
+      hint: { glow: [30, 40] },
+    })
     expect(helpFor(asked, jugOf({ echo: 2 }), 3).say).toBe('Count up: 30, 35. Stop at the line.')
   })
 
@@ -221,10 +236,11 @@ describe('what a screen reader hears of a scale', () => {
       'It is half way up.',
       'It is above half way up.',
     ])
-    expect([2, 3, 4].map(value => reads(PLAIN, value, 'It', 3))).toEqual([
-      'It is below the red line.',
-      'It is at the red line.',
-      'It is above the red line.',
+    const quarters: Scale = { ...PLAIN, mark: 2 }
+    expect([2, 4, 6].map(value => reads(quarters, value, 'It'))).toEqual([
+      'It is at the first line.',
+      'It is half way up.',
+      'It is at the third line.',
     ])
   })
 })
@@ -239,7 +255,7 @@ describe('what is said', () => {
     const text = asks(order(FINE, parts, { stove, warmth: 40 }))
     expect(text).toBe('Half of 400 millilitres of echo and 300 millilitres of cloud, at 40 degrees, please!')
     expect(phrases(text)).toEqual(['Half of 400 millilitres', 'of echo', 'and 300 millilitres', 'of cloud,', 'at 40 degrees,', 'please!'])
-    expect(asks(order(PLAIN, [{ thing: 'echo', amount: 3, asked: 'up to the line' }]))).toBe('Echo up to the line, please!')
+    expect(asks(order(PLAIN, [{ thing: 'echo', amount: 4, asked: 'half a jug' }]))).toBe('Half a jug of echo, please!')
   })
 
   it('is all recorded before anybody hears it, whatever is asked for and whatever is in the jug', () => {
@@ -287,6 +303,20 @@ describe('Pip', () => {
     const stove = { top: 100, mark: 10, number: 10, step: 5, unit: '°C' }
     const cold = order(PLAIN, [{ thing: 'echo', amount: 1, asked: '1 scoop' }], { stove, warmth: 0 })
     expect(says(cold).map(({ at }) => at)).toEqual(['picture', 'picture', 'picture', 'echo', 'penguin', 'help', 'lever'])
+  })
+
+  it('finds the way with a jar and a ladle of different sizes', () => {
+    const odd = order({ ...SCOOPS, step: 5 }, [{ thing: 'echo', amount: 2, asked: '2 scoops' }], { ladle: 3 })
+    expect(pressesFor(odd).map(({ at, jugs }) => [at, jugs.length])).toEqual([
+      ['echo', 1],
+      ['ladle', 1],
+    ])
+    expect(helpFor(odd, newJug(odd), 2).say).toBe('One tap pours 5. The ladle takes 3.')
+  })
+
+  it('gives up on an amount that no number of presses can leave', () => {
+    const never = order({ ...SCOOPS, step: 4 }, [{ thing: 'echo', amount: 3, asked: '3 scoops' }], { ladle: 2 })
+    expect(pressesFor(never)).toEqual([])
   })
 
   it('knows what leads to the potion and what does not', () => {
