@@ -11,7 +11,16 @@ describe('publish.json', () => {
         format: 'publish@1',
         games: PUBLISHED.map(game => {
           const { slug, models, painted, sounds, lines } = game
-          return { slug, models, painted, sounds, lines, asks: 'asks' in game ? game.asks : [] }
+          return {
+            slug,
+            models,
+            painted,
+            sounds,
+            lines,
+            parts: 'parts' in game ? game.parts : [],
+            world: 'world' in game ? game.world : [],
+            asks: 'asks' in game ? game.asks : [],
+          }
         }),
       },
       null,

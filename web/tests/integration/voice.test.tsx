@@ -1,6 +1,7 @@
 // Visits every chapter's title and every level of each game, and fails on anything said, or any button's name, that the
 // game has no clip for (`tests/utils/setup.ts` reports what `speech/unlisted.ts` noted). Publishing runs this.
-// Potion Shop and Turn the Day need their 3D rooms to get this far: their own tests hold them to the same rule.
+// Potion Shop, The Silly Theatre and Turn the Day need their 3D rooms to get this far: their own tests hold them to the
+// same rule.
 import { fireEvent } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import type { ComponentType } from 'react'

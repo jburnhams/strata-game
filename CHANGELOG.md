@@ -38,6 +38,17 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `src/strata_game/post_island.py`: 14 new recipes, 112 levels in all. The gap is where the chapter's own cards are (how many times, a big step or a small one, a turn, a jump). The ladder is version 11, so surprise levels start again from level 1; ticks in chapters stay.
 - `web/src/games/post-island/`: 14 new levels, the answers in `Answers.tsx`, and **new** `Face.tsx` (a card's picture, moved out of the view so the answers can have it too).
 
+## 2026-12-28 (Public site: The Silly Theatre, under draft games)
+
+**The Silly Theatre plays without a server.** Asked: "then Draft games - potion shop, maze, silly stage".
+
+- `game export` also keeps what the taxonomy says of the cast (`api/theatre-world.json`), the models' details, the word
+  tiles' pictures and the stitched parts of lines. Pictures drawn for these games carry no third-party licence and are
+  credited as our own work; a borrowed one with none still stops the export.
+- The public copy has no fresh requests from the server, and its Games button takes one tap.
+- The voice check now covers the theatre, with thousands of free-stage sentences. It found lines with no recording
+  ("A bear is not a hat!", "You cannot eat a dragon!"), now listed; punctuation on its own is no longer read out.
+
 ## 2026-12-28 (Voice: every line is checked)
 
 **A line with no clip fails the tests, and stops publishing.** Asked: "an automated check as to all possible speech in every game and then that all sound clips are made before it will publish".
