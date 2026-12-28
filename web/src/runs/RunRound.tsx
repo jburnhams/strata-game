@@ -14,10 +14,6 @@ type RunRoundProps<P extends RunPuzzle = RunPuzzle> = {
   /** Told when every puzzle is done and saved. Not in a run from Flashtap, which goes on by itself. */
   onEnd: () => void
   busy: boolean
-  /** The game's own controls, first in the row. */
-  children?: ReactNode
-  /** See `Round`. */
-  floating?: boolean
 }
 
 /** Says once that every puzzle is done and saved, after a moment to enjoy the last. */
@@ -34,7 +30,7 @@ export function RunRound<P extends RunPuzzle = RunPuzzle>(props: RunRoundProps<P
   return <OneRun key={props.id} {...props} /> // so nothing about one run is said of the next
 }
 
-function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onEnd, busy, children, floating }: RunRoundProps<P>) {
+function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onEnd, busy }: RunRoundProps<P>) {
   const client = useQueryClient()
   const flashtap = useFromFlashtap()
   const load = useLoad({ queryKey: keys.run(id), queryFn: () => api.get('/api/runs/{run_id}', { path: { run_id: id } }) })
@@ -56,7 +52,6 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onEnd, busy, children
     >
       {run => (
         <Round
-          floating={floating}
           key={run.id}
           turns={run.puzzles}
           doneWord={doneWord}
@@ -66,7 +61,6 @@ function OneRun<P extends RunPuzzle>({ id, doneWord, draw, onEnd, busy, children
           }}
           draw={(puzzle, number, onTry) => draw(puzzle as P, number, onTry, run)}
         >
-          {children}
           {flashtap && run.puzzles.every(({ done }) => done) && <Finished id={run.id} />}
           {report.isError && (
             <span role="alert" className="type-body-sm text-danger">

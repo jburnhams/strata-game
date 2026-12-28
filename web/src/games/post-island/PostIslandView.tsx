@@ -1,18 +1,4 @@
-import {
-  ArrowRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Hand,
-  House,
-  LayoutGrid,
-  Maximize,
-  Minimize,
-  Play,
-  Trash2,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Hand, Play, Trash2 } from 'lucide-react'
 import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, moveTile, SayAgain, Slider, TileStrip, TileStripChoice, TileStripTrack, useClips, useSayOnShow } from 'strata-react'
 import type { MapOut } from '../../api'
@@ -21,10 +7,10 @@ import { type BlockScene, createPlayhead, EngineStage, type Playhead, type Seque
 import { lowSpec } from '../../engine/quality'
 import { STATIC } from '../../publish'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
-import { FLOATING, useFullScreen, useMedia } from '../../screens/immersive'
+import { GamePage } from '../../screens/GamePage'
+import { FLOATING, useMedia } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
-import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
 import { Answers, paint } from './Answers'
 import { type SoundName, soundUrls } from './assets'
@@ -97,8 +83,6 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
   const [opened, setOpened] = useState(!flashtap)
   const [taught, setTaught] = useTaught('post-island', playerId)
   const play = useSounds(soundUrls, muted)
-  // Flashtap's page decides how much of the screen a game has.
-  const { on, can, toggle } = useFullScreen(!flashtap)
   const draw = (level: Level, number: number, onTry: (done: boolean) => void, chapter: number) => (
     <Delivery
       level={level}
@@ -115,64 +99,21 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
     bag.close()
     book?.goTo({ on: 'map' })
   }
-  const sound = (
-    <Button
-      size="sm"
-      variant="ghost"
-      className={flashtap ? '' : 'ms-auto'}
-      aria-label="Sound"
-      data-say=""
-      aria-pressed={!muted}
-      onClick={() => setMuted(!muted)}
-    >
-      {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-    </Button>
-  )
   return (
     <Narration game="post-island" lines={LINES}>
       <SayButtons muted={muted}>
-        {/* The page is the sky the island sits in, and everything else floats on it. */}
-        <div
-          data-full
-          // The page is the colour the sky comes out as under the light the device can manage.
-          className={`fixed inset-0 grid grid-rows-[minmax(0,1fr)] overflow-y-auto p-2 ${lowSpec() ? 'bg-[#2c5fac]' : 'bg-[#2d59a4]'}`}
+        {/* The page is the sky the island sits in, in the colour that comes out as under the light the device can manage. */}
+        <GamePage
+          title="Post Island"
+          onExit={onExit}
+          muted={muted}
+          onMuted={setMuted}
+          onChapters={toMap}
+          chaptersOff={bag.id === null && book?.page.on === 'map'}
+          waiting={bag.starting && 'Packing some surprises…'}
+          failed={bag.failed && 'The surprises did not arrive. Try again.'}
+          className={lowSpec() ? 'bg-[#2c5fac]' : 'bg-[#2d59a4]'}
         >
-          {/* Flashtap's page around this one shows the name, and every line of a tablet's height counts. */}
-          <header className={flashtap ? 'sr-only' : `${FLOATING} absolute start-2 top-2 z-10 flex items-center gap-1 p-1`}>
-            {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
-            {!flashtap &&
-              (STATIC ? (
-                <Button size="sm" variant="ghost" onClick={onExit}>
-                  <House aria-hidden />
-                  <span className="sr-only">Games</span>
-                </Button>
-              ) : (
-                <HoldButton onHold={onExit}>Games</HoldButton>
-              ))}
-            <h1 className="sr-only">Post Island</h1>
-            {!flashtap && (
-              <Button size="sm" variant="ghost" disabled={bag.id === null && book?.page.on === 'map'} onClick={toMap}>
-                <LayoutGrid aria-hidden />
-                <span className="sr-only">Chapters</span>
-              </Button>
-            )}
-            {bag.starting && (
-              <p role="status" className="type-body-sm">
-                Packing some surprises…
-              </p>
-            )}
-            {bag.failed && (
-              <p role="alert" className="type-body-sm text-danger">
-                The surprises did not arrive. Try again.
-              </p>
-            )}
-            {!flashtap && sound}
-            {can && (
-              <Button size="sm" variant="ghost" aria-label="Full screen" data-say="" aria-pressed={on} onClick={toggle}>
-                {on ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
-              </Button>
-            )}
-          </header>
           {STATIC || bag.id === null ? (
             book && (
               <Book
@@ -184,30 +125,26 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
                 onFresh={STATIC ? undefined : bag.startChapter}
                 busy={bag.starting}
                 muted={muted}
-                wide
               />
             )
           ) : (
             <RunRound<MapOut>
               id={bag.id}
               doneWord="delivered"
-              floating
               draw={(level, number, onTry, run) =>
                 opened ? (
                   draw(level, number, onTry, run.chapter!)
                 ) : (
-                  <ChapterSplash chapter={CHAPTERS[run.chapter!]!} at={run.chapter!} muted={muted} wide onGo={() => setOpened(true)}>
+                  <ChapterSplash chapter={CHAPTERS[run.chapter!]!} at={run.chapter!} muted={muted} onGo={() => setOpened(true)}>
                     {picture(run.chapter!)}
                   </ChapterSplash>
                 )
               }
               onEnd={toMap}
               busy={bag.starting}
-            >
-              {flashtap && sound}
-            </RunRound>
+            />
           )}
-        </div>
+        </GamePage>
       </SayButtons>
     </Narration>
   )

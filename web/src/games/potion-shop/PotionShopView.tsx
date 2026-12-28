@@ -1,13 +1,14 @@
 // How much shall I pour? One order after another in one shop, with nothing round it: what can be pressed is a thing in the
 // picture, and an unseen button lies over each so that keys and screen readers can press it too.
-import { FlaskConical, Hand, LayoutGrid, Volume2, VolumeX } from 'lucide-react'
-import { type PointerEvent, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, IconButton, useClips } from 'strata-react'
+import { FlaskConical, Hand } from 'lucide-react'
+import { type PointerEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Button, useClips } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { createActs, type Act, type Room, RoomStage, useSounds } from '../../engine'
 import { STATIC } from '../../publish'
-import { HoldButton } from '../../screens/HoldButton'
+import { GamePage } from '../../screens/GamePage'
 import { Loading } from '../../screens/Loading'
+import { Notice } from '../../screens/Notice'
 import { Narration, SayButtons, SayThings } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
@@ -451,7 +452,32 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
     <Narration game="potion-shop" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />
       <SayThings muted={muted} of={order?.id} tell={named}>
-        <div ref={page} className="relative h-dvh overflow-hidden bg-background" onPointerDown={poke}>
+        <GamePage
+          ref={page}
+          title="Potion Shop"
+          onExit={onExit}
+          muted={muted}
+          onMuted={setMuted}
+          onChapters={toMap}
+          chaptersOff={showingMap}
+          onPointerDown={poke}
+          controls={
+            <>
+              {showingMap && (
+                <Button size="sm" variant="ghost" disabled={play.starting} onClick={() => setClosed(0)}>
+                  <FlaskConical aria-hidden />
+                  Just mix
+                </Button>
+              )}
+              {pouring && !watching && closed === null && (
+                <Button size="sm" variant="ghost" onClick={showMe}>
+                  <Hand aria-hidden />
+                  Show me
+                </Button>
+              )}
+            </>
+          }
+        >
           <RoomStage
             label="Potion Shop"
             room={ROOM}
@@ -569,10 +595,10 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
             <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
               <SayButtons muted={muted}>
                 {showingMap ? (
-                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} wide onFresh={surprise} busy={play.starting} />
+                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={surprise} busy={play.starting} />
                 ) : (
                   // The picture is the shop itself, behind it.
-                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} wide onGo={play.begin}>
+                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} onGo={play.begin}>
                     {null}
                   </ChapterSplash>
                 )}
@@ -582,43 +608,6 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
           <p aria-live="polite" className="sr-only">
             {pouring && order && `${reads(order.jug, total(jug))} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
           </p>
-          <div className="absolute inset-x-3 top-3 flex items-center gap-2" onPointerDown={event => event.stopPropagation()}>
-            {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
-            {!play.flashtap &&
-              (STATIC ? (
-                <Button size="sm" variant="outline" onClick={onExit}>
-                  Games
-                </Button>
-              ) : (
-                <HoldButton onHold={onExit}>Games</HoldButton>
-              ))}
-            {!play.flashtap && (
-              <Button size="sm" variant="outline" disabled={showingMap} onClick={toMap}>
-                <LayoutGrid aria-hidden />
-                <span className="max-sm:sr-only">Chapters</span>
-              </Button>
-            )}
-            {showingMap && (
-              <Button size="sm" variant="outline" disabled={play.starting} onClick={() => setClosed(0)}>
-                <FlaskConical aria-hidden />
-                Just mix
-              </Button>
-            )}
-            {pouring && !watching && closed === null && (
-              <Button size="sm" variant="outline" onClick={showMe}>
-                <Hand aria-hidden />
-                Show me
-              </Button>
-            )}
-            <IconButton
-              className="ms-auto"
-              size="sm"
-              variant="outline"
-              label={muted ? 'Turn sound on' : 'Turn sound off'}
-              icon={muted ? VolumeX : Volume2}
-              onClick={() => setMuted(!muted)}
-            />
-          </div>
           {play.failed && (
             <Notice text="The shop is shut. The orders did not come.">
               <Button onClick={play.retry}>Try again</Button>
@@ -632,7 +621,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               </Button>
             </Notice>
           )}
-        </div>
+        </GamePage>
       </SayThings>
     </Narration>
   )
@@ -646,18 +635,6 @@ function grumble(wrong: ReturnType<typeof judge>, nth: number): string {
   if (name === 'warmth') return (fault === 'too cold' ? COLD : HOT)[nth % 2]!
   const { little, much } = GRUMBLES[name as Thing]
   return (fault === 'too little' ? little : much)[nth % 2]!
-}
-
-function Notice({ text, children }: { text: string; children?: ReactNode }) {
-  return (
-    <div
-      className="absolute inset-x-3 bottom-2 mx-auto flex w-fit items-center gap-3 rounded-surface bg-card px-4 py-2"
-      onPointerDown={event => event.stopPropagation()}
-    >
-      <p role="alert">{text}</p>
-      {children}
-    </div>
-  )
 }
 
 /** Says a line once, when it is shown. */

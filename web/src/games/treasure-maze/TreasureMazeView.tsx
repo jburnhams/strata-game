@@ -1,6 +1,6 @@
 // The Treasure Maze: look at it, then walk to the treasure. Later chapters bring the camera down into the hedges, time
 // the look and ration what helps (learning-research `games/treasure-maze/README.md`).
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, LayoutGrid, ScanEye, Volume2, VolumeX } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, ScanEye } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
 import { type BlockScene, EngineStage, useSounds } from '../../engine'
@@ -8,7 +8,8 @@ import type { MazeOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
 import { STATIC } from '../../publish'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
-import { HoldButton } from '../../screens/HoldButton'
+import { GamePage } from '../../screens/GamePage'
+import { FLOATING } from '../../screens/immersive'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
@@ -279,12 +280,19 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   ]
 
   return (
-    <main ref={page} className="grid grid-rows-[auto_minmax(16rem,1fr)_auto] gap-3">
-      <div>
-        <h2 className="type-title">
+    // The words are along the top, between the corners, and what is pressed is along the bottom of an upright screen and
+    // down the side of any other. The maze has the rest: nothing lies over a hedge that hides a turning.
+    <main
+      ref={page}
+      className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 landscape:grid-cols-[minmax(0,1fr)_auto] landscape:grid-rows-[auto_minmax(0,1fr)]"
+    >
+      <div
+        className={`${FLOATING} max-w-xl justify-self-center px-3 py-1 text-center portrait:mt-13 landscape:col-span-2 landscape:mx-56 landscape:max-[1100px]:me-36`}
+      >
+        <h2 className="sr-only">
           {number}. {level.name}
         </h2>
-        <p className="type-caption text-muted-foreground">{CHAPTERS.find(({ id }) => id === level.chapter)!.hint}</p>
+        <p className="sr-only">{CHAPTERS.find(({ id }) => id === level.chapter)!.hint}</p>
         {open ? (
           <Tutorial
             steps={steps}
@@ -296,7 +304,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
             }}
           />
         ) : (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1">
             <p role="status" className="type-body">
               {said}
             </p>
@@ -304,11 +312,11 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
           </div>
         )}
       </div>
-      <div data-teach="maze" className="relative min-h-64">
+      <div data-teach="maze" className="relative min-h-0">
         <EngineStage
           label={`Maze ${number}, ${level.name}`}
           webgpuAvailable={webgpuAvailable}
-          className="absolute inset-0 min-h-0"
+          className="absolute inset-0 min-h-0 rounded-none border-0"
           sceneOptions={{ sky: '#aee1f9', camera: { position: [0, 12, -3], lookAt: [0, 0, 0] } }}
           onOpen={opened => {
             scene.current = opened
@@ -325,19 +333,24 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 landscape:w-40 landscape:flex-col landscape:flex-nowrap landscape:justify-end landscape:min-[900px]:w-56">
         {behind && !set ? (
           <Button size="lg" variant="default" data-say="Go" onClick={setOff}>
             {left === null ? 'Go' : `Go (${left})`}
           </Button>
         ) : (
-          <div role="group" aria-label="Arrows" data-teach="arrows" className="flex gap-2">
+          <div
+            role="group"
+            aria-label="Arrows"
+            data-teach="arrows"
+            className={`grid gap-2 ${behind ? 'grid-cols-3' : 'grid-cols-4 landscape:grid-cols-2'}`}
+          >
             {ARROWS.map(arrow => (
               <Button
                 key={arrow.key}
                 size="lg"
                 variant="outline"
-                className="size-16"
+                className="size-16 p-0 landscape:min-[900px]:size-20 landscape:min-[900px]:[&>svg]:size-9!"
                 aria-label={behind ? TURN_NAMES[arrow.turn] : WAY_NAMES[arrow.way]}
                 // Ahead stays live while walking, so letting go of it is heard.
                 disabled={behind && arrow.turn === 'ahead' ? found : busy}
@@ -443,38 +456,17 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
   return (
     <Narration game="treasure-maze" lines={LINES}>
       <SayButtons muted={muted}>
-        <div className="grid min-h-screen grid-rows-[auto_1fr] gap-3 bg-background p-4">
-          <header className="flex flex-wrap items-center gap-3">
-            {/* On the public site a tap goes home; at home a hold stops a child leaving by accident. */}
-            {!flashtap &&
-              (STATIC ? (
-                <Button size="sm" variant="outline" onClick={onExit}>
-                  Games
-                </Button>
-              ) : (
-                <HoldButton onHold={onExit}>Games</HoldButton>
-              ))}
-            <h1 className="type-heading">The Treasure Maze</h1>
-            {!flashtap && (
-              <Button size="sm" variant="outline" disabled={run.id === null && book?.page.on === 'map'} onClick={toMap}>
-                <LayoutGrid aria-hidden />
-                Chapters
-              </Button>
-            )}
-            {run.starting && (
-              <p role="status" className="type-body-sm">
-                Growing some surprises…
-              </p>
-            )}
-            {run.failed && (
-              <p role="alert" className="type-body-sm text-danger">
-                The surprises did not arrive. Try again.
-              </p>
-            )}
-            <Button size="sm" variant="ghost" className="ms-auto" aria-label="Sound" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
-              {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-            </Button>
-          </header>
+        <GamePage
+          title="The Treasure Maze"
+          onExit={onExit}
+          muted={muted}
+          onMuted={setMuted}
+          onChapters={toMap}
+          chaptersOff={run.id === null && book?.page.on === 'map'}
+          waiting={run.starting && 'Growing some surprises…'}
+          failed={run.failed && 'The surprises did not arrive. Try again.'}
+          className="bg-[#aee1f9]"
+        >
           {STATIC || run.id === null ? (
             book && (
               <Book
@@ -486,7 +478,6 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
                 onFresh={STATIC ? undefined : run.startChapter}
                 busy={run.starting}
                 muted={muted}
-                wide={false}
               />
             )
           ) : (
@@ -497,13 +488,7 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
                 opened ? (
                   draw(level, number, onTry, made.chapter!)
                 ) : (
-                  <ChapterSplash
-                    chapter={CHAPTERS[made.chapter!]!}
-                    at={made.chapter!}
-                    muted={muted}
-                    wide={false}
-                    onGo={() => setOpened(true)}
-                  >
+                  <ChapterSplash chapter={CHAPTERS[made.chapter!]!} at={made.chapter!} muted={muted} onGo={() => setOpened(true)}>
                     {picture(made.chapter!)}
                   </ChapterSplash>
                 )
@@ -512,7 +497,7 @@ export function TreasureMazeView({ onExit, playerId, storage, webgpuAvailable }:
               busy={run.starting}
             />
           )}
-        </div>
+        </GamePage>
       </SayButtons>
     </Narration>
   )

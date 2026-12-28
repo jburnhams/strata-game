@@ -74,7 +74,6 @@ const chapterMap = () => (
       unlock: nothing,
     }}
     muted
-    wide={false}
     onFresh={nothing}
   />
 )

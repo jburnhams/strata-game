@@ -49,7 +49,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
   }
 
   return (
-    <div className="flex flex-col items-center gap-2 rounded-control border border-border bg-surface p-3">
+    <div className="flex flex-col items-center gap-2 p-2">
       <div className="flex w-full items-center justify-between gap-2">
         <span className="type-heading tabular-nums" aria-live="polite" data-testid="clock-readout">
           {formatClock(modDay, halves)}
@@ -71,7 +71,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
 
       <svg
         viewBox="0 0 240 240"
-        className="w-48 max-w-full touch-none select-none sm:w-56"
+        className="w-[clamp(7rem,28dvh,14rem)] max-w-full touch-none select-none"
         role="img"
         aria-label={`Clock showing ${formatClock(modDay, halves)}`}
         data-testid="clock-dial"
