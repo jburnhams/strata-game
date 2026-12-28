@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from pydantic import Field
 from strata_python.contracts import ApiModel
@@ -154,8 +154,9 @@ def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
 
 def _world(taxonomy: str, names: list[str]) -> bytes:
     """What the taxonomy says of these concepts, without their keywords and descriptions, which no game reads."""
-    every = json.loads(_get(f"{taxonomy}/api/v1/concepts"))["concepts"]
-    wanted = [{**c, "names": [], "description": ""} for c in every if c["name"] in set(names)]
+    every = cast("list[dict[str, Any]]", json.loads(_get(f"{taxonomy}/api/v1/concepts"))["concepts"])
+    cast_of = set(names)
+    wanted: list[dict[str, Any]] = [{**c, "names": [], "description": ""} for c in every if c["name"] in cast_of]
     missing = set(names) - {c["name"] for c in wanted}
     if missing:
         raise ValueError(f"The taxonomy has no {', '.join(sorted(missing))}.")

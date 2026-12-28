@@ -236,7 +236,10 @@ def test_a_game_keeps_its_pictures_words_and_parts_of_lines(http_server, tmp_pat
         world = json.load(tar.extractfile("api/theatre-world.json"))  # pyright: ignore[reportArgumentType]
         credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
     assert set(said) == {"Ready", "the duck"}
-    assert world == {"concepts": [{"id": 7, "name": "duck", "names": [], "description": ""}], "colouring": {"duck": "yellow"}}
+    assert world == {
+        "concepts": [{"id": 7, "name": "duck", "names": [], "description": ""}],
+        "colouring": {"duck": "yellow"},
+    }
     assert {"name": "bear", "licence": "Own work", "source": source_ref} in credits
     assert publish.WORDS_CREDIT in credits
 
