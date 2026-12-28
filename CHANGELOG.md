@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Potion Shop: hear the order again; two and four quarters, thirds and fifths)
+
+**Pressing the order's sign says it again, and there are more fractions to pour.** Asked: clicking the order reads it out again; asks for two and four quarters; thirds and fifths.
+
+- `web/src/games/potion-shop/PotionShopView.tsx`: a button over the sign says the order again.
+- `src/strata_game/potion_shop.py`: quarters are asked for in every count, so two quarters and four quarters too; **new** chapters `thirds` and `fifths`, with a line at each part. `src/strata_game/ladders.py`: the ladder is version 3, since levels after them have moved, so players start again from level 1.
+- `web/src/games/potion-shop/{help,voice}.ts`, `chapters.json`, `levels.json`, `web/src/games/registry.ts`, `README.md`: help, spoken lines, words and orders for them.
+- `tests/unit/test_potion_shop.py`, `tests/utils/potion_shop_levels.py`, `web/src/mocks/potion-shop-runs.json`, `web/tests/integration/PotionShop.test.tsx`: held to the above.
+
 ## 2026-12-28 (Post Island & The Silly Theatre: shared TileStrip, full screen, and mobile layouts)
 
 **Post Island now runs on `strata-react`'s shared `TileStrip`, and The Silly Theatre shares Post Island's edge-aligned full-screen layout with mobile portrait and landscape checks.** Asked: "add hooks and migrate postisland / pip", "can you add the same full screen approach as post island? ie maximise game area, controls around the edge, remove surplus controls", and "think about / test mobile portrait and landscape".

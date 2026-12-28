@@ -520,6 +520,16 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               )}
             </>
           )}
+          {pouring && closed === null && (
+            <button
+              ref={spot('sign')}
+              type="button"
+              aria-label="Hear the order again"
+              data-speaks=""
+              onClick={() => say(asks(order!))}
+              className={SPOT}
+            />
+          )}
           {phase !== 'opening' && (
             <button
               ref={spot('lever')}

@@ -75,6 +75,16 @@ class Recipe:
     guide: bool = False
     ladle: int = 0  # what the ladle takes, when that is not what a tap pours
     wholes: tuple[int, int] = (80, 1000)  # the smallest and biggest amount a share is asked of
+    cut: int = 0  # a share of the jug counted in this many parts, any number of them: two quarters, three thirds
+
+
+_PARTS = {3: ("third", "thirds"), 4: ("quarter", "quarters"), 5: ("fifth", "fifths")}
+_COUNTS = ("a", "two", "three", "four", "five")
+
+
+def of_jug(count: int, cut: int) -> str:
+    """How an order asks for this many of a jug's equal parts: never made simpler, so two quarters is not "half"."""
+    return f"{_COUNTS[count - 1]} {_PARTS[cut][count > 1]} of a jug"
 
 
 def _scale(top: int, mark: int, number: int, step: int, unit: str) -> Scale:
@@ -87,6 +97,8 @@ def _part(thing: Thing, amount: int, asked: str) -> Part:
 
 PLAIN = _scale(8, 8, 0, 1, "")  # no marks: poured in eighths of a jug
 MARKED = _scale(8, 2, 0, 1, "")  # the same, with a line at each quarter and no numbers
+THIRDS = _scale(6, 2, 0, 1, "")  # a line at each third, and a tap pours half a space
+FIFTHS = _scale(10, 2, 0, 1, "")
 SCOOPS = _scale(10, 1, 1, 1, "scoops")
 SCOOPS_TWOS = _scale(10, 1, 2, 1, "scoops")  # every other number
 SCOOPS_FIVES = _scale(10, 1, 5, 1, "scoops")  # only 5 and 10
@@ -107,13 +119,15 @@ HALF, QUARTER, MOST = Fraction(1, 2), Fraction(1, 4), Fraction(3, 4)
 
 CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     "halves": (Recipe("Half or full", (MARKED,), "share", (HALF, Fraction(1)), shapes=FLAT, guide=True),),
-    "quarters": (Recipe("Quarters", (MARKED,), "share", (QUARTER, MOST), shapes=FLAT, guide=True),),
+    "quarters": (Recipe("Quarters", (MARKED,), "share", cut=4, shapes=FLAT, guide=True),),
     "already": (
         Recipe("Some in already", (MARKED,), "share", (QUARTER, HALF, MOST), start=True, shapes=FLAT, guide=True),
     ),
     "unaided": (Recipe("No helper line", (MARKED,), "share", (QUARTER, HALF, MOST), start=True, shapes=FLAT),),
     "wider": (Recipe("Round jugs", (MARKED,), "share", (QUARTER, HALF, MOST), start=True),),
     "eye": (Recipe("No marks", (PLAIN,), "share", (QUARTER, HALF, MOST), start=True),),
+    "thirds": (Recipe("Thirds", (THIRDS,), "share", cut=3, shapes=FLAT, guide=True),),
+    "fifths": (Recipe("Fifths", (FIFTHS,), "share", cut=5, shapes=FLAT, guide=True),),
     # One figure: everything there is to do with a jug, before the numbers get any bigger.
     "scoops": (Recipe("Scoops", (SCOOPS,), "pour"),),
     "topping_up": (Recipe("Topping up", (SCOOPS,), "pour", start=True),),
@@ -193,6 +207,9 @@ def _share_of(
 def _draft(recipe: Recipe, rng: random.Random) -> tuple[Scale, list[Part]] | None:
     scale = rng.choice(recipe.scales)
     first, second = rng.sample(THINGS, 2)
+    if recipe.kind == "share" and recipe.cut:
+        count = rng.randint(1, recipe.cut)
+        return scale, [_part(first, count * scale.top // recipe.cut, of_jug(count, recipe.cut))]
     if recipe.kind == "share":
         share = rng.choice(recipe.shares)
         asked = {Fraction(1, 2): "half a jug", Fraction(1): "a full jug"}.get(share, f"{WORDS[share]} of a jug")
