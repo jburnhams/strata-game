@@ -2,7 +2,8 @@
 // The room itself is the shared one (../../bakery). Metres; x to the right, z towards the back wall, the floor at 0.
 import { batch, furnish, type Placing, shell } from '../../bakery'
 import { type Block, type Board, fitted, type Framed, openPuffs, type Room, type RoomOptions, type Spot } from '../../engine'
-import { GOAT, HEDGEHOG, piece } from './assets'
+import { etchModelUrl } from '../../api'
+import { GOAT, piece } from './assets'
 import { depths, type Order, rows, type Tin, widths } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -21,7 +22,10 @@ const FRONT = 0.5
 const MOST_CUBES = 30
 const MOST_MICE = 12
 const BOXES = Math.ceil(MOST_MICE / FAMILY)
-const BATCH: Place = [-0.85, 0, 1.75]
+/** Past this far back the picture goes soft, so that the shelves do not ask to be looked at. */
+const SHARP = 2.3
+/** Loaves and buns for the shelves behind, which are there to be full and not looked at. */
+const BAKED = ['bread', 'bagel', 'baguette bread', 'croissant'] as const
 /** Each row its own sponge and icing, so that the rows can be seen in the cake. Colour is never the only sign: see `top`. */
 const SPONGES = ['#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a'] as const
 const ICINGS = ['#f6a5c0', '#a8d8a0', '#b9c4ee', '#ffd98a', '#e4b3e6', '#9fdcd6'] as const
@@ -33,6 +37,8 @@ type Layout = {
   readonly deep: Place
   readonly handle: Place
   readonly mouse: (n: number, of: number) => Place
+  readonly batch: Place
+  readonly goat: Place
   readonly ticket: Place
 }
 
@@ -55,8 +61,10 @@ const inFamilies =
   }
 
 const BROAD: Layout = {
-  view: { from: [0, 2.5, -2.2], at: [0, 0.82, 0.5], fov: 34, across: 2.4 },
-  party: { from: [0, 2.1, -3], at: [0, 0.82, 0.4], fov: 36, across: 3 },
+  view: { from: [0, 2.5, -2.2], at: [0, 0.82, 0.5], fov: 34, across: 2.4, sharpAsFarAs: SHARP },
+  party: { from: [0, 2.1, -3], at: [0, 0.82, 0.4], fov: 36, across: 3, sharpAsFarAs: SHARP },
+  batch: [-0.85, 0, 1.75],
+  goat: [1.15, 0, 1.6],
   wide: [0.64, COUNTER, 0.5],
   deep: [-0.64, COUNTER, 0.5],
   handle: [0.94, COUNTER, 0.55],
@@ -64,13 +72,15 @@ const BROAD: Layout = {
   ticket: [0, 1.95, 1.3],
 }
 const TALL: Layout = {
-  view: { from: [0, 2.9, -4.2], at: [0, 1.02, 0.55], fov: 34, across: 1.35 },
-  party: { from: [0, 2.5, -4.8], at: [0, 1.05, 0.45], fov: 36, across: 1.8 },
-  wide: [0.3, 0.3, 0.1],
-  deep: [-0.3, 0.3, 0.1],
-  handle: [0, 0.36, -0.15],
-  mouse: inFamilies(1.3, 1.45),
-  ticket: [0, 2.08, 1.3],
+  view: { from: [0, 2.9, -4.2], at: [0, 0.75, 0.45], fov: 34, across: 1.4, sharpAsFarAs: SHARP },
+  party: { from: [0, 2.7, -4.6], at: [0, 0.75, 0.45], fov: 36, across: 1.7, sharpAsFarAs: SHARP },
+  batch: [-0.36, 0, 1.75],
+  goat: [0.5, 0, 1.65],
+  wide: [0.3, 0.02, -0.35],
+  deep: [-0.3, 0.02, -0.35],
+  handle: [0, 0.08, -0.6],
+  mouse: inFamilies(0.5, -0.05),
+  ticket: [0, 1.75, 1.6],
 }
 /** A picture narrower than this is a phone held upright. */
 const UPRIGHT = 0.8
@@ -84,7 +94,7 @@ export const ROOM: RoomOptions = {
 }
 
 export type Look = 'tin' | 'party'
-export type Person = 'batch' | 'hedgehog' | 'goat'
+export type Person = 'batch' | 'goat'
 
 export type Shop = {
   readonly room: Room
@@ -101,6 +111,8 @@ export type Shop = {
   readonly feed: (tin: Tin, first: number, t: number) => void
   readonly cheer: (t: number) => void
   readonly act: (who: Person, move: string) => void
+  /** Batch stops talking, if that is what he is doing. */
+  readonly hush: () => void
   readonly look: (to: Look, seconds?: number) => void
   readonly step: (dt: number) => void
   readonly spots: () => readonly Spot[]
@@ -133,33 +145,55 @@ function knob(room: Room, on: Block, y: number, up: boolean) {
   room.add('cone', { on, colour: '#fff8ee', at: [0, y + (up ? 0.01 : -0.01), -0.06], size: [0.08, up ? 0.08 : -0.08, 0.03] })
 }
 
+/** Shelves full of bread along the back wall. */
+function shelves(room: Room) {
+  for (const x of [0.1, 2.2]) {
+    room.model(piece('bread-shelf'), {
+      at: [x, 0, 2.95],
+      turn: 180,
+      instead: on => {
+        for (const side of [-1, 1]) room.add('box', { on, colour: '#8c5f3b', at: [side * 0.98, 0.9, 0], size: [0.07, 1.8, 0.5] })
+        for (const y of [0.12, 0.6, 1.14, 1.62]) room.add('box', { on, colour: '#a8774c', at: [0, y - 0.02, 0], size: [1.95, 0.04, 0.45] })
+      },
+    })
+    for (const [row, y] of [0.6, 1.14, 1.62].entries())
+      for (let n = 0; n < 5; n += 1) {
+        const kind = (row * 2 + n + (x > 1 ? 1 : 0)) % BAKED.length
+        room.model(etchModelUrl(BAKED[kind]!), {
+          at: [x + (n - 2) * 0.37, y, 2.9],
+          turn: 180 + (n % 3) * 20,
+          scale: [1.3, 1.5, 1, 1.6][kind]!,
+          instead: on =>
+            room.add('ball', { on, colour: ['#c9883c', '#c27e35', '#b97b38', '#cf8f3c'][kind]!, at: [0, 0.07, 0], size: [0.3, 0.15, 0.2] }),
+        })
+      }
+  }
+}
+
 export function openCakeShop(room: Room): Shop {
-  const placing: Placing = { at: [0, 0, 0], turned: true, clear: ['bakery_counter'] }
+  const placing: Placing = { at: [0, 0, 0], turned: true, clear: ['bakery_counter'], without: ['bakery_shelf'] }
   shell(room, placing, false)
   furnish(room, { ...placing, sunk: { bakery_counter: SUNK } })
+  shelves(room)
   room.lamp({ at: [-1.6, 2.4, -0.6], colour: '#ffd9a0', strength: 7, reach: 7 })
   room.lamp({ at: [1.8, 2.2, 1.6], colour: '#ffc4d8', strength: 4, reach: 6 })
   const puffs = openPuffs(room)
 
-  const baker = batch(room, BATCH, 180)
-  const customer = (url: string, at: Place, coat: string, body: string) =>
-    room.model(url, {
-      at,
-      turn: 180,
-      unique: true,
-      instead: on => {
-        room.add('post', { on, colour: coat, at: [0, 0.4, 0], size: [0.34, 0.6, 0.3] })
-        room.add('ball', { on, colour: body, at: [0, 0.82, 0], size: [0.34, 0.34, 0.32] })
-      },
-    })
-  const hedgehog = customer(HEDGEHOG, [-1.42, 0, -0.15], '#3f5a45', '#d9b585')
-  const goat = customer(GOAT, [1.55, 0, 0.0], '#7a3f1c', '#ebd3aa')
-  const people = { batch: baker, hedgehog, goat }
-  const moves: Record<Person, { clip: string; t: number }> = {
-    batch: { clip: 'idle', t: 0 },
-    hedgehog: { clip: 'idle', t: 0.3 },
-    goat: { clip: 'idle', t: 0.6 },
-  }
+  const baker = batch(room, BROAD.batch, 180)
+  // The goat is only there when there is cake over for it.
+  const goat = room.model(GOAT, {
+    at: BROAD.goat,
+    turn: 180,
+    unique: true,
+    instead: on => {
+      room.add('post', { on, colour: '#7a3f1c', at: [0, 0.4, 0], size: [0.34, 0.6, 0.3] })
+      room.add('ball', { on, colour: '#ebd3aa', at: [0, 0.82, 0], size: [0.34, 0.34, 0.32] })
+    },
+  })
+  goat.visible(false)
+  const people = { batch: baker, goat }
+  // Each move is gone through once and then he is still again; only talking goes on, for as long as there are words.
+  const moves: Record<Person, { clip: string; t: number }> = { batch: { clip: 'idle', t: 0 }, goat: { clip: 'idle', t: 0.6 } }
   let fed = 0
 
   // The tin: a marked floor, two sides that stay and two that slide.
@@ -239,7 +273,7 @@ export function openCakeShop(room: Room): Shop {
   const levers = { wide: lever('wide'), deep: lever('deep') }
 
   // Held upright the levers come down in front of the counter, and need something to stand on.
-  const ledge = room.add('box', { colour: '#8c5f3b', at: [0, 0.27, 0.06], size: [0.86, 0.05, 0.22] })
+  const ledge = room.add('box', { colour: '#8c5f3b', at: [0, -0.005, -0.42], size: [0.86, 0.05, 0.3] })
   const handle = room.group()
   const crank = room.model(piece('handle'), {
     on: handle,
@@ -414,6 +448,8 @@ export function openCakeShop(room: Room): Shop {
     handle.place(...layout.handle)
     ledge.visible(layout === TALL)
     ticket.block.place(...layout.ticket)
+    baker.place(...layout.batch)
+    goat.place(...layout.goat)
     const [, seat, along] = layout.mouse(0, 1)
     bench.place(0, seat - 0.13, along)
     mice.forEach(({ all }, n) => {
@@ -437,6 +473,7 @@ export function openCakeShop(room: Room): Shop {
       ordered = next.mice
       fed = 0
       goat.scale(1, 1, 1)
+      goat.visible(false)
       // Nothing is left half worked from the order before.
       for (const [thing, move] of worked) thing.pose(move.clip, 0)
       worked.clear()
@@ -457,9 +494,11 @@ export function openCakeShop(room: Room): Shop {
     },
     feed: (tin, first, t) => {
       const count = cake.filter((_, n) => n >= first && n < tin.wide * rows(order!, tin))
+      goat.visible(count.length > 0)
+      const [gx, , gz] = layout.goat
       for (const { all, n } of count) {
         const [fx, fy, fz] = place(order!, n, tin.wide)
-        all.place(fx + (1.55 - fx) * t, fy + (0.75 - fy) * t + Math.sin(t * Math.PI) * 0.6, fz + (0 - fz) * t)
+        all.place(fx + (gx - fx) * t, fy + (0.8 - fy) * t + Math.sin(t * Math.PI) * 0.6, fz + (gz - fz) * t)
         all.visible(t < 1)
       }
       fed = t * count.length
@@ -472,6 +511,9 @@ export function openCakeShop(room: Room): Shop {
     },
     act: (who, move) => {
       moves[who] = { clip: move, t: 0 }
+    },
+    hush: () => {
+      if (moves.batch.clip === 'talk') moves.batch = { clip: 'idle', t: 0 }
     },
     look,
     step: dt => {
@@ -489,9 +531,13 @@ export function openCakeShop(room: Room): Shop {
         thing.pose(move.clip, over ? 0 : move.t)
         if (over) worked.delete(thing)
       }
-      for (const who of ['batch', 'hedgehog', 'goat'] as const) {
+      for (const who of ['batch', 'goat'] as const) {
         const move = moves[who]
-        move.t = (move.t + dt / 2.4) % 1
+        move.t += dt / (move.clip === 'idle' ? 5 : 2.4)
+        if (move.t >= 1) {
+          move.t %= 1
+          if (move.clip !== 'talk') move.clip = 'idle'
+        }
         people[who].pose(move.clip, move.t)
       }
     },
@@ -505,7 +551,7 @@ export function openCakeShop(room: Room): Shop {
         ...knobs('wide', layout.wide),
         ...knobs('deep', layout.deep),
         ['handle', [hx, hy + 0.3, hz], [0.3, 0.55]],
-        ['batch', [BATCH[0], 1.2, BATCH[2]], [0.6, 0.8]],
+        ['batch', [layout.batch[0], 1.2, layout.batch[2]], [0.6, 0.8]],
         ['ticket', layout.ticket, [0.6, 0.34]],
       ]
     },
