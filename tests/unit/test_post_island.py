@@ -1,3 +1,4 @@
+import itertools
 import random
 
 import post_island_runs
@@ -109,11 +110,27 @@ def test_every_map_fits_its_recipe(level: int):
         assert routes <= recipe.routes
         assert run(grid, start, plan, goal, recipe.body)[1] == "delivered"
         assert sum("".join(grid).count(mark) for mark in post_island.MATS) == recipe.doors + recipe.others
-        kind = "fix" if recipe.mend else "predict" if recipe.predict else "deliver"
+        kind = "fix" if recipe.mend else "predict" if recipe.asks else "deliver"
         assert (made.kind, bool(made.given)) == (kind, kind != "deliver")
-        if recipe.predict:  # it works, and there is a door of every colour to choose from
-            assert run(grid, start, made.given, goal, recipe.body)[1] == "delivered"
-            assert set(post_island.COLOURS) <= set("".join(grid))
+        assert made.asks == recipe.asks
+        if recipe.asks:
+            end = run(grid, start, made.given, goal, recipe.body)[1]
+            if recipe.asks in ("door", "miss"):  # it works, and there is a door of every colour to choose from
+                assert end == "delivered"
+                assert set(post_island.COLOURS) <= set("".join(grid))
+            if recipe.asks == "gap":  # one of the cards to choose from delivers, and it is the one that was taken out
+                ends = {
+                    card: run(
+                        grid, start, [*made.given[: made.gap], card, *made.given[made.gap + 1 :]], goal, recipe.body
+                    )[1]
+                    for card in made.choices
+                }
+                assert [card for card, came in ends.items() if came == "delivered"] == [made.given[made.gap]]
+                assert 1 < len(made.choices) <= post_island.CHOICES
+            if recipe.asks == "card":
+                assert end in ("bump", "splash", "caught")
+            if recipe.asks == "miss":
+                assert set(made.answer + made.stops) == set(post_island.COLOURS)
         if recipe.mend:
             assert len(made.given) == length
             at, end = run(grid, start, made.given, goal, recipe.body)
@@ -202,6 +219,71 @@ def test_the_game_in_the_browser_is_held_to_the_same_maps_and_answers(level: int
     assert post_island_runs.written()[level - 1] == post_island_runs.lines(level), (
         "Run `uv run python tests/utils/post_island_runs.py`."
     )
+
+
+def test_plans_to_read_end_in_many_ways_and_yes_and_no_are_as_likely():
+    corner = post_island.Draft(("..G", "ST."), 1)
+    works, end, card = (Recipe("t", 3, 2, "point", (3, 3), asks=asks) for asks in ("works", "end", "card"))
+    plan: list[post_island.Card] = ["up", "right", "right"]
+    right, wrong = post_island.readings(works, corner, plan)
+    assert right == [plan]
+    assert ["up", "up", "right"] in wrong
+    ends = [
+        {run(corner.grid, corner.start, way)[1] for way in ways} for ways in post_island.readings(end, corner, plan)
+    ]
+    assert all(len(one) == 1 for one in ends)
+    assert ["up", "up", "right"] not in itertools.chain(
+        *post_island.readings(end, corner, plan)
+    )  # that is off the edge
+    late = list(itertools.chain(*post_island.readings(card, corner, plan)))
+    assert ["up", "right", "up"] in late
+    assert ["down", "right", "right"] not in late  # the first card is no trouble to find
+
+
+def test_a_jump_off_the_island_is_known_from_one_into_a_tree():
+    for cells, last, edge in (
+        ("S.", "jump", True),
+        ("S.T", "jump", False),
+        ("ST", "jump", False),
+        ("S", "forward", True),
+    ):
+        found = post_island._off_the_edge((cells,), Place(0, 0, 1), last)  # pyright: ignore[reportPrivateUsage]
+        assert found == edge
+
+
+def test_plans_to_read_keep_their_loop_and_it_goes_somewhere():
+    draft = post_island.Draft(("S...", "...G"), 1)
+    recipe = Recipe("t", 4, 2, "point", (3, 3), loops=("until",), asks="works")
+    for way in itertools.chain(*post_island.readings(recipe, draft, ["until", "right", "down"])):
+        assert way.count("until") == 1
+        assert way[-1] != "until"
+    spins = post_island._read(["until", "turn_left"], 0, 2, 1)[0]  # pyright: ignore[reportPrivateUsage]
+    assert not post_island._whole(spins, 1)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_gap_is_where_only_one_card_will_do_and_best_where_a_card_says_most():
+    row = post_island.Draft(("S...G",), 1)
+    counted = Recipe("t", 5, 1, "point", (2, 2), loops=("loop_2", "loop_3", "loop_4"), asks="gap")
+    assert post_island.gaps(counted, row, ["loop_4", "right"]) == [(0, ["loop_2", "loop_3", "loop_4"])]
+    ((at, choices),) = post_island.gaps(Recipe("t", 5, 1, "point", (3, 3), big=1), row, ["right_two", "right", "right"])
+    assert at == 0
+    assert {"right", "right_two"} <= set(choices)
+    assert len(choices) == post_island.CHOICES
+    # There is nothing like `until` to choose instead.
+    until = Recipe("t", 5, 1, "point", (2, 2), loops=("until",), asks="gap")
+    assert [at for at, _ in post_island.gaps(until, row, ["until", "right"])] == [1]
+
+
+def test_a_gap_that_was_found_is_there_when_the_map_is_made():
+    level = next(at for at, recipe in enumerate(LADDER, 1) if recipe.name == "Big step or small?")
+    for seed in range(40):  # it has more cards than there are choices, so some are left out at random
+        assert len(make(level, seed).choices) == post_island.CHOICES
+
+
+def test_a_door_that_is_walked_over_is_not_left_out():
+    goal = Goal("AB")
+    assert post_island.left_out(post_island.Draft(("ASBC",), 1, goal), ["left", "right", "right"]) == "C"
+    assert post_island.left_out(post_island.Draft(("ASCB",), 1, goal), ["left", "right", "right", "right"]) == ""
 
 
 def test_mistakes_are_one_card_away_and_some_go_to_the_wrong_door():
@@ -301,6 +383,6 @@ def test_a_way_with_no_room_for_a_lane_still_starts_somewhere():
         assert "".join(draft.grid).count("S") == 1
 
 
-def test_there_are_seventy_five_levels():
-    with pytest.raises(ValueError, match="levels 1 to 75, not 76"):
-        make(76, 0)
+def test_there_are_no_levels_past_the_last():
+    with pytest.raises(ValueError, match="levels 1 to 112, not 113"):
+        make(113, 0)

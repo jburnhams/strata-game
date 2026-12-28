@@ -18,6 +18,9 @@ import sillyTheatreMade from '../src/mocks/silly-theatre-runs.json'
 import turnTheDayMade from '../src/mocks/turn-the-day-runs.json'
 import { AppAt } from './app-at'
 
+/** The run that opens on a hand of cards to put in order, whatever its number is now. */
+const HAND_RUN = made.runs.find(run => run.name === 'Put them in order') as RunOut
+
 const postIsland = (route: string) => (
   <MemoryRouter initialEntries={[route]}>
     <PostIslandView webgpuAvailable={false} onExit={() => undefined} />
@@ -41,14 +44,14 @@ type Story = StoryObj<typeof meta>
 export const PostIslandFallback: Story = {}
 export const PostIslandPhone: Story = { tags: ['visual-phone'] }
 export const PostIslandBag: Story = {
-  beforeEach: () => void mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 }),
+  beforeEach: () => void mock.runs.set(1, { ...HAND_RUN, id: 1 }),
   render: () => postIsland('/?run=1'),
 }
 export const PostIslandPhoneLandscape: Story = {
   tags: ['visual-phone-landscape'],
   beforeEach: () => {
     localStorage.setItem('strata-game.fullscreen', 'on')
-    mock.runs.set(1, { ...(made.runs[11] as RunOut), id: 1 })
+    mock.runs.set(1, { ...HAND_RUN, id: 1 })
   },
   render: () => postIsland('/?run=1'),
 }

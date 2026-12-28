@@ -280,6 +280,20 @@
       "title": "Answer",
       "type": "string"
      },
+     "asks": {
+      "default": "",
+      "enum": [
+       "",
+       "door",
+       "works",
+       "end",
+       "card",
+       "miss",
+       "gap"
+      ],
+      "title": "Asks",
+      "type": "string"
+     },
      "body": {
       "default": 1,
       "title": "Body",
@@ -293,6 +307,33 @@
       ],
       "title": "Cards",
       "type": "string"
+     },
+     "choices": {
+      "default": [],
+      "items": {
+       "enum": [
+        "up",
+        "right",
+        "down",
+        "left",
+        "forward",
+        "turn_left",
+        "turn_right",
+        "jump",
+        "up_two",
+        "right_two",
+        "down_two",
+        "left_two",
+        "loop_2",
+        "loop_3",
+        "loop_4",
+        "until",
+        "if_low"
+       ],
+       "type": "string"
+      },
+      "title": "Choices",
+      "type": "array"
      },
      "compass": {
       "default": false,
@@ -308,6 +349,11 @@
       ],
       "title": "Facing",
       "type": "string"
+     },
+     "gap": {
+      "default": 0,
+      "title": "Gap",
+      "type": "integer"
      },
      "given": {
       "items": {
@@ -434,7 +480,10 @@
      "map",
      "given",
      "kind",
+     "asks",
      "answer",
+     "gap",
+     "choices",
      "stops",
      "in_order",
      "compass",

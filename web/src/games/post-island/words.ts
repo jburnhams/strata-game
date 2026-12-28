@@ -4,6 +4,7 @@ import { chapterLines } from '../../chapters/words'
 import { CHAPTERS } from './chapters'
 import { CARD_NAMES } from './cards'
 import { LESSON_LINES } from './lesson'
+import { type Guessable, type Outcome, outcomeOf } from './reading'
 import { type DoorMark, DOORS } from './scene'
 
 const colour = (mark: string) => DOORS[mark as DoorMark].toLowerCase()
@@ -17,7 +18,35 @@ const FIX = 'There is a mistake in this plan. Press Go to see what goes wrong. T
 const deliverTo = (to: string) => `The parcel is for the ${door(to)}. Lay out the cards that take Tuppence there, then press Go.`
 const fixTo = (to: string) =>
   `This plan should go to the ${door(to)}, but there is a mistake in it. Press Go to see what goes wrong. Then change the cards until it works.`
-const PREDICT = 'Follow the cards with your finger. Which door will Tuppence stop at? Press its colour.'
+// About a plan to read.
+const FOLLOW = 'Follow the cards with your finger.'
+const PREDICT = `${FOLLOW} Which door will Tuppence stop at? Press its colour.`
+const worksFor = (to: string) => `${FOLLOW} Will Tuppence get to the ${to} doormat? Press Yes or No.`
+const HAPPENS = `${FOLLOW} What will happen to Tuppence? Press your answer.`
+const TROUBLE = 'This plan goes wrong on the way. Press the card where it happens.'
+const MISSED = `${FOLLOW} One door gets no parcel. Press its colour.`
+const gapTo = (where: string) => `One card is missing. Press the card that takes ${where}.`
+const GAP_ALL = gapTo('a parcel to every coloured doormat')
+const gapFor = (to: string) => gapTo(`Tuppence to the ${to} doormat`)
+/** The question about the plan. */
+const question = ({ asks, answer, stops }: Level) =>
+  ({
+    works: worksFor(home(answer)),
+    end: HAPPENS,
+    card: TROUBLE,
+    miss: MISSED,
+    door: PREDICT,
+    gap: stops ? GAP_ALL : gapFor(home(answer)),
+  })[asks as Exclude<Level['asks'], '' | undefined>]
+/** The answers, on their buttons. */
+export const YES_NO = ['Yes', 'No'] as const
+export const OUTCOME_NAMES: Record<Guessable, string> = {
+  there: 'She gets there',
+  short: 'The cards run out',
+  splash: 'Splash!',
+  bump: 'Bump!',
+  caught: 'Caught!',
+}
 const DELIVER_ALL = 'There is a parcel for every coloured doormat. Visit them all, in any order you like, then press Go.'
 const inOrder = (stops: readonly string[]) =>
   `Take the parcels in this order: first the ${stops.map(door).join(', then the ')}. Lay out the cards, then press Go.`
@@ -92,7 +121,7 @@ export function ask(level: Level): string {
   const { kind, stops, in_order, squares, answer } = level
   if (kind === 'fix') return answer ? fixTo(answer) : FIX
   const first = clever(level)
-  if (kind === 'predict') return first + PREDICT
+  if (kind === 'predict') return first + question(level)
   // With cards to spare there may be something that matters more to say.
   const matters = in_order || answer || warn(level) || cardsAre(level)
   if (level.hand?.length && (level.use_all || !matters)) return first + dealt(level.use_all === true, Boolean(stops))
@@ -147,12 +176,37 @@ export function ending(level: Level, { end, moves, mat, place }: Run): string {
   return `${end === 'splash' ? SPLASH : `Bump! ${BUMPED[moves.at(-1)!.hit!]}`} ${target}`
 }
 
-/** What is said about a door that was guessed. */
-export const guessed = (guess: string | null, answer: string) =>
-  guess === answer ? `Yes, the ${door(answer)}!` : `She stopped at the ${door(answer)}.`
+const RIGHT = 'You read it right!'
+const WRONG = 'Not this time.'
+const FILLED = 'That is the missing card! Delivered!'
+const HAPPENED: Record<Outcome | 'elsewhere', string> = {
+  there: 'She gets there.',
+  short: 'The cards run out before she gets there.',
+  elsewhere: 'She stops at another door.',
+  splash: 'She goes in the water.',
+  bump: 'Something is in the way.',
+  caught: 'Something nasty gets her.',
+  edge: 'She falls off the island.',
+}
+const wrongAt = (square: number) => `It goes wrong at card ${square + 1}.`
+const stoppedAt = (right: boolean, mark: string) => (right ? `Yes, the ${door(mark)}!` : `She stopped at the ${door(mark)}.`)
+const leftOut = (right: boolean, mark: string) =>
+  right ? `Yes, there is no parcel for the ${door(mark)}!` : `The ${door(mark)} gets no parcel.`
+
+/** What is said once a plan that was read has been played. */
+export function guessed(level: Level, right: boolean, run: Run): string {
+  const { asks, answer = '' } = level
+  if (asks === 'gap') return right ? FILLED : ending(level, run)
+  if (asks === 'miss') return leftOut(right, answer)
+  if (asks === 'door') return stoppedAt(right, answer)
+  const outcome = outcomeOf(run)
+  const what =
+    asks === 'card' ? wrongAt(run.moves.at(-1)!.at) : HAPPENED[outcome === 'short' && answer && run.mat in DOORS ? 'elsewhere' : outcome]
+  return `${right ? RIGHT : WRONG} ${what}`
+}
 
 /** The other buttons on the screen. */
-const BUTTONS = 'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Back,Next,Save it again,Show me'.split(',')
+const BUTTONS = 'Go,Go again,Next card,Empty square,Earlier,Later,Take off,Save it again,Show me'.split(',')
 
 /** Every way to pick doors one after another, from two to three of them. */
 const MARKS = Object.keys(DOORS)
@@ -164,6 +218,13 @@ export const LINES: readonly string[] = [
   DELIVER,
   FIX,
   PREDICT,
+  HAPPENS,
+  TROUBLE,
+  MISSED,
+  GAP_ALL,
+  FILLED,
+  ...YES_NO,
+  ...Object.values(OUTCOME_NAMES),
   DELIVER_ALL,
   DELIVERED,
   DELIVERED_ALL,
@@ -171,14 +232,23 @@ export const LINES: readonly string[] = [
   ...[BOTH, HERS, ...Object.values(ONE_WAY)].map(first => `${first} ${DELIVER}`),
   ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),
   ...[...LOOPY, ...ON, LOOK_AHEAD].flatMap(first =>
-    [PREDICT, ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)])].map(then => `${first} ${then}`),
+    [
+      PREDICT,
+      HAPPENS,
+      TROUBLE,
+      MISSED,
+      GAP_ALL,
+      gapFor(home()),
+      worksFor(home()),
+      ...[true, false].flatMap(useAll => [dealt(useAll, true), dealt(useAll, false)]),
+    ].map(then => `${first} ${then}`),
   ),
   NOT_YET,
   FULL,
   avoid(),
   ...HAZARDS.flatMap(kind => [avoid(kind), fetch([kind]), caught(kind, true), caught(kind, false)]),
   ...HAZARDS.flatMap((kind, at) => HAZARDS.slice(at + 1).map(next => fetch([kind, next]))),
-  ...MARKS.flatMap(mark => [deliverTo(mark), fixTo(mark), short(colour(mark))]),
+  ...MARKS.flatMap(mark => [deliverTo(mark), fixTo(mark), worksFor(colour(mark)), gapFor(colour(mark)), short(colour(mark))]),
   ...pairs.map(([went, to]) => wrongDoor(went, to)),
   SHORT_ALL,
   PAST,
@@ -188,7 +258,12 @@ export const LINES: readonly string[] = [
     `${SPLASH} ${target}`,
     ...Object.values(BUMPED).map(what => `Bump! ${what} ${target}`),
   ]),
-  ...MARKS.flatMap(mark => [guessed(mark, mark), guessed(null, mark)]),
+  ...[true, false].flatMap(right => [
+    ...MARKS.flatMap(mark => [stoppedAt(right, mark), leftOut(right, mark)]),
+    ...[...Object.values(HAPPENED), ...Array.from({ length: 12 }, (_, square) => wrongAt(square))].map(
+      what => `${right ? RIGHT : WRONG} ${what}`,
+    ),
+  ]),
   ...LESSON_LINES,
   ...chapterLines(CHAPTERS),
   ...Object.values(CARD_NAMES),

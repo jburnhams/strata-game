@@ -1,30 +1,14 @@
 import {
-  ArrowBigUpDash,
-  ArrowDown,
-  ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Check,
   ChevronLeft,
   ChevronRight,
-  ChevronsDown,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUp,
   Hand,
   House,
   LayoutGrid,
   Maximize,
   Minimize,
-  Redo2,
-  Repeat,
-  Split,
-  BrickWall,
-  Waves,
-  type LucideIcon,
   Play,
-  RotateCcw,
-  RotateCw,
   Trash2,
   Volume2,
   VolumeX,
@@ -42,11 +26,14 @@ import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import { HoldButton } from '../../screens/HoldButton'
 import type { GameComponentProps } from '../registry'
+import { Answers, paint } from './Answers'
 import { type SoundName, soundUrls } from './assets'
 import { CHAPTERS } from './chapters'
 import { ChapterShow } from './ChapterShow'
 import { CARD_NAMES } from './cards'
 import { lesson, routeOf, suits } from './lesson'
+import { Face, ICONS } from './Face'
+import { answerTo, filled } from './reading'
 import {
   type Card,
   deckOf,
@@ -63,50 +50,9 @@ import {
   timesOf,
   unplayed,
 } from './rules'
-import { buildIsland, DOOR_COLOURS, type DoorMark, DOORS, type Island, LOOK, waiting } from './scene'
+import { buildIsland, type DoorMark, DOORS, type Island, LOOK, waiting } from './scene'
 import { type Pose, tell } from './story'
 import { ask, ending, guessed, LINES, NOT_YET } from './words'
-
-const ICONS: Record<Card, LucideIcon> = {
-  up: ArrowUp,
-  right: ArrowRight,
-  down: ArrowDown,
-  left: ArrowLeft,
-  forward: ArrowBigUpDash,
-  turn_left: RotateCcw,
-  turn_right: RotateCw,
-  jump: Redo2,
-  up_two: ChevronsUp,
-  right_two: ChevronsRight,
-  down_two: ChevronsDown,
-  left_two: ChevronsLeft,
-  loop_2: Repeat,
-  loop_3: Repeat,
-  loop_4: Repeat,
-  until: Repeat,
-  if_low: Split,
-}
-
-/** What a card looks out for, in its corner. */
-const LOOKS: Partial<Record<Card, LucideIcon>> = { until: BrickWall, if_low: Waves }
-
-/** What is drawn on a card: its picture, and for a loop how many times or what stops it. */
-function Face({ card, className }: { card: Card; className?: string }) {
-  const Icon = ICONS[card]
-  const Looks = LOOKS[card]
-  const times = Looks ? undefined : timesOf(card)
-  return (
-    <>
-      <Icon aria-hidden className={className} />
-      {times && (
-        <span aria-hidden className="absolute end-1 bottom-0 text-lg leading-tight font-bold">
-          {times}
-        </span>
-      )}
-      {Looks && <Looks aria-hidden className="absolute end-0.5 bottom-0.5 size-4!" />}
-    </>
-  )
-}
 
 const KEYS: Record<Level['cards'], Partial<Record<string, Card>>> = {
   point: { ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left' },
@@ -435,9 +381,6 @@ const WANTED = 'ring-4 ring-[#ffb703] ring-offset-2'
 const SIZED = 'w-12 flex-none min-[900px]:w-14'
 const FITS = 'aspect-square h-auto! w-full! [&>svg]:max-w-[70%]'
 
-/** The colour of a door, with words that show up on it. */
-const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], color: mark === 'C' ? '#1c1917' : '#ffffff' })
-
 /** The doors that get a parcel, ticked as they do, with arrows between them if they have an order. */
 function Stops({ stops, inOrder, given }: { stops: string; inOrder: boolean; given: string }) {
   return (
@@ -482,7 +425,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const page = useRef<HTMLElement>(null)
   const [plan, setPlan] = useState<readonly Card[]>(level.given)
   const [picked, setPicked] = useState<number | null>(null)
-  const [guess, setGuess] = useState<DoorMark | null>(null)
+  const [guess, setGuess] = useState<string | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [time, setTime] = useState(0)
   const [finished, setFinished] = useState(false)
@@ -519,18 +462,19 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   }
   const remove = () => change(plan.toSpliced(picked ?? -1, 1), null) // the last one, if none is picked
   const shift = (index: number, by: 1 | -1) => change(moveTile(plan, index, index + by), index + by)
-  const counted = level.use_all ? maxCards(level) : level.squares
+  // A made level says 0 where there is no set number of squares.
+  const counted = level.use_all ? maxCards(level) : level.squares || undefined
   const spaces = locked ? 0 : counted ? counted - plan.length : full ? 0 : 1
   const binOnly = !locked && spaces === 0 && plan.length > 0
   // On a phone held sideways there is room for only a few cards between the buttons in the corners, so more go below.
   const crowded = phone && plan.length + (binOnly ? 1 : spaces) > 4
-  const go = () => {
+  const go = (cards = plan) => {
     if (plan.length === 0) return
     if (waits) {
       setUntouched(false)
       return setEarly(true)
     }
-    const result = run(level, plan)
+    const result = run(level, cards)
     const story = tell(result, goes.current)
     goes.current += 1
     const head = createPlayhead(story.duration)
@@ -556,9 +500,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     taught!.onTaught()
     if (finished) onTry(true)
   }
-  const answer = (mark: DoorMark) => {
-    setGuess(mark)
-    go()
+  const answer = (id: string) => {
+    const cards = filled(level, id)
+    setGuess(id)
+    setPlan(cards)
+    go(cards)
   }
   const look = (to: number) => {
     show!.head.seek(to)
@@ -585,8 +531,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
       }
       if (ended) {
         setFinished(true)
-        // The plan to predict always arrives, so there it is the answer that counts.
-        if (!watching) onTry(locked ? guess === level.answer : show.run.end === 'delivered')
+        // Where the plan is there to be read, it is the answer that counts.
+        if (!watching) onTry(locked ? guess === answerTo(level) : show.run.end === 'delivered')
       }
     }
     island.current?.show(show ? show.story.sample(show.head.time) : rest)
@@ -611,17 +557,32 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
 
   // The parcels given by the moment on show.
   const pose = show?.story.sample(time)
+  const stripLook = wide
+    ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-56 landscape:me-36'}`
+    : 'flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full'
+  const cardLook = (card: Card) => `${lookOf(card, dealt || level.stacks)} p-0 ${wide ? FITS : ''}`
+  const drawn = (card: Card, index: number) => {
+    const round = doing && doing.loop === index && doing.pass
+    return (
+      <>
+        <Face card={card} />
+        {round && <Round pass={round} />}
+        {!locked && isHers(card) && faced[index] && <Faces way={faced[index]} />}
+      </>
+    )
+  }
   const slotLook = (index: number) =>
     `${wide ? SIZED : ''} ${ifAt(level, plan, index) !== undefined ? CHOICE : loopAt(level, plan, index) !== undefined ? LOOPED : ''}`
   const given = pose ? pose.given + (pose.door === 1 ? pose.at : '') : ''
 
-  const visits = level.stops || (!locked && level.answer) // the doors to go to, where they have colours
+  // The doors to go to, where they have colours and are not themselves the answer.
+  const visits = (!locked || level.asks === 'works' || level.asks === 'gap') && (level.stops || level.answer)
 
   const said = () => {
     if (early) return NOT_YET
     if (!finished) return ask(level)
     if (!locked) return ending(level, show!.run)
-    return guessed(guess, level.answer!)
+    return guessed(level, guess === answerTo(level), show!.run)
   }
   // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
   useSayOnShow(!watching && (finished || untouched || early) ? said() : null, { muted })
@@ -715,36 +676,69 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
           )}
         >
           <div className={wide ? 'contents' : 'flex flex-wrap items-center gap-3'}>
-            <TileStripTrack<Card>
-              label="Cards in order"
-              inert={watching}
-              currentIndex={doing?.at}
-              className={
-                wide
-                  ? `${FLOATING} col-start-1 col-end-3 row-start-1 flex min-h-16 flex-wrap items-center justify-center gap-1 p-1 portrait:mt-13 ${crowded ? 'landscape:col-end-2 landscape:mt-13' : 'landscape:ms-56 landscape:me-36'}`
-                  : 'flex min-h-16 flex-1 flex-wrap items-center gap-2 max-sm:basis-full'
-              }
-              slotProps={index => ({ 'data-teach': `square ${index}` })}
-              slotClassName={slotLook}
-              itemLabel={(card, index) => `Card ${index + 1}, ${CARD_NAMES[card]}`}
-              itemSay={card => CARD_NAMES[card]}
-              itemClassName={card => `${lookOf(card, dealt || level.stacks)} p-0 ${wide ? FITS : ''} ${locked ? 'cursor-default' : ''}`}
-              nextLabel="Next card"
-              emptyLabel="Empty square"
-              binLabel="Take off"
-              emptyClassName={`size-14 p-0 text-foreground [&>svg]:size-6 ${wide ? FITS : ''}`}
-              renderBin={() => <Trash2 aria-hidden />}
-              renderItem={(card, index) => {
-                const round = doing?.loop === index && doing.pass
-                return (
-                  <>
-                    <Face card={card} />
-                    {round && <Round pass={round} />}
-                    {!locked && isHers(card) && faced[index] && <Faces way={faced[index]} />}
-                  </>
-                )
-              }}
-            />
+            {level.asks === 'gap' ? (
+              <ol aria-label="Cards in order" inert={watching} className={stripLook}>
+                {plan.map((card, index) => (
+                  <li key={index} className={slotLook(index)}>
+                    {index === level.gap && guess === null ? (
+                      <span
+                        role="img"
+                        aria-label={`Card ${index + 1}, missing`}
+                        className={`grid size-14 place-items-center rounded-control border-3 border-dashed border-primary bg-info-subtle type-title text-foreground ${wide ? FITS : ''}`}
+                      >
+                        ?
+                      </span>
+                    ) : (
+                      <span
+                        role="img"
+                        aria-label={`Card ${index + 1}, ${CARD_NAMES[card]}`}
+                        aria-current={doing?.at === index ? 'step' : undefined}
+                        className={`${cardLook(card)} ${index === level.gap ? 'outline-3 outline-primary outline-dashed' : ''}`}
+                      >
+                        {drawn(card, index)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            ) : level.asks === 'card' ? (
+              // The strip's own locked cards are only pictures, and here one of them is the answer.
+              <ol aria-label="Cards in order" inert={watching} className={stripLook}>
+                {plan.map((card, index) => (
+                  <li key={`${index}-${card}`} className={slotLook(index)}>
+                    <button
+                      type="button"
+                      aria-label={`Card ${index + 1}, ${CARD_NAMES[card]}`}
+                      data-say={CARD_NAMES[card]}
+                      aria-pressed={guess === String(index)}
+                      aria-current={doing?.at === index ? 'step' : undefined}
+                      onClick={() => answer(String(index))}
+                      className={`${cardLook(card)} cursor-pointer aria-pressed:border-primary aria-pressed:bg-info-subtle`}
+                    >
+                      {drawn(card, index)}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <TileStripTrack<Card>
+                label="Cards in order"
+                inert={watching}
+                currentIndex={doing?.at}
+                className={stripLook}
+                slotProps={index => ({ 'data-teach': `square ${index}` })}
+                slotClassName={slotLook}
+                itemLabel={(card, index) => `Card ${index + 1}, ${CARD_NAMES[card]}`}
+                itemSay={card => CARD_NAMES[card]}
+                itemClassName={card => `${cardLook(card)} ${locked ? 'cursor-default' : ''}`}
+                nextLabel="Next card"
+                emptyLabel="Empty square"
+                binLabel="Take off"
+                emptyClassName={`size-14 p-0 text-foreground [&>svg]:size-6 ${wide ? FITS : ''}`}
+                renderBin={() => <Trash2 aria-hidden />}
+                renderItem={drawn}
+              />
+            )}
             {!locked && (
               <Button
                 size="lg"
@@ -755,7 +749,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 // It looks shut until the whole hand is played, and says why when pressed.
                 aria-disabled={waits || undefined}
                 data-say={waits ? '' : undefined}
-                onClick={go}
+                onClick={() => go()}
               >
                 <Play aria-hidden />
                 {!phone && (show ? (wide ? 'Again' : 'Go again') : 'Go')}
@@ -801,24 +795,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
             </div>
           )}
           {locked ? (
-            <div
-              role="group"
-              aria-label="Which door?"
-              className={`flex flex-wrap gap-3 ${wide ? 'col-start-1 col-end-3 row-start-3 landscape:col-end-2 landscape:col-start-2 landscape:row-end-4 landscape:row-start-2 landscape:flex-col landscape:justify-center' : ''}`}
-            >
-              {(Object.keys(DOORS) as DoorMark[]).map(mark => (
-                <button
-                  key={mark}
-                  type="button"
-                  aria-pressed={guess === mark}
-                  onClick={() => answer(mark)}
-                  style={paint(mark)}
-                  className="min-h-16 min-w-32 flex-1 cursor-pointer rounded-control type-title outline-offset-2 aria-pressed:ring-4 aria-pressed:ring-foreground aria-pressed:ring-offset-2"
-                >
-                  {DOORS[mark]}
-                </button>
-              ))}
-            </div>
+            <Answers level={level} guess={guess} wide={wide} onAnswer={answer} />
           ) : (
             <div
               role="group"

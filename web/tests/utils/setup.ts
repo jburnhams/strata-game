@@ -1,7 +1,8 @@
 import { cleanup } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll } from 'vite-plus/test'
+import { afterAll, afterEach, beforeAll, expect } from 'vite-plus/test'
 import '@testing-library/jest-dom/vitest'
 import { installLayoutShims } from 'strata-react/testing'
+import { unlisted } from '../../src/speech/unlisted'
 import { resetMock, server } from './server'
 
 // jsdom does no layout and has no ResizeObserver: Strata's shims give measuring components (tables,
@@ -16,5 +17,9 @@ afterEach(() => {
   server.resetHandlers()
   resetMock()
   document.documentElement.classList.remove('dark')
+  // Every line a game said here has its clip: one that has not is added to the game's `lines`.
+  const missed = [...unlisted]
+  unlisted.clear()
+  expect(missed).toEqual([])
 })
 afterAll(() => server.close())

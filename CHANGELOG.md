@@ -11,6 +11,39 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/tests/unit/potion-shop.test.ts`: the slices.
 - `shop.ts`: the lines on the unnumbered jugs are twice as thick and longer, since they were faint ("yes please bolder lines").
 
+## 2026-12-28 (Post Island: fill in the missing card)
+
+**Every chapter has a level where one card of a plan is missing, and the player presses the one that makes it work.** Asked: "have a fill in the blank as well in a route - press the move to make it work".
+
+- A question of its own (`asks: "gap"`): `given` is the plan that works, `gap` the square left empty and `choices` the cards to choose from, two to four, of which only one delivers. She sets off with whatever card is pressed, so a wrong one shows why, and another can be tried.
+- `src/strata_game/post_island.py`: 14 new recipes, 112 levels in all. The gap is where the chapter's own cards are (how many times, a big step or a small one, a turn, a jump). The ladder is version 11, so surprise levels start again from level 1; ticks in chapters stay.
+- `web/src/games/post-island/`: 14 new levels, the answers in `Answers.tsx`, and **new** `Face.tsx` (a card's picture, moved out of the view so the answers can have it too).
+
+## 2026-12-28 (Voice: every line is checked)
+
+**A line with no clip fails the tests, and stops publishing.** Asked: "an automated check as to all possible speech in every game and then that all sound clips are made before it will publish".
+
+- `speech/unlisted.ts` notes anything said that the game does not list; every component test fails on it, and `npm run test:voice` visits each chapter and level. `scripts/deploy-static` runs that first.
+- **fixed** what it found: the clock's hour and minute buttons, and "Try again" in Silly Theatre.
+
+## 2026-12-28 (Games site: Potion Shop)
+
+**The Potion Shop is on the games site, under "Draft games".** Asked: "Draft games - potion shop, maze, silly stage".
+
+- A game can list `asks` in `web/publish.json`: models and sounds it asks the server for by name. `game export` saves each answer, and the static edition reads it from the bundle (`served` in `web/src/api.ts`).
+- There, "Games" takes one tap and there are no surprise orders.
+- A card with no moving picture stays still.
+
+## 2026-12-28 (Post Island: read the route)
+
+**Every chapter has at least two levels where the plan is there to be read, with four new questions.** Asked: "add more levels to post island that involve the "what does the route do" premise ... Could ask if route will be successful or not, or what door". Only six of the fourteen chapters had one, and always "Which door will she stop at?".
+
+- New questions, as `asks` on a level: will she get there (`works`), what will happen (`end`), which card goes wrong (`card`, pressed in the plan itself), and which door gets no parcel (`miss`).
+- `web/src/games/post-island/`: **new** `reading.ts` (the answers) and `Answers.tsx` (the buttons, which fit down the side of a small phone held sideways); 23 new levels in `levels.json`; the lines in `words.ts`.
+- `src/strata_game/post_island.py`: 23 new recipes, 98 levels in all. `asks` takes the place of `predict`. A plan with a mistake is picked by how it ends, so that no ending is rare. The ladder is version 10, so surprise levels start again from level 1; ticks in chapters stay.
+- **Fixed:** in a surprise level with no set number of squares, the dashed square for the next card was missing (the server says 0 there, which the card strip took as no squares at all).
+- `web/publish.json`, `docs/overview.md`, screenshots and tests to match.
+
 ## 2026-12-28 (Potion Shop: what parts of a jug come to)
 
 **On the jugs with lines and no numbers, Bramble adds a line to each order, such as "Two quarters is the same as a half."** Asked: "on easier levels add additional help to all (ie one quarter is half a half, or two quarters is a half)", and then that it is spoken, with no bubble over the jars.
@@ -36,6 +69,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/silly-theatre/SillyTheatreView.tsx`, `TheatreStage3D.tsx`, `ChapterShow.tsx`: added `useImmersive` + floating edge-aligned full-screen layout (`landscape:ms-66` track margin, `h-12` `Go` aligned beside `Clear`, `self-center landscape:self-end`); removed the `Real-world facts` toggle/panel, `request.skill`, duplicate sentence echo, and hover helper line on `wide || phone`.
 - `web/.storybook/preview.tsx`, `web/stories/play.stories.tsx`, `web/tests/visual/baselines/`: reset `strata-game.fullscreen` before each story; added `PostIslandPhoneLandscape`, `SillyTheatrePhoneFull`, and `SillyTheatrePhoneLandscape` visual baselines (light and dark) and updated Post Island and Silly Theatre baselines.
 - `web/tests/integration/Immersive.test.tsx`, `PostIsland.test.tsx`, `SillyTheatre.test.tsx`, `docs/overview.md`: added mobile portrait/landscape tests for Silly Theatre, keyboard replacement test for Post Island, removed `Real-world facts` tests, and updated the overview.
+
+## 2026-12-28 (Recorded voice for the last buttons)
+
+**"Open", "Back", "Next" and "Let’s go!" with its count are said in the recorded voice.** Asked: "some voice clips are missing".
+
+- `chapters/words.ts` lists the three button names, so every game with chapters has their clips.
+- The splash screen's button names itself, so the number counting down is not said as part of it.
 
 ## 2026-12-28 (Games site: finished games and drafts)
 
