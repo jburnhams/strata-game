@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Public site: title boards and moving pictures)
+
+**Potion Shop and The Silly Theatre have hanging title boards and move on hover.** Asked: "update potion shop header image to have similar title to others hanging down and make animated clip for it too".
+
+- `scripts/render_card.py --board` renders the post office sign alone, hung on chains, on a transparent background. The
+  two cards are frames filmed in the game with the board laid over them.
+
 ## 2026-12-28 (Every game: one layout)
 
 **All the games have the one look Post Island has: the picture fills the window and the controls float over it.** Asked, of The Silly Theatre having two layouts: "Yes all our games should".
