@@ -170,10 +170,11 @@ describe('Cube Cakes', () => {
     await user.click(button('Full screen'))
     await waitFor(() => expect(button('Full screen')).toHaveAttribute('aria-pressed', 'true'))
     await user.click(button('Full screen'))
-    await user.click(button('Turn sound off'))
-    await user.click(button('Turn sound on'))
+    await user.click(button('Sound'))
+    await user.click(button('Sound'))
     await user.click(button('Chapters'))
     play(2)
+    fireEvent.pointerDown(screen.getByRole('list', { name: 'All chapters' })) // pokes nothing behind it
     const surprise = `Surprise levels of ${CHAPTERS[0]!.title}`
     server.use(startRunFails)
     await user.click(button(surprise))

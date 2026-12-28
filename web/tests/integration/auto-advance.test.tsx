@@ -17,7 +17,7 @@ describe('a chapter’s title screen', () => {
   const show = () => {
     const onGo = vi.fn()
     render(
-      <ChapterSplash chapter={chapter} at={0} muted wide={false} onGo={onGo}>
+      <ChapterSplash chapter={chapter} at={0} muted onGo={onGo}>
         <p>picture</p>
         <button type="button">Again</button>
       </ChapterSplash>,

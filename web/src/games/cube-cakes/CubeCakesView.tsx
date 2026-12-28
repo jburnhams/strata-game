@@ -1,11 +1,10 @@
 // A cake for a party of mice. The tin is set before anybody sees the cake; then the handle is pulled and everybody finds out.
-import { Hand, LayoutGrid, Maximize, Minimize, Volume2, VolumeX } from 'lucide-react'
+import { Hand } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Button, IconButton } from 'strata-react'
+import { Button } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { type Act, createActs, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
-import { HoldButton } from '../../screens/HoldButton'
-import { useFullScreen } from '../../screens/immersive'
+import { GamePage } from '../../screens/GamePage'
 import { Loading } from '../../screens/Loading'
 import { Notice } from '../../screens/Notice'
 import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
@@ -25,8 +24,6 @@ type Phase = 'opening' | 'setting' | 'baking'
 export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Order, Level>({ slug: 'cube-cakes', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
   const [muted, setMuted] = useState(false)
-  // The game always has the window; this is only whether it has the whole screen too. Flashtap's page decides for itself.
-  const screen = useFullScreen(!play.flashtap)
   const sound = useSounds(soundUrls, muted)
   const [shop, setShop] = useState<Shop | null>(null)
   const [phase, setPhase] = useState<Phase>('opening')
@@ -249,13 +246,43 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     <Narration game="cube-cakes" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />
       <SayThings muted={muted} of={order?.id} tell={named}>
-        <div ref={page} className="relative h-dvh overflow-hidden bg-background">
+        <GamePage
+          ref={page}
+          title="Cube Cakes"
+          onExit={onExit}
+          muted={muted}
+          onMuted={setMuted}
+          onChapters={play.toMap}
+          chaptersOff={over === 'map'}
+          controls={
+            playing &&
+            !watching &&
+            order.mice === 3 &&
+            order.most_deep === 1 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  cut()
+                  again(shop!, order, fresh(order))
+                  setTin(fresh(order))
+                  setBaked(0)
+                  say('')
+                  setWatching(true)
+                }}
+              >
+                <Hand aria-hidden />
+                Show me
+              </Button>
+            )
+          }
+        >
           <RoomStage
             label="Cube Cakes"
             room={ROOM}
-            loading={share => <Loading slug="cube-cakes" title="Cube Cakes" share={share} />}
+            loading={share => <Loading slug="cube-cakes" title="Cube Cakes" share={share} inPage />}
             webgpuAvailable={webgpuAvailable}
-            className="absolute inset-0"
+            className="absolute inset-0 rounded-none border-0"
             onOpen={(room: Room) => setShop(openCakeShop(room))}
             onFrame={dt => {
               acts.step(dt)
@@ -327,13 +354,13 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
             </div>
           )}
           {over && (
-            <div className="absolute inset-0 p-2">
+            <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
               <SayButtons muted={muted}>
                 {over === 'map' ? (
-                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} wide onFresh={play.surprise} busy={play.starting} />
+                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={play.surprise} busy={play.starting} />
                 ) : (
                   // The picture is the bakery itself, behind it.
-                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} wide onGo={play.begin}>
+                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} onGo={play.begin}>
                     {null}
                   </ChapterSplash>
                 )}
@@ -347,49 +374,6 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
             {playing &&
               `${order.mice} mice. The tin is ${tin.wide} wide${order.kind === 'finish' ? ` with ${order.begun} rows baked and ${tin.deep} to add` : ` and ${rows(order, tin)} deep`}.`}
           </p>
-          <div className="absolute inset-x-3 top-3 flex items-center gap-2">
-            {!play.flashtap && <HoldButton onHold={onExit}>Games</HoldButton>}
-            {!play.flashtap && (
-              <Button size="sm" variant="outline" disabled={over === 'map'} onClick={play.toMap}>
-                <LayoutGrid aria-hidden />
-                <span className="max-sm:sr-only">Chapters</span>
-              </Button>
-            )}
-            {playing && !watching && order.mice === 3 && order.most_deep === 1 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  cut()
-                  again(shop!, order, fresh(order))
-                  setTin(fresh(order))
-                  setBaked(0)
-                  say('')
-                  setWatching(true)
-                }}
-              >
-                <Hand aria-hidden />
-                Show me
-              </Button>
-            )}
-            <IconButton
-              className="ms-auto"
-              size="sm"
-              variant="outline"
-              label="Full screen"
-              icon={screen.on ? Minimize : Maximize}
-              aria-pressed={screen.on}
-              hidden={!screen.can}
-              onClick={screen.toggle}
-            />
-            <IconButton
-              size="sm"
-              variant="outline"
-              label={muted ? 'Turn sound on' : 'Turn sound off'}
-              icon={muted ? VolumeX : Volume2}
-              onClick={() => setMuted(!muted)}
-            />
-          </div>
           {play.failed && (
             <Notice text="The bakery is shut. The orders did not come.">
               <Button onClick={play.retry}>Try again</Button>
@@ -403,7 +387,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
               </Button>
             </Notice>
           )}
-        </div>
+        </GamePage>
       </SayThings>
     </Narration>
   )

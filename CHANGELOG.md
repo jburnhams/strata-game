@@ -9,8 +9,21 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **New** `src/strata_game/cube_cakes.py` (orders, judging, four chapters, surprise recipes) on the ladder in `ladders.py`; **new** `web/src/games/cube-cakes/` with its scene, words, help and Pip's lesson; levels and mock runs written by **new** `tests/utils/cube_cakes_levels.py` and `cube_cakes_runs.py`; tests in **new** `tests/unit/test_cube_cakes.py`, `web/tests/unit/cube-cakes.test.ts`, (and `TurnTheDay.test.tsx` asks `room.add`’s calls directly, since the bigger bakery made the matcher’s miss messages use up its wait) `web/tests/integration/CubeCakes.test.tsx` and `cube-cakes-room.test.ts`; shelf and new game screenshot baselines; a story in `web/stories/play.stories.tsx`; `registry.ts`, `mocks/handlers.ts`, `openapi.json`.
 - **New** `src/strata_game/bakery.json` and `web/src/bakery/`: the bakery's size, colours, furniture and bread, used by `world.py` (Market World) and `web/src/town/` (Turn the Day). In Turn the Day, Batch the badger is the baker where the cow was.
 - The room engine takes a `finish`: **new** `web/src/engine/icing.post.wgsl`, the sugar-paste look, beside the painted one.
-- Moved out of Potion Shop so that both games use them: **new** `engine/fitted.ts`, `engine/spots.ts`, `speech/Spoken.tsx`, `screens/Notice.tsx`.
+- Moved out of Potion Shop so that both games use them: **new** `engine/fitted.ts`, `engine/spots.ts`, `speech/Spoken.tsx`.
+- The game has the one layout (`screens/GamePage.tsx`).
 - Not yet: the new 3D models and the sounds are not approved in Etch, so plain shapes stand in; the chapters after the fourth.
+
+## 2026-12-28 (Every game: one layout)
+
+**All the games have the one look Post Island has: the picture fills the window and the controls float over it.** Asked, of The Silly Theatre having two layouts: "Yes all our games should".
+
+- **New** `web/src/screens/GamePage.tsx`: the page of a game, with Games, Chapters, Sound and Full screen in the top corner, and room for a game's own controls. Post Island, Potion Shop, The Treasure Maze, Turn the Day, The Silly Theatre and Physics Playground 3D use it. Market World follows, since it is being changed elsewhere.
+- **New** `web/src/screens/Notice.tsx`: what went wrong, below the controls. It was Potion Shop's, and Turn the Day uses it too.
+- The Silly Theatre: its page look is gone, and so is "Hover or tap any word to hear it", which only that had. Its word tiles are bigger on a large screen.
+- The Treasure Maze: the words are along the top and the arrows down the side, or along the bottom of an upright screen, so nothing covers a turning. The chapter's hint is said on its splash screen and is not shown over each maze.
+- Turn the Day: the town is behind everything, with the bells down one side and the clock and lever down the other. An upright screen has both below the town.
+- Physics Playground 3D: its settings are in one panel beside the picture, or under it.
+- `useImmersive` and the `wide` and `floating` options of `Book`, `ChapterMap`, `ChapterSplash`, `Round` and `RunRound` are gone, as there is nothing to choose. In Flashtap's page Sound is in the same corner as everywhere.
 
 ## 2026-12-28 (Post Island: one layout, with big cards)
 
