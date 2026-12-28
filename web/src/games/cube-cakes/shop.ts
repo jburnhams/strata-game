@@ -258,8 +258,8 @@ export function openCakeShop(room: Room): Shop {
     at: [0, 0, 0],
     turn: 180,
     instead: on => {
-      room.add('box', { on, colour: '#c46b7c', at: [0, 0.1, 0], size: [1.3, 0.06, 0.18] })
-      for (const x of [-0.55, 0.55]) room.add('box', { on, colour: '#8c5f3b', at: [x, 0.035, 0], size: [0.08, 0.07, 0.14] })
+      room.add('box', { on, colour: '#c46b7c', at: [0, 0.1, 0], size: [1.68, 0.06, 0.18] })
+      for (const x of [-0.72, 0.72]) room.add('box', { on, colour: '#8c5f3b', at: [x, 0.035, 0], size: [0.08, 0.07, 0.14] })
     },
   })
 
@@ -268,17 +268,29 @@ export function openCakeShop(room: Room): Shop {
 
   const boxes = Array.from({ length: BOXES }, () => {
     const all = room.group()
+    // The plain box is a floor, a low rim at the back and sides, and a lid that comes down as it shuts.
+    let lid: Block | null = null
     const model = room.model(piece('cake-box'), {
       on: all,
       at: [0, 0, 0],
       turn: 180,
       unique: true,
       instead: on => {
-        room.add('box', { on, colour: '#f3a9bd', at: [0, 0.09, 0], size: [0.34, 0.18, 0.34] })
+        const pink = '#f3a9bd'
+        room.add('box', { on, colour: pink, at: [0, 0.005, 0], size: [0.34, 0.01, 0.34] })
+        room.add('box', { on, colour: pink, at: [0, 0.04, 0.17], size: [0.34, 0.08, 0.01] })
+        for (const x of [-0.17, 0.17]) room.add('box', { on, colour: pink, at: [x, 0.04, 0], size: [0.01, 0.08, 0.34] })
+        lid = room.add('box', { on, colour: pink, at: [0, 0.34, 0], size: [0.35, 0.02, 0.35] })
+        lid.visible(false)
       },
     })
+    const close = (shut: number) => {
+      model.pose('open', 0.999 * (1 - shut))
+      lid?.visible(shut > 0)
+      lid?.place(0, 0.34 + (1 - shut) * 0.2, 0)
+    }
     all.visible(false)
-    return { all, model }
+    return { all, close }
   })
 
   let ordered = 0
@@ -341,7 +353,7 @@ export function openCakeShop(room: Room): Shop {
     const filled = part(t, 0, 0.45)
     const shut = part(t, 0.45, 0.6)
     const sent = part(t, 0.65, 1)
-    boxes.forEach(({ all, model }, f) => {
+    boxes.forEach(({ all, close }, f) => {
       const share = Math.max(0, Math.min(FAMILY, served - f * FAMILY))
       all.visible(share > 0)
       if (!share) return
@@ -355,7 +367,7 @@ export function openCakeShop(room: Room): Shop {
       const size = 1 - 0.65 * sent
       all.place(x, y, z)
       all.scale(size, size, size)
-      model.pose('open', 0.999 * (1 - shut))
+      close(shut)
       for (let k = 0; k < share; k += 1) {
         const n = f * FAMILY + k
         const cube = cake[n]!.all
@@ -425,6 +437,9 @@ export function openCakeShop(room: Room): Shop {
       ordered = next.mice
       fed = 0
       goat.scale(1, 1, 1)
+      // Nothing is left half worked from the order before.
+      for (const [thing, move] of worked) thing.pose(move.clip, 0)
+      worked.clear()
       for (const { body } of mice) body.place(0, 0, 0)
       ticket.redraw()
       arrange()
