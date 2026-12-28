@@ -11,6 +11,8 @@ export {
   type BlockShape,
   type ModelBlock,
   type Scatter,
+  type Skin,
+  type SurfaceBlock,
   type ScatterOptions,
   type ModelOptions,
   openBlockScene,
@@ -85,3 +87,4 @@ export {
   type WorldSceneOptions,
 } from './world-stage'
 export { WorldStage, type WorldStageProps } from './WorldStage'
+export { type Picture, readPicture } from './picture'

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { BlockScene, ModelOptions } from '../../src/engine'
 import { type MeshData, readGlb } from '../../src/engine/mesh-data'
 import { plantHedge } from '../../src/games/treasure-maze/hedge'
-import { body, bunch, height, inside, random, sprigs, stand, type Walls } from '../../src/games/treasure-maze/hedge-shape'
+import { body, bunch, height, inside, random, sprigs, stand, textured, TILE, type Walls } from '../../src/games/treasure-maze/hedge-shape'
 
 /** A triangle under a node that moves, turns and stretches it, with a child that has nothing to draw. */
 function glb(options: { plain?: boolean; bytes?: boolean; long?: boolean } = {}): ArrayBuffer {
@@ -74,6 +74,26 @@ describe('the shape of the hedge', () => {
     expect(height(walls, 1, 0.5)).toBeGreaterThan(0.3)
     expect(body(walls, 3, -1.5).indices.length).toBeGreaterThan(0)
   })
+  it('maps a texture onto the body from whichever way each triangle faces, without stretching', () => {
+    const plain = body(walls, 3, -1.5)
+    const mapped = textured(plain)
+    expect(mapped.indices).toHaveLength(plain.indices.length)
+    expect(mapped.uvs).toHaveLength(plain.indices.length * 2)
+    // No edge is longer on the texture than in the world, and hardly any much shorter.
+    let squashed = 0
+    for (let first = 0; first < mapped.indices.length; first += 3) {
+      const [a, b] = [first, first + 1]
+      const world = Math.hypot(...[0, 1, 2].map(k => mapped.positions[b * 3 + k]! - mapped.positions[a * 3 + k]!))
+      const flat = TILE * Math.hypot(mapped.uvs![b * 2]! - mapped.uvs![a * 2]!, mapped.uvs![b * 2 + 1]! - mapped.uvs![a * 2 + 1]!)
+      expect(flat).toBeLessThanOrEqual(world + 1e-5)
+      if (flat < world * 0.5) squashed += 1
+    }
+    expect(squashed / (mapped.indices.length / 3)).toBeLessThan(0.05)
+  })
+  it('is lumpy, not one smooth height', () => {
+    const across = Array.from({ length: 40 }, (_, n) => height(walls, 0.5, 0.3 + n * 0.06))
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(0.1)
+  })
   it('grows sprigs the same way each time, over the top and facing the path', () => {
     const grown = sprigs(walls, 3, -1.5)
     expect(grown.length).toBeGreaterThan(200)
@@ -95,7 +115,8 @@ describe('plantHedge', () => {
   function fakeScene() {
     const drawn: { mesh: MeshData; moved: ReturnType<typeof vi.fn> }[] = []
     const entity = { isDestroyed: false }
-    const block = () => ({ entity, place: vi.fn(), turn: vi.fn(), pose: vi.fn() })
+    const dress = vi.fn()
+    const block = () => ({ entity, place: vi.fn(), turn: vi.fn(), pose: vi.fn(), dress })
     const scene = {
       add: vi.fn(block),
       surface: vi.fn(block),
@@ -111,7 +132,7 @@ describe('plantHedge', () => {
         return made
       }),
     }
-    return { scene: scene as unknown as BlockScene, drawn, entity, mocks: scene }
+    return { scene: scene as unknown as BlockScene, drawn, entity, mocks: scene, dress }
   }
   const settle = () => new Promise(done => setTimeout(done, 0))
   const grid = ['#####', '#...#', '#.#.#', '#...#', '#####']
@@ -133,6 +154,34 @@ describe('plantHedge', () => {
     for (const { moved } of drawn) expect(moved).toHaveBeenCalled()
   })
 
+  it('dresses the body in Etch’s foliage once both its maps have come', async () => {
+    // jsdom reads no pictures: a one pixel one stands in for the file.
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 1, height: 1, close: vi.fn() }))
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        width = 1
+        height = 1
+        getContext = () => ({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }) })
+      },
+    )
+    const asked: string[] = []
+    vi.stubGlobal('fetch', (url: URL) => {
+      if (!url.pathname.endsWith('canopy.png')) return Promise.resolve(new Response('', { status: 404 }))
+      asked.push(url.search)
+      return Promise.resolve(new Response('picture'))
+    })
+    const { scene, dress } = fakeScene()
+    plantHedge(scene, grid)
+    await settle()
+    expect(asked).toHaveLength(2)
+    expect(asked[1]).toContain('normals=true')
+    expect(dress).toHaveBeenCalledWith(
+      expect.objectContaining({ uvs: expect.any(Float32Array) }),
+      expect.objectContaining({ relief: expect.objectContaining({ width: 1 }) }),
+    )
+  })
+
   it('has nothing to sway in a maze with no hedge', () => {
     const { scene } = fakeScene()
     expect(() => plantHedge(scene, ['.']).live(1)).not.toThrow()
@@ -140,10 +189,11 @@ describe('plantHedge', () => {
 
   it('draws nothing more once the level has been left', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })))
-    const { scene, entity, mocks } = fakeScene()
+    const { scene, entity, mocks, dress } = fakeScene()
     plantHedge(scene, grid)
     entity.isDestroyed = true
     await settle()
     expect(mocks.scatter).not.toHaveBeenCalled()
+    expect(dress).not.toHaveBeenCalled()
   })
 })

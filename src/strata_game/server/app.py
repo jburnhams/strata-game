@@ -209,6 +209,21 @@ def create_app() -> FastAPI:
             raise KeyError(f"There is no card picture for {slug}.")
         return FileResponse(card, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 
+    @app.get(
+        "/api/etch/v1/canopy.png",
+        response_class=Response,
+        responses={200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def proxy_etch_canopy(
+        leaf: Annotated[list[str], Query(min_length=1, max_length=8)],
+        normals: bool = False,
+        light: Annotated[float, Query(ge=0.25, le=4)] = 1.0,
+    ) -> Response:
+        """A foliage texture Etch heaps from leaf models; the first one asked for takes it some seconds."""
+        params = [("leaf", etch_proxy.validate_segment(each, "leaf name")) for each in leaf]
+        params += [("normals", str(normals).lower()), ("light", str(light))]
+        return etch_proxy.fetch_upstream("/api/v1/canopy.png", params, timeout_s=60.0)
+
     @app.get("/api/etch/v1/pictures/{name}/meta")
     def proxy_etch_picture_meta(
         name: str,

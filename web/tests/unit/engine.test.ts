@@ -20,11 +20,20 @@ vi.mock('@babylonjs/lite', async importOriginal => {
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { acquireTexture, releaseTexture, type Texture2D } from '@babylonjs/lite'
-import { Camera, createApp, createManualClock, InstancedMeshRenderer, Model, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
+import {
+  Camera,
+  createApp,
+  createManualClock,
+  InstancedMeshRenderer,
+  Model,
+  MODEL_ASSET_TYPE,
+  MeshRenderer,
+  type ModelAsset,
+} from '@ignifx/core'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { type Block, createPlayhead, openBlockScene, openSounds, packed, sequence } from '../../src/engine'
+import { readPicture, type Block, createPlayhead, openBlockScene, openSounds, packed, sequence } from '../../src/engine'
 import { standBack, swing, syncJointNodes, turnPart } from '../../src/engine/block-scene'
 import { fakeAudio } from '../utils/audio'
 
@@ -667,6 +676,30 @@ describe('openSounds', () => {
   })
 })
 
+describe('pictures read for textures', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('gives a file’s pixels, and says when there is nothing to read them on', async () => {
+    const close = vi.fn()
+    let canvas: object | null = {
+      drawImage: vi.fn(),
+      getImageData: () => ({ data: new Uint8ClampedArray([1, 2, 3, 4]), width: 1, height: 1 }),
+    }
+    vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 1, height: 1, close }))
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        width = 1
+        height = 1
+        getContext = () => canvas
+      },
+    )
+    await expect(readPicture(new Blob())).resolves.toEqual({ data: new Uint8Array([1, 2, 3, 4]), width: 1, height: 1 })
+    expect(close).toHaveBeenCalled()
+    canvas = null
+    await expect(readPicture(new Blob())).rejects.toThrow('No canvas')
+  })
+})
+
 describe('scenery of a game’s own', () => {
   it('draws a mesh once, or many times over, sharing what it is made of', async () => {
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
@@ -692,6 +725,11 @@ describe('scenery of a game’s own', () => {
     expect(plain!.lod).toBeNull()
     expect(layered!.lod).toMatchObject({ distance: 3, band: 1 })
     vi.restoreAllMocks()
+    const covered = scene.surface(triangle)
+    const picture = { data: new Uint8Array(4), width: 1, height: 1 }
+    covered.dress({ ...triangle, uvs: new Float32Array(6) }, { colour: picture, relief: picture })
+    scene.surface(triangle).dress(triangle, { colour: picture })
+    expect(covered.entity.getComponent(MeshRenderer)?.materials).toHaveLength(1)
     const drawnOnce = vi.spyOn(app.assets, 'register')
     const release = vi.fn()
     scene.clear()

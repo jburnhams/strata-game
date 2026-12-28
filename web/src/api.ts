@@ -96,6 +96,14 @@ export const etchModelUrl = (name: string, variant = '', detail = '', colour = '
   const qs = params.toString()
   return served(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }
+/** Foliage heaped from these leaf models (`name` or `name:variant`), as a texture that repeats; or its normal map. */
+export const etchCanopyUrl = (leaves: readonly string[], normals = false) => {
+  const params = new URLSearchParams(leaves.map(leaf => ['leaf', leaf]))
+  // Brightened as the sprigs themselves are.
+  params.set('light', '1.4')
+  if (normals) params.set('normals', 'true')
+  return served(`/api/etch/v1/canopy.png?${params.toString()}`)
+}
 export const etchModelMetaUrl = (name: string, variant = '') => {
   const params = new URLSearchParams()
   if (variant) params.set('variant', variant)

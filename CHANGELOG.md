@@ -2,6 +2,19 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (hedge foliage texture)
+
+**The solid body under the hedge is now leaves and lumps.** Asked: you can see the underlying solid hedge; make a
+texture from our own leaf models that blends into them, and make the solid shape uneven.
+
+- `web/src/games/treasure-maze/hedge.ts`, `hedge-shape.ts`: the body takes Etch's foliage texture and normal map once
+  they arrive (plain dark green until then, or without them); it is lumpy, bulges in and out, and the sprigs follow it.
+- `web/src/engine/`: `MeshData.uvs`, `surface(...).dress(mesh, skin)`, **new** `picture.ts`.
+- `web/src/api.ts`, `src/strata_game/server/app.py`: `/api/etch/v1/canopy.png`, proxied to Etch (needs an Etch with
+  `generators/canopy.py`).
+- `web/openapi.json`, `web/src/api.generated.ts`, tests; `docs/screenshots/hedge-texture*.png`.
+- Not in the static edition, which does not publish the maze's Etch hedge models either.
+
 ## 2026-12-28 (Treasure Maze: a living hedge)
 
 **The hedge is a living hedge, not blocks.** Asked: "Shouldn't be able to see the blocks - it should vary in height, width, colour shades, loads of complexity, movement including creatures, seamless blend to lower detail (coarse) in distance".
