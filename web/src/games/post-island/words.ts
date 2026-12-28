@@ -40,7 +40,7 @@ const ON = [
   'The purple card keeps on doing the next card, until something is in the way.',
   'The purple card keeps on doing the next two cards, until something is in the way.',
 ] as const
-const LOOK_AHEAD = 'The orange card looks ahead. If there is water or a log, she does the first card after it. If not, the second.'
+const LOOK_AHEAD = 'The orange card looks ahead. Water or a log? Do the next card. If not, the one after.'
 /** What is said of them, before what to do. An if comes in loops that have been met already, so only it is new. */
 function clever({ hand = [], given, body = 1 }: Level): string {
   const cards = [...hand, ...given]

@@ -12,6 +12,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `quality.ts`: a painted picture is drawn at no more than one and a half pixels for each CSS pixel, as the brush is wider than that.
 - Tests: **new** `pace.test.ts`; `room.test.ts` and `quality.test.ts`.
 
+## 2026-12-28 (Post Island has its voice back)
+
+**What the orange card does is said more shortly.** With what to do after it, it came to more than the 200 characters that the speech service takes, which refused the whole list, so nothing in the game was spoken aloud. A test now holds every published line to that length.
+
 ## 2026-12-27 (Post Island: keep going, and look ahead)
 
 **Two more chapters: a loop that goes on until something is in the way, and a card that looks ahead and picks what to do.** Asked: "having finite cards, the more complex cards like a double move, or a conditional, or an until or a loop".
