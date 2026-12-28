@@ -11,6 +11,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The dice bring fresh requests of one chapter from the server. The ladder has the same ten levels in the same order, so its version stays 3.
 - "Requests" and "Levels" are gone from the top, for a Chapters button. The free stage has a button beside it.
 
+## 2026-12-28 (Post Island: plants and trees in many colours and sizes)
+
+**Trees, grasses, flowers and mushrooms vary in shade and size.** Asked: "Same for plants and trees - vary colours and sizes too".
+
+- `assets.ts` (`SHADES`, `shadeUrl`): Etch repaints of leaves, petals and caps, including autumn and blossom trees. The same square always looks the same.
+- `scene.ts`: a wider spread of plant sizes, and trees from three quarters to a fifth over their old size.
+
 ## 2026-12-28 (Post Island: birds that come and go)
 
 **Six kinds of bird wander across the sky.** Asked: "Have a few different birds and give them random or sufficiently complex paths including that go offscreen then can replace them with different types / sizes with probabilities... Use etch colour / material functionality to vary their shades".

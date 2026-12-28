@@ -1,7 +1,7 @@
 import { surround } from './ambient'
 import { lowSpec } from '../../engine/quality'
 import type { Block, BlockScene } from '../../engine'
-import { type ModelName, MODELS, modelUrl } from './assets'
+import { type ModelName, MODELS, modelUrl, shadeUrl } from './assets'
 import { type Hazard, isHazard, ITEMS, type Level, spot, startOf, tileAt } from './rules'
 import { CALM, degrees, ease, mix, mopping, part, type Pose, SEA, tickling, VANISH } from './story'
 
@@ -238,13 +238,18 @@ const FINDS = [
   'sandPebbles',
 ] as const
 
+/** What stands in for a small thing whose model cannot be had: it is simply left out. */
+const nothing = () => undefined
+
+/** Numbers from 0 to 1 that are always the same for the same `seed` and `n`. */
+const dice = (seed: number) => (n: number) => {
+  const value = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453
+  return value - Math.floor(value)
+}
+
 /** Grasses, and most times a flower, mushroom or stone, round the edges of an empty square, where they hide nothing. */
 function dress(scene: BlockScene, x: number, z: number, seed: number, turn: number) {
-  // The same square is always dressed the same.
-  const roll = (n: number) => {
-    const value = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453
-    return value - Math.floor(value)
-  }
+  const roll = dice(seed) // the same square is always dressed the same
   const first = Math.floor(roll(1) * 4)
   for (let patch = 0; patch < 3; patch += 1) {
     // Each on a side of its own, so they do not grow through one another.
@@ -253,11 +258,11 @@ function dress(scene: BlockScene, x: number, z: number, seed: number, turn: numb
     const found = patch === 0 && roll(4) < 0.85
     // Finds are dealt in turn, so that neighbours differ and a small island has most of them.
     const name = found ? FINDS[turn % FINDS.length]! : GRASSES[Math.floor(roll(patch * 5 + 6) * GRASSES.length)]!
-    scene.model(modelUrl(name), {
-      scale: MODELS[name].scale * ((found ? 2 : 1.6) + roll(patch * 5 + 4) * 0.5),
+    scene.model(shadeUrl(name, roll(patch * 5 + 20)), {
+      scale: MODELS[name].scale * ((found ? 1.7 : 1.2) + roll(patch * 5 + 4) * 1.1),
       at: [x + (dx ? dx * out : along), 0, z + (dz ? dz * out : along)],
       turn: roll(patch * 5 + 5) * 360,
-      instead: () => undefined,
+      instead: nothing,
     })
   }
 }
@@ -279,7 +284,7 @@ function strata(scene: BlockScene, width: number, front: number) {
       -0.38 - ((((Math.sin(i * 91.7) * 43758.5453) % 1) + 1) % 1) * 1.1 - size / 2, // a model stands on its place
       front,
     ] as const
-    scene.model(modelUrl(name), { at, scale: scale * MODELS[name].scale, instead: () => undefined })
+    scene.model(modelUrl(name), { at, scale: scale * MODELS[name].scale, instead: nothing })
   }
 }
 
@@ -338,9 +343,16 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
       if (water) pond = [px, pz]
       if (tile === 'T') {
         const turn = (x * 5 + y * 3) * 40
-        const tree = put((x * 3 + y) % 2 ? 'pine' : 'tree', px, 0, pz, turn, on => {
-          scene.add('post', { colour: '#8a5a35', at: [0, 0.2, 0], size: [0.16, 0.4, 0.16], on })
-          scene.add('cone', { colour: '#3f8f4d', at: [0, 0.75, 0], size: [0.75, 0.9, 0.75], on })
+        const name = (x * 3 + y) % 2 ? 'pine' : 'tree'
+        const roll = dice(x * 11 + y * 17 + width)
+        const tree = scene.model(shadeUrl(name, roll(1)), {
+          scale: MODELS[name].scale * (0.75 + roll(2) * 0.45),
+          at: [px, 0, pz],
+          turn,
+          instead: on => {
+            scene.add('post', { colour: '#8a5a35', at: [0, 0.2, 0], size: [0.16, 0.4, 0.16], on })
+            scene.add('cone', { colour: '#3f8f4d', at: [0, 0.75, 0], size: [0.75, 0.9, 0.75], on })
+          },
         })
         trees.push([tree, turn])
       }
