@@ -308,6 +308,17 @@ describe('the picture', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     room.board([1, 1], [8, 8], on => on.fillText('three', 0, 0)).redraw() // a device with no canvas to draw on
     expect(pen.wrote).toHaveLength(2)
+
+    // skyDome, unlit/shadow-toggle blocks, lookAt, and groundColour updates.
+    const domePen = fakePen()
+    let skyText = 'day'
+    const dome = room.skyDome(120, [32, 16], on => on.fillText(skyText, 0, 0))
+    skyText = 'night'
+    dome.redraw()
+    expect(domePen.wrote).toEqual(['day', 'night'])
+    const unlit = room.add('box', { colour: '#ffaa44', unlit: true, castShadows: false, receiveShadows: false })
+    unlit.lookAt(0, 1, 5)
+    room.setSun({ at: [0, 20, 0], intensity: 0, colour: '#ffffff', groundColour: '#080c18' })
   })
 
   it('is painted when the paint has come, and does without when it has not', async () => {

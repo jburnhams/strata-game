@@ -53,4 +53,7 @@ export const FIXED_LINES: readonly string[] = [
   'Ask Dot',
   'Hang the bell',
   'Take the bell off',
+  'The bakery opens: warm bread for everyone!',
+  'The bakery opens: too dark and empty — the baker is cross!',
+  'The bakery opens: hungry customers queuing outside — it’s still shut!',
 ]

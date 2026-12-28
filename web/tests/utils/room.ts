@@ -33,10 +33,13 @@ export function picture(app: App, width: number, height: number) {
 export function fakePen() {
   const wrote: string[] = []
   const lines: string[] = []
+  const grad = { addColorStop: () => undefined }
   const pen = {
     strokeStyle: '',
     fillText: (text: string) => void wrote.push(text),
     stroke: () => void lines.push(pen.strokeStyle),
+    createLinearGradient: () => grad,
+    createRadialGradient: () => grad,
     measureText: (text: string) => ({ width: text.length * 50 }),
     getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
   }

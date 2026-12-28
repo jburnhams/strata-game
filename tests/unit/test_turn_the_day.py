@@ -15,6 +15,10 @@ FIXTURES = Path(__file__).parents[2] / "web" / "src" / "mocks" / "turn-the-day-r
 def test_make_is_deterministic_and_valid_across_all_levels() -> None:
     ladder = ladder_of("turn-the-day")
     assert ladder.levels == tuple(r.name for r in LADDER)
+    opening = make(1, 5)
+    assert opening.start == 300
+    assert opening.halves is True
+    assert [(b.job, b.answer) for b in opening.bells] == [("The bakery opens", 420)]
     for level in range(1, len(LADDER) + 1):
         d1 = make(level, 1)
         d2 = make(level, 1)

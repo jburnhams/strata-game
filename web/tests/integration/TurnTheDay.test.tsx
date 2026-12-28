@@ -142,6 +142,21 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: 'h' })
     act(() => app!.step(0))
 
+    // Camera view presets, season selector, and pointer-drag look-around on the 3D stage.
+    const stageRegion = screen.getByRole('region', { name: 'Clock Tower Square' }).parentElement!
+    fireEvent.click(screen.getByRole('button', { name: 'Bakery' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sunrise' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sunset' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sky' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Town' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Season' }), { target: { value: 'winter' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Season' }), { target: { value: 'spring' } })
+    fireEvent.pointerMove(stageRegion, { clientX: 50, clientY: 50, pointerId: 1 })
+    fireEvent.pointerDown(stageRegion, { clientX: 100, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(stageRegion, { clientX: 130, clientY: 85, pointerId: 1 })
+    fireEvent.pointerUp(stageRegion, { pointerId: 1 })
+    fireEvent.pointerCancel(stageRegion, { pointerId: 1 })
+
     // Scrub, pause, resume, replay, and run to completion. Pause must NOT expose "Next day" before finish.
     const slider = await screen.findByRole('slider', { name: 'Day time' })
     fireEvent.change(slider, { target: { value: '1.0' } })
@@ -150,13 +165,13 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     expect(screen.queryByRole('button', { name: 'Next day' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Again!' }))
-    stepSeconds(7)
+    stepSeconds(9)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('status')).toHaveTextContent('Every bell rang right on time!')
     // Replaying a completed show does not double-report tries.
     const triesBeforeReplay = mock.runs.get(12)!.puzzles[0]!.tries
     fireEvent.click(screen.getByRole('button', { name: 'Again!' }))
-    stepSeconds(7)
+    stepSeconds(9)
     expect(mock.runs.get(12)!.puzzles[0]!.tries).toBe(triesBeforeReplay)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
   })
@@ -254,30 +269,83 @@ describe('Turn the Day', () => {
     // Watch a Free Day playback and return via "Plan another day".
     for (const k of ['1', '2', '3', '4', '5']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(13)
+    stepSeconds(16)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
+    // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
+    const seasonSelect = screen.getByLabelText('Season')
+    const clockBefore = screen.getByTestId('clock-readout').textContent
+    fireEvent.keyDown(seasonSelect, { key: 'ArrowRight' })
+    fireEvent.keyDown(seasonSelect, { key: 'Enter' })
+    expect(screen.getByTestId('clock-readout')).toHaveTextContent(clockBefore ?? '')
     expect(screen.getByRole('button', { name: 'Pull the lever' })).toBeInTheDocument()
 
-    // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, and single-node / empty-path walker interpolation.
+    // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, skyRig states, and all 4 bakeryStage modes.
     server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
     const { openRoom } = await import('../../src/engine')
+    const { SKY_PRESETS } = await import('../../src/town')
     const fresh = await openPhysicsApp()
     try {
       const room = openRoom(fresh.app, () => undefined, { view: { from: [0, 10, -10], at: [0, 0, 0], fov: 36 } })
       const addSpy = vi.spyOn(room, 'add')
       const stage = openTown(room, TURN_THE_DAY_TOWN, 1)
       const afterSync = addSpy.mock.calls.length
-      const expectedAdds = (TURN_THE_DAY_TOWN.buildings.filter(b => b.unlock_level <= 1).length + 1) * 3
       await fresh.app.start()
       await vi.waitFor(
         () => {
           fresh.step(0.1)
-          expect(addSpy.mock.calls.length).toBeGreaterThanOrEqual(afterSync + expectedAdds)
+          expect(addSpy.mock.calls.length).toBeGreaterThan(afterSync + 15)
+          expect(addSpy).toHaveBeenCalledWith('box', expect.objectContaining({ colour: '#dfd5c2' }))
         },
         { timeout: 10_000 },
       )
+      // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
+      stage.setLocation(SKY_PRESETS.winter)
+      stage.applyDay(240)
+      stage.setLocation(SKY_PRESETS.spring)
+      stage.applyDay(360) // sunrise
+      stage.applyDay(780) // midday
+      stage.applyDay(1195) // sunset
+      stage.applyDay(1320) // moonlit evening
+      stage.applyDay(1320) // same key skips redraw
+      stage.setLocation({ ...SKY_PRESETS.spring, lunarAgeDays: 3.5 }) // waxing crescent (day + night)
+      stage.applyDay(960) // daytime crescent (darkAlpha === 0)
+      stage.applyDay(1260) // night crescent (darkAlpha > 0)
+      stage.setLocation({ ...SKY_PRESETS.spring, lunarAgeDays: 7.4 }) // quarter moon disc
+      stage.applyDay(1180)
+      stage.setLocation({ ...SKY_PRESETS.spring, lunarAgeDays: 10.8 })
+      // Cover carry.two bound-attachment branch on BakeryStage.
+      const { createBakeryStage } = await import('../../src/town')
+      const boundRoom = {
+        ...room,
+        model: (url: string, opts: Parameters<typeof room.model>[1]) => ({ ...room.model(url, opts), attach: () => true }),
+      }
+      const boundBakery = createBakeryStage(
+        boundRoom,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'bakery')!,
+      )
+      boundBakery.update(420, 'on_time', 0.9, 0.1)
+      // Cover bakeryStage idle closed/open, puff burst timing, on_time phases, too_early phases, and too_late queue.
+      stage.applyDay(300) // closed
+      stage.step(0.5)
+      stage.applyDay(480) // open + idle warming puffs
+      stage.step(0.5)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.2 } }, true)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.8 } }, true)
+      stage.poseBeat({ minutes: 540, focus: 'bakery', bakery: { mode: 'too_late', progress: 0.5 } }, true)
+      for (const p of [0.02, 0.1, 0.25, 0.5, 0.95]) {
+        stage.poseBeat({ minutes: 420, focus: 'bakery', bakery: { mode: 'on_time', progress: p } }, true)
+      }
+      // Exercise setView presets and orbit clamping.
+      stage.setView('bakery', 0)
+      stage.setView('east', 0)
+      stage.setView('west', 0)
+      stage.setView('sky', 0)
+      stage.setView('overview', 0)
+      stage.orbit(45, 200)
+      stage.orbit(-45, -200)
       // Calling poseBeat twice with same focus skips redundant look transitions; snap=true snaps immediately; omitted walker resets deterministically; distinct badge colours create distinct beacons.
+      stage.reset()
       stage.focusPlace('no_such_place')
       const lookSpy = vi.spyOn(room, 'look')
       stage.poseBeat({
@@ -293,6 +361,16 @@ describe('Turn the Day', () => {
         badge: { placeId: 'bakery', colour: '#34a853' },
       })
       expect(lookSpy).toHaveBeenCalledTimes(1)
+      // Manual camera preset stays active while the same story beat continues.
+      stage.setView('sky', 0)
+      expect(lookSpy).toHaveBeenCalledTimes(2)
+      stage.poseBeat({
+        minutes: 1215,
+        focus: 'bakery',
+        walker: { fromNode: 'sq_center', toNode: 'sq_center', progress: 0.5, mood: 'pleased' },
+        badge: { placeId: 'bakery', colour: '#34a853' },
+      })
+      expect(lookSpy).toHaveBeenCalledTimes(2)
       stage.poseBeat(
         {
           minutes: 900,
@@ -301,7 +379,7 @@ describe('Turn the Day', () => {
         },
         true,
       )
-      expect(lookSpy).toHaveBeenCalledTimes(2)
+      expect(lookSpy).toHaveBeenCalledTimes(3)
       stage.poseBeat({ minutes: 900, focus: 'overview', walker: { fromNode: 'nope', toNode: 'sq_center', progress: 0.5, mood: 'grumpy' } })
     } finally {
       fresh.app.dispose()

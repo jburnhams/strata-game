@@ -72,6 +72,11 @@ export type BlockOptions = {
   readonly glow?: number
   /** How solid it is, from 0 to 1. Anything under 1 is seen through. */
   readonly solid?: number
+  /** Skip scene lighting so sky/emissive props render at their exact colour. */
+  readonly unlit?: boolean
+  /** Whether this block casts or receives shadows (both true unless said). */
+  readonly castShadows?: boolean
+  readonly receiveShadows?: boolean
   /** Moves, turns and scales with this block. */
   readonly on?: Block
 }
@@ -96,6 +101,8 @@ export type Block = {
   readonly place: (x: number, y: number, z: number) => void
   /** Faces it this way, then leans it forwards by `tilt` the way it faces, and optionally rolls by `roll`. */
   readonly turn: (degrees: number, tilt?: number, roll?: number) => void
+  /** Points this block's +Z axis at a world-space point (used for celestial billboards). */
+  readonly lookAt: (x: number, y: number, z: number) => void
   readonly scale: (x: number, y: number, z: number) => void
   readonly visible: (shown: boolean) => void
   /** Poses a loaded skeletal model's named clip at normalized time `t` in `[0, 1]`. */
@@ -120,6 +127,7 @@ export type SunState = {
   readonly colour: string
   readonly skyColour?: string
   readonly skyIntensity?: number
+  readonly groundColour?: string
 }
 
 export type BlockScene = {
@@ -363,7 +371,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const point = new Vec3()
   const camera = eye.addComponent(Camera, {
     fov: fixedCamera?.fov ?? (options.cartoon ? CARTOON.fov : VIEW),
-    far: 200,
+    far: 360,
     clearColor: options.sky ? hexColor(options.sky) : DEFAULT_SKY,
   })
   if (fixedCamera) {
@@ -423,8 +431,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     cone: MeshAsset.cylinder(app, { height: 1, diameterBottom: 1, diameterTop: 0 }),
   }
   const paints = new Map<string, AssetHandle<MaterialAsset>>()
-  const paint = (colour: string, glow = 0, solid = 1) => {
-    const name = `${colour} ${glow} ${solid}`
+  const paint = (colour: string, glow = 0, solid = 1, unlit = false) => {
+    const name = `${colour} ${glow} ${solid} ${unlit}`
     let found = paints.get(name)
     if (!found) {
       const base = hexColor(colour)
@@ -432,7 +440,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       const look = solid < 1 ? { alphaMode: 'blend' as const, roughness: 0.15 } : { roughness: 0.8 }
       found = createMaterialAsset(
         app,
-        pbrMaterialDefinition({ name, baseColor: base, alpha: solid, emissive: shine, metallic: 0, ...look }),
+        pbrMaterialDefinition({ name, baseColor: base, alpha: solid, emissive: shine, metallic: 0, unlit, ...look }),
         [],
       )
       paints.set(name, found)
@@ -535,6 +543,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       const [x, y, z, w] = [cy * sx, sy * cx, -sy * sx, cy * cx]
       entity.transform.localRotation.set(x * cz + y * sz, y * cz - x * sz, z * cz + w * sz, w * cz - z * sz)
     },
+    lookAt: (x, y, z) => entity.transform.lookAt({ x, y, z }),
     scale: (x, y, z) => entity.transform.localScale.set(x, y, z),
     visible: shown => {
       entity.active = shown
@@ -568,11 +577,16 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       const canvas = app.renderer.surface
       return canvas ? canvas.width / canvas.height : 1
     },
-    add: (shape, { colour, at = [0, 0, 0], size = [1, 1, 1], glow, solid, on }) => {
+    add: (shape, { colour, at = [0, 0, 0], size = [1, 1, 1], glow, solid, unlit, castShadows = true, receiveShadows = true, on }) => {
       const block = make(shape, on)
       block.place(...at)
       block.scale(...size)
-      block.entity.addComponent(MeshRenderer, { mesh: meshes[shape], materials: [paint(colour, glow, solid)] })
+      block.entity.addComponent(MeshRenderer, {
+        mesh: meshes[shape],
+        materials: [paint(colour, glow, solid, unlit)],
+        castShadows,
+        receiveShadows,
+      })
       return block
     },
     ready: url =>
@@ -658,6 +672,7 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       sunlight.color = srgb(state.colour)
       if (state.skyColour !== undefined) fill.color = srgb(state.skyColour)
       if (state.skyIntensity !== undefined) fill.intensity = state.skyIntensity
+      if (state.groundColour !== undefined) fill.groundColor = srgb(state.groundColour)
     },
     setCamera: (position, lookAt, fov) => {
       eye.transform.localPosition.set(position[0], position[1], position[2])

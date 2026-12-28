@@ -14,7 +14,7 @@ Host app and arcade for internal Strata games built on [ignifx](https://github.c
 ## Shared modules
 
 - `web/src/engine/` — the one doorway between games and `@ignifx/*` (`EngineStage`, `openBlockScene`, `RoomStage`/`openRoom` for a lit room with physics, `frames.ts` coordinate conversions, `WorldStage`/`openWorldScene`, `openPuffs`, `sequence`/`createPlayhead`, `useSounds`).
-- `web/src/town/` — shared 3D town kit (`dayAt(minutes)` pure sun/sky/lamp lighting, 6-layer `TownDocument` + A* `findPath()` + `TURN_THE_DAY_TOWN`, and `openTown()` loading Etch models with plain-shape fallbacks and animated clock hands).
+- `web/src/town/` — shared 3D town kit (`astronomy.ts` UK ephemeris for Sun/Moon/stars, `dayAt(minutes, location)` physically grounded lighting with zero phantom shadows on moonless nights, `sky.ts` equirectangular sky dome & phased Moon billboard, `bakery.ts` populated 7am bakery scene with Baker Cow & bread-carrying customers, 6-layer `TownDocument` + A* `findPath()` + `TURN_THE_DAY_TOWN`, and `openTown()` loading Etch models with plain-shape fallbacks and animated clock hands).
 - `web/src/games/world.ts` — live `strata-taxonomy` world-facts client via `strata-react/taxonomy` (`createTaxonomyApi`), propagating errors to callers with no built-in fallback catalogue (`computeBodySpec`, `soundActionFor`, `formatMass`, `formatSize`).
 - `web/src/games/shapes-atlas.ts` — padded procedural 2D shapes atlas (`512×256`, `96×96` frames with `32px` gaps and extruded `solid`), `wrapShapesFetch`, theme helpers, and `setSpriteColor`.
 
