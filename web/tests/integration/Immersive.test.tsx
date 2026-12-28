@@ -219,6 +219,15 @@ describe('full screen', () => {
     })
     await userEvent.click(document.body)
     expect(request).toHaveBeenCalledTimes(1)
+    // Turned down in another tab since, it does not ask when it is next turned sideways.
+    localStorage.setItem('strata-game.fullscreen', 'off')
+    for (const to of [false, true])
+      act(() => {
+        sideways = to
+        changed.forEach(listener => listener())
+      })
+    await userEvent.click(document.body)
+    expect(request).toHaveBeenCalledTimes(1)
     view.unmount()
     expect(changed.size).toBe(0)
   })

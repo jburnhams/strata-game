@@ -66,9 +66,9 @@ export function useFullScreen(allowed: boolean): { on: boolean; can: boolean; to
   const touch = useMedia('(pointer: coarse)')
   const sideways = useMedia('(orientation: landscape)')
   // Kept here too, for a browser that blocks storage.
-  const choice = useRef(stored())
+  const choice = useRef<string | null>(null)
   useEffect(() => {
-    const chosen = choice.current
+    const chosen = stored() ?? choice.current // storage first: another tab may have changed it
     if (!allowed || !touch || !(chosen === null ? sideways : chosen === 'on')) return
     // A lifted finger counts as a tap to the browser; a finger going down does not.
     document.addEventListener('pointerup', enter, { once: true })
