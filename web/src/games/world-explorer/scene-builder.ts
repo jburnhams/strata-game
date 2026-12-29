@@ -124,12 +124,27 @@ export function etchGlbBudget(
   if (complexity <= 1) {
     return { normalize: true, maxTexture: scope === 'interior' ? 256 : 128 }
   }
+  if (isLowSpec) {
+    const cap =
+      complexity <= 2
+        ? scope === 'interior'
+          ? 256
+          : level === 'full'
+            ? 256
+            : 128
+        : complexity >= 4
+          ? level === 'full'
+            ? 512
+            : 256
+          : scope === 'interior'
+            ? 512
+            : level === 'full'
+              ? 256
+              : 128
+    return { normalize: true, maxTexture: cap }
+  }
   if (complexity === 2) {
     return { normalize: true, maxTexture: level === 'full' ? 512 : 256 }
-  }
-  if (isLowSpec) {
-    const cap = complexity >= 4 ? (level === 'full' ? 512 : 256) : scope === 'interior' ? 512 : level === 'full' ? 256 : 128
-    return { normalize: true, maxTexture: cap }
   }
   if (scope === 'interior') return {}
   if (complexity >= 4) {
