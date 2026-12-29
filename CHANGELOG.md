@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Freight Shift: a corner piano)
+
+**The grand piano is a corner of three squares.** Asked: the L looked a bit weird.
+
+- `src/strata_game/freight_shift.py`: the piano's footprint. `web/src/games/freight-shift/levels.json` and the mock runs
+  written again from it.
+
 ## 2026-12-29 (Freight Shift: shapes and damage)
 
 **Cargo in the shapes things really are, which can be dropped and broken.** Asked: a grand piano that is an L, more things
