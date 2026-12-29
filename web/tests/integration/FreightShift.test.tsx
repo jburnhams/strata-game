@@ -280,9 +280,15 @@ describe('Freight Shift', () => {
     play(3)
     const made9 = [...mock.runs.values()].at(-1)!
     const job = made9.puzzles[0]!.puzzle as unknown as Job
+    await screen.findByRole('button', { name: `Pick up the ${CALLED[job.pieces[0]!.cargo]}${tag(job, job.pieces[0]!.stop)}` }, SLOW)
+    play(3) // the depot takes the new job in after its pieces are first listed
     load(job, solve(job)!)
     dispatch()
-    await screen.findByText('That job was not saved.', {}, SLOW)
+    const said = () => screen.queryAllByRole('status').map(one => one.textContent)
+    await waitFor(
+      () => expect([...said(), screen.queryByText('That job was not saved.')?.textContent]).toContain('That job was not saved.'),
+      SLOW,
+    )
     server.resetHandlers()
     press('Save it again')
   })
