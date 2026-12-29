@@ -9,11 +9,13 @@ import { GamePage } from '../../screens/GamePage'
 import { Loading } from '../../screens/Loading'
 import { Notice } from '../../screens/Notice'
 import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
+import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { loadWorldCatalog } from '../world'
 import { soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { type Depot, openDepot, ROOM, type Scene } from './depot'
+import { lesson, planFor } from './lesson'
 import { blocked, clashes, hint, type Job, occupied, type Packed, type Piece, type Pose, squares } from './rules'
 import { LINES, PARTS } from './voice'
 import { harmOf } from './weights'
@@ -40,6 +42,13 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   const [helped, setHelped] = useState(0)
   const [acts] = useState(createActs)
   const spots = useSpots()
+  const page = useRef<HTMLDivElement>(null)
+  const [taught, setTaught] = useTaught('freight-shift', playerId)
+  /** Where Pip has the pieces go, while Pip is guiding; and the one thing Pip has asked to be pressed. */
+  const [plan, setPlan] = useState<Packed | null>(null)
+  const [asked, setAsked] = useState<string | null>(null)
+  /** While Pip guides, only what Pip has just asked for does anything. */
+  const may = (what: string) => !plan || asked === what
   const named = useRef<(name: string) => void>(null)
   const job = play.puzzle
   const over = depot && play.on !== 'levels' ? play.on : null
@@ -57,7 +66,10 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     setTesting(false)
     setSent(false)
     setHelped(0)
-    say(asks(next))
+    const lessonNow = taught ? null : planFor(next)
+    setPlan(lessonNow)
+    setAsked(null)
+    say(lessonNow ? '' : asks(next))
   })
   // Before the welcome below: where one render both ends a test and brings the next job, `van` is still the last
   // job's, so it is drawn while the depot is still on that job, and the welcome then clears it.
@@ -83,6 +95,10 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     setPast(before => [...before, van.packed])
     setVan({ packed, held: null, marked: [] })
   }
+  const endLesson = () => {
+    setPlan(null)
+    setTaught()
+  }
   const lift = (piece: Piece) => {
     const at = van.packed[piece.id] ?? null
     sound('lift')
@@ -94,9 +110,10 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     if (!van.held || !heldPiece) {
       const id = occupied(job, van.packed).get(`${x},${z}`)
       const piece = job.pieces.find(one => one.id === id)
-      if (piece) lift(piece)
+      if (piece && may(`piece-${piece.id}`)) lift(piece)
       return
     }
+    if (!may(`square-${x}-${z}`)) return
     const pose: Pose = { x, z, turn: van.held.turn }
     if (clashes(job, heldPiece, pose, van.packed).length) {
       // It stays in the hand, over the square that was tried, so that what clashes can be seen.
@@ -107,20 +124,22 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     edit({ ...van.packed, [heldPiece.id]: pose })
   }
   const turn = () => {
-    if (!editable || !van.held) return
+    if (!editable || !van.held || !may('turn')) return
     const next = (van.held.turn + 1) % 4
     sound('turn', 0.6)
     setVan({ ...van, held: { ...van.held, turn: next, pose: van.held.pose && { ...van.held.pose, turn: next } } })
   }
   const unpack = () => {
     // Its button is off unless something is held and can be moved.
+    if (!may('apron')) return
     const { id } = van.held!
     if (van.packed[id]) edit(without(van.packed, id))
     else setVan({ ...van, held: null })
   }
-  const cancel = () => editable && setVan({ ...van, held: null })
+  const cancel = () => editable && may('cancel') && setVan({ ...van, held: null })
   const undo = () => {
     // Its button is off until something has been done.
+    if (!may('undo')) return
     const before = past.at(-1)!
     setPast(past.slice(0, -1))
     setVan({ packed: before, held: null, marked: [] })
@@ -128,7 +147,9 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
 
   const dispatch = () => {
     if (testing) return acts.skip()
-    if (!job || !depot || !editable) return
+    if (!job || !depot || !editable || !may('dispatch')) return
+    const guided = plan !== null
+    if (guided) endLesson()
     const left = job.pieces.find(piece => !van.packed[piece.id])
     if (left) {
       depot.marlow('point')
@@ -182,7 +203,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
         },
       )
     acts.play(acted, () => {
-      play.onTry(!fault, helped > 1)
+      play.onTry(!fault, guided || helped > 1)
       depot.mend()
       setTesting(false)
       // A miss is mended from the load as it was, not packed again from nothing.
@@ -193,7 +214,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   }
 
   const help = () => {
-    if (!job || !editable) return
+    if (!job || !editable || !may('marlow')) return
     const found = hint(job, van.packed)
     if (!found) return
     const marked = squares(found.piece, found.pose)
@@ -273,8 +294,16 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
             }}
           />
           {playing && (
-            <>
-              <button ref={spots.ref('marlow')} type="button" aria-label="Ask Marlow for help" className={SPOT} onClick={help} />
+            <div ref={page} className="contents">
+              <div data-teach="picture" className="pointer-events-none absolute inset-0" />
+              <button
+                ref={spots.ref('marlow')}
+                type="button"
+                aria-label="Ask Marlow for help"
+                data-teach="marlow"
+                className={SPOT}
+                onClick={help}
+              />
               {Array.from({ length: job.columns * job.rows }, (_, n) => {
                 const [x, z] = [n % job.columns, Math.floor(n / job.columns)]
                 return (
@@ -283,6 +312,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                     ref={spots.ref(`square-${x}-${z}`)}
                     type="button"
                     data-square={`${x}-${z}`}
+                    data-teach={`square-${x}-${z}`}
                     aria-label={nameAt(x, z)}
                     className={SPOT}
                     onClick={() => tap(x, z)}
@@ -294,11 +324,12 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                   key={piece.id}
                   ref={spots.ref(`piece-${piece.id}`)}
                   type="button"
+                  data-teach={`piece-${piece.id}`}
                   hidden={!!van.packed[piece.id]}
                   aria-label={`Pick up the ${CALLED[piece.cargo]}${tag(piece)}`}
                   aria-pressed={van.held?.id === piece.id}
                   className={SPOT}
-                  onClick={() => editable && lift(piece)}
+                  onClick={() => editable && may(`piece-${piece.id}`) && lift(piece)}
                 />
               ))}
               {job.stops.length > 0 && (
@@ -314,11 +345,25 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                 </ol>
               )}
               <div className="absolute inset-x-3 bottom-3 mx-auto grid w-fit max-w-full justify-items-center gap-2">
-                {said.text && (
+                {plan && (
+                  <div className="max-w-md">
+                    <Tutorial
+                      steps={lesson(job, plan, van, asks(job))}
+                      within={page}
+                      muted={muted}
+                      onAsk={setAsked}
+                      onEnd={() => {
+                        endLesson()
+                        say(asks(job))
+                      }}
+                    />
+                  </div>
+                )}
+                {!plan && said.text && (
                   <p className="pointer-events-none max-w-md rounded-surface bg-card px-4 py-2 text-center type-heading">{said.text}</p>
                 )}
                 <div className="flex flex-wrap justify-center gap-2 rounded-surface bg-card p-2">
-                  <Button variant="outline" disabled={!editable || !van.held} onClick={turn}>
+                  <Button variant="outline" data-teach="turn" disabled={!editable || !van.held} onClick={turn}>
                     <RotateCw aria-hidden />
                     Turn
                   </Button>
@@ -329,13 +374,13 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                     <Undo2 aria-hidden />
                     Undo
                   </Button>
-                  <Button variant="default" onClick={dispatch}>
+                  <Button variant="default" data-teach="dispatch" onClick={dispatch}>
                     <Truck aria-hidden />
                     {testing ? 'Skip' : 'Dispatch'}
                   </Button>
                 </div>
               </div>
-            </>
+            </div>
           )}
           {over && (
             <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
