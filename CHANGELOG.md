@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Words for a game world)
+
+**The world's words are agreed, and the plan says where a world is kept.** Asked: "get the world terms right first", with the layout and dimensions in strata-taxonomy and OpenUSD built here.
+
+- `AGENTS.md`: use the `world` glossary's words. `docs/world-plan.md`: who keeps a world's data. No code changes.
+
 ## 2026-12-29 (Picture settings on the public games)
 
 **The static games have a Picture settings page, linked under the shelf.** Asked: "add to public games site - ie perhaps it gets a reduced settings screen?"
