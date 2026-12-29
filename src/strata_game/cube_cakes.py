@@ -23,7 +23,7 @@ class CakeOrder(ApiModel):
     name: str
     kind: Kind
     mice: int
-    most_wide: int  # how far the width lever goes; 1 when the width is settled
+    most_wide: int  # how far the width lever goes; 1 for a cake begun, the box's width for `side`
     most_deep: int  # and the rows lever; 1 while there is only one row to bake
     wide: int  # the width of the rows already baked, or 0 when the cake is not yet begun
     begun: int  # how many of those rows there are

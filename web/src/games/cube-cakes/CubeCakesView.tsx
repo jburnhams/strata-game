@@ -235,7 +235,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
   }
   /** The tin a quarter turn: as many rows as there were in a row, and the other way about. */
   const spin = () => {
-    if (order?.kind !== 'box' || phase !== 'setting') return
+    if (order?.kind !== 'box' || phase !== 'setting' || tin.wide === tin.deep) return
     change({ wide: tin.deep, deep: tin.wide })
     sound('tap', 0.8, 1.2)
   }
@@ -353,15 +353,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
                   }),
               )}
               {order.kind === 'box' && (
-                <button
-                  ref={spots.ref('tin')}
-                  type="button"
-                  aria-label={NAMES.tin}
-                  data-say={NAMES.tin}
-                  data-speaks=""
-                  className={SPOT}
-                  onClick={spin}
-                />
+                <button ref={spots.ref('tin')} type="button" aria-label={NAMES.tin} data-say={NAMES.tin} className={SPOT} onClick={spin} />
               )}
               <button
                 ref={spots.ref('handle')}

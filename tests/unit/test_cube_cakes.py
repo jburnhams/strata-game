@@ -17,6 +17,10 @@ def test_every_order_can_be_baked_and_fits_its_recipe(level: int):
         order = make(level, seed)
         assert order == make(level, seed)
         assert order.mice in recipe.mice or (order.box_wide, order.box_deep) in recipe.boxes
+        if recipe.sides:
+            assert (order.kind, order.box_deep) == ("side", 0)
+            assert order.box_wide in recipe.sides
+            assert cube_cakes.widths(order) == [order.most_wide] == [order.box_wide]
         assert ways(order), order
         if order.kind == "finish":
             assert order.begun >= 1

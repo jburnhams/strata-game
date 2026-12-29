@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/cube-cakes/CubeCakesView' // loaded ahead, so no test waits for the lazy import
 import type { RunOut } from '../../src/api'
 import { CHAPTERS, LEVELS } from '../../src/games/cube-cakes/chapters'
-import { helpFor } from '../../src/games/cube-cakes/help'
+import { ADD, helpFor } from '../../src/games/cube-cakes/help'
 import { LESSON } from '../../src/games/cube-cakes/lesson'
 import { answer, fresh, type Order } from '../../src/games/cube-cakes/rules'
 import { asks, WRONG } from '../../src/games/cube-cakes/words'
@@ -187,7 +187,8 @@ describe('Cube Cakes', () => {
     key('t')
     press('Ask Batch for help')
     press('Ask Batch for help')
-    expect(helpFor(narrow, fresh(narrow), 2).say).not.toBe('')
+    expect(status()).toBe(helpFor(narrow, fresh(narrow), 2).say)
+    expect(status()).toBe(ADD)
   })
 
   it('has surprise orders, the whole screen, the sound off and Pip again when asked', async () => {

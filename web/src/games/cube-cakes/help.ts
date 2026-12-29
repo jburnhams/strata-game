@@ -1,6 +1,6 @@
 // What Batch does when somebody is stuck. The mice are the first help, so nothing is said after one miss.
-import { answer, type Order, rows, type Tin } from './rules'
-import { counted, inARow } from './words'
+import { answer, judge, type Order, rows, type Tin } from './rules'
+import { counted, inARow, WRONG } from './words'
 
 export const thereAre = (n: number) => (n === 1 ? 'There is 1 mouse.' : `There are ${n} mice.`)
 export const countIn = (n: number) => `Now count in ${n}s.`
@@ -16,6 +16,8 @@ export const SHOWS = 4
 /** What he says at each stage, and where he sets the levers if he does. */
 export function helpFor(order: Order, tin: Tin, stage: number): { readonly say: string; readonly set?: Tin } {
   const right = answer(order, tin)
+  // Enough cake in the wrong shape: counting it again would only say that all is well.
+  if (stage <= 2 && judge(order, tin) === 'wont fit') return { say: WRONG['wont fit'] }
   if (stage <= 1) return { say: `${counted(order, tin)} ${thereAre(order.mice)}` }
   // For a cake that is begun, what he says is the way the rows really need to go, if they need to go at all.
   const way = Math.sign(right.deep - tin.deep)
