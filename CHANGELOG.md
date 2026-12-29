@@ -24,6 +24,19 @@ Taxonomy. The rules are the same.
 - `web/tests/unit/freight-shift.test.ts`, `web/tests/integration/FreightShift.test.tsx`, `freight-shift-room.test.ts`: tests.
 - `README.md`: how many vans and chapters there are.
 
+## 2026-12-29 (Cube Cakes: no more "short table")
+
+**The level and surprise names that spoke of a table no longer do.** The mice's table went with the queue.
+
+- `web/src/games/cube-cakes/levels.json`, `chapters.json`, `tests/utils/cube_cakes_levels.py`: "Eight in two rows" and "a second row". `src/strata_game/cube_cakes.py`, `web/src/mocks/cube-cakes-runs.json`: the surprise "Two bigger rows".
+
+## 2026-12-29 (Cube Cakes: the mice queue)
+
+**No table for the mice: they queue on the floor, and a cube of cake goes to hover over each.** Asked: the mice collide with the table; get rid of it, have them queue, and have cake portions hover above each, shrinking. This replaces the boxes of eight.
+
+- `web/src/games/cube-cakes/shop.ts`: one queue, each family's grown one ahead of its little ones (doubling back on a phone); portions shrink to their mouse's size; no bench and no boxes.
+- `web/src/games/cube-cakes/assets.ts`, `CubeCakesView.tsx`, `web/tests/integration/cube-cakes-room.test.ts`, `README.md`: follow.
+
 ## 2026-12-28 (Freight Shift: the depot)
 
 **A new game: pack a removal van and get it all out again.** Asked: start implementing the Freight Shift spec
