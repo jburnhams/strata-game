@@ -1,5 +1,5 @@
 import { Play, RotateCcw, Sparkles } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   DataView,
@@ -22,6 +22,7 @@ import { createPlayhead, type Playhead, useSounds } from '../../engine'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { GamePage } from '../../screens/GamePage'
 import { FLOATING, useMedia } from '../../screens/immersive'
+import { useKeys } from '../../screens/keys'
 import { Narration, SayButtons } from '../../speech'
 import { STATIC } from '../../publish'
 import type { GameComponentProps } from '../registry'
@@ -388,7 +389,7 @@ function TheatreAct({ request, number, assets, defaultLook, muted, playSound, on
     }
   }
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
+  useKeys(event => {
     if (keepsKey(event.target, event.key)) return
     if (event.key === 'Backspace') {
       if (isBlank) {
@@ -406,11 +407,6 @@ function TheatreAct({ request, number, assets, defaultLook, muted, playSound, on
     }
     event.preventDefault()
   })
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
-  }, [])
 
   const sentence = formatSentence(effectiveTiles, tense)
   const slotCount = isBlank ? template.length : tiles.length + 1

@@ -2,12 +2,12 @@
 import { Hand } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, useSpeaking } from 'strata-react'
-import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
+import { BookOverlay, PlayNotices, useBookPlay } from '../../chapters'
 import { type Act, createActs, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
 import { GamePage } from '../../screens/GamePage'
+import { doKey, forButton, useKeys } from '../../screens/keys'
 import { Loading } from '../../screens/Loading'
-import { Notice } from '../../screens/Notice'
-import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
+import { Narration, SayThings, Spoken } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
@@ -248,8 +248,8 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     serve()
   }
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.target instanceof HTMLElement && event.target.closest('button') && (event.key === 'Enter' || event.key === ' ')) return
+  useKeys(event => {
+    if (forButton(event)) return
     const keys: Partial<Record<string, () => void>> = {
       ArrowRight: () => turn('wide', 1),
       ArrowLeft: () => turn('wide', -1),
@@ -260,16 +260,8 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
       h: () => !watching && askBatch(),
       t: spin,
     }
-    const does = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
-    if (!does) return
-    event.preventDefault()
-    does()
+    doKey(keys, event)
   })
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
-  }, [])
 
   const levers = order ? { wide: widths(order), deep: depths(order) } : null
   const playing = order !== null && (phase === 'setting' || phase === 'baking') && !over
@@ -389,20 +381,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
               <Tutorial steps={lesson(tin.wide, baked)} within={page} muted={muted} onEnd={endLesson} />
             </div>
           )}
-          {over && (
-            <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
-              <SayButtons muted={muted}>
-                {over === 'map' ? (
-                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={play.surprise} busy={play.starting} />
-                ) : (
-                  // The picture is the bakery itself, behind it.
-                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} onGo={play.begin}>
-                    {null}
-                  </ChapterSplash>
-                )}
-              </SayButtons>
-            </div>
-          )}
+          {over && <BookOverlay play={play} chapters={CHAPTERS} showing={showing} muted={muted} />}
           <p role="status" className="sr-only">
             {watching ? '' : said.text}
           </p>
@@ -410,19 +389,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
             {playing &&
               `${order.mice} mice.${order.box_wide ? ` The box is ${order.box_wide} wide${order.box_deep ? ` and ${order.box_deep} deep` : ''}.` : ''} The tin is ${tin.wide} wide${order.kind === 'finish' ? ` with ${order.begun} rows baked and ${tin.deep} to add` : ` and ${rows(order, tin)} deep`}.`}
           </p>
-          {play.failed && (
-            <Notice text="The bakery is shut. The orders did not come.">
-              <Button onClick={play.retry}>Try again</Button>
-            </Notice>
-          )}
-          {play.refused && <Notice text="The surprises did not arrive. Try again." />}
-          {play.unsaved && (
-            <Notice text="That order was not saved.">
-              <Button variant="outline" onClick={play.unsaved}>
-                Save it again
-              </Button>
-            </Notice>
-          )}
+          <PlayNotices play={play} shut="The bakery is shut. The orders did not come." unsaved="That order was not saved." />
         </GamePage>
       </SayThings>
     </Narration>

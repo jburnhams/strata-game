@@ -1,5 +1,5 @@
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Hand, Play, Trash2 } from 'lucide-react'
-import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { Button, moveTile, SayAgain, Slider, TileStrip, TileStripChoice, TileStripTrack, useClips, useSayOnShow } from 'strata-react'
 import type { MapOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
@@ -9,6 +9,7 @@ import { STATIC } from '../../publish'
 import { RunRound, useFromFlashtap, useRun } from '../../runs'
 import { GamePage } from '../../screens/GamePage'
 import { FLOATING, useMedia } from '../../screens/immersive'
+import { useKeys } from '../../screens/keys'
 import { Narration, SayButtons } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
@@ -474,7 +475,7 @@ function Delivery({ level, number, playerId, webgpuAvailable, play, muted, lesso
     island.current?.show(show ? show.story.sample(show.head.time) : rest)
   }
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
+  useKeys(event => {
     const plain = KEYS[level.cards][event.key]
     // Shift makes a step a big one, and a number is the loop that goes round so many times.
     const card = (event.shiftKey && plain ? `${plain}_two` : (plain ?? CLEVER[event.key] ?? `loop_${event.key}`)) as Card
@@ -485,11 +486,6 @@ function Delivery({ level, number, playerId, webgpuAvailable, play, muted, lesso
     else return
     event.preventDefault()
   })
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
-  }, [])
 
   // The parcels given by the moment on show.
   const pose = show?.story.sample(time)

@@ -3,12 +3,12 @@
 import { Link2, Play, Pause, RotateCcw, Ticket, HelpCircle } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button, NativeSelect, Slider } from 'strata-react'
-import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
+import { BookPages, PlayNotices, useBookPlay } from '../../chapters'
 import { createPlayhead, type Playhead, RoomStage, type Sequence, useSounds } from '../../engine'
 import { GamePage } from '../../screens/GamePage'
 import { FLOATING } from '../../screens/immersive'
 import { Loading } from '../../screens/Loading'
-import { Notice } from '../../screens/Notice'
+import { useKeys } from '../../screens/keys'
 import { Narration, SayButtons } from '../../speech'
 import { type CameraPreset, dayAt, openTown, OVERVIEW, type SeasonId, SKY_PRESETS, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
 import type { GameComponentProps } from '../registry'
@@ -258,7 +258,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
     return () => cancelAnimationFrame(raf)
   }, [show?.playing, roomReady])
 
-  const onKey = useEffectEvent((ev: KeyboardEvent) => {
+  useKeys(ev => {
     if (!day || keepsKey(ev.target, ev.key)) return
     if (ev.key === 'ArrowLeft') {
       ev.preventDefault()
@@ -283,10 +283,6 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
       if (idx < day.bells.length) toggleBell(idx)
     }
   })
-  useEffect(() => {
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
 
   const narrationLines = useMemo(() => (day ? [...FIXED_LINES, ...day.bells.map(bell => bell.says)] : FIXED_LINES), [day])
 
@@ -372,15 +368,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               />
             </div>
           )}
-          {over &&
-            (showing === null ? (
-              <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={play.surprise} busy={play.starting} />
-            ) : (
-              // The picture is the town itself, behind it.
-              <ChapterSplash chapter={CHAPTERS[showing]!} at={showing} muted={muted} onGo={play.begin}>
-                {null}
-              </ChapterSplash>
-            ))}
+          {over && <BookPages play={play} chapters={CHAPTERS} showing={showing} muted={muted} />}
           {day && (
             <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_min(20.5rem,45dvh)_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[min(13rem,30vw)_minmax(0,1fr)_min(13rem,30vw)] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
               <div
@@ -584,21 +572,12 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               </div>
             </main>
           )}
-          {play.failed && (
-            <Notice text="Could not start the day. Try again.">
-              <Button size="sm" variant="outline" onClick={play.retry}>
-                Try again
-              </Button>
-            </Notice>
-          )}
-          {play.refused && over && <Notice text="The surprises did not arrive. Try again." />}
-          {play.unsaved && (
-            <Notice text="That day was not saved yet.">
-              <Button size="sm" variant="outline" onClick={play.unsaved}>
-                Save it again
-              </Button>
-            </Notice>
-          )}
+          <PlayNotices
+            play={play}
+            shut="Could not start the day. Try again."
+            unsaved="That day was not saved yet."
+            surprises={over !== null}
+          />
         </GamePage>
       </SayButtons>
     </Narration>

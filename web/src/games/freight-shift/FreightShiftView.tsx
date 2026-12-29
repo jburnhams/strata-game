@@ -3,12 +3,12 @@
 import { RotateCw, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, useLoad } from 'strata-react'
-import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
+import { BookOverlay, PlayNotices, useBookPlay } from '../../chapters'
 import { type Act, createActs, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
 import { GamePage } from '../../screens/GamePage'
+import { doKey, useKeys } from '../../screens/keys'
 import { Loading } from '../../screens/Loading'
-import { Notice } from '../../screens/Notice'
-import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
+import { Narration, SayThings, Spoken } from '../../speech'
 import type { GameComponentProps } from '../registry'
 import { loadWorldCatalog } from '../world'
 import { soundUrls } from './assets'
@@ -213,13 +213,9 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     edit({ ...packed, [found.piece.id]: found.pose })
   }
 
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
+  useKeys(event => {
     const keys: Partial<Record<string, () => void>> = { r: turn, Escape: cancel, h: help }
-    const does = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
-    if (does) {
-      event.preventDefault()
-      return does()
-    }
+    if (doKey(keys, event)) return
     // Arrows walk the floor's squares.
     const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key]
     if (!way || !job) return
@@ -230,11 +226,6 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     event.preventDefault()
     next.focus()
   })
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
-  }, [])
 
   const taken = job ? occupied(job, van.packed) : null
   const nameAt = (x: number, z: number) => {
@@ -337,35 +328,11 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
               </div>
             </>
           )}
-          {over && (
-            <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
-              <SayButtons muted={muted}>
-                {over === 'map' ? (
-                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={play.surprise} busy={play.starting} />
-                ) : (
-                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} onGo={play.begin}>
-                    {null}
-                  </ChapterSplash>
-                )}
-              </SayButtons>
-            </div>
-          )}
+          {over && <BookOverlay play={play} chapters={CHAPTERS} showing={showing} muted={muted} />}
           <p role="status" className="sr-only">
             {said.text}
           </p>
-          {play.failed && (
-            <Notice text="The depot is shut. The jobs did not come.">
-              <Button onClick={play.retry}>Try again</Button>
-            </Notice>
-          )}
-          {play.refused && <Notice text="The surprises did not arrive. Try again." />}
-          {play.unsaved && (
-            <Notice text="That job was not saved.">
-              <Button variant="outline" onClick={play.unsaved}>
-                Save it again
-              </Button>
-            </Notice>
-          )}
+          <PlayNotices play={play} shut="The depot is shut. The jobs did not come." unsaved="That job was not saved." />
         </GamePage>
       </SayThings>
     </Narration>
