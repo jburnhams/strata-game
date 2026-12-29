@@ -89,7 +89,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
       }),
     ]
   }
-  /** A cube for every mouse, boxed by family; whatever is over goes to the goat. */
+  /** A cube for every mouse, to hover over it; whatever is over goes to the goat. */
   const sharing = (into: Shop, cake: Order, set: Tin, loud: boolean): Act[] => {
     const made = cubes(cake, set)
     const served = Math.min(made, cake.mice)
