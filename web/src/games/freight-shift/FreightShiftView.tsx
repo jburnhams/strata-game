@@ -328,7 +328,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
               </div>
             </>
           )}
-          {over && <BookOverlay play={play} chapters={CHAPTERS} showing={showing} muted={muted} />}
+          {over && <BookOverlay play={play} onFresh={play.surprise} chapters={CHAPTERS} showing={showing} muted={muted} />}
           <p role="status" className="sr-only">
             {said.text}
           </p>

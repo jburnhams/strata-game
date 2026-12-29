@@ -381,7 +381,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
               <Tutorial steps={lesson(tin.wide, baked)} within={page} muted={muted} onEnd={endLesson} />
             </div>
           )}
-          {over && <BookOverlay play={play} chapters={CHAPTERS} showing={showing} muted={muted} />}
+          {over && <BookOverlay play={play} onFresh={play.surprise} chapters={CHAPTERS} showing={showing} muted={muted} />}
           <p role="status" className="sr-only">
             {watching ? '' : said.text}
           </p>

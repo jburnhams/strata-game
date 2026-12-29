@@ -368,7 +368,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               />
             </div>
           )}
-          {over && <BookPages play={play} chapters={CHAPTERS} showing={showing} muted={muted} />}
+          {over && <BookPages play={play} onFresh={play.surprise} chapters={CHAPTERS} showing={showing} muted={muted} />}
           {day && (
             <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_min(20.5rem,45dvh)_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[min(13rem,30vw)_minmax(0,1fr)_min(13rem,30vw)] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
               <div

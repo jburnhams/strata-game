@@ -12,7 +12,6 @@ type Play = {
   /** Null only until it is known, when neither page is up. */
   book: MapProps['book'] | null
   praise: MapProps['praise']
-  surprise: MapProps['onFresh']
   starting: MapProps['busy']
   begin: () => void
 }
@@ -23,11 +22,11 @@ type BookPagesProps = {
   /** The chapter whose splash screen is up, or null for the map. */
   showing: number | null
   muted: boolean
-  /** Asks for surprise levels, where the game has something to do first. */
-  onFresh?: Play['surprise']
+  /** Asks for surprise levels. Undefined where there can be none, so that the map has no button for them. */
+  onFresh: MapProps['onFresh']
 }
 
-export function BookPages({ play, chapters, showing, muted, onFresh = play.surprise }: BookPagesProps) {
+export function BookPages({ play, chapters, showing, muted, onFresh }: BookPagesProps) {
   if (showing === null) return <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={onFresh} busy={play.starting} />
   return (
     // The picture is the game's own scene, behind it.
