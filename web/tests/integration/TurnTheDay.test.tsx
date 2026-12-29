@@ -551,6 +551,8 @@ describe('Turn the Day', () => {
     rerender(<ClockDial minutes={12 * 60} step={30} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 40, clientY: 120, pointerId: 11 }) // :45 -> snaps to 720
     expect(onChange).toHaveBeenLastCalledWith(720)
+    fireEvent.pointerMove(dial, { clientX: 51, clientY: 160, pointerId: 11 }) // drag CCW to 240° (:40) -> 11:30 am (690)
+    expect(onChange).toHaveBeenLastCalledWith(690)
     fireEvent.pointerUp(dial, { pointerId: 11 })
     // Numeral clicks cross 12 by the shortest path (11:00 am -> click 12 -> 12:00 pm; 12:00 pm -> click 11 -> 11:00 am).
     rerender(<ClockDial minutes={11 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)

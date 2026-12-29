@@ -2,7 +2,7 @@
 
 import { type Sequence, sequence, type SequenceClip } from '../../engine'
 import { type BakeryMode, type Mood, placeForJob, type TownBeat, type TownDocument } from '../../town'
-import { type Day, HALF, late, resolveBellTime } from './rules'
+import { type Day, late, resolveBellTime } from './rules'
 
 export type OutcomeKind = 'right' | 'late' | 'early' | 'wrong_half' | 'clash'
 
@@ -33,24 +33,19 @@ const BADGE_COLOUR: Readonly<Record<OutcomeKind, string>> = {
 
 /** Classify every bell's outcome as pure data (right, late, early, wrong half, or clashing with another bell). */
 export function planOutcome(day: Day, plan: readonly number[], town: TownDocument): BellOutcome[] {
-  const sorted = plan.map((rung, index) => ({ index, rung }))
+  const resolved = plan.map((rung, index) => resolveBellTime(day, day.bells[index]!, rung))
   const clashing = new Set<number>()
-  for (let i = 0; i < sorted.length; i += 1) {
-    for (let j = i + 1; j < sorted.length; j += 1) {
-      const a = sorted[i]!
-      const b = sorted[j]!
-      const diff = day.halves
-        ? Math.abs(a.rung - b.rung)
-        : Math.min(Math.abs(a.rung - b.rung) % HALF, HALF - (Math.abs(a.rung - b.rung) % HALF))
-      if (diff <= 10) {
-        clashing.add(a.index)
-        clashing.add(b.index)
+  for (let i = 0; i < resolved.length; i += 1) {
+    for (let j = i + 1; j < resolved.length; j += 1) {
+      if (Math.abs(resolved[i]! - resolved[j]!) <= 10) {
+        clashing.add(i)
+        clashing.add(j)
       }
     }
   }
 
   return day.bells.map((bell, index) => {
-    const rung = resolveBellTime(day, bell, plan[index]!)
+    const rung = resolved[index]!
     const offBy = late(day, bell, rung)
     const place = placeForJob(town, bell.job)
     let kind: OutcomeKind = 'right'

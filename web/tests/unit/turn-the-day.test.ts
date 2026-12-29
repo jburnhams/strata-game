@@ -134,6 +134,11 @@ describe('Turn the Day rules parity with Python', () => {
       ['right', 600],
     ])
     expect(booksStory.sample(0).headline).toBe('The milk comes: right on time!')
+    // Two bells hung on the same face hour (2:00) resolve 12 hours apart (2 am and 2 pm) so they must not clash.
+    expect(planOutcome(books, [120, 120], TURN_THE_DAY_TOWN).map(o => [o.kind, o.rung])).toEqual([
+      ['early', 120],
+      ['late', 840],
+    ])
     const wrongHalf = planOutcome(d, [420, 540, 660, 420 + 0, 900], TURN_THE_DAY_TOWN)
     expect(wrongHalf[3]!.kind).toBe('clash')
     const pureWrongHalf = planOutcome(d, [420, 540, 660, 300, 900], TURN_THE_DAY_TOWN)
