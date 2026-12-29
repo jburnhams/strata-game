@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Market World: Etch texture budget and normalization wiring)
+
+**Forwards Etch's on-demand `?normalize=` and `?max_texture=` parameters through `strata-game` and wires texture budgets into Market World.**
+
+- `src/strata_game/server/app.py`, `web/openapi.json`, `web/src/api.generated.ts`: add optional `normalize: bool = False` and `max_texture: int | None` (`64..2048`) to `/api/etch/v1/models/{name}/model.glb` and `/api/etch/v1/instances/{model_id}/model.glb`, forwarding them only when requested so Etch's untransformed fast path stays intact.
+- `web/src/api.ts`: add optional `EtchGlbOptions` (`normalize`, `maxTexture`) to `etchModelUrl` and `etchInstanceUrl` (leaving static-edition instance URLs unchanged).
+- `web/src/games/world-explorer/scene-builder.ts`, `web/src/games/world-explorer/WorldExplorerView.tsx`: add `etchGlbBudget(complexity, level, isLowSpec, scope)` and apply it to exterior buildings/props and interior furniture/items by town detail tier, LOD level, and `lowSpec()`, without changing UI controls or visual baselines.
+- `tests/unit/test_server.py`, `web/tests/unit/world-explorer.test.ts`: cover proxy forwarding, `422` bounds, omitted-param fast path, every `etchGlbBudget` branch, URL builders, and tier 1/3/4 exterior and interior requests.
+
 ## 2026-12-29 (Market World W4: Turn the Day read-only slice)
 
 **Moves *Turn the Day* off its hardcoded town constant onto a read-only Market World slice.**

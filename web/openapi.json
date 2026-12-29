@@ -4898,6 +4898,34 @@
        ],
        "title": "Colour"
       }
+     },
+     {
+      "in": "query",
+      "name": "normalize",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Normalize",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_texture",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2048,
+         "minimum": 64,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Max Texture"
+      }
      }
     ],
     "responses": {
@@ -5109,6 +5137,34 @@
         }
        ],
        "title": "Colour"
+      }
+     },
+     {
+      "in": "query",
+      "name": "normalize",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Normalize",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_texture",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2048,
+         "minimum": 64,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Max Texture"
       }
      }
     ],

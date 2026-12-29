@@ -1,4 +1,5 @@
 import {
+  type EtchGlbOptions,
   etchModelUrl,
   type WorldBuildingMeta,
   type WorldDistrictSlice,
@@ -113,10 +114,35 @@ function addPropStandIn(scene: WorldScene, prop: WorldPlacedProp, on: Block, lam
   }
 }
 
+/** Choose Etch `?normalize=` and `?max_texture=` limits by town detail tier, LOD level, device capability, and scope. */
+export function etchGlbBudget(
+  complexity: number,
+  level: DetailLevel,
+  isLowSpec: boolean,
+  scope: 'exterior' | 'interior' = 'exterior',
+): EtchGlbOptions {
+  if (complexity <= 1) {
+    return { normalize: true, maxTexture: scope === 'interior' ? 256 : 128 }
+  }
+  if (complexity === 2) {
+    return { normalize: true, maxTexture: level === 'full' ? 512 : 256 }
+  }
+  if (isLowSpec) {
+    const cap = complexity >= 4 ? (level === 'full' ? 512 : 256) : scope === 'interior' ? 512 : level === 'full' ? 256 : 128
+    return { normalize: true, maxTexture: cap }
+  }
+  if (scope === 'interior') return {}
+  if (complexity >= 4) {
+    return level === 'full' ? {} : { normalize: true, maxTexture: 512 }
+  }
+  return { normalize: true, maxTexture: level === 'full' ? 512 : 256 }
+}
+
 export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice): ExteriorSceneController {
   scene.clear()
   scene.clearPickTargets()
-  const finest: DetailLevel = lowSpec() ? 'medium' : 'full'
+  const weakGpu = lowSpec()
+  const finest: DetailLevel = weakGpu ? 'medium' : 'full'
   const lod = createLodController(scene)
   const origin = createFloatingOrigin(48)
   const worldRoot = scene.group()
@@ -203,7 +229,17 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
       turn: canonicalYawToEngineDeg(b.yaw_deg),
       scale: meta.asset_hint.model_scale,
       supportsLod: meta.asset_hint.supports_lod,
-      urlFor: level => etchModelUrl(b.asset.etch_name!, b.asset.variant, level, '', '', b.asset.part_colours, b.asset.part_materials),
+      urlFor: level =>
+        etchModelUrl(
+          b.asset.etch_name!,
+          b.asset.variant,
+          level,
+          '',
+          '',
+          b.asset.part_colours,
+          b.asset.part_materials,
+          etchGlbBudget(slice.complexity, level, weakGpu, 'exterior'),
+        ),
       finest,
       onLoad: isTower
         ? (_level, model) => {
@@ -242,7 +278,16 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
       scale: hint.model_scale * sizeScale,
       supportsLod: hint.supports_lod,
       urlFor: level =>
-        etchModelUrl(prop.asset!.etch_name!, prop.asset!.variant, level, '', '', prop.asset!.part_colours, prop.asset!.part_materials),
+        etchModelUrl(
+          prop.asset!.etch_name!,
+          prop.asset!.variant,
+          level,
+          '',
+          '',
+          prop.asset!.part_colours,
+          prop.asset!.part_materials,
+          etchGlbBudget(slice.complexity, level, weakGpu, 'exterior'),
+        ),
       finest,
       instead: on => addPropStandIn(scene, prop, on, lampBulbs),
     })
@@ -315,7 +360,7 @@ function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent
   }
 }
 
-function addItemShape(scene: WorldScene, item: WorldItemInstance, parent?: Block): void {
+function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block | undefined, glbBudget: EtchGlbOptions): void {
   const local = canonicalToEnginePos(item.local_pos)
   const etchName = item.asset?.etch_name
   if (etchName) {
@@ -329,6 +374,7 @@ function addItemShape(scene: WorldScene, item: WorldItemInstance, parent?: Block
         item.asset_hint.material,
         item.asset!.part_colours,
         item.asset!.part_materials,
+        glbBudget,
       ),
       {
         on: parent,
@@ -368,6 +414,7 @@ function buildArticulatedCabinet(
   f: WorldFurniture,
   childItems: readonly WorldItemInstance[],
   initialOpenness: number,
+  glbBudget: EtchGlbOptions,
 ): (openness01: number) => void {
   const root = scene.group()
   const basePos = canonicalToEnginePos([f.x, f.y, f.z])
@@ -392,7 +439,7 @@ function buildArticulatedCabinet(
   scene.add('box', { on: drawer, at: [0, dy, dd * 0.5], size: [dw, dh, wt], colour: f.colour })
   scene.add('box', { on: drawer, at: [0, dy, dd * 0.5 + 0.04], size: [0.18, 0.04, 0.04], colour: '#d5dbe0' })
 
-  for (const item of childItems) addItemShape(scene, item, drawer)
+  for (const item of childItems) addItemShape(scene, item, drawer, glbBudget)
 
   const joint = f.joint!
   const axis: Vec3Tuple = canonicalAxisToEngine(joint.axis)
@@ -415,9 +462,11 @@ export function buildBuildingInterior(
   scene: WorldScene,
   payload: WorldInteriorPayload,
   openness: Readonly<Record<string, number>>,
+  complexity = 3,
 ): InteriorSceneController {
   scene.clear()
   scene.clearPickTargets()
+  const glbBudget = etchGlbBudget(complexity, 'full', lowSpec(), 'interior')
   scene.setSky('#1b1a1e')
   scene.setSun({
     at: [6, 14, 8],
@@ -478,7 +527,7 @@ export function buildBuildingInterior(
   for (const f of payload.furniture) {
     if (f.joint && f.drawer_instance_id) {
       const childItems = payload.items.filter(item => item.parent_instance_id === f.drawer_instance_id)
-      const setter = buildArticulatedCabinet(scene, f, childItems, openness[f.id] ?? f.joint.default_openness)
+      const setter = buildArticulatedCabinet(scene, f, childItems, openness[f.id] ?? f.joint.default_openness, glbBudget)
       setters.set(f.id, setter)
       continue
     }
@@ -496,6 +545,7 @@ export function buildBuildingInterior(
           f.asset_hint.material,
           f.asset!.part_colours,
           f.asset!.part_materials,
+          glbBudget,
         ),
         {
           on: group,
@@ -509,12 +559,12 @@ export function buildBuildingInterior(
       addFallbackFurniture(scene, f, group)
     }
     const onTopItems = payload.items.filter(item => item.parent_instance_id === f.instance_id)
-    for (const item of onTopItems) addItemShape(scene, item, group)
+    for (const item of onTopItems) addItemShape(scene, item, group, glbBudget)
     scene.registerPickTarget({ id: f.id, kind: 'furniture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })
   }
 
   // Unparented items rest directly on the room floor.
-  for (const item of payload.items.filter(one => one.parent_instance_id === null)) addItemShape(scene, item)
+  for (const item of payload.items.filter(one => one.parent_instance_id === null)) addItemShape(scene, item, undefined, glbBudget)
 
   return {
     setOpenness: (furnitureId, openness01) => {
