@@ -6,6 +6,7 @@
 // `middle` and `shape`, which turn x, and a turn, the other way.
 import { type Block, type Room, type RoomOptions, type Spot } from '../../engine'
 import { base, MARLOW, model, thing } from './assets'
+import { type Finish, finishOf, liveryOf } from './finishes'
 import { type Cell, inside, type Job, type Packed, type Piece, type Pose, squares, turned } from './rules'
 
 type Place = [x: number, y: number, z: number]
@@ -169,12 +170,15 @@ export function openDepot(room: Room): Depot {
 
   const shape = (kind: 'box' | 'ball' | 'post', options: Parameters<Room['add']>[1] & { at: Place }) =>
     room.add(kind, { ...options, at: [-options.at[0], options.at[1], options.at[2]] })
-  const kit = (on: Block, stem: string, [x, y, z]: Place, turn: number, instead: (on: Block) => void) =>
-    room.model(model(stem), { on, at: [-x, y, z], turn: -turn, instead })
+  const kit = (on: Block, stem: string, [x, y, z]: Place, turn: number, instead: (on: Block) => void, livery: Finish | null = null) =>
+    room.model(model(stem, livery), { on, at: [-x, y, z], turn: -turn, instead })
 
   const make = (next: Job, deep: number) => {
     const all = room.group()
     const { columns, rows } = next
+    const livery = liveryOf(next)
+    /** A piece of the van, in this job's colours. */
+    const body: typeof kit = (on, stem, at, turn, instead) => kit(on, stem, at, turn, instead, livery)
     const xs = Array.from({ length: columns }, (_, c) => c - (columns - 1) / 2)
     const zs = Array.from({ length: rows }, (_, r) => r - (rows - 1) / 2)
     xs.forEach((x, c) => {
@@ -184,10 +188,10 @@ export function openDepot(room: Room): Depot {
         }),
       )
       const arch = c === columns - 1 ? '-arch' : ''
-      kit(all, `van-wall-far${arch || (c === 0 ? '-blanket' : '')}`, [x, 0, -rows / 2], 0, on => {
+      body(all, `van-wall-far${arch || (c === 0 ? '-blanket' : '')}`, [x, 0, -rows / 2], 0, on => {
         shape('box', { on, colour: '#e9dcc0', at: [0, 0.75, -0.05], size: [1, 1.5, 0.1] })
       })
-      kit(all, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
+      body(all, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
         shape('box', { on, colour: '#24636a', at: [0, -0.2, 0.05], size: [1, 0.5, 0.08] })
       })
       for (let r = 0; r < deep; r += 1)
@@ -195,16 +199,16 @@ export function openDepot(room: Room): Depot {
           shape('box', { on, colour: '#a9a7a0', at: [0, -0.05, 0], size: [0.96, 0.08, 0.96] })
         })
     })
-    kit(all, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
+    body(all, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
       shape('box', { on, colour: '#24636a', at: [-0.75, 0.3, 0], size: [1.4, 1, rows + 0.2] })
       shape('box', { on, colour: '#e9dcc0', at: [-0.65, 0.95, 0], size: [1.2, 0.4, rows + 0.2] })
     })
-    const shutter = kit(all, `van-shutter-${rows}`, [columns / 2, 0, 0], 0, on => {
+    const shutter = body(all, `van-shutter-${rows}`, [columns / 2, 0, 0], 0, on => {
       for (const z of [-rows / 2 - 0.05, rows / 2 + 0.05])
         shape('box', { on, colour: '#e9dcc0', at: [0.1, 0.6, z], size: [0.12, 1.2, 0.1] })
     })
     for (const side of [1, -1])
-      kit(all, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
+      body(all, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
     for (let x = -columns; x <= columns + 1; x += 2)
@@ -223,7 +227,7 @@ export function openDepot(room: Room): Depot {
   const build = (next: Job) => {
     // Big pieces wait in a second row, further out than the paving usually goes.
     const deep = Math.max(4, Math.ceil(reach(next) - next.rows))
-    const key = [next.columns, next.rows, deep, ...next.stops].join()
+    const key = [next.columns, next.rows, deep, JSON.stringify(liveryOf(next)), ...next.stops].join()
     van?.all.visible(false)
     van = vans.get(key) ?? make(next, deep)
     vans.set(key, van)
@@ -251,7 +255,9 @@ export function openDepot(room: Room): Depot {
     for (const [n, piece] of next.pieces.entries()) {
       const place = piece.stop ? next.stops[piece.stop - 1]! : ''
       // Which of its kind it is, as a job may hold two alike.
-      const key = [piece.cargo, place, next.pieces.slice(0, n).filter(one => one.cargo === piece.cargo).length].join()
+      const finish = finishOf(next, piece)
+      const alike = next.pieces.slice(0, n).filter(one => one.cargo === piece.cargo).length
+      const key = [piece.cargo, place, alike, JSON.stringify(finish)].join()
       const made = cargo.get(key)
       if (made) {
         pieces.set(piece.id, made)
@@ -271,7 +277,7 @@ export function openDepot(room: Room): Depot {
           for (const [x, z] of cells) shape('box', { on, colour: '#a59c8e', at: [x - mx, DECK / 2, z - mz], size: [0.98, DECK, 0.98] })
         },
       })
-      const top = room.model(thing(piece.cargo), {
+      const top = room.model(thing(piece.cargo, finish), {
         on: all,
         at: [0, DECK, 0],
         unique: true, // two alike must not break together

@@ -11,6 +11,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `src/strata_game/world.py`, `web/src/games/world-explorer/scene-builder.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/worldFixtures.json`: drive `potion_shop` interior from `potion_shop.json` (shared `_shop_furniture`/`_shop_items` helpers), add `colour`/`material` to `WorldAssetHint` and `tiers` to `WorldFurniture`, forward recolour/material hints to `etchModelUrl`, render shelf planks and unparented floor items cleanly.
 - `web/src/town/{bakery.ts,potion-shop.ts,layout.ts,scene.ts,index.ts}`, `web/src/games/turn-the-day/{TurnTheDayView.tsx,words.ts}`, `web/src/static/games.ts`, `web/publish.json`: give the Bakery a two-sided wooden signboard (fixes mirrored `NEPO`/`DESOLC` from the overview camera), place Bramble's Potion Shop on east High Street with a `Potion Shop` camera preset, glowing lanterns, sparkles, visiting shopper, and two-sided signboard.
 
+## 2026-12-29 (Freight Shift varies its colours)
+
+**The cargo and the vans come in different colours and woods from job to job.** Asked: the player shouldn't choose, but the game uses it to add variety.
+
+- **new** `web/src/games/freight-shift/finishes.ts`: up to two other finishes for each thing and two other van liveries, picked from the job and piece so a job always looks the same. What is called by its colour (the red sofa, the corner seats) keeps it.
+- `assets.ts`, `depot.ts`: draw them with Etch's `colour.<part>`, which keeps the grain of woods.
+- `web/publish.json`: the new looks, for the public site.
+
 ## 2026-12-29: browser faults are logged
 
 - Takes strata-react 3.24.6 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
