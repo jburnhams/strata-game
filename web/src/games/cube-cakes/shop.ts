@@ -13,7 +13,7 @@ const CUBE = 0.15
 /** The bakery's counter stands this much lower here than in the plan, so that the tin and Batch can be seen over it. */
 const SUNK = 0.24
 const COUNTER = 0.96 - SUNK
-/** A box holds 2 × 2 × 2 cubes, which is a family's share: a grown mouse and up to seven little ones. */
+/** Mice come in families: a grown one and up to seven little ones. */
 const FAMILY = 8
 /** A little one beside a grown mouse. */
 const SMALL = 0.55
@@ -21,7 +21,6 @@ const SMALL = 0.55
 const FRONT = 0.5
 const MOST_CUBES = 30
 const MOST_MICE = 12
-const BOXES = Math.ceil(MOST_MICE / FAMILY)
 /** Past this far back the picture goes soft, so that the shelves do not ask to be looked at. */
 const SHARP = 2.3
 /** Loaves and buns for the shelves behind, which are there to be full and not looked at. */
@@ -37,49 +36,53 @@ type Layout = {
   readonly deep: Place
   readonly handle: Place
   readonly mouse: (n: number, of: number) => Place
+  /** How big the queue is drawn, beside its models' own size. */
+  readonly queue: number
   readonly batch: Place
   readonly goat: Place
   readonly ticket: Place
 }
 
-/** How wide a family of this many is, from the grown one's ear to the last little one's. */
-const across = (size: number) => 0.15 + (size - 1) * 0.095
+/** Room in the queue for a grown mouse, and for a little one. */
+type Spacing = readonly [grown: number, little: number]
 
-/** Mouse `n` of `of`: in families, the grown one first and its little ones after it, the families side by side. */
-const inFamilies =
-  (y: number, z: number) =>
+/** Mouse `n` of `of` in the queue on the floor: each family's grown one in front, its little ones behind it, facing right. */
+const queued =
+  (z: number, [grown, little]: Spacing) =>
   (n: number, of: number): Place => {
     const families = Math.ceil(of / FAMILY)
     const family = Math.floor(n / FAMILY)
-    const widthOf = (f: number) => across(Math.min(FAMILY, of - f * FAMILY))
-    const gap = 0.12
+    const widthOf = (f: number) => grown + (Math.min(FAMILY, of - f * FAMILY) - 1) * little
+    const gap = 0.1
     const all = Array.from({ length: families }, (_, f) => widthOf(f)).reduce((sum, w) => sum + w, gap * (families - 1))
-    let left = -all / 2
-    for (let f = 0; f < family; f += 1) left += widthOf(f) + gap
+    let right = all / 2
+    for (let f = 0; f < family; f += 1) right -= widthOf(f) + gap
     const k = n % FAMILY
-    return [left + (k === 0 ? 0.075 : 0.15 + (k - 1) * 0.095 + 0.0475), y, z]
+    return [right - (k === 0 ? grown / 2 : grown + (k - 0.5) * little), 0, z]
   }
 
 const BROAD: Layout = {
-  view: { from: [0, 2.5, -2.2], at: [0, 0.82, 0.5], fov: 34, across: 2.4, sharpAsFarAs: SHARP },
-  party: { from: [0, 2.1, -3], at: [0, 0.82, 0.4], fov: 36, across: 3, sharpAsFarAs: SHARP },
+  view: { from: [0, 2.7, -2.8], at: [0, 0.68, 0.4], fov: 34, across: 2.4, sharpAsFarAs: SHARP },
+  party: { from: [0, 2.4, -3.3], at: [0, 0.7, 0.35], fov: 36, across: 3, sharpAsFarAs: SHARP },
   batch: [-0.85, 0, 1.75],
   goat: [1.15, 0, 1.6],
   wide: [0.64, COUNTER, 0.5],
   deep: [-0.64, COUNTER, 0.5],
   handle: [0.94, COUNTER, 0.55],
-  mouse: inFamilies(0.42, 0.02),
+  mouse: queued(-0.05, [0.25, 0.14]),
+  queue: 1.3,
   ticket: [0, 1.95, 1.3],
 }
 const TALL: Layout = {
-  view: { from: [0, 2.9, -4.2], at: [0, 0.75, 0.45], fov: 34, across: 1.4, sharpAsFarAs: SHARP },
-  party: { from: [0, 2.7, -4.6], at: [0, 0.75, 0.45], fov: 36, across: 1.7, sharpAsFarAs: SHARP },
+  view: { from: [0, 2.9, -4.2], at: [0, 0.6, 0.3], fov: 34, across: 1.5, sharpAsFarAs: SHARP },
+  party: { from: [0, 2.7, -4.6], at: [0, 0.6, 0.3], fov: 36, across: 1.7, sharpAsFarAs: SHARP },
   batch: [-0.36, 0, 1.75],
   goat: [0.5, 0, 1.65],
-  wide: [0.3, 0.02, -0.35],
-  deep: [-0.3, 0.02, -0.35],
-  handle: [0, 0.08, -0.6],
-  mouse: inFamilies(0.5, -0.05),
+  wide: [0.3, 0.02, -0.9],
+  deep: [-0.3, 0.02, -0.9],
+  handle: [0, 0.08, -1.1],
+  mouse: queued(0.08, [0.18, 0.095]),
+  queue: 1,
   ticket: [0, 1.75, 1.6],
 }
 /** A picture narrower than this is a phone held upright. */
@@ -103,7 +106,7 @@ export type Shop = {
   readonly set: (tin: Tin) => void
   /** The cake as far as it has come out of the tin: this many cubes, counted row by row. */
   readonly bake: (tin: Tin, cubes: number) => void
-  /** The first `served` cubes boxed up, a box for each family, and handed over: `t` of the way through. */
+  /** The first `served` cubes, one going to hover over each mouse in turn: `t` of the way through. */
   readonly give: (tin: Tin, served: number, t: number) => void
   /** A lever is turned, or with none named the big handle is pulled. */
   readonly pull: (lever?: keyof Tin, by?: 1 | -1) => void
@@ -119,10 +122,13 @@ export type Shop = {
 }
 
 type Mouse = { readonly all: Block; readonly body: Block }
+/** How high over the floor its share hovers, and how big it is there. */
+const share = (n: number) => (n % FAMILY ? { y: 0.17, size: 0.5 } : { y: 0.28, size: 0.75 })
 
 function mouse(room: Room): Mouse {
   const all = room.group()
   const body = room.group(all)
+  body.turn(-60) // side on to the viewer, towards the head of the queue
   room.model(piece('mouse'), {
     on: body,
     at: [0, 0, 0.03],
@@ -273,7 +279,7 @@ export function openCakeShop(room: Room): Shop {
   const levers = { wide: lever('wide'), deep: lever('deep') }
 
   // Held upright the levers come down in front of the counter, and need something to stand on.
-  const ledge = room.add('box', { colour: '#8c5f3b', at: [0, -0.005, -0.42], size: [0.86, 0.05, 0.3] })
+  const ledge = room.add('box', { colour: '#8c5f3b', at: [0, -0.005, -0.97], size: [0.86, 0.05, 0.3] })
   const handle = room.group()
   const crank = room.model(piece('handle'), {
     on: handle,
@@ -285,47 +291,8 @@ export function openCakeShop(room: Room): Shop {
       room.add('ball', { on, colour: '#d8433f', at: [0, 0.44, 0], size: [0.18, 0.18, 0.18] })
     },
   })
-  // The mice sit on their bench, not in the air in front of the counter.
-  const bench = room.group()
-  room.model(piece('mouse-bench'), {
-    on: bench,
-    at: [0, 0, 0],
-    turn: 180,
-    instead: on => {
-      room.add('box', { on, colour: '#c46b7c', at: [0, 0.1, 0], size: [1.68, 0.06, 0.18] })
-      for (const x of [-0.72, 0.72]) room.add('box', { on, colour: '#8c5f3b', at: [x, 0.035, 0], size: [0.08, 0.07, 0.14] })
-    },
-  })
-
   // What is being worked: the handle or a lever, with its move and how far through it is.
   const worked = new Map<ReturnType<Room['model']>, { clip: string; t: number; seconds: number }>()
-
-  const boxes = Array.from({ length: BOXES }, () => {
-    const all = room.group()
-    // The plain box is a floor, a low rim at the back and sides, and a lid that comes down as it shuts.
-    let lid: Block | null = null
-    const model = room.model(piece('cake-box'), {
-      on: all,
-      at: [0, 0, 0],
-      turn: 180,
-      unique: true,
-      instead: on => {
-        const pink = '#f3a9bd'
-        room.add('box', { on, colour: pink, at: [0, 0.005, 0], size: [0.34, 0.01, 0.34] })
-        room.add('box', { on, colour: pink, at: [0, 0.04, -0.17], size: [0.34, 0.08, 0.01] })
-        for (const x of [-0.17, 0.17]) room.add('box', { on, colour: pink, at: [x, 0.04, 0], size: [0.01, 0.08, 0.34] })
-        lid = room.add('box', { on, colour: pink, at: [0, 0.09, 0], size: [0.35, 0.02, 0.35] })
-        lid.visible(false)
-      },
-    })
-    const close = (shut: number) => {
-      model.pose('open', 0.999 * (1 - shut))
-      lid?.visible(shut > 0)
-      lid?.place(0, 0.09 + (1 - shut) * 0.4, 0)
-    }
-    all.visible(false)
-    return { all, close }
-  })
 
   let ordered = 0
   const ticket = room.board([0.6, 0.34], [300, 170], pen => {
@@ -379,47 +346,27 @@ export function openCakeShop(room: Room): Shop {
       mark.place(from + (across + 0.5) * CUBE, COUNTER + 0.008, FRONT + (row + 0.5) * CUBE)
     })
   }
-  // What is in boxes, so that it goes with the mice when the screen is turned.
+  // Who has cake, so that it goes with the mice when the screen is turned.
   let handed: readonly [Tin, number, number] | null = null
-  const part = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)))
+  const hover = (n: number, lift = 0): Place => {
+    const [x, y, z] = layout.mouse(n, order!.mice)
+    return [x, y + share(n).y * layout.queue + lift, z]
+  }
   const give = (tin: Tin, served: number, t: number) => {
     handed = [tin, served, t]
-    const filled = part(t, 0, 0.45)
-    const shut = part(t, 0.45, 0.6)
-    const sent = part(t, 0.65, 1)
-    boxes.forEach(({ all, close }, f) => {
-      const share = Math.max(0, Math.min(FAMILY, served - f * FAMILY))
-      all.visible(share > 0)
-      if (!share) return
-      // Filled in the air in front of the counter, then down to stand before its family's grown one.
-      const [mx, my, mz] = layout.mouse(f * FAMILY, order!.mice)
-      const from: Place = [mx + 0.12, COUNTER + 0.12, FRONT - 0.3]
-      const to: Place = [mx - 0.14, my - 0.02, mz - 0.08]
-      const x = from[0] + (to[0] - from[0]) * sent
-      const y = from[1] + (to[1] - from[1]) * sent + Math.sin(sent * Math.PI) * 0.2
-      const z = from[2] + (to[2] - from[2]) * sent
-      const size = 1 - 0.65 * sent
-      all.place(x, y, z)
-      all.scale(size, size, size)
-      close(shut)
-      for (let k = 0; k < share; k += 1) {
-        const n = f * FAMILY + k
-        const cube = cake[n]!.all
-        // Once the lid is shut they are not to be seen.
-        cube.visible(shut < 1)
-        const go = part(filled, (k / share) * 0.6, (k / share) * 0.6 + 0.4)
-        const [fx, fy, fz] = place(order!, n, tin.wide)
-        const slot: Place = [x + ((k % 2) - 0.5) * 0.152, y + 0.012 + Math.floor(k / 4) * 0.15, z + (Math.floor(k / 2) % 2) * 0.152 - 0.151]
-        cube.place(fx + (slot[0] - fx) * go, fy + (slot[1] - fy) * go + Math.sin(go * Math.PI) * 0.35, fz + (slot[2] - fz) * go)
-      }
-    })
-  }
-  const unbox = () => {
-    handed = null
-    for (const { all } of boxes) all.visible(false)
+    for (let n = 0; n < served; n += 1) {
+      // One after another, each on its way for a third of the time.
+      const go = Math.min(1, Math.max(0, (t - (n / served) * 0.65) / 0.35))
+      const [fx, fy, fz] = place(order!, n, tin.wide)
+      const [tx, ty, tz] = hover(n)
+      const cube = cake[n]!.all
+      cube.place(fx + (tx - fx) * go, fy + (ty - fy) * go + Math.sin(go * Math.PI) * 0.35, fz + (tz - fz) * go)
+      const size = 1 - (1 - share(n).size * layout.queue) * go
+      cube.scale(size, size, size)
+    }
   }
   const bake = (tin: Tin, count: number) => {
-    unbox()
+    handed = null
     cake.forEach(({ all }, n) => {
       const there = n < count
       all.visible(there)
@@ -450,13 +397,11 @@ export function openCakeShop(room: Room): Shop {
     ticket.block.place(...layout.ticket)
     baker.place(...layout.batch)
     goat.place(...layout.goat)
-    const [, seat, along] = layout.mouse(0, 1)
-    bench.place(0, seat - 0.13, along)
     mice.forEach(({ all }, n) => {
       all.visible(n < (order?.mice ?? 0))
       if (!order || n >= order.mice) return
       all.place(...layout.mouse(n, order.mice))
-      const size = n % FAMILY ? SMALL : 1
+      const size = (n % FAMILY ? SMALL : 1) * layout.queue
       all.scale(size, size, size)
     })
     if (handed) give(...handed)
@@ -506,8 +451,12 @@ export function openCakeShop(room: Room): Shop {
     },
     cheer: t => {
       // Only those who have cake hop.
-      for (const [n, { body }] of mice.entries())
-        body.place(0, n < (handed?.[1] ?? 0) ? Math.abs(Math.sin(t * 9 + n)) * 0.05 * (1 - t) : 0, 0)
+      for (const [n, { body }] of mice.entries()) {
+        const served = n < (handed?.[1] ?? 0)
+        const hop = served ? Math.abs(Math.sin(t * 9 + n)) * 0.05 * (1 - t) : 0
+        body.place(0, hop, 0)
+        if (served) cake[n]!.all.place(...hover(n, hop))
+      }
     },
     act: (who, move) => {
       moves[who] = { clip: move, t: 0 }

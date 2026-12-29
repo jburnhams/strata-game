@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Cube Cakes: the queue)
+
+**The mice queue on the floor, and each gets a cube hovering over its head.** Asked: "The mice are colliding with the
+table. I think have them queuing up and perhaps cake portions go to hover above each? Shrinking as appropriate."
+
+- The bench and the boxes have gone. Families stand in a line in front of the counter, side on, grown one first.
+- Cubes go one by one to their mouse, shrinking to its size, and hop with it.
+- The camera stands a little further back, and on a phone the levers lower, so that the queue is clear of both.
+
 ## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
 
 **Full soft shelves behind, no half-seen customers, Batch still unless he is speaking, and a tap on Games says to hold.** Asked, after playing: shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing. The other notes are in the entry below.

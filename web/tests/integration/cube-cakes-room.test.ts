@@ -67,7 +67,7 @@ describe('the cake shop with no models', () => {
     expect(drawn).toBeGreaterThan(atOnce + 36)
     opened.step(0.5)
 
-    // More mice than one family holds, so there are two families and two boxes.
+    // More mice than one family holds, so there are two families in the queue.
     const order = LEVELS.toSorted((a, b) => b.mice - a.mice)[0]!
     for (const [width, height] of [
       [1280, 720],
@@ -80,11 +80,10 @@ describe('the cake shop with no models', () => {
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
       shop.bake(set, 0)
       shop.bake(set, cubes(order, set))
-      // Every family gets its box, part way and handed over.
+      // Every mouse gets its share, part way and arrived.
       shop.give(set, order.mice, 0.5)
       opened.step(0.5)
       shop.give(set, order.mice, 1)
-      expect(moves).toContain('cake-box open')
       moves.length = 0
       shop.pull()
       shop.pull('wide', 1)
