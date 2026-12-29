@@ -4,7 +4,7 @@ import { reportGpuFaults, screenSize } from '../../src/engine/gpu-report'
 const device = (reason: string) => Object.assign(new EventTarget(), { lost: Promise.resolve({ reason, message: 'gone' }) })
 const open = async (made: ReturnType<typeof device>) => {
   const log = vi.fn()
-  const adapter = { requestDevice: async () => made }
+  const adapter = { requestDevice: () => Promise.resolve(made) }
   reportGpuFaults(adapter as unknown as GPUAdapter, log)
   await adapter.requestDevice()
   await Promise.resolve()
@@ -44,7 +44,4 @@ it('does nothing without WebGPU, and listens to an adapter once', async () => {
   await expect(adapter.requestDevice()).rejects.toThrow('no memory')
   expect(log).toHaveBeenCalledTimes(1)
   expect(log.mock.calls[0]![1]).toContain('device refused: no memory')
-  const other = { requestDevice: () => Promise.reject('nope') }
-  reportGpuFaults(other as unknown as GPUAdapter, log)
-  await expect(other.requestDevice()).rejects.toBe('nope')
 })

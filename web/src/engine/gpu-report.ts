@@ -17,6 +17,8 @@ const listened = new WeakSet<object>()
 export function reportGpuFaults(adapter = globalThis.GPUAdapter?.prototype, log: typeof logClientEvent = logClientEvent): void {
   if (!adapter || listened.has(adapter)) return
   listened.add(adapter)
+  // Called on the adapter it was asked of, below.
+  // eslint-disable-next-line typescript/unbound-method
   const request = adapter.requestDevice
   const said = (what: string) => log('error', `WebGPU ${what} in ${screenSize()}`)
   adapter.requestDevice = async function (this: GPUAdapter, descriptor?: GPUDeviceDescriptor) {
