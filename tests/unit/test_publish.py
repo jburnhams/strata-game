@@ -247,6 +247,19 @@ def test_the_one_world_holds_every_games_concepts(http_server, tmp_path):
     assert {c["name"]: c["world"]["mass_kg"] for c in world["concepts"]} == {"duck": 1, "harp": 40}
 
 
+def test_a_painted_canopy_is_credited_to_its_leaves(http_server, tmp_path):
+    canopy = "/api/etch/v1/canopy.png?leaf=ivy&leaf=ivy%3Abroad&light=1.4"
+    http_server.route("GET", "/api/v1/canopy.png", b"png")
+    http_server.route("GET", "/api/v1/models/ivy/meta", {"name": "ivy", "licence": "CC0-1.0", "source": "made"})
+    built = _theatre(http_server, tmp_path, lines=[], asks=[canopy])
+    with tarfile.open(built.path) as tar:
+        kept = json.load(tar.extractfile("asked.json"))  # pyright: ignore[reportArgumentType]
+        credits = json.load(tar.extractfile("credits.json"))  # pyright: ignore[reportArgumentType]
+    assert kept[canopy].endswith(".png")
+    assert kept[canopy] == publish.filed(canopy)
+    assert "ivy" in [credit["name"] for credit in credits]
+
+
 PICTURE = "/api/etch/v1/pictures/bear?format=svg&look=child-vivid"
 DETAILS = "/api/etch/v1/models/duck/meta?variant=sitting"
 

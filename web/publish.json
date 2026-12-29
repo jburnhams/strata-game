@@ -647,7 +647,9 @@
     "/api/etch/v1/models/hedge%20berries/model.glb?detail=speck",
     "/api/etch/v1/models/butterfly/model.glb",
     "/api/etch/v1/models/monarch%20butterfly/model.glb",
-    "/api/etch/v1/models/robin/model.glb"
+    "/api/etch/v1/models/robin/model.glb",
+    "/api/etch/v1/canopy.png?leaf=hedge+leaves&leaf=hedge+leaves%3Abroad&leaf=hedge+leaves%3Awillow&light=1.4",
+    "/api/etch/v1/canopy.png?leaf=hedge+leaves&leaf=hedge+leaves%3Abroad&leaf=hedge+leaves%3Awillow&light=1.4&normals=true"
    ],
    "wants": []
   },

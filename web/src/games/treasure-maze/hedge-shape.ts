@@ -54,7 +54,16 @@ export function height(walls: Walls, x: number, z: number): number {
   const deep = inside(walls, x, z) - 0.1 * noise(x * 4.3, z * 4.3)
   if (deep <= 0) return 0
   const up = Math.min(1, deep / 0.24)
-  return tallness(x, z) * Math.sqrt(up * (2 - up)) * 0.86
+  // Lumpy, as a clipped bush grows back: knuckles a third of a cell across and smaller ones on them.
+  const lumps = 0.72 + 0.4 * noise(x * 3.3 + 11, z * 3.3) + 0.16 * noise(x * 8.1, z * 8.1 + 5)
+  return tallness(x, z) * Math.sqrt(up * (2 - up)) * 0.86 * lumps
+}
+
+/** Where a point of the clipped shape really is: pushed in and out, more the higher it is, so no side is flat or upright.
+ * The leaves go by this too, so they stay on the body. */
+export function warp(x: number, y: number, z: number): [number, number, number] {
+  const push = Math.min(1, y * 3) * 0.16
+  return [x + (noise(x * 2.9 + y * 4.1, z * 2.9 + 13) - 0.5) * push, y, z + (noise(x * 2.9 + 29, z * 2.9 + y * 4.1) - 0.5) * push]
 }
 
 const DARK = [0.012, 0.045, 0.01] as const
@@ -73,7 +82,8 @@ export function body(walls: Walls, side: number, origin: number): MeshData {
   for (let i = 0; i <= across; i += 1) {
     for (let j = 0; j <= across; j += 1) {
       const [x, z] = [i / STEPS, j / STEPS]
-      out.positions.push(origin + x, at(i, j), origin + z)
+      const [wx, wy, wz] = warp(x, at(i, j), z)
+      out.positions.push(origin + wx, wy, origin + wz)
       const [nx, nz] = [(at(i - 1, j) - at(i + 1, j)) * (STEPS / 2), (at(i, j - 1) - at(i, j + 1)) * (STEPS / 2)]
       const long = Math.hypot(nx, 1, nz)
       out.normals.push(nx / long, 1 / long, nz / long)
@@ -93,6 +103,36 @@ export function body(walls: Walls, side: number, origin: number): MeshData {
   return packed(out)
 }
 
+/** Metres of the hedge one repeat of its foliage texture covers: three sprigs across. */
+export const TILE = 0.8
+
+/** The same body ready for a texture of leaves: each triangle mapped from whichever way it most faces, so none is stretched,
+ * and its colours only a little shade and light, as the leaves' own are in the texture. */
+export function textured({ positions, normals, indices }: MeshData): MeshData {
+  const out = { positions: new Float32Array(indices.length * 3), normals: new Float32Array(indices.length * 3) }
+  const colours = new Float32Array(indices.length * 4)
+  const uvs = new Float32Array(indices.length * 2)
+  for (let first = 0; first < indices.length; first += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => indices[first + k]! * 3) as [number, number, number]
+    const edge = (from: number, to: number) => [0, 1, 2].map(k => positions[to + k]! - positions[from + k]!) as [number, number, number]
+    const [ux, uy, uz] = edge(a, b)
+    const [vx, vy, vz] = edge(a, c)
+    const face = [Math.abs(uy * vz - uz * vy), Math.abs(uz * vx - ux * vz), Math.abs(ux * vy - uy * vx)]
+    const axis = face.indexOf(Math.max(...face))
+    for (const [k, vertex] of [a, b, c].entries()) {
+      const at = first + k
+      const [x, y, z] = [positions[vertex]!, positions[vertex + 1]!, positions[vertex + 2]!]
+      out.positions.set([x, y, z], at * 3)
+      out.normals.set([normals[vertex]!, normals[vertex + 1]!, normals[vertex + 2]!], at * 3)
+      uvs.set(axis === 1 ? [x / TILE, z / TILE] : axis === 0 ? [z / TILE, -y / TILE] : [x / TILE, -y / TILE], at * 2)
+      // Darker toward the ground, and blotched over a longer way than the texture repeats, which hides that it does.
+      const shade = (0.45 + 0.55 * Math.min(1, y * 1.8)) * (0.75 + 0.45 * noise(x * 1.7, z * 1.7 + y * 2))
+      colours.set([shade, shade, shade, 1], at * 4)
+    }
+  }
+  return { ...out, colours, uvs, indices: Uint32Array.from(indices, (_, n) => n) }
+}
+
 /** Where one sprig grows: metres, which way it leans out, how it is turned, and how big. */
 export type Sprig = {
   readonly x: number
@@ -110,8 +150,10 @@ export function sprigs(walls: Walls, side: number, origin: number): Sprig[] {
     for (let row = 0; row < side; row += 1) {
       if (!walls(column, row)) continue
       const next = random(column * 7919 + row * 104729 + 17)
-      const grow = (x: number, y: number, z: number, out: Sprig['out'], size: number) =>
-        found.push({ x: origin + x, y, z: origin + z, out, spin: next() * Math.PI * 2, size })
+      const grow = (x: number, y: number, z: number, out: Sprig['out'], size: number) => {
+        const [wx, wy, wz] = warp(x, y, z)
+        found.push({ x: origin + wx, y: wy, z: origin + wz, out, spin: next() * Math.PI * 2, size })
+      }
       // The top: a jittered grid, so there are no bare patches and no rows.
       for (let i = 0; i < 5; i += 1) {
         for (let j = 0; j < 5; j += 1) {

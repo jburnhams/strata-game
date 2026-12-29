@@ -23,6 +23,7 @@ import {
   Camera,
   createMaterialAsset,
   type Entity,
+  TextureAsset,
   InstancedMeshRenderer,
   Light,
   type LiteSceneNode,
@@ -39,6 +40,7 @@ import {
   Vec3,
 } from '@ignifx/core'
 import type { MeshData } from './mesh-data'
+import type { Picture } from './picture'
 import { unhurried } from './pace'
 import { upkeep } from './upkeep'
 import { frameWatch, lowSpec } from './quality'
@@ -116,6 +118,14 @@ export type Block = {
   readonly attach: (bone: string, child: Block) => boolean
 }
 
+/** A texture to repeat over a surface, and the lie of it, so light falls on its leaves or stones. */
+export type Skin = { readonly colour: Picture; readonly relief?: Picture }
+
+export type SurfaceBlock = Block & {
+  /** Puts `skin` on it, over the shape and vertex colours of `mesh`, which has `uvs`. */
+  readonly dress: (mesh: MeshData, skin: Skin) => void
+}
+
 export type ModelBlock = Block & {
   /** Swings the named part of the model about a point in the model's own metres, anticlockwise as seen from its front. */
   readonly swing: (part: string, about: readonly [x: number, y: number], degrees: number) => void
@@ -161,7 +171,7 @@ export type BlockScene = {
   readonly aspect: () => number
   readonly add: (shape: BlockShape, options: BlockOptions) => Block
   /** A mesh of the game's own, coloured by its vertices. */
-  readonly surface: (mesh: MeshData) => Block
+  readonly surface: (mesh: MeshData) => SurfaceBlock
   /** `mesh` drawn once for each of `matrices` (16 numbers each, column by column), which the caller keeps and may write over. */
   readonly scatter: (mesh: MeshData, matrices: Float32Array, options?: ScatterOptions) => Scatter
   /** A `.glb` model that stands on `at`. It appears when it has loaded; the block can be moved straight away. */
@@ -501,13 +511,13 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
   const geometry = (data: MeshData) => {
     let found = built.get(data)
     if (!found) {
-      const { positions, normals, colours, indices } = data
+      const { positions, normals, colours, indices, uvs } = data
       const engine = app.lite.engine
       /* v8 ignore next -- tests run without a graphics card, so no mesh is ever uploaded in them */
       const mesh =
         app.isHeadless || !engine
           ? null
-          : createMeshFromData(engine, 'own', positions, normals, indices, undefined, undefined, undefined, colours)
+          : createMeshFromData(engine, 'own', positions, normals, indices, uvs, undefined, undefined, colours)
       found = app.assets.register(new MeshAsset('own', mesh, app.lite.scene, null, engine), { type: MESH_ASSET_TYPE })
       built.set(data, found)
     }
@@ -526,6 +536,29 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       }),
       [],
     ))
+
+  const skins: (AssetHandle<TextureAsset> | AssetHandle<MaterialAsset>)[] = []
+  const covering = ({ colour, relief }: Skin) => {
+    const name = `skin ${skins.length}`
+    const texture = (slot: string, { data, width, height }: Picture, srgb: boolean) =>
+      TextureAsset.fromPixels(app, `${name} ${slot}`, data, width, height, { srgb, filter: 'linear', wrap: 'repeat' })
+    const colours = texture('colour', colour, true)
+    // In the order of the slots below, which is how the engine matches them up.
+    const textures = relief ? [colours, texture('relief', relief, false)] : [colours]
+    const slots = ['baseColorTexture', 'normalTexture'] as const
+    const material = createMaterialAsset(
+      app,
+      pbrMaterialDefinition({
+        name,
+        roughness: 0.85,
+        metallic: 0,
+        textures: Object.fromEntries(textures.map((each, n) => [slots[n], each.address])),
+      }),
+      textures,
+    )
+    skins.push(material, ...textures)
+    return material
+  }
 
   let roots: Entity[] = []
   let uniqueSeq = 0
@@ -677,8 +710,17 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     },
     surface: data => {
       const block = make('surface')
-      block.entity.addComponent(MeshRenderer, { mesh: geometry(data), materials: [ownColours()], castShadows: true, receiveShadows: true })
-      return block
+      const renderer = block.entity.addComponent(MeshRenderer, {
+        mesh: geometry(data),
+        materials: [ownColours()],
+        castShadows: true,
+        receiveShadows: true,
+      })
+      const dress = (mesh: MeshData, skin: Skin) => {
+        renderer.mesh = geometry(mesh)
+        renderer.materials = [covering(skin)]
+      }
+      return { ...block, dress }
     },
     scatter: (data, matrices, { far, beyond = 8, over = 2, castShadows = false } = {}) => {
       const count = matrices.length / 16
@@ -800,6 +842,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       // The meshes of a game's own go with what was drawn from them.
       for (const mesh of built.values()) mesh.release()
       built.clear()
+      for (const each of skins) each.release()
+      skins.length = 0
     },
   }
 }

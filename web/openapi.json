@@ -4639,6 +4639,74 @@
     "summary": "Get Card"
    }
   },
+  "/api/etch/v1/canopy.png": {
+   "get": {
+    "description": "A foliage texture Etch heaps from leaf models; the first one asked for takes it some seconds.",
+    "operationId": "proxy_etch_canopy_api_etch_v1_canopy_png_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "leaf",
+      "required": true,
+      "schema": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 8,
+       "minItems": 1,
+       "title": "Leaf",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "normals",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Normals",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "light",
+      "required": false,
+      "schema": {
+       "default": 1.0,
+       "maximum": 4,
+       "minimum": 0.25,
+       "title": "Light",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Canopy"
+   }
+  },
   "/api/etch/v1/instances/{model_id}/model.glb": {
    "get": {
     "operationId": "proxy_etch_instance_glb_api_etch_v1_instances__model_id__model_glb_get",

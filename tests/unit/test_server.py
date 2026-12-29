@@ -69,7 +69,12 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             seen.append(self.path)
-            if self.path.startswith("/api/v1/pictures/cat?"):
+            if self.path.startswith("/api/v1/canopy.png?leaf=hedge+leaves%3Abroad&normals=true"):
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.end_headers()
+                self.wfile.write(b"CANOPY")
+            elif self.path.startswith("/api/v1/pictures/cat?"):
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Cache-Control", "public, max-age=300")
@@ -133,6 +138,9 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         monkeypatch.setenv("GAME_ETCH_URL", base)
         monkeypatch.setenv("GAME_TAXONOMY_URL", base)
+        canopy = client.get("/api/etch/v1/canopy.png", params={"leaf": "hedge leaves:broad", "normals": True})
+        assert (canopy.status_code, canopy.content) == (200, b"CANOPY")
+        assert client.get("/api/etch/v1/canopy.png", params={"leaf": "../x"}).status_code == 400
         pic = client.get("/api/etch/v1/pictures/cat", params={"size": 128, "tag": "happy"})
         assert (pic.status_code, pic.content, pic.headers["cache-control"]) == (200, b"PNGDATA", "public, max-age=300")
         legacy_pic = client.get("/api/etch/v1/pictures/cat.png", params={"size": 128, "tag": "happy"})
