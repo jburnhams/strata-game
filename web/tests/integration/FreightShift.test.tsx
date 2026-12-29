@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/freight-shift/FreightShiftView' // loaded ahead, so no test waits for the lazy import
 import type { RunOut } from '../../src/api'
 import { CHAPTERS, LEVELS } from '../../src/games/freight-shift/chapters'
-import { blocked, type Job, type Packed, solve } from '../../src/games/freight-shift/rules'
+import { blocked, type Job, type Packed, solve, squares } from '../../src/games/freight-shift/rules'
 import { CALLED, PLACES, waiting } from '../../src/games/freight-shift/words'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import made from '../../src/mocks/freight-shift-runs.json'
@@ -136,6 +136,7 @@ describe('Freight Shift', () => {
     press(`Pick up the ${CALLED[second!.cargo]}`)
     press(square(right[first!.id]!.x, right[first!.id]!.z))
     expect(status()).toBe('It will not go there.')
+    press(/^Turn$/) // the shadow of where it was tried turns with it
     key('Escape')
     // Picked up out of the van, and put back on the apron.
     press(square(right[first!.id]!.x, right[first!.id]!.z))
@@ -211,12 +212,22 @@ describe('Freight Shift', () => {
     key('r') // nothing held
     press(square(0, 0)) // nothing there
     // The second piece stands where Marlow would have the first.
-    const where = right[first!.id]!
+    const wanted = squares(first!, right[first!.id]!).map(String)
+    // A place on the floor for the second that leaves no way of loading the rest round it, however the two are shaped.
+    const poses = Array.from({ length: job.columns * job.rows * 4 }, (_, n) => ({
+      x: Math.floor(n / 4) % job.columns,
+      z: Math.floor(n / 4 / job.columns),
+      turn: n % 4,
+    }))
+    const inTheWay = poses.find(pose => {
+      const on = squares(second!, pose)
+      const inside = on.every(([x, z]) => x >= 0 && x < job.columns && z >= 0 && z < job.rows)
+      return inside && on.map(String).some(at => wanted.includes(at)) && !solve(job, { [second!.id]: pose })
+    })!
+    expect(inTheWay).toBeDefined()
     press(`Pick up the ${CALLED[second!.cargo]}`)
-    for (let turns = 0; turns < 4; turns += 1) {
-      press(square(where.x, where.z))
-      press(/^Turn$/)
-    }
+    press(/^Turn$/, (inTheWay.turn - second!.turn + 4) % 4)
+    press(square(inTheWay.x, inTheWay.z))
     press('Ask Marlow for help')
     press('Ask Marlow for help')
     while (!button('Undo').hasAttribute('disabled')) press('Undo')

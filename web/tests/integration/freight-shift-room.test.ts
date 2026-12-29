@@ -43,7 +43,10 @@ describe('what happens to a piece', () => {
       ...real,
       model: (url, options) => {
         const block = real.model(url, options)
-        const variant = new URL(url, 'http://etch').searchParams.get('variant') ?? 'crate'
+        const asked = new URL(url, 'http://etch')
+        // A base is apart from what stands on it, and is told so here by its name.
+        const under = asked.pathname.includes('fitted%20base') ? 'base:' : ''
+        const variant = under + (asked.searchParams.get('variant') ?? (under ? 'one' : 'crate'))
         return {
           ...block,
           pose: (clip, t) => {
@@ -77,6 +80,7 @@ describe('what happens to a piece', () => {
     pass(1.5)
     expect(landed).toHaveBeenCalledOnce()
     expect(posed.get('trunk-drum')).toBe('dropped 1.00')
+    expect(posed.get('base:one')).toBe('dropped 1.00') // the base falls with it
     expect(tags.at(-1)).toBe(1.05)
 
     depot.happen(drum, 'broken')

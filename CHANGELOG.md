@@ -2,6 +2,20 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Freight Shift: cargo and its base apart)
+
+**The depot asks Etch for each thing and the base under it separately.** Asked: the models usable in other games.
+
+- `web/src/games/freight-shift/assets.ts`, `depot.ts`: `prop` for the thing, `fitted base` by footprint for what is under
+  it; `web/tests/unit/freight-shift.test.ts` to match.
+
+## 2026-12-29 (Freight Shift: a corner piano)
+
+**The grand piano is a corner of three squares.** Asked: the L looked a bit weird.
+
+- `src/strata_game/freight_shift.py`: the piano's footprint. `web/src/games/freight-shift/levels.json` and the mock runs
+  written again from it.
+
 ## 2026-12-29 (Cube Cakes: chapters 5 and 6)
 
 **Turn it round, and In this box.** Asked: "then do 1". The spec's chapters 5 and 6 (learning-research `games/cube-cakes/`).
