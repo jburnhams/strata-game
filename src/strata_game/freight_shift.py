@@ -23,8 +23,8 @@ _TWO: tuple[Cell, ...] = ((0, 0), (1, 0))
 _THREE: tuple[Cell, ...] = ((0, 0), (1, 0), (2, 0))
 _CORNER: tuple[Cell, ...] = ((0, 0), (1, 0), (0, 1))
 SHAPES: dict[str, tuple[Cell, ...]] = {
-    "piano": ((0, 2), (0, 1), (0, 0), (1, 2)),  # an L: keys across the front, long strings behind their left end
-    "chaise-sofa": ((2, 0), (1, 0), (0, 0), (2, 1)),  # the other L, which no turning makes the piano's
+    "piano": ((0, 1), (0, 0), (1, 1)),  # a corner: keys across the front, long strings behind their left end
+    "chaise-sofa": ((2, 0), (1, 0), (0, 0), (2, 1)),  # an L
     "corner-seat": _CORNER,
     "corner-seat-b": _CORNER,
     "corner-desk": _CORNER,

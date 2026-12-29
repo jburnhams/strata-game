@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { base, thing } from '../../src/games/freight-shift/assets'
 import { LEVELS } from '../../src/games/freight-shift/chapters'
 import { blocked, clashes, hint, type Job, type Packed, solve, squares } from '../../src/games/freight-shift/rules'
 import { LINES, PARTS } from '../../src/games/freight-shift/voice'
@@ -79,5 +80,45 @@ describe('the rules of Freight Shift', () => {
       ]),
     ])
     expect(said.flatMap(phrases).filter(line => !listed.has(line))).toEqual([])
+  })
+})
+
+describe('what the depot asks Etch for', () => {
+  it('has a base for the shape of every piece, and asks for the thing apart from it', () => {
+    const wanted: Record<string, string> = {
+      crate: '',
+      harp: '',
+      'tea-chest': '',
+      'trunk-mask': '',
+      'trunk-drum': '',
+      'trunk-crown': '',
+      bench: 'two',
+      sofa: 'two',
+      'bread-trolley': 'two',
+      wardrobe: 'two',
+      'long-bench': 'three',
+      'rolled-rug': 'three',
+      canoe: 'four',
+      'corner-seat': 'corner',
+      'corner-seat-b': 'corner',
+      'corner-desk': 'corner',
+      piano: 'corner-front',
+      'corner-counter': 'long-corner',
+      'chaise-sofa': 'ell',
+      'stage-plane': 'tee',
+      'curly-seat': 'ess',
+    }
+    for (const piece of LEVELS.flatMap(level => level.pieces)) {
+      const asked = new URL(base(piece.cells as [number, number][]), 'http://etch').searchParams.get('variant') ?? ''
+      expect(asked, piece.cargo).toBe(wanted[piece.cargo])
+    }
+    expect(() =>
+      base([
+        [0, 0],
+        [0, 1],
+      ]),
+    ).toThrow('no base')
+    expect(thing('piano')).toContain('/prop/model.glb?variant=piano')
+    expect(thing('crate')).not.toContain('variant')
   })
 })
