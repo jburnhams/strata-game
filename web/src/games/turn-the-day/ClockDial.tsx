@@ -46,9 +46,7 @@ const snapClick = (deg: number, step: number, base: number): number => {
 const seedCont = (deg: number, snapped: number, step: number): number => {
   const period = step >= 60 ? HALF : 60
   const raw = (deg / 360) * period
-  let diff = raw - (snapped % period)
-  if (diff > period / 2) diff -= period
-  else if (diff < -period / 2) diff += period
+  const diff = ((((raw - snapped + period / 2) % period) + period) % period) - period / 2
   return snapped + diff
 }
 
