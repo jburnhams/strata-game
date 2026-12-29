@@ -825,11 +825,12 @@ describe('Turn the Day', () => {
     const live = renderRoutes([{ path: '/', element: <TurnTheDayView onExit={() => undefined} /> }], {
       route: '/?player=2',
     })
-    // While the slice fetch is pending, keyboard controls are inert.
-    fireEvent.keyDown(document.body, { key: '1' })
-    fireEvent.keyDown(document.body, { key: 'Enter' })
+    // While the slice fetch is pending, Free day is disabled and keyboard controls are inert.
+    fireEvent.click(await screen.findByRole('button', { name: 'Chapters' }, SLOW))
+    expect(screen.getByRole('button', { name: 'Free day' })).toBeDisabled()
+    for (const key of ['1', '2', '3', '4', '5', 'Enter']) fireEvent.keyDown(document.body, { key })
     releaseSlice()
-    expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Free day' })).toBeEnabled(), SLOW)
     await waitFor(() => expect(openTown).toHaveBeenCalled(), SLOW)
     expect(vi.mocked(openTown).mock.calls[0]![1].name).toBe(liveTownName)
     live.unmount()
