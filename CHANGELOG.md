@@ -6,7 +6,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 **The world's words are agreed, and the plan says where a world is kept.** Asked: "get the world terms right first", with the layout and dimensions in strata-taxonomy and OpenUSD built here.
 
-- `AGENTS.md`: use the `world` glossary's words. `docs/world-plan.md`: who keeps a world's data. No code changes.
+- `AGENTS.md`: use the `world` glossary's words, with the lookup script pinned to a reviewed revision. `docs/world-plan.md`: who keeps a world's data. No code changes.
 
 ## 2026-12-29 (Market World W4: Turn the Day read-only slice)
 
