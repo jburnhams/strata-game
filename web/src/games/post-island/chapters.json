@@ -18,6 +18,12 @@
     "plan": ["right", "up", "right", "right"]
   },
   {
+    "id": "works", "title": "Will it work?",
+    "hint": "Somebody else has made the plans. Can you tell if they are right?",
+    "show": {"cards": "point", "facing": "right", "map": ["S..GH", "~..T."]},
+    "plan": ["right", "right", "right"]
+  },
+  {
     "id": "danger", "title": "Something nasty",
     "hint": "Something is waiting on the island. Can you find a way round?",
     "show": {"cards": "point", "facing": "right", "map": ["T...~", "S.R.G", "....H"]},
@@ -28,6 +34,12 @@
     "hint": "A big step goes two squares at once. Could that be too far?",
     "show": {"cards": "point", "facing": "right", "map": ["S...GH", "~.T..."]},
     "plan": ["right_two", "right_two"]
+  },
+  {
+    "id": "happens", "title": "What happens next?",
+    "hint": "Some plans go wrong. Can you see how, before she sets off?",
+    "show": {"cards": "point", "facing": "right", "map": ["S.~GH", "T...."]},
+    "plan": ["right", "right"]
   },
   {
     "id": "tools", "title": "The right tool",
@@ -42,10 +54,22 @@
     "plan": ["loop_4", "right"]
   },
   {
+    "id": "missing", "title": "The missing card",
+    "hint": "The wind has blown a card away!",
+    "show": {"cards": "point", "facing": "right", "map": ["S...GH", "~..T.."]},
+    "plan": ["right", "right", "right", "right"]
+  },
+  {
     "id": "until", "title": "Keep going!",
     "hint": "On and on she goes. What will make her stop?",
     "show": {"cards": "point", "facing": "right", "map": ["S....H", "T.~..G"]},
     "plan": ["until", "right", "down", "right"]
+  },
+  {
+    "id": "leftout", "title": "Who is left out?",
+    "hint": "So many doors, and not enough parcels.",
+    "show": {"cards": "point", "facing": "right", "map": ["HA.BH", "T.S.."], "stops": "AB"},
+    "plan": ["up", "left", "right", "right"]
   },
   {
     "id": "eyes", "title": "Through her eyes",
@@ -60,6 +84,12 @@
     "plan": ["forward", "turn_left", "turn_left", "turn_left", "forward", "forward"]
   },
   {
+    "id": "spot", "title": "Spot the mistake",
+    "hint": "One card in the plan is leading her astray.",
+    "show": {"cards": "point", "facing": "right", "map": ["S..~H", "T...."]},
+    "plan": ["right", "right", "right"]
+  },
+  {
     "id": "jump", "title": "Jump!",
     "hint": "Logs and puddles cannot stop her now.",
     "show": {"cards": "turn", "facing": "right", "map": ["SL.~GH", "T....."], "jump": true},
@@ -72,15 +102,33 @@
     "plan": ["until", "if_low", "jump", "forward"]
   },
   {
+    "id": "extra", "title": "One too many",
+    "hint": "There is a card here that should not be.",
+    "show": {"cards": "point", "facing": "right", "map": ["S..GH", "~..T."]},
+    "plan": ["right", "right", "right"]
+  },
+  {
     "id": "gate", "title": "The shut gate",
     "hint": "The way is blocked. What do you think the button does?",
     "show": {"cards": "turn", "facing": "right", "map": ["So.XGH", "~...T."]},
     "plan": ["forward", "forward", "forward", "forward"]
   },
   {
+    "id": "readers", "title": "Super readers",
+    "hint": "Long plans, and tricky ones. Take your time!",
+    "show": {"cards": "point", "facing": "right", "map": ["S.T..", "..GH."]},
+    "plan": ["down", "right", "right"]
+  },
+  {
     "id": "tour", "title": "The grand tour",
     "hint": "Everything you know, all in one trip!",
     "show": {"cards": "turn", "facing": "right", "map": ["SL.AoXBH", "T..H...~"], "jump": true, "stops": "AB"},
     "plan": ["jump", "forward", "forward", "forward", "forward"]
+  },
+  {
+    "id": "detective", "title": "Post detective",
+    "hint": "Only the best plan readers can crack these.",
+    "show": {"cards": "point", "facing": "right", "map": ["T.GH", "S..."]},
+    "plan": ["right", "up", "right"]
   }
 ]

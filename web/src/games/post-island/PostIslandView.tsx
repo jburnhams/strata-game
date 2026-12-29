@@ -17,9 +17,9 @@ import { type SoundName, soundUrls } from './assets'
 import { CHAPTERS } from './chapters'
 import { ChapterShow } from './ChapterShow'
 import { CARD_NAMES } from './cards'
-import { lesson, routeOf, suits } from './lesson'
+import { intro, lesson, type Question, routeOf, suits } from './lesson'
 import { Face, ICONS } from './Face'
-import { answerTo, filled } from './reading'
+import { filled, isRight } from './reading'
 import {
   type Card,
   deckOf,
@@ -90,6 +90,7 @@ export function PostIslandView({ onExit, playerId, storage, webgpuAvailable }: G
       onTry={onTry}
       play={play}
       muted={muted}
+      playerId={playerId}
       lesson={chapter === 0 && number === 1 && suits(level) ? { taught, onTaught: setTaught } : undefined}
       webgpuAvailable={webgpuAvailable}
     />
@@ -334,15 +335,20 @@ function Stops({ stops, inOrder, given }: { stops: string; inOrder: boolean; giv
 type DeliveryProps = {
   level: Level
   number: number
+  playerId?: number
   onTry: (done: boolean) => void
   play: (name: SoundName) => void
   muted: boolean
-  /** Pip can guide the player through this one, and does so unasked until that has been done or skipped. */
+  /** Pip can guide the player through this first delivery, and does so unasked until that has been done or skipped. */
   lesson?: { readonly taught: boolean; readonly onTaught: () => void }
   webgpuAvailable?: boolean
 }
 
-function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught, onTry }: DeliveryProps) {
+function Delivery({ level, number, playerId, webgpuAvailable, play, muted, lesson: first, onTry }: DeliveryProps) {
+  // The first time a kind of question comes up, Pip brings it in, as they do the first delivery of all.
+  const asks = (level.asks || undefined) as Question | undefined
+  const [met, setMet] = useTaught(`post-island-${asks}`, playerId)
+  const taught = asks ? { taught: met, onTaught: setMet } : first
   const [watching, setWatching] = useState(taught?.taught === false && webgpuAvailable !== false)
   const [open, setOpen] = useState(false)
   // What Pip has asked for, which is then all that works.
@@ -362,7 +368,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const goes = useRef(number) // so each go, and each delivery, ends in a different way
   const island = useRef<Island | null>(null)
   const locked = level.kind === 'predict'
-  const route = useMemo(() => (watching ? routeOf(level) : null), [level, watching])
+  const route = useMemo(() => (watching && !asks ? routeOf(level) : null), [level, watching, asks])
   const rest = useMemo(() => waiting(level), [level])
   // Which way each card leaves her facing. None is shown past a miss, as those cards are never done.
   const faced = useMemo(() => (level.compass ? run(level, plan).moves.map(({ to }) => to.heading) : []), [level, plan])
@@ -417,6 +423,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const teach = () => {
     setPlan(level.given)
     setPicked(null)
+    setGuess(null)
     setShow(null)
     setTime(0)
     setFinished(false)
@@ -426,7 +433,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
   const taughtIt = () => {
     setWatching(false)
     taught!.onTaught()
-    if (finished) onTry(true)
+    if (finished && !asks) onTry(true)
   }
   const answer = (id: string) => {
     const cards = filled(level, id)
@@ -460,7 +467,8 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
       if (ended) {
         setFinished(true)
         // Where the plan is there to be read, it is the answer that counts.
-        if (!watching) onTry(locked ? guess === answerTo(level) : show.run.end === 'delivered')
+        // Pip only talks through a question, so what is answered with them there counts.
+        if (!watching || asks) onTry(locked ? isRight(level, guess!) : show.run.end === 'delivered')
       }
     }
     island.current?.show(show ? show.story.sample(show.head.time) : rest)
@@ -508,7 +516,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
     if (early) return NOT_YET
     if (!finished) return ask(level)
     if (!locked) return ending(level, show!.run)
-    return guessed(level, guess === answerTo(level), show!.run)
+    return guessed(level, isRight(level, guess!), show!.run)
   }
   // What to do is said on opening, and what happened at the end of each go; not what to do again at every card.
   useSayOnShow(!watching && (finished || untouched || early) ? said() : null, { muted })
@@ -529,7 +537,11 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         </h2>
         {watching && open ? (
           <Tutorial
-            steps={lesson(route!, { laid: plan.length, off: show !== null, arrived: finished, spot: island.current!.spot })}
+            steps={
+              asks
+                ? intro(asks, guess !== null)
+                : lesson(route!, { laid: plan.length, off: show !== null, arrived: finished, spot: island.current!.spot })
+            }
             within={page}
             muted={muted}
             onAsk={setAsked}
@@ -590,7 +602,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
         >
           <div className="contents">
             {level.asks === 'gap' ? (
-              <ol aria-label="Cards in order" inert={watching} className={stripLook}>
+              <ol aria-label="Cards in order" data-teach="cards" inert={watching} className={stripLook}>
                 {plan.map((card, index) => (
                   <li key={index} className={slotLook(index)}>
                     {index === level.gap && guess === null ? (
@@ -614,22 +626,36 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                   </li>
                 ))}
               </ol>
-            ) : level.asks === 'card' ? (
-              // The strip's own locked cards are only pictures, and here one of them is the answer.
-              <ol aria-label="Cards in order" inert={watching} className={stripLook}>
+            ) : level.asks ? (
+              // The strip's own locked cards are only pictures, and here one of them may be the answer. Pip points at the
+              // whole row, which only takes a press once they ask for one.
+              <ol aria-label="Cards in order" data-teach="cards" inert={watching && asked !== 'cards'} className={stripLook}>
                 {plan.map((card, index) => (
                   <li key={`${index}-${card}`} className={slotLook(index)}>
-                    <button
-                      type="button"
-                      aria-label={`Card ${index + 1}, ${CARD_NAMES[card]}`}
-                      data-say={CARD_NAMES[card]}
-                      aria-pressed={guess === String(index)}
-                      aria-current={doing?.at === index ? 'step' : undefined}
-                      onClick={() => answer(String(index))}
-                      className={`${cardLook(card)} cursor-pointer aria-pressed:border-primary aria-pressed:bg-info-subtle`}
-                    >
-                      {drawn(card, index)}
-                    </button>
+                    {level.asks === 'card' || level.asks === 'extra' ? (
+                      <button
+                        type="button"
+                        aria-label={`Card ${index + 1}, ${CARD_NAMES[card]}`}
+                        data-say={CARD_NAMES[card]}
+                        aria-pressed={level.asks === 'card' && guess === String(index)}
+                        aria-current={doing?.at === index ? 'step' : undefined}
+                        // Once one is taken out, the answer has been given.
+                        disabled={level.asks === 'extra' && guess !== null}
+                        onClick={() => answer(String(index))}
+                        className={`${cardLook(card)} cursor-pointer aria-pressed:border-primary aria-pressed:bg-info-subtle disabled:cursor-default`}
+                      >
+                        {drawn(card, index)}
+                      </button>
+                    ) : (
+                      <span
+                        role="img"
+                        aria-label={`Card ${index + 1}, ${CARD_NAMES[card]}`}
+                        aria-current={doing?.at === index ? 'step' : undefined}
+                        className={cardLook(card)}
+                      >
+                        {drawn(card, index)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -643,7 +669,7 @@ function Delivery({ level, number, webgpuAvailable, play, muted, lesson: taught,
                 slotClassName={slotLook}
                 itemLabel={(card, index) => `Card ${index + 1}, ${CARD_NAMES[card]}`}
                 itemSay={card => CARD_NAMES[card]}
-                itemClassName={card => `${cardLook(card)} ${locked ? 'cursor-default' : ''}`}
+                itemClassName={cardLook}
                 nextLabel="Next card"
                 emptyLabel="Empty square"
                 binLabel="Take off"

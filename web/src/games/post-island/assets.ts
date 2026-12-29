@@ -167,3 +167,6 @@ export const SOUND_IDS: readonly number[] = Object.values(SOUNDS)
 
 export const soundUrls = () =>
   Object.fromEntries(Object.entries(SOUNDS).map(([name, id]) => [name, etchSoundUrl(id)])) as Record<SoundName, string>
+
+/** Tuppence's colours, for what draws them without their model: the stand-in on the island and the "Bump!" picture. */
+export const TUPPENCE = { body: '#1fa39a', eye: '#fff3b0', bag: '#b0713a', wheel: '#f2c230' } as const

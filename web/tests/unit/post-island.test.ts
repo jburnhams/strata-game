@@ -173,17 +173,23 @@ describe('the rules', () => {
       const own = LEVELS.filter(one => one.chapter === id)
       expect(own.filter(({ bonus }) => bonus)).toHaveLength(1)
       expect(own.filter(({ bonus }) => !bonus).length).toBeGreaterThanOrEqual(4)
-      expect(new Set(own.map(one => one.kind + Boolean(one.stops) + Boolean(one.squares))).size).toBeGreaterThan(1)
+      // A chapter of building has more than one kind of thing to do. One for reading is all plans to read, and so is the
+      // first, which starts with the plainest building.
+      const reading = own.every(one => one.kind === 'predict')
+      if (!reading && id !== 'start')
+        expect(new Set(own.map(one => one.kind + Boolean(one.stops) + Boolean(one.squares))).size).toBeGreaterThan(1)
       expect(LINES).toContain(opening(chapter, at))
-      // The little show ends as it should: only the nasty chapter goes wrong.
-      expect(run(show, plan).end).toBe(id === 'danger' ? 'caught' : 'delivered')
+      // The little show ends as it should: only where something going wrong is the point does it.
+      expect(run(show, plan).end).toBe(
+        ({ danger: 'caught', happens: 'splash', spot: 'splash' } as Record<string, string>)[id] ?? 'delivered',
+      )
     })
   })
 
   it.each(LEVELS.map(one => [one.id, one] as const))('%s can be done, and a plan to mend cannot', (_id, one) => {
     expect(solve(one)).not.toBeNull()
     // A plan to read may go wrong, where that is what is asked.
-    const reads = one.kind === 'predict' && !['works', 'end', 'card'].includes(one.asks!)
+    const reads = one.kind === 'predict' && !['works', 'end', 'card', 'extra'].includes(one.asks!)
     if (reads || one.kind !== 'predict') expect(run(one, one.given).end === 'delivered').toBe(reads)
   })
 
@@ -206,12 +212,23 @@ describe('the rules', () => {
 describe('plans to read', () => {
   const read = LEVELS.filter(one => one.kind === 'predict')
 
-  it('has at least two in every chapter, and every question somewhere', () => {
-    for (const { id } of CHAPTERS) expect([id, read.filter(one => one.chapter === id).length >= 2]).toEqual([id, true])
-    expect(new Set(read.map(({ asks }) => asks))).toEqual(new Set(['door', 'works', 'end', 'card', 'miss', 'gap']))
-    for (const { id } of CHAPTERS) expect(read.some(one => one.chapter === id && one.asks === 'gap')).toBe(true)
+  it('brings in one question at a time, the easiest first, each new one in a chapter of its own', () => {
+    const asked = (id: string) => new Set(read.filter(one => one.chapter === id).map(({ asks }) => asks))
+    const first = [...new Set(read.map(({ asks }) => asks))]
+    // Which door she stops at is easy to get, so it is met first.
+    expect(first).toEqual(['door', 'works', 'end', 'gap', 'miss', 'card', 'extra'])
+    expect([asked('start'), asked('parcels'), asked('hand')]).toEqual([new Set(['door']), new Set(['door']), new Set()])
+    for (const [id, asks] of [
+      ['works', 'works'],
+      ['happens', 'end'],
+      ['missing', 'gap'],
+      ['leftout', 'miss'],
+      ['spot', 'card'],
+      ['extra', 'extra'],
+    ])
+      expect(read.filter(one => one.chapter === id && one.asks === asks).length).toBeGreaterThanOrEqual(3)
     // Neither yes nor no is always right, nor any one ending or door.
-    for (const asks of ['works', 'end', 'miss', 'door', 'gap']) {
+    for (const asks of ['works', 'end', 'miss', 'door', 'gap', 'extra']) {
       expect(new Set(read.filter(one => one.asks === asks).map(answerTo)).size).toBeGreaterThan(1)
     }
   })

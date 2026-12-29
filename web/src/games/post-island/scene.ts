@@ -1,7 +1,7 @@
 import { surround } from './ambient'
 import { lowSpec } from '../../engine/quality'
 import type { Block, BlockScene } from '../../engine'
-import { type ModelName, MODELS, modelUrl, PLAIN_TREES, shadeUrl, TREES } from './assets'
+import { type ModelName, MODELS, modelUrl, PLAIN_TREES, shadeUrl, TREES, TUPPENCE } from './assets'
 import { type Hazard, isHazard, ITEMS, type Level, spot, startOf, tileAt } from './rules'
 import { CALM, degrees, ease, mix, mopping, part, type Pose, SEA, tickling, VANISH } from './story'
 
@@ -445,11 +445,11 @@ export function buildIsland(scene: BlockScene, level: Level): Island {
     at: [0, -MIDDLE, 0],
     on: middle,
     instead: on => {
-      scene.add('ball', { colour: '#1fa39a', at: [0, 0.36, 0], size: [0.6, 0.6, 0.6], on })
-      scene.add('ball', { colour: '#fff3b0', at: [-0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
-      scene.add('ball', { colour: '#fff3b0', at: [0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
-      scene.add('box', { colour: '#b0713a', at: [0, 0.38, -0.32], size: [0.36, 0.32, 0.16], on })
-      scene.add('ball', { colour: '#f2c230', at: [-0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
+      scene.add('ball', { colour: TUPPENCE.body, at: [0, 0.36, 0], size: [0.6, 0.6, 0.6], on })
+      scene.add('ball', { colour: TUPPENCE.eye, at: [-0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
+      scene.add('ball', { colour: TUPPENCE.eye, at: [0.13, 0.46, 0.24], size: [0.16, 0.16, 0.16], on })
+      scene.add('box', { colour: TUPPENCE.bag, at: [0, 0.38, -0.32], size: [0.36, 0.32, 0.16], on })
+      scene.add('ball', { colour: TUPPENCE.wheel, at: [-0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
       scene.add('ball', { colour: '#3b74d9', at: [0.33, 0.3, 0.05], size: [0.17, 0.17, 0.17], on })
     },
   })
