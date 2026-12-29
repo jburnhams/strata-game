@@ -507,7 +507,7 @@ export function openCakeShop(room: Room): Shop {
   }
   const walkTo = (t: number) => {
     stand(-((1 - t) ** 2) * 2.6)
-    if (order) lead().turn(t < 1 ? 90 : 180)
+    lead().turn(t < 1 ? 90 : 180)
   }
   const look = (to: Look, seconds = 0) => {
     looking = to
