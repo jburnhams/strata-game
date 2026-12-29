@@ -431,9 +431,56 @@ describe('Turn the Day', () => {
       for (const p of [0.02, 0.1, 0.25, 0.5, 0.95]) {
         stage.poseBeat({ minutes: 420, focus: 'bakery', bakery: { mode: 'on_time', progress: p } }, true)
       }
+      // Verify Potion Shop stage sign redraws, lamp glow, visitor visibility, and camera preset framing.
+      const { createPotionShopStage } = await import('../../src/town')
+      const lampShine = vi.fn()
+      const boardRedraw = vi.fn()
+      const toadPose = vi.fn()
+      const visitorVisible = vi.fn()
+      const visitorPose = vi.fn()
+      const spiedPotionRoom = {
+        ...room,
+        lamp: (opts: Parameters<typeof room.lamp>[0]) => ({ ...room.lamp(opts), shine: lampShine }),
+        board: (...args: Parameters<typeof room.board>) => ({ ...room.board(...args), redraw: boardRedraw }),
+        model: (url: string, opts: Parameters<typeof room.model>[1]) => {
+          const madeModel = room.model(url, opts)
+          if (url.includes('toad%20shopper')) return { ...madeModel, pose: toadPose }
+          if (url.includes('penguin%20shopper')) return { ...madeModel, visible: visitorVisible, pose: visitorPose }
+          return madeModel
+        },
+      }
+      const potionStage = createPotionShopStage(
+        spiedPotionRoom,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'potion_shop')!,
+      )
+      potionStage.update(300, 0.1) // closed at night -> glow 4
+      expect(lampShine).toHaveBeenLastCalledWith(4)
+      expect(boardRedraw).toHaveBeenCalledTimes(0)
+      expect(toadPose).toHaveBeenLastCalledWith('sleep', expect.any(Number))
+      expect(visitorVisible).toHaveBeenLastCalledWith(false)
+      potionStage.update(480, 0.1) // closed in daytime -> glow 0
+      expect(lampShine).toHaveBeenLastCalledWith(0)
+      potionStage.update(600, 0.7) // open in daytime -> glow 5, signs flip OPEN
+      expect(lampShine).toHaveBeenLastCalledWith(5)
+      expect(boardRedraw).toHaveBeenCalledTimes(2)
+      expect(toadPose).toHaveBeenLastCalledWith('idle', expect.any(Number))
+      expect(visitorVisible).toHaveBeenLastCalledWith(true)
+      potionStage.update(1050, 0.1) // open at dusk -> glow 12
+      expect(lampShine).toHaveBeenLastCalledWith(12)
+      potionStage.update(1140, 0.1) // closed again at night -> signs flip CLOSED
+      expect(boardRedraw).toHaveBeenCalledTimes(4)
+      expect(visitorVisible).toHaveBeenLastCalledWith(false)
+
       // Exercise setView presets and orbit clamping.
       stage.setView('bakery', 0)
+      const presetLookSpy = vi.spyOn(room, 'look')
       stage.setView('potion_shop', 0)
+      const potionPlace = TURN_THE_DAY_TOWN.places.potion_shop!
+      expect(presetLookSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ from: potionPlace.camera_spot, at: potionPlace.camera_look_at }),
+        0,
+      )
+      presetLookSpy.mockRestore()
       stage.setView('east', 0)
       stage.setView('west', 0)
       stage.setView('sky', 0)

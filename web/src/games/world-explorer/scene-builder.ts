@@ -305,10 +305,12 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
 
 function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block | undefined, at: Vec3Tuple): void {
   const [sx, sy, sz] = item.size
+  // Unrecoloured models (e.g. cacti) leave `colour` empty so Etch preserves authored colours; fall back to cactus green.
+  const colour = item.colour || '#5f9a61'
   if (item.shape === 'mug' || item.shape === 'bottle') {
-    scene.add('post', { on: parent, at, size: [sx, sy, sz], colour: item.colour, glow: item.shape === 'bottle' ? 0.3 : 0 })
+    scene.add('post', { on: parent, at, size: [sx, sy, sz], colour, glow: item.shape === 'bottle' ? 0.3 : 0 })
   } else {
-    scene.add('box', { on: parent, at, size: [sx, sy, sz], colour: item.colour })
+    scene.add('box', { on: parent, at, size: [sx, sy, sz], colour })
   }
 }
 

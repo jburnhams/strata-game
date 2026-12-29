@@ -794,7 +794,7 @@ function WorldExplorerLoaded({
                       .filter(i => i.relation === 'ontop')
                       .map(i => (
                         <li key={i.instance_id}>
-                          (ontop {i.instance_id} {i.parent_instance_id})
+                          (ontop {i.instance_id} {i.parent_instance_id ?? i.room_id})
                         </li>
                       ))}
                   </ul>
