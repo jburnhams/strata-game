@@ -64,10 +64,11 @@ export function rendering<Features extends { readonly shadows: boolean; readonly
   // the engine takes this once, so it is worked out from the screen.
   const most = low || features.postProcessing ? 1.5 : 2
   const { height } = pictureChoice()
-  const tall = Math.max(globalThis.screen?.height ?? 0, globalThis.innerHeight ?? 0)
+  // Its shorter side, which is its height on a wide screen and stays the same when a tablet is turned.
+  const tall = Math.min(globalThis.screen?.width || Infinity, globalThis.screen?.height || Infinity)
   return {
     features: { ...features, shadows: features.shadows && !low },
-    maxDevicePixelRatio: height && tall ? Math.min(most, height / tall) : most,
+    maxDevicePixelRatio: height && tall < Infinity ? Math.min(most, height / tall) : most,
     msaaSamples: low ? 1 : 4,
   }
 }

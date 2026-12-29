@@ -35,10 +35,10 @@ describe('the picture choice', () => {
     store()
     const asIs = rendering({ shadows: true }).maxDevicePixelRatio
     choosePicture({ height: 1080, fps: 0 })
-    vi.stubGlobal('screen', { height: 2160 })
+    vi.stubGlobal('screen', { width: 3840, height: 2160 })
     vi.stubGlobal('innerHeight', 540)
     expect(rendering({ shadows: true }).maxDevicePixelRatio).toBe(0.5)
-    vi.stubGlobal('screen', { height: 500 })
+    vi.stubGlobal('screen', { width: 900, height: 500 })
     vi.stubGlobal('innerHeight', 500)
     expect(rendering({ shadows: true }).maxDevicePixelRatio).toBe(asIs)
   })

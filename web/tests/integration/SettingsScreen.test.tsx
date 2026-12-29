@@ -23,10 +23,15 @@ describe('SettingsScreen', () => {
   })
 
   it('keeps the picture choices in this browser', async () => {
-    const { user } = openApp('/settings?tab=picture')
+    const first = openApp('/settings?tab=picture')
+    const { user } = first
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Most detail' }), '1080')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Most pictures a second' }), '30')
     expect(pictureChoice()).toEqual({ height: 1080, fps: 30 })
+    first.unmount()
+    openApp('/settings?tab=picture')
+    expect(await screen.findByRole('combobox', { name: 'Most detail' })).toHaveValue('1080')
+    expect(screen.getByRole('combobox', { name: 'Most pictures a second' })).toHaveValue('30')
     localStorage.clear()
   })
 
