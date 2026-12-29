@@ -1260,7 +1260,7 @@ class _Ware(_Piece):
     colour: str
 
 
-class _Bakery(ApiModel):
+class _ShopPlan(ApiModel):
     name: str
     size: Vec3
     floor: str
@@ -1337,7 +1337,7 @@ def _shop_items(
 
 def _bakery_interior() -> WorldInteriorPayload:
     """The one bakery, from `bakery.json`, which Turn the Day and Cube Cakes draw from as well."""
-    plan = _Bakery.model_validate_json((Path(__file__).parent / "bakery.json").read_text(encoding="utf-8"))
+    plan = _ShopPlan.model_validate_json((Path(__file__).parent / "bakery.json").read_text(encoding="utf-8"))
     width, height, depth = plan.size
     fixtures = {piece.id: piece for piece in plan.fixtures}
     furniture = _shop_furniture(plan.fixtures, "bakery_floor")
@@ -1394,7 +1394,7 @@ def _bakery_interior() -> WorldInteriorPayload:
 
 def _potion_shop_interior() -> WorldInteriorPayload:
     """The one Bramble's Potion Shop, from `potion_shop.json`, shared with Potion Shop and Turn the Day."""
-    plan = _Bakery.model_validate_json((Path(__file__).parent / "potion_shop.json").read_text(encoding="utf-8"))
+    plan = _ShopPlan.model_validate_json((Path(__file__).parent / "potion_shop.json").read_text(encoding="utf-8"))
     width, height, depth = plan.size
     fixtures = {piece.id: piece for piece in plan.fixtures}
     furniture = _shop_furniture(plan.fixtures, "shop_floor")

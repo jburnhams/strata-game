@@ -1,7 +1,7 @@
 // Bramble's Potion Shop stage inside Turn the Day: the shared shop (`../potion-shop`) with glowing lanterns, magical sparkles,
 // a two-sided OPEN/CLOSED sign, Bramble behind the counter, and a visiting penguin shopper.
 import { openPuffs, type Room } from '../engine'
-import { bramble, customerUrl, furnish, type Placing, placed, POTION_SHOP, shell } from '../potion-shop'
+import { bramble, customerUrl, furnish, type Placing, placed, POTION_COUNTER, POTION_SHOP, shell } from '../potion-shop'
 import type { PlacedBuilding } from './layout'
 
 export type PotionShopStage = {
@@ -36,7 +36,7 @@ export function createPotionShopStage(room: Room, building: PlacedBuilding): Pot
   const placing: Placing = { at: [bx, 0, building.z + 0.7], scale: SCALE }
   shell(room, placing)
   furnish(room, placing)
-  const counterAt = placed(placing, POTION_SHOP.fixtures[0]!.at)
+  const counterAt = placed(placing, POTION_COUNTER.at)
   const puffs = openPuffs(room)
 
   const lamps = POTION_SHOP.lanterns.map(lantern => {

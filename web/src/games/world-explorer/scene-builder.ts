@@ -23,6 +23,7 @@ import {
   type Vec3Tuple,
   type WorldScene,
 } from '../../engine'
+import { DEFAULT_WARE_COLOUR } from '../../potion-shop'
 import { createSkyRig, dayAt, type DayLight, type SkyLocation } from '../../town'
 import { activeChunkKeysForCamera, chunkKey, type ExplorerMode } from './navigation'
 
@@ -305,8 +306,8 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
 
 function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block | undefined, at: Vec3Tuple): void {
   const [sx, sy, sz] = item.size
-  // Unrecoloured models (e.g. cacti) leave `colour` empty so Etch preserves authored colours; fall back to cactus green.
-  const colour = item.colour || '#5f9a61'
+  // Unrecoloured models (e.g. cacti) leave `colour` empty so Etch preserves authored colours; share one fallback colour.
+  const colour = item.colour || DEFAULT_WARE_COLOUR
   if (item.shape === 'mug' || item.shape === 'bottle') {
     scene.add('post', { on: parent, at, size: [sx, sy, sz], colour, glow: item.shape === 'bottle' ? 0.3 : 0 })
   } else {

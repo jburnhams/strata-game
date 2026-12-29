@@ -12,7 +12,16 @@ import {
   type Room,
   type RoomOptions,
 } from '../../engine'
-import { bramble as buildBramble, placed as placeInShop, POTION_SHOP, shell as shopShell, sizeOf } from '../../potion-shop'
+import {
+  bramble as buildBramble,
+  DEFAULT_WARE_COLOUR,
+  placed as placeInShop,
+  POTION_COUNTER,
+  POTION_SHELVES,
+  POTION_SHOP,
+  shell as shopShell,
+  sizeOf,
+} from '../../potion-shop'
 import { type Book, type Bottle, customerUrl, FEATHERS, type Piece, pieceUrl, SHOP } from './assets'
 
 export { sizeOf }
@@ -265,8 +274,8 @@ export function openShop(room: Room, sound: Sounds): Shop {
 
   const fixed = room.group()
   const shopPlacing = { at: [0, 0, 0] as const, turned: true }
-  const counterSpec = POTION_SHOP.fixtures[0]!
-  const shelfSpec = POTION_SHOP.fixtures[1]!
+  const counterSpec = POTION_COUNTER
+  const shelfSpec = POTION_SHELVES
   const counterAt = placeInShop(shopPlacing, counterSpec.at)
   const shelfTiers = shelfSpec.tiers!
   room.model(customerUrl('goat'), { at: [0, -9, 0], instead: () => undefined }) // under the floor, for its bones
@@ -323,7 +332,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
       bounce: kind === 'clink' ? 0.25 : 0.1,
       onLand: speed => speed > 0.7 && sound(kind, Math.min(1, speed / 5)),
     })
-    const plain = (on: Block) => room.add('box', { on, colour: colour || '#7a4c9c', at: [0, size[1] / 2, 0], size })
+    const plain = (on: Block) => room.add('box', { on, colour: colour || DEFAULT_WARE_COLOUR, at: [0, size[1] / 2, 0], size })
     piece(name, thing.block, plain, [0, 0, 0], scale, colour, material)
     loose.push(thing)
     kinds.set(thing, name.split('-')[0] as 'bottle' | 'book' | 'cactus')

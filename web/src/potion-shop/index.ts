@@ -8,6 +8,13 @@ type Place = readonly [x: number, y: number, z: number]
 
 export const POTION_SHOP = plan
 
+/** Shared fixture lookups by plan id so reordering `potion_shop.json` never swaps roles. */
+export const POTION_COUNTER = POTION_SHOP.fixtures.find(f => f.id === 'potion_counter')!
+export const POTION_SHELVES = POTION_SHOP.fixtures.find(f => f.id === 'potion_shelves')!
+
+/** Shared fallback display colour for unrecoloured wares (e.g. cacti) when a GLB fails to load. */
+export const DEFAULT_WARE_COLOUR = '#5f9a61'
+
 /** The customers as Etch names them: ten animals that stand up, with the same bones and the same moves. */
 export const customerUrl = (who: string) => etchModelUrl(`${who} shopper`, 'standing')
 
@@ -80,7 +87,7 @@ export const yawOf = (turned: boolean, canonicalTurn = 0) => (turned ? 180 - can
 /** The crooked room shell and shelf planks, as Etch's `potion shop:room` GLB with plain-box fallback. */
 export function shell(room: Room, placing: Placing): Block {
   const { scale = 1, turned = false, on } = placing
-  const shelves = POTION_SHOP.fixtures[1]!
+  const shelves = POTION_SHELVES
   return room.model(pieceUrl('room'), {
     on,
     at: placing.at,
@@ -115,7 +122,7 @@ export function shell(room: Room, placing: Placing): Block {
 /** Counter, hanging lanterns, and static wares for read-only shop displays such as Turn the Day. */
 export function furnish(room: Room, placing: Placing): void {
   const { scale = 1, turned = false, on } = placing
-  const counter = POTION_SHOP.fixtures[0]!
+  const counter = POTION_COUNTER
   room.model(pieceUrl(counter.variant as Piece), {
     on,
     at: placed(placing, counter.at),
@@ -149,7 +156,7 @@ export function furnish(room: Room, placing: Placing): void {
       at: placed(placing, ware.at),
       scale: ware.scale * scale,
       turn: yawOf(turned, ware.turn),
-      instead: raw => room.add('box', { on: raw, colour: ware.colour || '#7a4c9c', at: [0, sy / 2, 0], size: [sx, sy, sz] }),
+      instead: raw => room.add('box', { on: raw, colour: ware.colour || DEFAULT_WARE_COLOUR, at: [0, sy / 2, 0], size: [sx, sy, sz] }),
     })
   }
 }

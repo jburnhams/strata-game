@@ -438,10 +438,43 @@ describe('Turn the Day', () => {
       const toadPose = vi.fn()
       const visitorVisible = vi.fn()
       const visitorPose = vi.fn()
+      const drawnBoards: string[][] = []
       const spiedPotionRoom = {
         ...room,
         lamp: (opts: Parameters<typeof room.lamp>[0]) => ({ ...room.lamp(opts), shine: lampShine }),
-        board: (...args: Parameters<typeof room.board>) => ({ ...room.board(...args), redraw: boardRedraw }),
+        board: (
+          size: Parameters<typeof room.board>[0],
+          px: Parameters<typeof room.board>[1],
+          draw: Parameters<typeof room.board>[2],
+          on?: Parameters<typeof room.board>[3],
+        ) => {
+          const texts: string[] = []
+          drawnBoards.push(texts)
+          const wrappedDraw: typeof draw = pen => {
+            const origFillText = pen.fillText.bind(pen)
+            const spyPen = new Proxy(pen, {
+              get(target, prop) {
+                if (prop === 'fillText') {
+                  return (text: string, x: number, y: number, maxWidth?: number) => {
+                    texts.push(text)
+                    return origFillText(text, x, y, maxWidth)
+                  }
+                }
+                const val = Reflect.get(target, prop)
+                return typeof val === 'function' ? val.bind(target) : val
+              },
+            })
+            draw(spyPen)
+          }
+          const realBoard = room.board(size, px, wrappedDraw, on)
+          return {
+            ...realBoard,
+            redraw: () => {
+              boardRedraw()
+              realBoard.redraw()
+            },
+          }
+        },
         model: (url: string, opts: Parameters<typeof room.model>[1]) => {
           const madeModel = room.model(url, opts)
           if (url.includes('toad%20shopper')) return { ...madeModel, pose: toadPose }
@@ -453,6 +486,7 @@ describe('Turn the Day', () => {
         spiedPotionRoom,
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'potion_shop')!,
       )
+      expect(drawnBoards).toEqual([['CLOSED'], ['CLOSED']])
       potionStage.update(300, 0.1) // closed at night -> glow 4
       expect(lampShine).toHaveBeenLastCalledWith(4)
       expect(boardRedraw).toHaveBeenCalledTimes(0)
@@ -463,12 +497,14 @@ describe('Turn the Day', () => {
       potionStage.update(600, 0.7) // open in daytime -> glow 5, signs flip OPEN
       expect(lampShine).toHaveBeenLastCalledWith(5)
       expect(boardRedraw).toHaveBeenCalledTimes(2)
+      expect(drawnBoards.map(b => b.at(-1))).toEqual(['OPEN', 'OPEN'])
       expect(toadPose).toHaveBeenLastCalledWith('idle', expect.any(Number))
       expect(visitorVisible).toHaveBeenLastCalledWith(true)
       potionStage.update(1050, 0.1) // open at dusk -> glow 12
       expect(lampShine).toHaveBeenLastCalledWith(12)
       potionStage.update(1140, 0.1) // closed again at night -> signs flip CLOSED
       expect(boardRedraw).toHaveBeenCalledTimes(4)
+      expect(drawnBoards.map(b => b.at(-1))).toEqual(['CLOSED', 'CLOSED'])
       expect(visitorVisible).toHaveBeenLastCalledWith(false)
 
       // Exercise setView presets and orbit clamping.
