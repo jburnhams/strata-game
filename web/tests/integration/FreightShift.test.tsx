@@ -136,6 +136,7 @@ describe('Freight Shift', () => {
     press(`Pick up the ${CALLED[second!.cargo]}`)
     press(square(right[first!.id]!.x, right[first!.id]!.z))
     expect(status()).toBe('It will not go there.')
+    press(/^Turn$/) // the shadow of where it was tried turns with it
     key('Escape')
     // Picked up out of the van, and put back on the apron.
     press(square(right[first!.id]!.x, right[first!.id]!.z))
