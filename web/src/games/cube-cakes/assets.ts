@@ -3,7 +3,8 @@
 import { etchBestSoundUrl, etchModelUrl } from '../../api'
 
 export const GOAT = etchModelUrl('goat shopper', 'standing')
-/** Who brings a box for the cake to fit. */
+/** Who leads the mice in: the hedgehog, or with a box for the cake to fit, the penguin. */
+export const HEDGEHOG = etchModelUrl('hedgehog shopper', 'standing')
 export const PENGUIN = etchModelUrl('penguin shopper', 'standing')
 /** The game's own pieces (learning-research games/cube-cakes/bakery). They face +z, so the scene turns them to the viewer. */
 const OWN = 'cube cakes'

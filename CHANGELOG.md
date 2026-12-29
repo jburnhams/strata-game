@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Cube Cakes: customers walk in)
+
+**Somebody is ordering.** Asked: customers walking in, the customer at the head of the mouse queue.
+
+- `web/src/games/cube-cakes/`: the hedgehog, or the penguin when there is a box, walks in at the head of the mice; their mouth goes as the order is said; after a cake that is right they all go home with a cube each.
+
 ## 2026-12-29 (Cube Cakes: chapters 5 and 6)
 
 **Turn it round, and In this box.** Asked: "then do 1". The spec's chapters 5 and 6 (learning-research `games/cube-cakes/`).

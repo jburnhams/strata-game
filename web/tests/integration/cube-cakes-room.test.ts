@@ -78,6 +78,10 @@ describe('the cake shop with no models', () => {
       shop.welcome(order, set)
       opened.step(0.5)
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
+      // They walk in, and are there to go home again.
+      for (let n = 0; n < 40; n += 1) opened.step(0.05)
+      shop.leave(0.5)
+      shop.welcome(order, set)
       // A box stands round where the cake has to be, and one that will not go in bumps on it.
       for (const id of ['turn_round-1', 'in_this_box-1']) {
         const boxed = LEVELS.find(one => one.id === id)!
