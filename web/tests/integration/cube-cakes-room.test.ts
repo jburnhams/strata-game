@@ -81,12 +81,13 @@ describe('the cake shop with no models', () => {
     ] as const) {
       picture(opened.app, width, height)
       const set = answer(order, fresh(order))
+      shop.welcome(order, set)
+      opened.step(0.5) // the picture's shape is noticed, and all is laid out for it
       placed.length = 0
       shop.welcome(order, set)
       // The queue stands on the floor in front of the counter.
       const queue = placed.filter(([, y, z]) => y === 0 && z !== 0)
       expect(queue).toHaveLength(order.mice)
-      opened.step(0.5)
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
       shop.bake(set, 0)
       shop.bake(set, cubes(order, set))
