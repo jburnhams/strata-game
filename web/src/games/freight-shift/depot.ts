@@ -262,7 +262,15 @@ export function openDepot(room: Room): Depot {
       const [xs, zs] = [cells.map(c => c[0]), cells.map(c => c[1])]
       const [mx, mz] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2]
       // The base and what stands on it are two models with the same moves, played together.
-      const under = room.model(base(cells), { on: all, at: [0, 0, 0], unique: true, instead: () => {} })
+      const under = room.model(base(cells), {
+        on: all,
+        at: [0, 0, 0],
+        unique: true,
+        // A slab as high as the deck, so that what stands on it never floats.
+        instead: on => {
+          for (const [x, z] of cells) shape('box', { on, colour: '#a59c8e', at: [x - mx, DECK / 2, z - mz], size: [0.98, DECK, 0.98] })
+        },
+      })
       const top = room.model(thing(piece.cargo), {
         on: all,
         at: [0, DECK, 0],

@@ -24,13 +24,12 @@ const SHAPES: Record<string, string> = {
 
 /** The base under a thing of these squares. A `pallet` of each is in the pack too. */
 export const base = (cells: readonly (readonly [number, number])[]) => {
-  const shape =
-    SHAPES[
-      [...cells]
-        .map(([x, z]) => `${x},${z}`)
-        .sort()
-        .join(' ')
-    ]
+  const key = [...cells]
+    .map(([x, z]) => `${x},${z}`)
+    .sort()
+    .join(' ')
+  const shape = SHAPES[key]
+  if (shape === undefined) throw new Error(`Freight Shift has no base for the squares ${key}.`)
   return etchModelUrl('fitted base', shape)
 }
 export const MARLOW = etchModelUrl('pangolin')
