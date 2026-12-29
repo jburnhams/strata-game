@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { freightUrls, model, thing } from '../../src/games/freight-shift/assets'
+import { CALLED } from '../../src/games/freight-shift/words'
 import { finishOf, FINISHES, LIVERIES, liveryOf, worn } from '../../src/games/freight-shift/finishes'
 import type { Job, Piece } from '../../src/games/freight-shift/rules'
 
@@ -14,6 +15,12 @@ describe('finishes', () => {
     expect(new Set(sofas)).toEqual(new Set([null, ...FINISHES.sofa!]))
     expect(new Set(names.map(id => liveryOf(job(id))))).toEqual(new Set([null, ...LIVERIES]))
     expect(finishOf(job('a'), piece('a', 'no-such-thing'))).toBeNull()
+  })
+
+  it('leaves alone what is called by its colour', () => {
+    const coloured = Object.keys(CALLED).filter(stem => /\b(red|yellow|green|blue)\b/.test(CALLED[stem]!))
+    expect(coloured).toEqual(['chaise-sofa', 'corner-seat', 'corner-seat-b'])
+    for (const stem of coloured) expect(FINISHES[stem]).toBeUndefined()
   })
 
   it('paints only the parts a piece of the van has', () => {

@@ -9,13 +9,11 @@ export type Finish = Readonly<Record<string, string>>
 const [OAK, WALNUT, MAHOGANY, PINE] = ['#c08f55', '#7a4c33', '#96432f', '#dcb67c']
 
 const cloth = (upholstery: string, pillow: string, piping: string): Finish => ({ upholstery, pillow, piping })
-const SEATS = [cloth('#b5566a', '#f0c9a4', '#8c3b50'), cloth('#33589c', '#f3dcc0', '#22407a')]
 const trunk = [{ panel: '#2f6b52' }, { panel: '#b8642a' }]
 
-/** The other finishes each thing comes in, besides as it was made. */
+/** The other finishes each thing comes in, besides as it was made. One that is called by its colour (`words.ts`) comes only as that. */
 export const FINISHES: Readonly<Record<string, readonly Finish[]>> = {
   piano: [{ lacquer: '#f1ece0' }, { lacquer: MAHOGANY }],
-  'chaise-sofa': [cloth('#2b8a8c', '#ef9a5a', '#1d686b'), cloth('#d99a2b', '#2f7f86', '#b87a1a')],
   'corner-desk': [
     { oak: WALNUT, paint: '#33589c' },
     { oak: MAHOGANY, paint: '#d9a23a' },
@@ -24,7 +22,7 @@ export const FINISHES: Readonly<Record<string, readonly Finish[]>> = {
     { oak: WALNUT, paint: '#a8413c' },
     { oak: PINE, paint: '#5b7a3a' },
   ],
-  'curly-seat': SEATS,
+  'curly-seat': [cloth('#b5566a', '#f0c9a4', '#8c3b50'), cloth('#33589c', '#f3dcc0', '#22407a')],
   'stage-plane': [
     { paint: '#2f6fb0', canvas: '#f3e6cd' },
     { paint: '#3f8a4a', canvas: '#f2d27a' },
@@ -34,8 +32,6 @@ export const FINISHES: Readonly<Record<string, readonly Finish[]>> = {
     { upholstery: '#2f6b52', piping: '#1f4a39', walnut: OAK },
     { upholstery: '#8a5a3c', piping: '#5f3a26', walnut: MAHOGANY },
   ],
-  'corner-seat': SEATS,
-  'corner-seat-b': SEATS,
   'long-bench': [
     { oak: WALNUT, paint: '#2b3036' },
     { oak: PINE, paint: '#33589c' },
