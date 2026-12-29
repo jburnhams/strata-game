@@ -5,7 +5,8 @@ import '../../src/games/freight-shift/FreightShiftView' // loaded ahead, so no t
 import type { RunOut } from '../../src/api'
 import { CHAPTERS, LEVELS } from '../../src/games/freight-shift/chapters'
 import { blocked, type Job, type Packed, solve, squares } from '../../src/games/freight-shift/rules'
-import { CALLED, PLACES, waiting } from '../../src/games/freight-shift/words'
+import { LESSON, lesson, planFor } from '../../src/games/freight-shift/lesson'
+import { asks, CALLED, PLACES, waiting } from '../../src/games/freight-shift/words'
 import { clearWorldCatalogCache } from '../../src/games/world'
 import made from '../../src/mocks/freight-shift-runs.json'
 import { mock, reportGoFails, startRunFails, taxonomyConceptsError } from '../../src/mocks/handlers'
@@ -36,6 +37,7 @@ vi.mock('@ignifx/core', async importOriginal => {
 let speech: ReturnType<typeof installFakeSpeech>
 beforeEach(() => {
   localStorage.clear()
+  for (const player of ['guest', 1, 2, 3]) localStorage.setItem(`taught:freight-shift:${player}`, 'yes') // Pip has tests of its own
   Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true })
   speech = installFakeSpeech()
   fakeAudio()
@@ -278,6 +280,8 @@ describe('Freight Shift', () => {
     play(3)
     const made9 = [...mock.runs.values()].at(-1)!
     const job = made9.puzzles[0]!.puzzle as unknown as Job
+    await screen.findByRole('button', { name: `Pick up the ${CALLED[job.pieces[0]!.cargo]}${tag(job, job.pieces[0]!.stop)}` }, SLOW)
+    play(3) // the depot takes the new job in after its pieces are first listed
     load(job, solve(job)!)
     dispatch()
     await screen.findByText('That job was not saved.', {}, SLOW)
@@ -291,5 +295,95 @@ describe('Freight Shift', () => {
     mock.runs.set(9, { ...(made.runs[0] as unknown as RunOut), id: 9 })
     await user.click(button('Try again'))
     await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)
+  })
+})
+
+describe('Pip’s first van', () => {
+  const start = async () => {
+    localStorage.removeItem('taught:freight-shift:guest')
+    const run = made.runs[0] as unknown as RunOut
+    mock.runs.set(9, { ...run, id: 9 })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    openApp('/games/freight-shift?run=9')
+    const region = await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)
+    await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
+    const go = screen.queryByRole('button', { name: 'Let’s go!' })
+    if (go) fireEvent.click(go)
+    press('Sound') // a recording never ends here, and Pip waits for it
+    play(3)
+    return run.puzzles[0]!.puzzle as unknown as Job
+  }
+
+  afterEach(() => vi.useRealTimers())
+
+  it('has the player do each thing, lets nothing else work, and is not shown again', async () => {
+    const job = await start()
+    const plan = planFor(job)!
+    for (const step of lesson(job, plan, { packed: {}, held: null, marked: [] }, asks(job))) {
+      await waitFor(() => expect(screen.getByText(step.say)).toBeVisible(), SLOW)
+      if (step.say === LESSON.go) break
+      press('Dispatch') // nothing but what is asked for does anything
+      key('h')
+      key('r')
+      key('Escape')
+      press(square(0, 0)) // a square that was not asked for, or with nothing held
+      for (const other of ['To the apron', 'Undo']) fireEvent.click(button(other))
+      if (!step.todo) {
+        act(() => {
+          vi.advanceTimersByTime(10_000) // long enough to read it
+        })
+        continue
+      }
+      play(1)
+      if (step.at === 'turn') {
+        const piece = job.pieces.find(one => screen.queryByRole('button', { name: `Pick up the ${CALLED[one.cargo]}`, pressed: true }))!
+        press(/^Turn$/, (plan[piece.id]!.turn - piece.turn + 4) % 4)
+      } else if (step.at.startsWith('square')) {
+        const [, x, z] = step.at.split('-').map(Number)
+        press(square(x!, z!))
+      } else press(`Pick up the ${CALLED[job.pieces.find(one => step.at === `piece-${one.id}`)!.cargo]}`)
+      play(1)
+    }
+    press('Dispatch')
+    play(PAST)
+    expect(localStorage.getItem('taught:freight-shift:guest')).toBe('yes')
+    expect(screen.queryByTestId('pip')).toBeNull()
+    // Pip chose every move, so the pass counts as helped.
+    await waitFor(() => expect(mock.runs.get(9)!.puzzles[0]).toMatchObject({ done: true, helped: true }))
+  })
+
+  it('has the second piece turned where the job allows it', () => {
+    const job = LEVELS.find(level => planFor(level))!
+    expect(planFor(job)![job.pieces[1]!.id]!.turn).not.toBe(job.pieces[1]!.turn)
+  })
+
+  it('asks for no turn where none is needed, and teaches nothing where the load cannot go in', () => {
+    const job = LEVELS.find(level => planFor(level))!
+    const empty = { packed: {}, held: null, marked: [] }
+    const facing = { ...planFor(job)! }
+    for (const piece of job.pieces) facing[piece.id] = { ...facing[piece.id]!, turn: piece.turn }
+    expect(lesson(job, facing, empty, '').map(step => step.say)).not.toContain(LESSON.turn)
+    expect(planFor({ ...job, columns: 1, rows: 1 })).toBeNull()
+  })
+
+  it('has turning done once the piece in the hand faces the right way, or is down', () => {
+    const job = LEVELS.find(level => planFor(level))!
+    const plan = planFor(job)!
+    const piece = job.pieces[1]!
+    const turned = (van: Partial<Parameters<typeof lesson>[2]>) =>
+      lesson(job, plan, { packed: {}, held: null, marked: [], ...van }, '').find(step => step.say === LESSON.turn)!.over
+    expect(turned({})).toBeFalsy()
+    expect(turned({ held: { id: piece.id, pose: null, turn: piece.turn } })).toBe(false)
+    expect(turned({ held: { id: piece.id, pose: null, turn: plan[piece.id]!.turn } })).toBe(true)
+    expect(turned({ packed: plan })).toBe(true)
+  })
+
+  it('can be skipped, and only jobs of two things with no stops are taught', async () => {
+    await start()
+    expect(screen.getByTestId('pip')).toBeInTheDocument()
+    press('Skip')
+    expect(screen.queryByTestId('pip')).toBeNull()
+    expect(localStorage.getItem('taught:freight-shift:guest')).toBe('yes')
+    expect(LEVELS.filter(level => planFor(level)).every(level => level.pieces.length === 2 && !level.stops.length)).toBe(true)
   })
 })
