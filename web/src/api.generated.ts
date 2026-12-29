@@ -867,6 +867,21 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Job */
+        Job: {
+            /** Columns */
+            columns: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Pieces */
+            pieces: components["schemas"]["Piece"][];
+            /** Rows */
+            rows: number;
+            /** Stops */
+            stops: string[];
+        };
         /**
          * LadderOut
          * @description The levels a game has now, for an app that chooses the level itself.
@@ -1120,6 +1135,22 @@ export interface components {
              */
             thing: "giggles" | "moonlight" | "wobble" | "thunder" | "rainbow" | "cloud" | "feathers" | "echo";
         };
+        /** Piece */
+        Piece: {
+            /** Cargo */
+            cargo: string;
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Id */
+            id: string;
+            /** Stop */
+            stop: number;
+            /** Turn */
+            turn: number;
+        };
         /**
          * PlacedBuilding
          * @description Layer 3a: one building placed in town coordinates (metres, Y up).
@@ -1357,7 +1388,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"] | components["schemas"]["CakeOrder"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"] | components["schemas"]["CakeOrder"] | components["schemas"]["Job"];
             /** Score */
             score: number | null;
             /** Tries */
