@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Freight Shift varies its colours)
+
+**The cargo and the vans come in different colours and woods from job to job.** Asked: the player shouldn't choose, but the game uses it to add variety.
+
+- **new** `web/src/games/freight-shift/finishes.ts`: up to two other finishes for each thing and two other van liveries, picked from the job and piece so a job always looks the same.
+- `assets.ts`, `depot.ts`: draw them with Etch's `colour.<part>`, which keeps the grain of woods.
+- `web/publish.json`: the new looks, for the public site.
+
 ## 2026-12-29: browser faults are logged
 
 - Takes strata-react 3.24.6 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.

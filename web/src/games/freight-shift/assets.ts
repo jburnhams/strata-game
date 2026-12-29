@@ -1,14 +1,17 @@
 // What this game asks Etch for (strata-etch's `freight` pack, and Marlow). A model that is not approved there is drawn as
 // plain shapes, and a sound that is missing is left out.
 import { etchBestSoundUrl, etchModelUrl } from '../../api'
+import { type Finish, FINISHES, LIVERIES, worn } from './finishes'
 import levels from './levels.json'
 import { CALLED, PLACES } from './words'
 
-/** A piece of the depot, the van or a lorry. */
-export const model = (stem: string) => etchModelUrl('freight shift', stem)
+const painted = (name: string, variant: string, finish: Finish) => etchModelUrl(name, variant, '', '', '', finish)
+
+/** A piece of the depot, the van or a lorry, in a livery as far as it can wear one. */
+export const model = (stem: string, livery: Finish | null = null) => painted('freight shift', stem, worn(stem, livery))
 
 /** A thing that is carried, on its own: a prop any game may ask for. The crate is the plain one, and so has no variant. */
-export const thing = (stem: string) => etchModelUrl('prop', stem === 'crate' ? '' : stem)
+export const thing = (stem: string, finish: Finish | null = null) => painted('prop', stem === 'crate' ? '' : stem, finish ?? {})
 
 /** The footprints a base is made for, as squares `x,z` in order. */
 const SHAPES: Record<string, string> = {
@@ -58,7 +61,9 @@ export function freightUrls() {
     ...places.flatMap(place => [`sign-${place}`, `tag-${place}`]),
   ]
   const bases = levels.flatMap(job => job.pieces.map(piece => base(piece.cells as [number, number][])))
-  return [...new Set([MARLOW, ...stems.map(model), ...Object.keys(CALLED).map(thing), ...bases])]
+  const vans = [null, ...LIVERIES].flatMap(livery => stems.map(stem => model(stem, livery)))
+  const things = Object.keys(CALLED).flatMap(stem => [null, ...(FINISHES[stem] ?? [])].map(finish => thing(stem, finish)))
+  return [...new Set([MARLOW, ...vans, ...things, ...bases])]
 }
 
 const SOUNDS = { lift: 'tap', drop: 'thud', turn: 'ratchet', shutter: 'ratchet', bell: 'bell', bump: 'gasp' } as const
