@@ -6,16 +6,25 @@ import { logClientEvent } from 'strata-react'
 /** A device given up on purpose, as when a game is left, is not a fault. */
 const ON_PURPOSE = 'destroyed'
 
+/** The window's size in words, as the collector replaces every digit of a message with `#`. */
+export function screenSize(width = globalThis.innerWidth ?? 0, ratio = globalThis.devicePixelRatio ?? 1): string {
+  const across = width * ratio
+  return across >= 3600 ? 'a four-K window' : across >= 2400 ? 'a wide window' : 'an ordinary window'
+}
+
+const listened = new WeakSet<object>()
+
 export function reportGpuFaults(adapter = globalThis.GPUAdapter?.prototype, log: typeof logClientEvent = logClientEvent): void {
-  if (!adapter) return
+  if (!adapter || listened.has(adapter)) return
+  listened.add(adapter)
   const request = adapter.requestDevice
-  const said = (what: string) => log('error', `WebGPU ${what} at ${globalThis.innerWidth}x${globalThis.innerHeight} @${globalThis.devicePixelRatio}`)
+  const said = (what: string) => log('error', `WebGPU ${what} in ${screenSize()}`)
   adapter.requestDevice = async function (this: GPUAdapter, descriptor?: GPUDeviceDescriptor) {
     let device: GPUDevice
     try {
       device = await request.call(this, descriptor)
     } catch (error) {
-      said(`device refused: ${error instanceof Error ? error.message : String(error)}`)
+      said(`device refused: ${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`)
       throw error
     }
     // The same fault comes with every picture, so only the first few of a device are sent.

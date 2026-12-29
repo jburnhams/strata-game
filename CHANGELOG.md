@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-29 (A black picture is reported)
 
-**WebGPU faults now reach the site's client log, with the window's size.** Asked: a black screen in Post Island with nothing in the log. The cause is not known.
+**WebGPU faults now reach the site's client log, with a rough window size (the collector strips digits).** Asked: a black screen in Post Island with nothing in the log. The cause is not known.
 
 - **new** `web/src/engine/gpu-report.ts`, `web/src/main.tsx`: a device refused, its first three uncaptured errors, and a device lost other than on purpose.
 - **new** `web/tests/unit/gpu-report.test.ts`.

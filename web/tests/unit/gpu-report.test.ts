@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { reportGpuFaults } from '../../src/engine/gpu-report'
+import { reportGpuFaults, screenSize } from '../../src/engine/gpu-report'
 
 const device = (reason: string) => Object.assign(new EventTarget(), { lost: Promise.resolve({ reason, message: 'gone' }) })
 const open = async (made: ReturnType<typeof device>) => {
@@ -24,4 +24,23 @@ describe('reportGpuFaults', () => {
     expect(await open(device('unknown'))).toHaveBeenCalledTimes(1)
     expect(await open(device('destroyed'))).not.toHaveBeenCalled()
   })
+})
+
+it('names the window size without digits', () => {
+  expect([screenSize(3840, 1), screenSize(2560, 1), screenSize(1280, 1)]).toEqual(['a four-K window', 'a wide window', 'an ordinary window'])
+  expect(screenSize()).toBe('an ordinary window')
+})
+
+it('does nothing without WebGPU, and listens to an adapter once', async () => {
+  expect(() => reportGpuFaults(undefined)).not.toThrow()
+  const log = vi.fn()
+  const adapter = { requestDevice: () => Promise.reject(new Error('no memory')) }
+  reportGpuFaults(adapter as unknown as GPUAdapter, log)
+  reportGpuFaults(adapter as unknown as GPUAdapter, log)
+  await expect(adapter.requestDevice()).rejects.toThrow('no memory')
+  expect(log).toHaveBeenCalledTimes(1)
+  expect(log.mock.calls[0]![1]).toContain('device refused: no memory')
+  const other = { requestDevice: () => Promise.reject('nope') }
+  reportGpuFaults(other as unknown as GPUAdapter, log)
+  await expect(other.requestDevice()).rejects.toBe('nope')
 })
