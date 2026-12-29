@@ -328,6 +328,48 @@ describe('the picture', () => {
     await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.enabled).toBe(true))
   })
 
+  it('passes sun direction, warmth, and night uniforms to the luminous finish', async () => {
+    const luminous = readFileSync(join(import.meta.dirname, '../../src/engine/luminous.post.wgsl'), 'utf8')
+    server.use(http.get('*/luminous.post.wgsl', () => HttpResponse.text(luminous)))
+    app = await openPhysicsApp()
+    const room = openRoom(app.app, () => undefined, { view: NEAR, finish: 'luminous' })
+    await app.app.start()
+    await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.kernel).toBe(88))
+    const stack = room.camera.getComponent(PostProcessStack)!
+    const values = () => stack.custom[0]!.values as Record<string, number>
+
+    // `towards: null` hides the sun glow.
+    room.finishLight({ towards: null, warmth: 0, night: 1 })
+    app.step(1 / 60)
+    expect(values().sunSeen).toBe(0)
+    expect(values().night).toBe(1)
+
+    // Stepping again with the same values skips redundant updates.
+    const sameRef = stack.custom[0]!.values
+    app.step(1 / 60)
+    expect(stack.custom[0]!.values).toBe(sameRef)
+
+    // Behind the camera (`ahead <= 0.02`) also hides the sun glow.
+    room.finishLight({ towards: [0, 0, -1], warmth: 0.2, night: 0 })
+    app.step(1 / 60)
+    expect(values().sunSeen).toBe(0)
+
+    // Straight ahead without a surface uses the default 16:9 aspect ratio.
+    room.finishLight({ towards: [0, 0, 1], warmth: 0.8, night: 0 })
+    app.step(1 / 60)
+    expect(values().sunSeen).toBe(1)
+    expect(values().sunX).toBeCloseTo(0.5, 2)
+    expect(values().sunY).toBeCloseTo(0.5, 2)
+    expect(values().warmth).toBeCloseTo(0.8, 2)
+
+    // With an explicit surface size, projects using the surface's aspect ratio.
+    picture(app.app, 800, 400)
+    room.finishLight({ towards: [0.15, 0.1, 0.98], warmth: 0.5, night: 0 })
+    app.step(1 / 60)
+    expect(values().sunSeen).toBeGreaterThan(0.5)
+    expect(values().sunX).not.toBeCloseTo(0.5, 2)
+  })
+
   it('is not painted when the room has gone before the paint came', async () => {
     app = await openPhysicsApp()
     let come!: (shader: object) => void

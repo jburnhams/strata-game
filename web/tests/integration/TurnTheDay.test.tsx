@@ -476,14 +476,52 @@ describe('Turn the Day', () => {
     expect(onChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('2'))
     expect(onChange).toHaveBeenLastCalledWith(14 * 60 + 45)
-    // Step 60 with halves && isEvening.
+    // Step 60 with halves && isEvening: click moves forward 2 hours, dragging past 12 flips PM -> AM / AM -> PM automatically.
     rerender(<ClockDial minutes={13 * 60} step={60} halves={true} disabled={false} visualHint="snail_hare" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 200, clientY: 120, pointerId: 2 })
     expect(onChange).toHaveBeenLastCalledWith(15 * 60)
-    // Wrap backward across 12 o'clock (0 -> 45 => -15 min) with halves=false and normal drag.
+    // Click directly at 11 o'clock then drag clockwise across 12 -> 12:00 pm -> 1:00 pm, then counter-clockwise back across 12 -> 11:00 am.
+    rerender(<ClockDial minutes={11 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.pointerDown(dial, { clientX: 120 - 40, clientY: 120 - 69, pointerId: 6 }) // 11 o'clock
+    expect(onChange).toHaveBeenLastCalledWith(11 * 60)
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 6 }) // 12 o'clock -> 12:00 pm
+    expect(onChange).toHaveBeenLastCalledWith(12 * 60)
+    fireEvent.pointerMove(dial, { clientX: 120 + 40, clientY: 120 - 69, pointerId: 6 }) // 1 o'clock -> 1:00 pm
+    expect(onChange).toHaveBeenLastCalledWith(13 * 60)
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 6 }) // back to 12 -> 12:00 pm
+    expect(onChange).toHaveBeenLastCalledWith(12 * 60)
+    fireEvent.pointerMove(dial, { clientX: 120 - 40, clientY: 120 - 69, pointerId: 6 }) // back to 11 -> 11:00 am
+    expect(onChange).toHaveBeenLastCalledWith(11 * 60)
+    fireEvent.pointerCancel(dial, { pointerId: 6 })
+    // Crossing 12 with step=30 (11:30 am -> 12:00 pm -> 12:30 pm) must advance forward into PM, not jump backwards.
+    rerender(<ClockDial minutes={11 * 60 + 30} step={30} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.pointerDown(dial, { clientX: 120, clientY: 200, pointerId: 7 }) // :30
+    expect(onChange).toHaveBeenLastCalledWith(11 * 60 + 30)
+    fireEvent.pointerMove(dial, { clientX: 40, clientY: 120, pointerId: 7 }) // :45 clockwise
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 7 }) // :00 clockwise -> 12:00 pm
+    expect(onChange).toHaveBeenLastCalledWith(12 * 60)
+    fireEvent.pointerMove(dial, { clientX: 200, clientY: 120, pointerId: 7 }) // :15 clockwise
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 200, pointerId: 7 }) // :30 clockwise -> 12:30 pm
+    expect(onChange).toHaveBeenLastCalledWith(12 * 60 + 30)
+    fireEvent.pointerUp(dial, { pointerId: 7 })
+    // Numeral clicks cross 12 by the shortest path (11:00 am -> click 12 -> 12:00 pm; 12:00 pm -> click 11 -> 11:00 am).
+    rerender(<ClockDial minutes={11 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.click(screen.getByText('12'))
+    expect(onChange).toHaveBeenLastCalledWith(12 * 60)
+    rerender(<ClockDial minutes={12 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.click(screen.getByText('11'))
+    expect(onChange).toHaveBeenLastCalledWith(11 * 60)
+    // Click across 12 on step>=60 via shortest path (11:00 pm -> 1:00 am; 1:00 am -> 11:00 pm).
+    rerender(<ClockDial minutes={23 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.pointerDown(dial, { clientX: 120 + 40, clientY: 120 - 69, pointerId: 8 })
+    expect(onChange).toHaveBeenLastCalledWith(60)
+    rerender(<ClockDial minutes={60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.pointerDown(dial, { clientX: 120 - 40, clientY: 120 - 69, pointerId: 9 })
+    expect(onChange).toHaveBeenLastCalledWith(23 * 60)
+    // Wrap backward across 12 o'clock (0 -> 1425 => -15 min) with halves=false and normal drag.
     rerender(<ClockDial minutes={0} step={15} halves={false} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 40, clientY: 120, pointerId: 3 })
-    expect(onChange).toHaveBeenLastCalledWith(705)
+    expect(onChange).toHaveBeenLastCalledWith(1425)
     fireEvent.pointerDown(dial, { clientX: 200, clientY: 120, pointerId: 4 })
     expect(onChange).toHaveBeenLastCalledWith(15)
     // Disabled ignores pointerDown, pointerMove, and hour click.

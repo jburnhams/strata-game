@@ -18,6 +18,7 @@ import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignif
 import { blurred } from './blur'
 import { type Block, type BlockScene, openBlockScene } from './block-scene'
 import icingUrl from './icing.post.wgsl?url&no-inline'
+import luminousUrl from './luminous.post.wgsl?url&no-inline'
 import paintUrl from './paint.post.wgsl?url&no-inline'
 import { type Board, createScenery, type Lamp, type LampOptions } from './scenery'
 
@@ -89,6 +90,8 @@ export type Room = BlockScene & {
   readonly skyDome: (radius: number, pixels: readonly [number, number], draw: (on: CanvasRenderingContext2D) => void) => Board
   /** The loose thing seen at a point of the picture, given in shares of its width and height. */
   readonly under: (left: number, top: number) => Loose | null
+  /** Tells the finish about the light, so a luminous one can glow round the sun and warm a sunset. */
+  readonly finishLight: (light: FinishLight) => void
 }
 
 export type RoomOptions = {
@@ -97,7 +100,7 @@ export type RoomOptions = {
   readonly dusk?: string
   readonly duskStrength?: number
   /** How the whole picture is finished, so that each game has a look of its own. Painted unless said. */
-  readonly finish?: 'painted' | 'icing'
+  readonly finish?: Finish
   /** A light through the window: from where, and what colour. */
   readonly moon?: { readonly from: Place; readonly colour: string; readonly strength: number }
 }
@@ -123,6 +126,29 @@ class Landing extends Script.define({}) implements ScriptCallbacks {
     const { x, y, z } = this.body.linearVelocity
     this.onLand(Math.hypot(x - this.before[0], y - this.before[1], z - this.before[2]))
   }
+}
+
+/** The finishes a room can be given: each game's own look over the same models. */
+export const FINISHES = ['painted', 'icing', 'luminous'] as const
+export type Finish = (typeof FINISHES)[number]
+
+const FINISH_URL: Record<Finish, string> = { painted: paintUrl, icing: icingUrl, luminous: luminousUrl }
+
+/** How much glow each finish wants round what is bright: a luminous picture blooms, a painted one barely. */
+const FINISH_GLOW: Record<Finish, { readonly threshold: number; readonly weight: number; readonly kernel?: number }> = {
+  painted: { threshold: 0.72, weight: 0.3 },
+  icing: { threshold: 0.72, weight: 0.3 },
+  luminous: { threshold: 0.7, weight: 0.36, kernel: 88 },
+}
+
+/** The light a finish is told of: where the sun is, how golden the hour, how dark the night. Finishes that do not care ignore it. */
+export type FinishLight = {
+  /** A unit vector towards the sun (or moon) in the world, or null when there is none worth drawing. */
+  readonly towards: Place | null
+  /** 0 at noon, 1 at a sunset. */
+  readonly warmth: number
+  /** 0 in daylight, 1 deep in the night. */
+  readonly night: number
 }
 
 /** What the canvas has to be opened with, since it cannot be changed after. */
@@ -184,6 +210,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const camera = eye.getComponent(Camera)!
   const moveCamera = (dt: number) => {
     clock += dt
+    tellFinish()
     if (taken >= over) defocus()
     if (taken >= over && shaking === 0 && tipped === 0 && level) return
     level = tipped === 0
@@ -204,18 +231,55 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   }
 
   // The paint goes on when its shader has loaded. Without it the room is only less pretty.
-  app.assets
-    .loadAsync<ShaderAsset>(new URL(options.finish === 'icing' ? icingUrl : paintUrl, document.baseURI).href, { type: SHADER_ASSET_TYPE })
-    .then(
-      shader => {
-        if (eye.isDestroyed) return
-        const stack = eye.addComponent(PostProcessStack, { custom: [customEffect({ shader, values: {}, order: 5 })] })
-        stack.bloom.enabled = true
-        stack.bloom.threshold = 0.72
-        stack.bloom.weight = 0.3
-      },
-      () => undefined,
-    )
+  const finish: Finish = options.finish ?? 'painted'
+  let stack: PostProcessStack | null = null
+  let light: FinishLight = { towards: null, warmth: 0, night: 0 }
+  let told = ''
+  const tellFinish = () => {
+    if (!stack || finish !== 'luminous') return
+    const [sunX, sunY, sunSeen] = onScreen(light.towards)
+    const values = { sunX, sunY, sunSeen, warmth: light.warmth, night: light.night }
+    const key = Object.values(values)
+      .map(v => v.toFixed(3))
+      .join()
+    if (key === told) return // the same as last frame: nothing to send
+    told = key
+    stack.custom[0]!.values = values
+  }
+  /** Where a direction in the world falls on the picture, in shares of its width and height, and how plainly it is seen there. */
+  const onScreen = (towards: Place | null): [x: number, y: number, seen: number] => {
+    if (!towards) return [0.5, -1, 0]
+    const f = eye.transform.forward
+    const [fx, fy, fz] = [f.x, f.y, f.z]
+    // Right and up of the camera, from its forward and the world's up.
+    let [rx, ry, rz] = [fz, 0, -fx]
+    const rl = Math.hypot(rx, ry, rz) || 1
+    ;[rx, ry, rz] = [rx / rl, ry / rl, rz / rl]
+    const [ux, uy, uz] = [fy * rz - fz * ry, fz * rx - fx * rz, fx * ry - fy * rx]
+    const [dx, dy, dz] = towards
+    const ahead = dx * fx + dy * fy + dz * fz
+    if (ahead <= 0.02) return [0.5, -1, 0]
+    const half = Math.tan((camera.fov * Math.PI) / 360)
+    const aspect = app.renderer.surface ? app.renderer.surface.width / app.renderer.surface.height : 16 / 9
+    const x = 0.5 + (dx * rx + dy * ry + dz * rz) / ahead / (2 * half * aspect)
+    const y = 0.5 - (dx * ux + dy * uy + dz * uz) / ahead / (2 * half)
+    // Seen fully when on the picture, fading out over a picture's width beyond its edge.
+    const out = Math.max(0, Math.abs(x - 0.5) - 0.5, Math.abs(y - 0.5) - 0.5)
+    return [x, y, Math.max(0, 1 - out * 1.5) * Math.min(1, ahead * 4)]
+  }
+  app.assets.loadAsync<ShaderAsset>(new URL(FINISH_URL[finish], document.baseURI).href, { type: SHADER_ASSET_TYPE }).then(
+    shader => {
+      if (eye.isDestroyed) return
+      stack = eye.addComponent(PostProcessStack, { custom: [customEffect({ shader, values: {}, order: 5 })] })
+      const glow = FINISH_GLOW[finish]
+      stack.bloom.enabled = true
+      stack.bloom.threshold = glow.threshold
+      stack.bloom.weight = glow.weight
+      if (glow.kernel) stack.bloom.kernel = glow.kernel
+      told = ''
+    },
+    () => undefined,
+  )
 
   const loose = new Map<object | undefined, Loose>()
   const ray = createRay()
@@ -416,6 +480,9 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     },
     board: scenery.board,
     skyDome: scenery.skyDome,
+    finishLight: next => {
+      light = next
+    },
     under: (left, top) => {
       const canvas = app.renderer.surface
       if (!canvas || !camera.screenToRay(left * canvas.width, top * canvas.height, ray)) return null

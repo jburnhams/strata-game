@@ -3,6 +3,7 @@ import {
   altAzToUnit,
   dayAt,
   findPath,
+  finishLightOf,
   mixHex,
   placeForJob,
   SKY_PRESETS,
@@ -173,6 +174,26 @@ describe('dayAt', () => {
     const lowMoon = dayAt(900, { ...SKY_PRESETS.spring, lunarAgeDays: 14.8 })
     expect(lowMoon.skyColour).toBeTruthy()
     expect(dayAt(springSun.sunriseMinutes + 2, SKY_PRESETS.spring).sunColour).toMatch(/^#[0-9a-f]{6}$/)
+  })
+
+  it('derives finish light direction, warmth, and night factor from dayAt', () => {
+    const springSun = sunriseSunset(SKY_PRESETS.spring)
+    const noon = finishLightOf(dayAt(780, SKY_PRESETS.spring))
+    expect(noon.towards).not.toBeNull()
+    expect(noon.night).toBe(0)
+    expect(noon.warmth).toBeLessThan(0.1)
+
+    const sunset = finishLightOf(dayAt(springSun.sunsetMinutes - 5, SKY_PRESETS.spring))
+    expect(sunset.towards).not.toBeNull()
+    expect(sunset.warmth).toBeGreaterThan(0.6)
+
+    const moonlit = finishLightOf(dayAt(1320, SKY_PRESETS.spring))
+    expect(moonlit.towards).not.toBeNull()
+    expect(moonlit.night).toBe(1)
+
+    const moonless = finishLightOf(dayAt(240, SKY_PRESETS.winter))
+    expect(moonless.towards).toBeNull()
+    expect(moonless.night).toBe(1)
   })
 })
 

@@ -19,33 +19,49 @@ const CX = 120
 const CY = 120
 const RADIUS = 98
 
-const angleToMinutes = (dx: number, dy: number, step: number, base: number, halves: boolean): number => {
-  const rawDeg = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360
+const wrapDay = (minutes: number) => ((minutes % DAY) + DAY) % DAY
+
+const pointerDeg = (dx: number, dy: number) => ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360
+
+/** Snap a click on the dial to the nearest valid time, crossing 12 o'clock into the next half when shortest. */
+const snapClick = (deg: number, step: number, base: number): number => {
   if (step >= 60) {
-    const hour = Math.round((rawDeg / 360) * 12) % 12
-    return (halves && base >= HALF ? HALF : 0) + hour * 60
+    const targetHour = Math.round((deg / 360) * 12) % 12
+    const curHour = Math.floor((base % HALF) / 60)
+    let dHour = targetHour - curHour
+    if (dHour > 6) dHour -= 12
+    else if (dHour < -6) dHour += 12
+    return wrapDay(base + dHour * 60)
   }
-  const snapped = (Math.round(((rawDeg / 360) * 60) / step) * step) % 60
+  const snapped = (Math.round(((deg / 360) * 60) / step) * step) % 60
   let diff = snapped - (base % 60)
   if (diff > 30) diff -= 60
   else if (diff < -30) diff += 60
-  const span = halves ? DAY : HALF
-  return (((base + diff) % span) + span) % span
+  return wrapDay(base + diff)
+}
+
+/** Advance continuous minutes along a pointer drag so crossing 12 flips AM/PM automatically on every step size (including 30m and 60m). */
+const dragStep = (prevDeg: number, nextDeg: number, cont: number, step: number): { cont: number; minutes: number } => {
+  let dDeg = nextDeg - prevDeg
+  if (dDeg > 180) dDeg -= 360
+  else if (dDeg < -180) dDeg += 360
+  const nextCont = cont + (dDeg / 360) * (step >= 60 ? HALF : 60)
+  return { cont: nextCont, minutes: wrapDay(Math.round(nextCont / step) * step) }
 }
 
 export function ClockDial({ minutes, step, halves, disabled, visualHint, onChange }: ClockDialProps) {
-  const dragging = useRef(false)
+  const drag = useRef<{ deg: number; cont: number } | null>(null)
 
-  const modDay = ((minutes % 1440) + 1440) % 1440
+  const modDay = wrapDay(minutes)
   const minuteAngle = (modDay % 60) * 6
   const hourAngle = ((modDay % HALF) / HALF) * 360
   const isEvening = modDay >= HALF
 
-  const setFromPointer = (ev: PointerEvent<SVGSVGElement>) => {
+  const degFromPointer = (ev: PointerEvent<SVGSVGElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect()
     const x = ((ev.clientX - rect.left) / rect.width) * 240
     const y = ((ev.clientY - rect.top) / rect.height) * 240
-    onChange(angleToMinutes(x - CX, y - CY, step, modDay, halves))
+    return pointerDeg(x - CX, y - CY)
   }
 
   return (
@@ -77,15 +93,24 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
         data-testid="clock-dial"
         onPointerDown={ev => {
           if (disabled) return
-          dragging.current = true
           ev.currentTarget.setPointerCapture(ev.pointerId)
-          setFromPointer(ev)
+          const deg = degFromPointer(ev)
+          const next = snapClick(deg, step, modDay)
+          drag.current = { deg, cont: next }
+          onChange(next)
         }}
         onPointerMove={ev => {
-          if (dragging.current && !disabled) setFromPointer(ev)
+          if (!drag.current || disabled) return
+          const deg = degFromPointer(ev)
+          const moved = dragStep(drag.current.deg, deg, drag.current.cont, step)
+          drag.current = { deg, cont: moved.cont }
+          onChange(moved.minutes)
         }}
         onPointerUp={() => {
-          dragging.current = false
+          drag.current = null
+        }}
+        onPointerCancel={() => {
+          drag.current = null
         }}
       >
         <circle cx={CX} cy={CY} r={RADIUS + 8} fill="var(--color-background)" stroke="var(--color-border)" strokeWidth="6" />
@@ -114,8 +139,12 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
                 onClick={ev => {
                   ev.stopPropagation()
                   if (disabled) return
-                  const halfOffset = halves && isEvening ? HALF : 0
-                  onChange(halfOffset + (h % 12) * 60 + (modDay % 60))
+                  const targetHour = h % 12
+                  const curHour = Math.floor((modDay % HALF) / 60)
+                  let dHour = targetHour - curHour
+                  if (dHour > 6) dHour -= 12
+                  else if (dHour < -6) dHour += 12
+                  onChange(wrapDay(modDay + dHour * 60))
                 }}
               >
                 {h}
@@ -153,7 +182,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
           variant="outline"
           disabled={disabled}
           data-say={stepName(step, false)}
-          onClick={() => onChange(stepTime(modDay, -1, step, halves))}
+          onClick={() => onChange(stepTime(modDay, -1, step))}
         >
           −{step}m
         </Button>
@@ -162,7 +191,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
           variant="outline"
           disabled={disabled}
           data-say={stepName(step, true)}
-          onClick={() => onChange(stepTime(modDay, 1, step, halves))}
+          onClick={() => onChange(stepTime(modDay, 1, step))}
         >
           +{step}m
         </Button>
@@ -171,17 +200,11 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
           variant="outline"
           disabled={disabled}
           data-say={stepName(60, false)}
-          onClick={() => onChange(jumpHour(modDay, -1, halves))}
+          onClick={() => onChange(jumpHour(modDay, -1))}
         >
           −1h
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          data-say={stepName(60, true)}
-          onClick={() => onChange(jumpHour(modDay, 1, halves))}
-        >
+        <Button size="sm" variant="outline" disabled={disabled} data-say={stepName(60, true)} onClick={() => onChange(jumpHour(modDay, 1))}>
           +1h
         </Button>
       </div>
