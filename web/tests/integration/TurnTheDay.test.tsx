@@ -142,6 +142,10 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowUp' })
     fireEvent.keyDown(document.body, { key: 'ArrowDown' })
     expect(screen.getByTestId('clock-readout')).toHaveTextContent('12:00')
+    // With nothing focused: the keys are heard on the window.
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    expect(screen.getByTestId('clock-readout')).toHaveTextContent('1:00')
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
 
     // Drag clock face pointer to 3 o'clock area.
     const dial = screen.getByTestId('clock-dial')

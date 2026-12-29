@@ -6,6 +6,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
 
+## 2026-12-29 (One copy of what the games repeated)
+
+**The games' between-level pages, server-fault notices and keyboard listening are each written once.** Asked: abstract out common code from all, to prevent duplication.
+
+- **new** `web/src/chapters/BookPages.tsx`: the map of chapters or the next splash screen, for Cube Cakes, Potion Shop, Freight Shift and Turn the Day.
+- **new** `web/src/chapters/PlayNotices.tsx`: the levels did not come, surprises did not arrive, a result was not saved. Turn the Day's two buttons are now the usual size.
+- **new** `web/src/screens/keys.ts`: `useKeys` for the six games that each added the same listener, `doKey` and `forButton`.
+
 ## 2026-12-29 (Turn the Day: luminous look and automatic AM/PM)
 
 **A dedicated lighting-focused look and smooth clock wrapping.** Asked: give Turn the Day its own more artistic look suited to sunlight and sunsets (picked `luminous`), and switch AM/PM automatically when incrementing or dragging clock hands past 12.
@@ -29,6 +37,14 @@ texture from our own leaf models that blends into them, and make the solid shape
   `generators/canopy.py`).
 - `web/openapi.json`, `web/src/api.generated.ts`, tests; `docs/screenshots/hedge-texture*.png`.
 - Not in the static edition, which does not publish the maze's Etch hedge models either.
+
+## 2026-12-29 (Freight Shift: Pip guides the first van)
+
+**A first-time player is shown how to load a van, doing each step themselves.** Asked: the tutorial first.
+
+- **new** `web/src/games/freight-shift/lesson.ts`: Pip's lines and steps for a job of two things.
+- `FreightShiftView.tsx`, `voice.ts`: the lesson runs until Dispatch or Skip, and only what Pip asks for works.
+- `web/tests/integration/FreightShift.test.tsx`, `README.md`, `docs/overview.md`: to match.
 
 ## 2026-12-29 (Market World W2b & W4: districts, unified floorplans, chunking, and game links)
 

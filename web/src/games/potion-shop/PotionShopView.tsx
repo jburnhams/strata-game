@@ -3,13 +3,13 @@
 import { FlaskConical, Hand } from 'lucide-react'
 import { type PointerEvent, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Button } from 'strata-react'
-import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
+import { BookOverlay, PlayNotices, useBookPlay } from '../../chapters'
 import { createActs, type Act, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
 import { STATIC } from '../../publish'
 import { GamePage } from '../../screens/GamePage'
+import { doKey, forButton, useKeys } from '../../screens/keys'
 import { Loading } from '../../screens/Loading'
-import { Notice } from '../../screens/Notice'
-import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
+import { Narration, SayThings, Spoken } from '../../speech'
 import { Tutorial, useTaught } from '../../tutorial'
 import type { GameComponentProps } from '../registry'
 import { soundUrls } from './assets'
@@ -378,8 +378,8 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
     setChosen(next)
     named.current!(NAMES[jars[next]!])
   }
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.target instanceof HTMLElement && event.target.closest('button') && (event.key === 'Enter' || event.key === ' ')) return
+  useKeys(event => {
+    if (forButton(event)) return
     const keys: Partial<Record<string, () => void>> = {
       ArrowLeft: () => pouring && choose(chosen + jars.length - 1),
       ArrowRight: () => pouring && choose(chosen + 1),
@@ -394,16 +394,8 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
       ' ': () => order && phase === 'pouring' && closed === null && ask(order),
       Enter: () => serve(),
     }
-    const does = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
-    if (!does) return
-    event.preventDefault()
-    does()
+    doKey(keys, event)
   })
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => onKey(event)
-    window.addEventListener('keydown', listen)
-    return () => window.removeEventListener('keydown', listen)
-  }, [])
 
   const poke = (event: PointerEvent) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -566,36 +558,16 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
               </p>
             )
           )}
-          {over && (
-            <div className="absolute inset-0 p-2" onPointerDown={event => event.stopPropagation()}>
-              <SayButtons muted={muted}>
-                {showingMap ? (
-                  <ChapterMap book={play.book!} praise={play.praise} muted={muted} onFresh={surprise} busy={play.starting} />
-                ) : (
-                  // The picture is the shop itself, behind it.
-                  <ChapterSplash chapter={CHAPTERS[showing!]!} at={showing!} muted={muted} onGo={play.begin}>
-                    {null}
-                  </ChapterSplash>
-                )}
-              </SayButtons>
-            </div>
-          )}
+          {over && <BookOverlay play={play} chapters={CHAPTERS} showing={showing} muted={muted} onFresh={surprise} />}
           <p aria-live="polite" className="sr-only">
             {pouring && order && `${reads(order.jug, total(jug))} ${order.stove ? reads(order.stove, jug.warmth, 'The thermometer') : ''}`}
           </p>
-          {play.failed && (
-            <Notice text="The shop is shut. The orders did not come.">
-              <Button onClick={play.retry}>Try again</Button>
-            </Notice>
-          )}
-          {play.refused && showingMap && <Notice text="The surprises did not arrive. Try again." />}
-          {play.unsaved && (
-            <Notice text="That order was not saved.">
-              <Button variant="outline" onClick={play.unsaved}>
-                Save it again
-              </Button>
-            </Notice>
-          )}
+          <PlayNotices
+            play={play}
+            shut="The shop is shut. The orders did not come."
+            unsaved="That order was not saved."
+            surprises={showingMap}
+          />
         </GamePage>
       </SayThings>
     </Narration>
