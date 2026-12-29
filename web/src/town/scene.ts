@@ -2,7 +2,7 @@
 // Loads Etch models when approved and always supplies charming plain-shape fallbacks so games run offline.
 
 import { etchModelUrl } from '../api'
-import type { Block, FinishLight, Lamp, Room, View } from '../engine'
+import { type Block, createLodController, type DetailLevel, type FinishLight, type Lamp, lowSpec, type Room, type View } from '../engine'
 import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astronomy'
 import { type BakeryMode, createBakeryStage, queueUrls } from './bakery'
 import { dayAt, type DayLight } from './day'
@@ -165,10 +165,16 @@ function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Ve
 
 const WALKER = () => etchModelUrl('fox shopper', 'standing')
 
+/** Plain Etch props in Turn the Day that support distance-based LOD copies (`full`..`speck`). */
+const LOD_PROPS = new Set(['duck', 'oak', 'owl', 'ferry'])
+const LOD_LEVELS: readonly DetailLevel[] = ['full', 'medium', 'low', 'tiny', 'speck']
+
 /** Every model the town asks Etch for, beside the bakery's own. */
 export const townUrls = (town: TownDocument) => [
   ...town.buildings.filter(b => b.building_type !== 'bakery').map(b => etchModelUrl(b.asset.etch_name, b.asset.variant)),
-  ...town.props.map(({ etch_name }) => etchModelUrl(etch_name)),
+  ...town.props.flatMap(({ etch_name }) =>
+    LOD_PROPS.has(etch_name) ? LOD_LEVELS.map(level => etchModelUrl(etch_name, '', level)) : [etchModelUrl(etch_name)],
+  ),
   ...queueUrls(),
   WALKER(),
 ]
@@ -205,6 +211,8 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     })
   }
 
+  const lod = createLodController(room)
+  const finest: DetailLevel = lowSpec() ? 'medium' : 'full'
   let currentMinutes = 480
   let turnHands = (_minutes: number) => {}
   const standing: { b: PlacedBuilding; model: Block }[] = []
@@ -235,12 +243,20 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   for (const { etch_name, at, turn, scale, plain } of town.props) {
-    room.model(etchModelUrl(etch_name), {
-      at,
-      turn,
-      scale,
-      instead: on => room.add(plain.shape, { colour: plain.colour, at: [0, plain.size[1] / 2, 0], size: plain.size, on }),
-    })
+    const instead = (on: Block) => room.add(plain.shape, { colour: plain.colour, at: [0, plain.size[1] / 2, 0], size: plain.size, on })
+    if (LOD_PROPS.has(etch_name)) {
+      lod.add({
+        at,
+        turn,
+        scale,
+        supportsLod: true,
+        finest,
+        urlFor: level => etchModelUrl(etch_name, '', level),
+        instead,
+      })
+    } else {
+      room.model(etchModelUrl(etch_name), { at, turn, scale, instead })
+    }
   }
   // The owl sits on a post by its tree.
   room.add('post', { colour: '#6b4d33', at: [-25, 0.9, 8.2], size: [0.4, 1.8, 0.4] })
@@ -328,7 +344,9 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const lookAtView = (view: View, seconds: number) => {
     currentView = view
     room.look(view, seconds)
-    skyRig.update(currentLight, seconds === 0 ? view.from : cameraEye())
+    const eye = seconds === 0 ? view.from : cameraEye()
+    skyRig.update(currentLight, eye)
+    lod.update(eye)
   }
 
   const focusPlace = (placeId: string, seconds = 0.5) => {
@@ -376,8 +394,10 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   const step = (dt: number) => {
-    skyRig.update(currentLight, cameraEye())
+    const eye = cameraEye()
+    skyRig.update(currentLight, eye)
     room.finishLight(finishLightOf(currentLight))
+    lod.update(eye)
     bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, dt)
   }
 
