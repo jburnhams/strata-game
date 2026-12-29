@@ -43,5 +43,5 @@ it('does nothing without WebGPU, and listens to an adapter once', async () => {
   reportGpuFaults(adapter as unknown as GPUAdapter, log)
   await expect(adapter.requestDevice()).rejects.toThrow('no memory')
   expect(log).toHaveBeenCalledTimes(1)
-  expect(log.mock.calls[0]![1]).toContain('device refused: no memory')
+  expect(log.mock.calls[0]![1]).toContain('device refused: Error: no memory')
 })

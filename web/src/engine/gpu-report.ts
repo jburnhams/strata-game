@@ -26,7 +26,7 @@ export function reportGpuFaults(adapter = globalThis.GPUAdapter?.prototype, log:
     try {
       device = await request.call(this, descriptor)
     } catch (error) {
-      said(`device refused: ${(error instanceof Error ? error.message : String(error)).slice(0, 300)}`)
+      said(`device refused: ${String(error).slice(0, 300)}`)
       throw error
     }
     // The same fault comes with every picture, so only the first few of a device are sent.
