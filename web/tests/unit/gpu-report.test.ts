@@ -27,7 +27,11 @@ describe('reportGpuFaults', () => {
 })
 
 it('names the window size without digits', () => {
-  expect([screenSize(3840, 1), screenSize(2560, 1), screenSize(1280, 1)]).toEqual(['a four-K window', 'a wide window', 'an ordinary window'])
+  expect([screenSize(3840, 1), screenSize(2560, 1), screenSize(1280, 1)]).toEqual([
+    'a four-K window',
+    'a wide window',
+    'an ordinary window',
+  ])
   expect(screenSize()).toBe('an ordinary window')
 })
 
