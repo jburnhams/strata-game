@@ -55,6 +55,11 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     setHelped(0)
     say(asks(next))
   })
+  // Before the welcome below: where one render both ends a test and brings the next job, `van` is still the last
+  // job's, so it is drawn while the depot is still on that job, and the welcome then clears it.
+  useEffect(() => {
+    if (!testing) depot?.show(van)
+  }, [depot, van, testing])
   useEffect(() => {
     if (!depot) return
     if (job) return welcome(depot, job)
@@ -67,10 +72,6 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       setVan(EMPTY)
     }
   }, [depot, job, showing])
-  useEffect(() => {
-    if (!testing) depot?.show(van)
-    // Not on a new job: `van` is still the last one's then, and the two may share piece ids.
-  }, [depot, van, testing])
 
   const editable = playing && !testing && !sent
   /** A finished edit: the load as it was is kept to go back to. */
