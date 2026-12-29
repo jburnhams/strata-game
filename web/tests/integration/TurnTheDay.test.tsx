@@ -8,7 +8,8 @@ import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { ClockDial } from '../../src/games/turn-the-day/ClockDial'
 import { type Day, formatClock } from '../../src/games/turn-the-day/rules'
 import { TurnTheDayView } from '../../src/games/turn-the-day/TurnTheDayView'
-import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunFails, worldTurnTheDaySliceError } from '../../src/mocks/handlers'
+import sliceJson from '../../src/town/turn-the-day-slice.json'
 import made from '../../src/mocks/turn-the-day-runs.json'
 import { openTown, TURN_THE_DAY_TOWN } from '../../src/town'
 import { act, openApp, screen, waitFor } from '../utils/render'
@@ -805,5 +806,27 @@ describe('Turn the Day', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('fetches the read-only Market World slice live and falls back cleanly when unreachable', async () => {
+    let sliceHits = 0
+    server.use(
+      http.get('*/api/world/slices/turn-the-day', () => {
+        sliceHits += 1
+        return HttpResponse.json(sliceJson)
+      }),
+    )
+    const live = renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
+      route: '/?player=2',
+    })
+    expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
+    expect(sliceHits).toBeGreaterThanOrEqual(1)
+    live.unmount()
+
+    server.use(worldTurnTheDaySliceError)
+    renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
+      route: '/?player=2',
+    })
+    expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
   })
 })

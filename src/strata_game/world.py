@@ -234,9 +234,44 @@ class WorldInteriorPayload(ApiModel):
     notes: str = ""
 
 
+class WorldSliceBuildingStyle(ApiModel):
+    """Fallback exterior paint colours for a game-slice building."""
+
+    wall_colour: str
+    roof_colour: str
+
+
+class WorldPropPlainFallback(ApiModel):
+    """Plain-shape fallback geometry for a game-slice prop when its Etch model is unavailable."""
+
+    shape: Literal["box", "ball", "cone", "post"]
+    colour: str
+    size: Vec3
+
+
+class WorldSlicePropMeta(ApiModel):
+    """Scale and plain-shape fallback paired with a game-slice `PlacedProp`."""
+
+    scale: float = Field(default=1.0, gt=0.0)
+    plain: WorldPropPlainFallback
+
+
 WORLD_ID = "market-town"
 WORLD_REVISION = "v1"
 DEFAULT_CHUNK_SIZE_M = 32.0
+
+
+class WorldTurnTheDaySlice(ApiModel):
+    """Read-only Market World slice backing *Turn the Day* in canonical RH Y-up metres."""
+
+    world_id: str = WORLD_ID
+    world_revision: str = WORLD_REVISION
+    game_slug: str = "turn-the-day"
+    frame: CoordinateFrame = Field(default_factory=CoordinateFrame)
+    town: TownDocument
+    building_styles: dict[str, WorldSliceBuildingStyle]
+    prop_meta: dict[str, WorldSlicePropMeta]
+
 
 _DISTRICT_DEFS: tuple[tuple[str, str, str], ...] = (
     ("market_square", "Market Square", "Clock Tower square, shops, market stall, and original cottages."),
@@ -1879,8 +1914,461 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
     }
 
 
+def _ttd_building(
+    bldg_id: str,
+    label: str,
+    building_type: str,
+    x: float,
+    z: float,
+    size_m: Vec3,
+    wall_colour: str,
+    roof_colour: str,
+    etch_name: str,
+    variant: str,
+    unlock_level: int,
+    yaw_deg: float = 0.0,
+) -> tuple[TownLot, PlacedBuilding, WorldSliceBuildingStyle]:
+    lot_id = f"lot_{bldg_id}"
+    lot = TownLot(id=lot_id, x=x, z=z, width_m=size_m[0], depth_m=size_m[2], yaw_deg=yaw_deg, unlock_level=unlock_level)
+    door_z = z + size_m[2] * 0.5
+    building = PlacedBuilding(
+        id=bldg_id,
+        label=label,
+        building_type=building_type,
+        lot_id=lot_id,
+        x=x,
+        y=0.0,
+        z=z,
+        yaw_deg=yaw_deg,
+        size_m=size_m,
+        asset=AssetRef(etch_name=etch_name, variant=variant, generator_kind="building", generator_type=building_type),
+        door_world=(x, 0.0, door_z),
+        stand_spot=(x, 0.0, door_z + 1.4),
+        camera_spot=(x - 4.0, 8.0, door_z + 12.0),
+        unlock_level=unlock_level,
+    )
+    style = WorldSliceBuildingStyle(wall_colour=wall_colour, roof_colour=roof_colour)
+    return lot, building, style
+
+
+def _ttd_prop(
+    prop_id: str,
+    etch_name: str,
+    at: Vec3,
+    yaw_deg: float,
+    scale: float,
+    shape: Literal["box", "ball", "cone", "post"],
+    colour: str,
+    size: Vec3,
+) -> tuple[PlacedProp, WorldSlicePropMeta]:
+    prop_type = etch_name.replace(" ", "_")
+    placed = PlacedProp(
+        id=prop_id,
+        label=etch_name.title(),
+        prop_type=prop_type,
+        x=at[0],
+        y=at[1],
+        z=at[2],
+        yaw_deg=yaw_deg,
+        size_m=size,
+        asset=AssetRef(etch_name=etch_name, variant="", generator_kind="street_prop", generator_type=prop_type),
+    )
+    meta = WorldSlicePropMeta(scale=scale, plain=WorldPropPlainFallback(shape=shape, colour=colour, size=size))
+    return placed, meta
+
+
+def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
+    """Build the read-only *Turn the Day* slice (`turn_the_day`) in canonical RH Y-up metres (+X East, +Y Up, +Z South)."""
+    patches = [
+        TerrainPatch(name="ground", surface="grass", x=0.0, z=0.0, width_m=64.0, depth_m=44.0, y=-0.05),
+        TerrainPatch(name="square", surface="cobble", x=0.0, z=2.0, width_m=18.0, depth_m=14.0, y=0.02, zone="civic"),
+        TerrainPatch(name="high_street", surface="road", x=0.0, z=-7.0, width_m=48.0, depth_m=4.0, y=0.03),
+        TerrainPatch(name="park", surface="park", x=20.0, z=2.0, width_m=14.0, depth_m=14.0, y=0.01, zone="park"),
+        TerrainPatch(name="pitch", surface="pitch", x=20.0, z=5.5, width_m=9.0, depth_m=5.5, y=0.02, zone="park"),
+        TerrainPatch(name="track", surface="road", x=-22.0, z=9.4, width_m=13.0, depth_m=1.8, y=0.02),
+        TerrainPatch(name="river", surface="water", x=0.0, z=16.0, width_m=64.0, depth_m=6.0, y=-0.04),
+        TerrainPatch(name="bridge", surface="bridge", x=0.0, z=16.0, width_m=4.5, depth_m=6.8, y=0.14),
+    ]
+    nodes = [
+        NetworkNode(id="sq_center", x=0.0, z=4.5, kind="junction"),
+        NetworkNode(id="sq_east", x=-3.5, z=0.0, kind="junction"),
+        NetworkNode(id="cross", x=0.0, z=-7.0, kind="crossing"),
+        NetworkNode(id="hs_w", x=12.0, z=-7.0, kind="junction"),
+        NetworkNode(id="hs_e", x=-12.0, z=-7.0, kind="junction"),
+        NetworkNode(id="hs_far_e", x=-18.5, z=-7.0, kind="junction"),
+        NetworkNode(id="park_entry", x=13.0, z=2.0, kind="junction"),
+        NetworkNode(id="park_pond", x=22.0, z=-1.0, kind="stop"),
+        NetworkNode(id="park_pitch", x=20.0, z=5.5, kind="stop"),
+        NetworkNode(id="owl_perch", x=24.0, z=9.0, kind="stop"),
+        NetworkNode(id="door_bakery", x=10.0, z=-10.0, kind="door"),
+        NetworkNode(id="door_school", x=0.0, z=-10.0, kind="door"),
+        NetworkNode(id="door_post", x=-10.0, z=-10.0, kind="door"),
+        NetworkNode(id="door_potion", x=-18.5, z=-10.0, kind="door"),
+        NetworkNode(id="door_library", x=6.8, z=2.0, kind="door"),
+        NetworkNode(id="lib_south_e", x=6.8, z=6.0, kind="junction"),
+        NetworkNode(id="lib_south_w", x=13.0, z=6.0, kind="junction"),
+        NetworkNode(id="door_theatre", x=-6.7, z=2.0, kind="door"),
+        NetworkNode(id="the_south_w", x=-6.7, z=6.5, kind="junction"),
+        NetworkNode(id="the_south_e", x=-13.5, z=6.5, kind="junction"),
+        NetworkNode(id="door_station", x=-16.0, z=7.0, kind="door"),
+        NetworkNode(id="landing", x=5.0, z=12.6, kind="landing"),
+    ]
+    edges = [
+        NetworkEdge(id="e_sq_east", start="sq_center", end="sq_east", kind="footpath", width_m=2.5),
+        NetworkEdge(id="e_east_cross", start="sq_east", end="cross", kind="footpath", width_m=2.5),
+        NetworkEdge(id="e_hs_w", start="hs_w", end="cross", kind="road", width_m=4.0),
+        NetworkEdge(id="e_hs_e", start="cross", end="hs_e", kind="road", width_m=4.0),
+        NetworkEdge(id="e_hs_far_e", start="hs_e", end="hs_far_e", kind="road", width_m=4.0),
+        NetworkEdge(id="e_potion", start="hs_far_e", end="door_potion", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_bakery", start="hs_w", end="door_bakery", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_school", start="cross", end="door_school", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_post", start="hs_e", end="door_post", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_sq_lib", start="sq_center", end="door_library", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_sq_the", start="sq_center", end="door_theatre", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_lib_se", start="door_library", end="lib_south_e", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_lib_sw", start="lib_south_e", end="lib_south_w", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_lib_park", start="lib_south_w", end="park_entry", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_park_pond", start="park_entry", end="park_pond", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_park_pitch", start="park_entry", end="park_pitch", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_pitch_owl", start="park_pitch", end="owl_perch", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_the_sw", start="door_theatre", end="the_south_w", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_the_se", start="the_south_w", end="the_south_e", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_the_sta", start="the_south_e", end="door_station", kind="footpath", width_m=2.0),
+        NetworkEdge(id="e_sq_land", start="sq_center", end="landing", kind="footpath", width_m=2.0),
+    ]
+    building_entries = [
+        _ttd_building(
+            "clock_tower",
+            "Clock Tower",
+            "clock_tower",
+            0.0,
+            0.0,
+            (3.6, 11.2, 3.6),
+            "#dfd5c2",
+            "#4c5460",
+            "clock tower",
+            "",
+            1,
+        ),
+        _ttd_building(
+            "bakery", "Bakery", "bakery", 10.0, -13.0, (5.4, 4.8, 4.2), "#d49a6a", "#8c4b39", "bakery", "", 1
+        ),
+        _ttd_building(
+            "school", "School", "school", 0.0, -13.5, (6.8, 5.2, 4.6), "#b86c52", "#4b5563", "school", "town", 1
+        ),
+        _ttd_building(
+            "post_office",
+            "Post Office",
+            "post_office",
+            -10.0,
+            -13.0,
+            (5.2, 4.6, 4.2),
+            "#c89b60",
+            "#515b66",
+            "post office",
+            "town",
+            2,
+        ),
+        _ttd_building(
+            "potion_shop",
+            "Bramble's Potion Shop",
+            "potion_shop",
+            -18.5,
+            -13.0,
+            (5.6, 4.8, 4.5),
+            "#6f5a7e",
+            "#3e3552",
+            "potion shop",
+            "",
+            1,
+        ),
+        _ttd_building(
+            "library",
+            "Library",
+            "library",
+            10.0,
+            2.0,
+            (5.2, 4.9, 4.4),
+            "#dfd8c8",
+            "#525c68",
+            "library",
+            "town",
+            3,
+            -90.0,
+        ),
+        _ttd_building(
+            "theatre", "Theatre", "theatre", -10.0, 2.0, (5.8, 5.6, 4.6), "#e8dcc4", "#9e4c36", "theatre", "", 4, 90.0
+        ),
+        _ttd_building(
+            "station", "Station", "station", -16.0, 4.0, (6.0, 4.6, 4.0), "#a85a40", "#4d535c", "station", "town", 5
+        ),
+        _ttd_building(
+            "market_stall",
+            "Market Stall",
+            "market_stall",
+            -5.2,
+            -2.5,
+            (3.2, 2.7, 2.2),
+            "#caa06a",
+            "#b83f35",
+            "market stall",
+            "",
+            6,
+        ),
+        _ttd_building(
+            "bandstand", "Bandstand", "bandstand", 17.0, -2.5, (3.8, 3.6, 3.8), "#d8d0c0", "#8f4f3c", "bandstand", "", 7
+        ),
+        _ttd_building(
+            "cottage", "Cottages", "cottage", 18.0, -13.0, (4.6, 4.0, 3.8), "#e2d7c2", "#8f6b42", "cottage", "town", 8
+        ),
+        _ttd_building(
+            "boathouse", "Boathouse", "boathouse", 10.0, 12.2, (4.4, 3.8, 3.4), "#9b6443", "#6b727a", "boathouse", "", 9
+        ),
+    ]
+    lots = [lot for lot, _, _ in building_entries]
+    buildings = [b for _, b, _ in building_entries]
+    building_styles = {b.id: style for _, b, style in building_entries}
+    building_ids = set(building_styles)
+
+    lamp_coords: tuple[Vec3, ...] = (
+        (6.5, 0.0, -4.5),
+        (-6.5, 0.0, -4.5),
+        (6.5, 0.0, 7.5),
+        (-6.5, 0.0, 7.5),
+    )
+    props: list[PlacedProp] = [
+        PlacedProp(id=f"lamp_{i}", label=f"Lamp {i}", prop_type="lamp", x=lx, y=ly, z=lz, asset=None)
+        for i, (lx, ly, lz) in enumerate(lamp_coords, start=1)
+    ]
+    prop_meta: dict[str, WorldSlicePropMeta] = {}
+    scene_props = [
+        _ttd_prop("duck_pond", "duck pond", (26.6, 0.0, -1.0), 0.0, 0.9, "box", "#4c80a8", (5.0, 0.2, 4.0)),
+        _ttd_prop("duck_1", "duck", (26.0, 0.12, -0.4), -70.0, 2.0, "ball", "#f0e6cf", (0.5, 0.6, 0.8)),
+        _ttd_prop("duck_2", "duck", (27.4, 0.12, -1.3), -130.0, 2.0, "ball", "#f0e6cf", (0.5, 0.6, 0.8)),
+        _ttd_prop("football_goal_w", "football goal", (24.3, 0.0, 5.5), -90.0, 1.1, "box", "#f4f1e8", (0.2, 2.0, 3.4)),
+        _ttd_prop("football_goal_e", "football goal", (15.7, 0.0, 5.5), 90.0, 1.1, "box", "#f4f1e8", (0.2, 2.0, 3.4)),
+        _ttd_prop("oak", "oak", (26.8, 0.0, 10.0), 0.0, 0.6, "cone", "#4d7a3a", (4.5, 6.0, 4.5)),
+        _ttd_prop("owl", "owl", (25.0, 1.8, 8.2), -180.0, 3.0, "ball", "#8a6b4a", (0.8, 1.2, 0.8)),
+        _ttd_prop("ferry", "ferry", (6.4, -0.1, 16.2), -90.0, 0.28, "box", "#c9543c", (7.0, 1.6, 2.6)),
+        _ttd_prop("steam_train", "steam train", (-20.8, 0.05, 9.4), -90.0, 0.8, "box", "#2f6a4e", (4.8, 2.6, 2.0)),
+    ]
+    for placed_prop, meta in scene_props:
+        props.append(placed_prop)
+        prop_meta[placed_prop.id] = meta
+
+    def _place(
+        place_id: str,
+        label: str,
+        target_id: str,
+        approach_node_id: str,
+        stand_spot: Vec3,
+        camera_spot: Vec3,
+        camera_look_at: Vec3,
+        bell_note: str,
+        jobs: tuple[str, ...],
+    ) -> TownPlace:
+        return TownPlace(
+            id=place_id,
+            label=label,
+            target_id=target_id,
+            lot_id=f"lot_{target_id}" if target_id in building_ids else None,
+            approach_node_id=approach_node_id,
+            stand_spots=(stand_spot,),
+            camera_spot=camera_spot,
+            camera_look_at=camera_look_at,
+            bell_note=bell_note,
+            jobs=jobs,
+            game="turn-the-day",
+        )
+
+    places = {
+        p.id: p
+        for p in (
+            _place(
+                "bakery",
+                "Bakery",
+                "bakery",
+                "door_bakery",
+                (10.0, 0.0, -9.8),
+                (6.2, 3.8, -0.8),
+                (10.0, 1.5, -8.5),
+                "C4",
+                ("The bakery opens",),
+            ),
+            _place(
+                "milk_stand",
+                "Cottages",
+                "cottage",
+                "hs_w",
+                (18.0, 0.0, -10.0),
+                (14.0, 5.0, 3.5),
+                (16.8, 2.1, -11.0),
+                "D4",
+                ("The milk comes", "Breakfast", "Tea", "Bath time", "Bedtime"),
+            ),
+            _place(
+                "school",
+                "School",
+                "school",
+                "door_school",
+                (0.0, 0.0, -9.8),
+                (-1.5, 4.5, 2.0),
+                (0.0, 2.6, -12.0),
+                "E4",
+                ("School starts", "Lunch", "School ends"),
+            ),
+            _place(
+                "post_office",
+                "Post Office",
+                "post_office",
+                "door_post",
+                (-10.0, 0.0, -9.8),
+                (-6.5, 4.5, 1.2),
+                (-10.0, 2.4, -11.5),
+                "F4",
+                ("The post goes out",),
+            ),
+            _place(
+                "potion_shop",
+                "Potion Shop",
+                "potion_shop",
+                "door_potion",
+                (-18.5, 0.0, -9.8),
+                (-15.5, 3.6, -1.8),
+                (-18.5, 1.5, -10.5),
+                "C5",
+                (),
+            ),
+            _place(
+                "market_stall",
+                "Market",
+                "market_stall",
+                "sq_center",
+                (-5.2, 0.0, 0.2),
+                (-6.0, 3.2, 5.5),
+                (-5.2, 1.2, -2.0),
+                "G4",
+                ("The market opens",),
+            ),
+            _place(
+                "library",
+                "Library",
+                "library",
+                "door_library",
+                (6.5, 0.0, 2.0),
+                (-2.6, 4.5, 2.7),
+                (8.5, 2.4, 2.0),
+                "A4",
+                ("The library opens",),
+            ),
+            _place(
+                "bandstand",
+                "Bandstand",
+                "bandstand",
+                "park_entry",
+                (17.0, 0.0, 0.5),
+                (19.5, 4.0, 8.0),
+                (16.5, 1.7, -2.5),
+                "B4",
+                ("The band practises",),
+            ),
+            _place(
+                "duck_pond",
+                "Duck Pond",
+                "park_pond",
+                "park_pond",
+                (22.0, 0.0, -1.0),
+                (18.0, 4.2, 2.8),
+                (24.8, 0.8, -1.0),
+                "C5",
+                ("The ducks are fed",),
+            ),
+            _place(
+                "football_pitch",
+                "Pitch",
+                "park_pitch",
+                "park_pitch",
+                (20.0, 0.0, 5.5),
+                (20.0, 6.0, -6.0),
+                (20.0, 0.8, 5.5),
+                "D5",
+                ("Football",),
+            ),
+            _place(
+                "station",
+                "Station",
+                "station",
+                "door_station",
+                (-16.0, 0.0, 7.2),
+                (-14.0, 5.0, 18.5),
+                (-17.5, 1.8, 5.5),
+                "E5",
+                ("The train goes",),
+            ),
+            _place(
+                "landing",
+                "Landing",
+                "boathouse",
+                "landing",
+                (5.0, 0.0, 12.6),
+                (1.0, 4.5, 4.0),
+                (6.6, 1.3, 14.5),
+                "F5",
+                ("The ferry sails",),
+            ),
+            _place(
+                "theatre",
+                "Theatre",
+                "theatre",
+                "door_theatre",
+                (-6.5, 0.0, 2.0),
+                (2.7, 4.5, 2.7),
+                (-8.5, 2.4, 2.0),
+                "G5",
+                ("The show starts",),
+            ),
+            _place(
+                "square",
+                "Square",
+                "clock_tower",
+                "sq_center",
+                (0.0, 0.0, 4.5),
+                (0.0, 9.5, 28.0),
+                (0.0, 8.6, 0.0),
+                "A5",
+                ("The street lamps come on",),
+            ),
+            _place(
+                "owl_tree",
+                "Owl Tree",
+                "owl_perch",
+                "owl_perch",
+                (24.0, 0.0, 9.0),
+                (29.0, 3.5, 1.0),
+                (25.2, 2.5, 9.4),
+                "B5",
+                ("The owl goes to bed", "The owl gets up"),
+            ),
+        )
+    }
+
+    town = TownDocument(
+        id="turn_the_day",
+        name="Clock Tower Square",
+        grid=TownGrid(tile_m=4.0, width_tiles=16, depth_tiles=11, patches=patches),
+        network=TownNetwork(nodes=nodes, edges=edges),
+        lots=lots,
+        buildings=buildings,
+        props=props,
+        places=places,
+        environment=TownEnvironment(overview_camera_pos=(0.0, 12.5, -42.0), overview_camera_look_at=(0.0, 7.5, 4.0)),
+    )
+    return WorldTurnTheDaySlice(town=town, building_styles=building_styles, prop_meta=prop_meta)
+
+
 _DEFAULT_DISTRICT = build_district_slice(complexity=3, seed=0)
 _INTERIORS = _build_interiors()
+_TURN_THE_DAY_SLICE = build_turn_the_day_slice()
 
 
 def parse_chunk_coords(raw: str) -> list[tuple[int, int]]:
@@ -1936,3 +2424,8 @@ def get_building_interior(building_id: str) -> WorldInteriorPayload:
     if interior is None:
         raise ValueError(f"{building.label} has no enterable interior yet.")
     return interior.model_copy(deep=True)
+
+
+def get_turn_the_day_slice() -> WorldTurnTheDaySlice:
+    """Return a deep copy of the read-only *Turn the Day* Market World slice."""
+    return _TURN_THE_DAY_SLICE.model_copy(deep=True)

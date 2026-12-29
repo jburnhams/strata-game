@@ -8,10 +8,13 @@ import {
   placeForJob,
   SKY_PRESETS,
   skyAt,
+  sliceToTownDocument,
   STAR_CATALOG,
   sunriseSunset,
   TURN_THE_DAY_TOWN,
 } from '../../src/town'
+import type { WorldTurnTheDaySlice } from '../../src/api'
+import rawTurnTheDaySlice from '../../src/town/turn-the-day-slice.json'
 
 const ALL_21_JOBS = [
   'The bakery opens',
@@ -207,6 +210,21 @@ describe('dayAt', () => {
 })
 
 describe('TURN_THE_DAY_TOWN and findPath', () => {
+  it('converts canonical RH Y-up Market World slice coordinates cleanly without negative zero', () => {
+    const converted = sliceToTownDocument(rawTurnTheDaySlice as unknown as WorldTurnTheDaySlice)
+    const tower = converted.buildings.find(b => b.id === 'clock_tower')!
+    const library = converted.buildings.find(b => b.id === 'library')!
+    const theatre = converted.buildings.find(b => b.id === 'theatre')!
+    expect(Object.is(tower.x, 0)).toBe(true)
+    expect(Object.is(tower.y, 0)).toBe(true)
+    expect(Object.is(tower.yaw_deg, 0)).toBe(true)
+    expect([library.x, library.yaw_deg]).toEqual([-10, 90])
+    expect([theatre.x, theatre.yaw_deg]).toEqual([10, -90])
+    expect(converted.lamps).toHaveLength(4)
+    expect(converted.props).toHaveLength(9)
+    expect(converted.places.bakery!.stand_spot).toEqual([-10, 0, -9.8])
+  })
+
   it('keeps all footpath nodes and edges clear of rotated fallback building footprints', () => {
     const insideBuilding = (x: number, z: number) =>
       TURN_THE_DAY_TOWN.buildings.find(b => {

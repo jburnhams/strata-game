@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Market World W4: Turn the Day read-only slice)
+
+**Moves *Turn the Day* off its hardcoded town constant onto a read-only Market World slice.**
+
+- `src/strata_game/world.py`, `src/strata_game/server/app.py`: add `WorldTurnTheDaySlice` (canonical RH Y-up `TownDocument`, 12 buildings, 15 places incl. Bramble's Potion Shop, 4 lamps + 9 scene props) and `GET /api/world/slices/turn-the-day`.
+- `tests/utils/turn_the_day_slice.py`, `web/src/town/turn-the-day-slice.json`: synced single-line snapshot for offline fallback and the static Pages edition, verified in `tests/unit/test_world.py`.
+- `web/src/town/layout.ts`, `web/src/town/index.ts`, `web/src/games/turn-the-day/TurnTheDayView.tsx`: replace the static `TURN_THE_DAY_TOWN` literal with `sliceToTownDocument` (normalising `-0`), `loadTurnTheDayTown` (4 s abort deadline), and a latched `townDoc` in `TurnTheDayView` with snapshot fallback on error and input gated while loading.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`, `web/src/mocks/handlers.ts`, `docs/world-plan.md`, tests: regenerated schema/types, added MSW handler and unit/integration/static tests, and marked Phase W4 complete.
+
 ## 2026-12-29 (Picture settings on the public games)
 
 **The static games have a Picture settings page, linked under the shelf.** Asked: "add to public games site - ie perhaps it gets a reduced settings screen?"

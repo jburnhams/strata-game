@@ -2,7 +2,8 @@
 // The days are told in chapters. The town stays open behind all their pages, and has a day of its own on a splash screen.
 import { Link2, Play, Pause, RotateCcw, Ticket, HelpCircle } from 'lucide-react'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Button, NativeSelect, Slider } from 'strata-react'
+import { Button, NativeSelect, Slider, useLoad } from 'strata-react'
+import { keys } from '../../api'
 import { BookPages, PlayNotices, useBookPlay } from '../../chapters'
 import { createPlayhead, type Playhead, RoomStage, type Sequence, useSounds } from '../../engine'
 import { GamePage } from '../../screens/GamePage'
@@ -10,7 +11,17 @@ import { FLOATING } from '../../screens/immersive'
 import { Loading } from '../../screens/Loading'
 import { useKeys } from '../../screens/keys'
 import { Narration, SayButtons } from '../../speech'
-import { type CameraPreset, dayAt, openTown, OVERVIEW, type SeasonId, SKY_PRESETS, type TownStage, TURN_THE_DAY_TOWN } from '../../town'
+import {
+  type CameraPreset,
+  dayAt,
+  loadTurnTheDayTown,
+  openTown,
+  OVERVIEW,
+  type SeasonId,
+  SKY_PRESETS,
+  type TownStage,
+  TURN_THE_DAY_TOWN,
+} from '../../town'
 import type { GameComponentProps } from '../registry'
 import { playBellNote, soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
@@ -53,6 +64,11 @@ const keepsKey = (target: EventTarget | null, key: string) =>
 
 export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Day, Level>({ slug: 'turn-the-day', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  const sliceLoad = useLoad({
+    queryKey: keys.worldTurnTheDay,
+    queryFn: loadTurnTheDayTown,
+  })
+  const townDoc = sliceLoad.status === 'ready' ? sliceLoad.data : sliceLoad.status === 'error' ? TURN_THE_DAY_TOWN : null
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const [freeDay, setFreeDay] = useState(false)
@@ -62,17 +78,17 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
   const over = freeDay || play.on === 'levels' ? null : play.on
   const showing = over === 'splash' ? play.chapter : null
   const demo = useMemo(() => {
-    if (showing === null) return null
+    if (!townDoc || showing === null) return null
     const { show } = CHAPTERS[showing]!
     const story = tellDay(
       show,
       show.bells.map(({ answer }) => answer),
-      TURN_THE_DAY_TOWN,
+      townDoc,
     )
     const head = createPlayhead(story.duration)
     head.play()
     return { story, head }
-  }, [showing])
+  }, [showing, townDoc])
   const [clockMin, setClockMin] = useState(0)
   const [hung, setHung] = useState<(number | null)[]>([])
   const [locked, setLocked] = useState<boolean[]>([])
@@ -178,7 +194,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
     const plan = hung.map(v => v!)
     reported.current = false
     const solved = freeDay || judge(day, plan).every(off => off === 0)
-    const story = tellDay(day, plan, TURN_THE_DAY_TOWN, freeDay)
+    const story = tellDay(day, plan, townDoc!, freeDay)
     const head = createPlayhead(story.duration)
     head.play()
     headRef.current = head
@@ -330,8 +346,8 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
           }
           className="bg-[#cfe6ee]"
         >
-          {!day && !over && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} inPage />}
-          {(day || over) && (
+          {(!townDoc || (!day && !over)) && !play.failed && <Loading slug="turn-the-day" title="Turn the Day" share={0.25} inPage />}
+          {townDoc && (day || over) && (
             // The town is the same one under every page, so what is round it only changes its shape: an upright screen has
             // the clock and the bells below it, and any other has them over its sides.
             <div
@@ -361,7 +377,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
                 className={`size-full rounded-none border-0 ${over && webgpuAvailable === false ? 'invisible' : ''}`}
                 onFrame={onFrame}
                 onOpen={room => {
-                  const stage = openTown(room, TURN_THE_DAY_TOWN)
+                  const stage = openTown(room, townDoc)
                   stage.setLocation(activeLocation)
                   setTown(stage)
                   setRoomReady(true)
@@ -369,8 +385,8 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
               />
             </div>
           )}
-          {over && <BookPages play={play} onFresh={play.surprise} chapters={CHAPTERS} showing={showing} muted={muted} />}
-          {day && (
+          {townDoc && over && <BookPages play={play} onFresh={play.surprise} chapters={CHAPTERS} showing={showing} muted={muted} />}
+          {townDoc && day && (
             <main className="pointer-events-none grid h-full min-h-0 grid-cols-[11rem_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_min(20.5rem,45dvh)_auto] gap-2 *:pointer-events-auto landscape:grid-cols-[min(13rem,30vw)_minmax(0,1fr)_min(13rem,30vw)] landscape:grid-rows-[auto_minmax(0,1fr)_auto] landscape:min-[1100px]:grid-cols-[18rem_minmax(0,1fr)_16rem]">
               <div
                 className={`${FLOATING} col-span-2 max-w-xl self-start justify-self-center px-3 py-1 text-center portrait:mt-14 landscape:col-span-1 landscape:col-start-2 landscape:row-start-1 landscape:max-[720px]:mt-14`}
