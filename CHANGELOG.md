@@ -11,6 +11,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/turn-the-day/TurnTheDayView.tsx`: enable `finish: 'luminous'`.
 - `web/src/games/turn-the-day/ClockDial.tsx`, `web/src/games/turn-the-day/rules.ts`: wrap `stepTime` and `jumpHour` over the full 24-hour day, track continuous pointer drag angles across all step sizes (including `30m` and `60m`) so crossing 12 flips AM/PM automatically without jumping backwards, and pick the shortest path across 12 on numeral/dial clicks.
 
+## 2026-12-29 (Cube Cakes: customers walk in)
+
+**Somebody is ordering.** Asked: customers walking in, the customer at the head of the mouse queue.
+
+- `web/src/games/cube-cakes/`: the hedgehog, or the penguin when there is a box, walks in at the head of the mice; their mouth goes as the order is said; after a cake that is right they all go home with a cube each.
+
 ## 2026-12-29 (the public site has what home has)
 
 **The public site gets the maze's real models, Cube Cakes, Turn the Day and Freight Shift.** Asked: the public site should be identical
