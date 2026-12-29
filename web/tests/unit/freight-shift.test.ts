@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { base, thing } from '../../src/games/freight-shift/assets'
 import { LEVELS } from '../../src/games/freight-shift/chapters'
 import { blocked, clashes, hint, type Job, type Packed, solve, squares } from '../../src/games/freight-shift/rules'
 import { LINES, PARTS } from '../../src/games/freight-shift/voice'
@@ -79,5 +80,17 @@ describe('the rules of Freight Shift', () => {
       ]),
     ])
     expect(said.flatMap(phrases).filter(line => !listed.has(line))).toEqual([])
+  })
+})
+
+describe('what the depot asks Etch for', () => {
+  it('has a base for the shape of every piece, and asks for the thing apart from it', () => {
+    for (const piece of LEVELS.flatMap(level => level.pieces)) {
+      const cells = piece.cells as [number, number][]
+      expect(base(cells)).toContain('fitted%20base')
+      if (cells.length > 1) expect(base(cells)).toContain('variant=')
+    }
+    expect(thing('piano')).toContain('/prop/model.glb?variant=piano')
+    expect(thing('crate')).not.toContain('variant')
   })
 })

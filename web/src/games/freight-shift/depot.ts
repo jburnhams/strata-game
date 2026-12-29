@@ -5,7 +5,7 @@
 // the screen's left. Everything here is counted as the models are (x to the right) and goes into the world through `kit`,
 // `middle` and `shape`, which turn x, and a turn, the other way.
 import { type Block, type Room, type RoomOptions, type Spot } from '../../engine'
-import { MARLOW, model } from './assets'
+import { base, MARLOW, model, thing } from './assets'
 import { type Cell, inside, type Job, type Packed, type Piece, type Pose, squares, turned } from './rules'
 
 type Place = [x: number, y: number, z: number]
@@ -20,6 +20,8 @@ const TAG = 1.05
 const MOVES = { bumped: 1.1, dropped: 1.3, broken: 1.7 } as const
 export type Move = keyof typeof MOVES
 const GRAVITY = 9.8
+/** How high a base's boards are, in metres: what stands on one starts there. */
+const DECK = 0.045
 /** Seconds into `dropped` that the piece meets the floor. */
 const LANDS = Math.sqrt((2 * HELD) / GRAVITY)
 const MENDING = 0.7
@@ -112,7 +114,7 @@ export type Depot = {
 }
 
 /** A piece: all of it, its model, and the tag that floats over it with how high that is. */
-type Cargo = { readonly all: Block; readonly body: ReturnType<Room['model']>; readonly lift: (y: number) => void }
+type Cargo = { readonly all: Block; readonly body: Pick<ReturnType<Room['model']>, 'pose'>; readonly lift: (y: number) => void }
 type Moving = { readonly move: Move; t: number; back: boolean; landed: (() => void) | undefined }
 
 export function openDepot(room: Room): Depot {
@@ -259,14 +261,23 @@ export function openDepot(room: Room): Depot {
       const cells = piece.cells as Cell[]
       const [xs, zs] = [cells.map(c => c[0]), cells.map(c => c[1])]
       const [mx, mz] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2]
-      const body = room.model(model(piece.cargo), {
+      // The base and what stands on it are two models with the same moves, played together.
+      const under = room.model(base(cells), { on: all, at: [0, 0, 0], unique: true, instead: () => {} })
+      const top = room.model(thing(piece.cargo), {
         on: all,
-        at: [0, 0, 0],
+        at: [0, DECK, 0],
         unique: true, // two alike must not break together
         instead: on => {
-          for (const [x, z] of cells) shape('box', { on, colour: PLAIN[piece.cargo]!, at: [x - mx, 0.2, z - mz], size: [0.94, 0.4, 0.94] })
+          for (const [x, z] of cells)
+            shape('box', { on, colour: PLAIN[piece.cargo]!, at: [x - mx, 0.2 - DECK, z - mz], size: [0.94, 0.4, 0.94] })
         },
       })
+      const body = {
+        pose: (...args: Parameters<typeof top.pose>) => {
+          under.pose(...args)
+          top.pose(...args)
+        },
+      }
       // A flat plate with the stop's picture on what is for a stop: over the middle of its squares, not of the box round them,
       // which on a corner is a gap.
       const mean = (of: number[]) => of.reduce((sum, n) => sum + n, 0) / of.length
