@@ -67,7 +67,7 @@ const long = (from: number, to: number) => Array.from({ length: to - from }, (_,
 /** Mouse `n` of `of`, in one queue on the floor: the families one behind another, each grown one ahead of its little ones. */
 const queue =
   (z: number) =>
-  (n: number, of: number): Place => [long(0, n) + room4(n) / 2 - long(0, of) / 2, 0, z]
+  (n: number, of: number): Place => [long(0, n) + room4(n) / 2 - long(0, of) / 2 - 0.12, 0, z]
 
 /** A phone is too narrow for a second family at the end of the first, so the queue doubles back in front of it. */
 const doubled =
@@ -137,7 +137,7 @@ export type Shop = {
   /** The customer and the mice go home with their cake: `t` of the way. */
   readonly leave: (t: number) => void
   readonly act: (who: Person, move: string) => void
-  /** Batch stops talking, if that is what he is doing. */
+  /** Whoever is talking stops. */
   readonly hush: () => void
   readonly look: (to: Look, seconds?: number) => void
   readonly step: (dt: number) => void
@@ -292,6 +292,8 @@ export function openCakeShop(room: Room): Shop {
   const lead = () => customers[order!.box_wide ? 'penguin' : 'hedgehog']
   /** How far through walking in they are. */
   let arrived = 1
+  /** What the customer does once they are there: they cannot walk and talk at once. */
+  let after = 'idle'
   /** Where the line stands, with the screen's left and right as it walks: in from the left, and out to the right. */
   let along = 0
   let order: Order | null = null
@@ -488,7 +490,8 @@ export function openCakeShop(room: Room): Shop {
     baker.place(...layout.batch)
     goat.place(...layout.goat)
     if (order) {
-      const [x] = layout.mouse(Math.min(FAMILY, order.mice) - 1, order.mice)
+      // Ahead of the last mouse of the front row: the whole queue, but for a phone's, which doubles back after a family.
+      const [x] = layout.mouse((layout === TALL ? Math.min(FAMILY, order.mice) : order.mice) - 1, order.mice)
       lead().place(x + layout.lead, 0, layout.mouse(0, order.mice)[2])
       lead().scale(layout.big, layout.big, layout.big)
     }
@@ -526,6 +529,7 @@ export function openCakeShop(room: Room): Shop {
       // Somebody new walks in; after a miss, or the same cake over again, they are there already.
       if (next !== was) {
         arrived = 0
+        after = 'idle'
         moves.customer = { clip: 'walk', t: 0 }
       } else moves.customer = { clip: 'idle', t: 0 }
       walkTo(arrived)
@@ -583,9 +587,11 @@ export function openCakeShop(room: Room): Shop {
         body.place(0, n < (handed?.[1] ?? 0) ? Math.abs(Math.sin(t * 9 + n)) * 0.05 * (1 - t) : 0, 0)
     },
     act: (who, move) => {
-      moves[who] = { clip: move, t: 0 }
+      if (who === 'customer' && arrived < 1) after = move
+      else moves[who] = { clip: move, t: 0 }
     },
     hush: () => {
+      after = 'idle'
       for (const who of ['batch', 'customer'] as const) if (moves[who].clip === 'talk') moves[who] = { clip: 'idle', t: 0 }
     },
     look,
@@ -613,7 +619,7 @@ export function openCakeShop(room: Room): Shop {
       if (arrived < 1 && order) {
         arrived = Math.min(1, arrived + dt / 1.6)
         walkTo(arrived)
-        if (arrived === 1) moves.customer = { clip: 'idle', t: 0 }
+        if (arrived === 1) moves.customer = { clip: after, t: 0 }
       }
       for (const who of ['batch', 'goat', 'customer'] as const) {
         const move = moves[who]
