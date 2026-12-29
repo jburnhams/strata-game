@@ -370,6 +370,18 @@ describe('Pip’s first van', () => {
     expect(planFor({ ...job, columns: 1, rows: 1 })).toBeNull()
   })
 
+  it('has turning done once the piece in the hand faces the right way, or is down', () => {
+    const job = LEVELS.find(level => planFor(level))!
+    const plan = planFor(job)!
+    const piece = job.pieces[1]!
+    const turned = (van: Partial<Parameters<typeof lesson>[2]>) =>
+      lesson(job, plan, { packed: {}, held: null, marked: [], ...van }, '').find(step => step.say === LESSON.turn)!.over
+    expect(turned({})).toBeFalsy()
+    expect(turned({ held: { id: piece.id, pose: null, turn: piece.turn } })).toBe(false)
+    expect(turned({ held: { id: piece.id, pose: null, turn: plan[piece.id]!.turn } })).toBe(true)
+    expect(turned({ packed: plan })).toBe(true)
+  })
+
   it('can be skipped, and only jobs of two things with no stops are taught', async () => {
     await start()
     expect(screen.getByTestId('pip')).toBeInTheDocument()
