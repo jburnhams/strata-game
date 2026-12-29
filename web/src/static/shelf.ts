@@ -19,4 +19,16 @@ export const SHELF = [
     draft: true,
     summary: 'Make a silly sentence, and watch it happen on the stage.',
   },
+  {
+    slug: 'cube-cakes',
+    title: 'Cube Cakes',
+    draft: true,
+    summary: 'Set the tin, pull the handle, and see whether every mouse gets one cube of cake.',
+  },
+  {
+    slug: 'turn-the-day',
+    title: 'Turn the Day',
+    draft: true,
+    summary: 'Set the town clock for every bell, pull the lever, and watch the whole day unfold.',
+  },
 ] as const

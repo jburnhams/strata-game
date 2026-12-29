@@ -1,5 +1,8 @@
 // What the static edition publishes, and all that each game needs from a server. `web/publish.json` is written from this
 // (a unit test keeps it current) for `game export`, which fetches these and nothing else.
+import { bakeryUrls } from '../bakery'
+import { shopUrls, soundUrls as cakeSounds } from '../games/cube-cakes/assets'
+import { LINES as CAKE_LINES, PARTS as CAKE_PARTS } from '../games/cube-cakes/voice'
 import { BIRD_MODELS, MODELS, PAINTED, SOUND_IDS } from '../games/post-island/assets'
 import { LINES } from '../games/post-island/words'
 import { soundUrls as potionSounds } from '../games/potion-shop/assets'
@@ -9,7 +12,15 @@ import { THEATRE_MODELS, theatreAsks } from '../games/silly-theatre/assets'
 import { TRAY_GROUPS, wordPicture } from '../games/silly-theatre/vocab'
 import { PHRASE_LINES, PROMPT_LINES } from '../games/silly-theatre/words'
 import { SOUND_IDS as MAZE_SOUND_IDS } from '../games/treasure-maze/assets'
+import { castUrls } from '../games/treasure-maze/cast'
+import { hedgeUrls } from '../games/treasure-maze/hedge'
 import { LINES as MAZE_LINES } from '../games/treasure-maze/words'
+import { soundUrls as clockSounds } from '../games/turn-the-day/assets'
+import { CHAPTERS as CLOCK_CHAPTERS, LEVELS as CLOCK_LEVELS } from '../games/turn-the-day/chapters'
+import { FIXED_LINES, JOB_LABELS } from '../games/turn-the-day/words'
+import { chapterLines } from '../chapters'
+import { TURN_THE_DAY_TOWN } from '../town/layout'
+import { townUrls } from '../town/scene'
 import { SHELF } from './shelf'
 
 export const PUBLISHED = [
@@ -20,7 +31,14 @@ export const PUBLISHED = [
     sounds: SOUND_IDS,
     lines: LINES,
   },
-  { ...SHELF[1], models: [], painted: [], sounds: MAZE_SOUND_IDS, lines: MAZE_LINES }, // the maze is plain shapes
+  {
+    ...SHELF[1],
+    models: [],
+    painted: [],
+    sounds: MAZE_SOUND_IDS,
+    lines: MAZE_LINES,
+    asks: [...castUrls(), ...hedgeUrls()],
+  },
   {
     ...SHELF[2],
     models: [],
@@ -41,5 +59,28 @@ export const PUBLISHED = [
     // What the words are like, of the cast alone.
     world: THEATRE_MODELS.map(model => model.name),
     asks: theatreAsks([...new Set(TRAY_GROUPS.flatMap(group => group.words.flatMap(word => wordPicture(word) ?? [])))]),
+  },
+  {
+    ...SHELF[4],
+    models: [],
+    painted: [],
+    sounds: [],
+    lines: [...new Set([...CAKE_LINES, ...CAKE_PARTS])],
+    asks: [...new Set([...bakeryUrls(), ...shopUrls(), ...Object.values(cakeSounds())])],
+  },
+  {
+    ...SHELF[5],
+    models: [],
+    painted: [],
+    sounds: [],
+    lines: [
+      ...new Set([
+        ...FIXED_LINES,
+        ...Object.values(JOB_LABELS),
+        ...chapterLines(CLOCK_CHAPTERS),
+        ...CLOCK_LEVELS.flatMap(day => day.bells.map(bell => bell.says)),
+      ]),
+    ],
+    asks: [...new Set([...townUrls(TURN_THE_DAY_TOWN), ...bakeryUrls(), ...Object.values(clockSounds())])],
   },
 ] as const

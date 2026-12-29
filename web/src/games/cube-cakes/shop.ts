@@ -3,7 +3,7 @@
 import { batch, furnish, type Placing, shell } from '../../bakery'
 import { type Block, type Board, fitted, type Framed, openPuffs, type Room, type RoomOptions, type Spot } from '../../engine'
 import { etchModelUrl } from '../../api'
-import { cakePiece, GOAT, piece } from './assets'
+import { BAKED, cakePiece, GOAT, ICINGS, piece, PIPING, SPONGES, TOPPINGS } from './assets'
 import { depths, type Order, rows, type Tin, widths } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -28,20 +28,6 @@ const PORTION = 0.72
 /** Past this far back the picture goes soft, so that the shelves do not ask to be looked at. */
 const SHARP = 2.3
 /** Loaves and buns for the shelves behind, which are there to be full and not looked at. */
-const BAKED = ['bread', 'bagel', 'baguette bread', 'croissant'] as const
-/** Each row its own sponge and icing, so that the rows can be seen in the cake. Colour is never the only sign: see `TOPPINGS`. */
-const SPONGES = ['#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a'] as const
-const ICINGS = ['#f6a5c0', '#a8d8a0', '#b9c4ee', '#ffd98a', '#e4b3e6', '#9fdcd6'] as const
-/** Each row's shape, as Etch's model and as the plain block standing for it. */
-const TOPPINGS = [
-  { name: 'dot', plain: 'ball' },
-  { name: 'star', plain: 'post' },
-  { name: 'heart', plain: 'cone' },
-  { name: 'ring', plain: 'box' },
-  { name: 'diamond', plain: 'ball' },
-  { name: 'swirl', plain: 'post' },
-] as const
-const PIPING = '#fff6e6'
 
 type Layout = {
   readonly view: Framed

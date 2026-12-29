@@ -22,6 +22,14 @@ export type Piece = {
 
 export const BAKERY = plan
 
+const BAKER = () => etchModelUrl('badger shopper', 'standing')
+
+/** Every model the bakery and its baker are drawn from. */
+export const bakeryUrls = () => [
+  ...[...BAKERY.fixtures, ...BAKERY.wares].flatMap((piece: Piece) => (piece.etch ? [etchModelUrl(piece.etch, piece.variant)] : [])),
+  BAKER(),
+]
+
 export type Placing = {
   /** Where the middle of the floor goes. */
   readonly at: Place
@@ -116,4 +124,4 @@ function badger(room: Room, on: Block) {
 
 /** Batch, who runs the Corner Bakery in every game that has it. */
 export const batch = (room: Room, at: Place, turn = 0): ModelBlock =>
-  room.model(etchModelUrl('badger shopper', 'standing'), { at, turn, unique: true, instead: on => badger(room, on) })
+  room.model(BAKER(), { at, turn, unique: true, instead: on => badger(room, on) })
