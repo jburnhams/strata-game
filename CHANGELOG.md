@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Cube Cakes: the mice queue)
+
+**No table for the mice: they queue on the floor, and a cube of cake goes to hover over each.** Asked: the mice collide with the table; get rid of it, have them queue, and have cake portions hover above each, shrinking. This replaces the boxes of eight.
+
+- `web/src/games/cube-cakes/shop.ts`: one queue, each family's grown one ahead of its little ones (doubling back on a phone); portions shrink to their mouse's size; no bench and no boxes.
+- `web/src/games/cube-cakes/assets.ts`, `CubeCakesView.tsx`, `web/tests/integration/cube-cakes-room.test.ts`, `README.md`: follow.
+
 ## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
 
 **Full soft shelves behind, no half-seen customers, Batch still unless he is speaking, and a tap on Games says to hold.** Asked, after playing: shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing. The other notes are in the entry below.
