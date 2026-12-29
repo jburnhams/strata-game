@@ -3,7 +3,7 @@
 import { batch, furnish, type Placing, shell } from '../../bakery'
 import { type Block, type Board, fitted, type Framed, openPuffs, type Room, type RoomOptions, type Spot } from '../../engine'
 import { etchModelUrl } from '../../api'
-import { GOAT, piece } from './assets'
+import { cakePiece, GOAT, piece } from './assets'
 import { depths, type Order, rows, type Tin, widths } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -29,9 +29,19 @@ const PORTION = 0.72
 const SHARP = 2.3
 /** Loaves and buns for the shelves behind, which are there to be full and not looked at. */
 const BAKED = ['bread', 'bagel', 'baguette bread', 'croissant'] as const
-/** Each row its own sponge and icing, so that the rows can be seen in the cake. Colour is never the only sign: see `top`. */
+/** Each row its own sponge and icing, so that the rows can be seen in the cake. Colour is never the only sign: see `TOPPINGS`. */
 const SPONGES = ['#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a'] as const
 const ICINGS = ['#f6a5c0', '#a8d8a0', '#b9c4ee', '#ffd98a', '#e4b3e6', '#9fdcd6'] as const
+/** Each row's shape, as Etch's model and as the plain block standing for it. */
+const TOPPINGS = [
+  { name: 'dot', plain: 'ball' },
+  { name: 'star', plain: 'post' },
+  { name: 'heart', plain: 'cone' },
+  { name: 'ring', plain: 'box' },
+  { name: 'diamond', plain: 'ball' },
+  { name: 'swirl', plain: 'post' },
+] as const
+const PIPING = '#fff6e6'
 
 type Layout = {
   readonly view: Framed
@@ -210,24 +220,39 @@ export function openCakeShop(room: Room): Shop {
   const side = () => room.add('box', { colour: '#8f97a3', at: [0, 0, 0], size: [1, 1, 1] })
   const [left, right, front, back] = [side(), side(), side(), side()]
 
-  const cake = Array.from({ length: MOST_CUBES }, (_, n) => {
+  const cake = Array.from({ length: MOST_CUBES }, () => {
     const all = room.group()
-    const sponge = SPONGES.map(colour => room.add('box', { on: all, colour, at: [0, CUBE * 0.36, 0], size: [0.138, 0.108, 0.138] }))
-    const top = ICINGS.map((colour, row) => {
-      const icing = room.group(all)
-      room.add('box', { on: icing, colour, at: [0, CUBE * 0.79, 0], size: [0.142, 0.026, 0.142] })
-      // A different shape on each row's icing.
-      const mark = (['ball', 'post', 'cone', 'box', 'ball', 'post'] as const)[row]!
-      room.add(mark, { on: icing, colour: '#fff6e6', at: [0, CUBE * 0.93, 0], size: [0.034, 0.03, 0.034] })
-      return icing
-    })
     all.visible(false)
-    return { all, sponge, top, n }
+    return { all, rows: [] as (Block | undefined)[] }
   })
-  const paint = (n: number, row: number) => {
-    cake[n]!.sponge.forEach((part, i) => part.visible(i === row))
-    cake[n]!.top.forEach((part, i) => part.visible(i === row))
+  /** One cube in a row's colours, with that row's own shape piped on top, so that colour is not the only sign. */
+  const cubeIn = (on: Block, row: number) => {
+    const group = room.group(on)
+    const [sponge, icing] = [SPONGES[row]!, ICINGS[row]!]
+    const { name, plain } = TOPPINGS[row]!
+    room.model(cakePiece('cake cube', { sponge, icing }), {
+      on: group,
+      at: [0, 0, 0],
+      instead: under => {
+        room.add('box', { on: under, colour: sponge, at: [0, CUBE * 0.36, 0], size: [0.138, 0.108, 0.138] })
+        room.add('box', { on: under, colour: icing, at: [0, CUBE * 0.79, 0], size: [0.142, 0.026, 0.142] })
+      },
+    })
+    room.model(cakePiece(`icing ${name}`, { piping: PIPING }), {
+      on: group,
+      at: [0, CUBE * 0.99, 0],
+      instead: under => room.add(plain, { on: under, colour: PIPING, at: [0, 0, 0], size: [0.034, 0.03, 0.034] }),
+    })
+    return group
   }
+  // A cube is made in a colour when it is first wanted in it.
+  const paint = (n: number, row: number) => {
+    const { all, rows: made } = cake[n]!
+    made[row] ??= cubeIn(all, row)
+    made.forEach((part, i) => part?.visible(i === row))
+  }
+  // Every colour is asked for as the shop opens, so that the first cake of each row is not waited for.
+  ICINGS.forEach((_, row) => paint(0, row))
 
   const mice = Array.from({ length: MOST_MICE }, () => mouse(room))
   let order: Order | null = null
@@ -350,6 +375,7 @@ export function openCakeShop(room: Room): Shop {
   let handed: readonly [Tin, number, number] | null = null
   const give = (tin: Tin, served: number, t: number) => {
     handed = [tin, served, t]
+    popped = null
     for (let n = 0; n < served; n += 1) {
       const cube = cake[n]!.all
       // One sets off after another, so that they can be counted out.
@@ -364,8 +390,11 @@ export function openCakeShop(room: Room): Shop {
       cube.scale(size, size, size)
     }
   }
+  // The cube that has just come out, which swells and settles.
+  let popped: { cube: Block; t: number } | null = null
   const bake = (tin: Tin, count: number) => {
     handed = null
+    popped = null
     cake.forEach(({ all }, n) => {
       const there = n < count
       all.visible(there)
@@ -429,6 +458,7 @@ export function openCakeShop(room: Room): Shop {
     set,
     bake: (tin, count) => {
       bake(tin, count)
+      popped = count > 0 ? { cube: cake[count - 1]!.all, t: 0 } : null
       if (count > 0) puffs.burst({ at: place(order!, count - 1, tin.wide), colour: '#fff3dc', count: 3, size: 0.035, speed: 0.3 })
     },
     give,
@@ -437,7 +467,8 @@ export function openCakeShop(room: Room): Shop {
       else worked.set(crank, { clip: 'pull', t: 0, seconds: 1.2 })
     },
     feed: (tin, first, t) => {
-      const count = cake.filter((_, n) => n >= first && n < tin.wide * rows(order!, tin))
+      popped = null
+      const count = cake.map(({ all }, n) => ({ all, n })).slice(first, tin.wide * rows(order!, tin))
       goat.visible(count.length > 0)
       const [gx, , gz] = layout.goat
       for (const { all, n } of count) {
@@ -461,6 +492,12 @@ export function openCakeShop(room: Room): Shop {
     },
     look,
     step: dt => {
+      if (popped) {
+        popped.t = Math.min(1, popped.t + dt / 0.25)
+        const swell = 1 + Math.sin(popped.t * Math.PI) * 0.22
+        popped.cube.scale(swell, swell, swell)
+        if (popped.t === 1) popped = null
+      }
       const now = room.shape()
       if (now !== shape) {
         shape = now
