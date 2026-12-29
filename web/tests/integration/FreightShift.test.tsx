@@ -361,6 +361,15 @@ describe('Pip’s first van', () => {
     expect(planFor(job)![job.pieces[1]!.id]!.turn).not.toBe(job.pieces[1]!.turn)
   })
 
+  it('asks for no turn where none is needed, and teaches nothing where the load cannot go in', () => {
+    const job = LEVELS.find(level => planFor(level))!
+    const empty = { packed: {}, held: null, marked: [] }
+    const facing = { ...planFor(job)! }
+    for (const piece of job.pieces) facing[piece.id] = { ...facing[piece.id]!, turn: piece.turn }
+    expect(lesson(job, facing, empty, '').map(step => step.say)).not.toContain(LESSON.turn)
+    expect(planFor({ ...job, columns: 1, rows: 1 })).toBeNull()
+  })
+
   it('can be skipped, and only jobs of two things with no stops are taught', async () => {
     await start()
     expect(screen.getByTestId('pip')).toBeInTheDocument()
