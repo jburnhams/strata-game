@@ -16,7 +16,7 @@ import { playBellNote, soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { ClockDial } from './ClockDial'
 import { helpFor, type VisualHint } from './help'
-import { type Day, formatClock, judge, jumpHour, looseBells, stepTime, toggleHalf } from './rules'
+import { type Day, formatClock, judge, jumpHour, late, looseBells, stepTime, toggleHalf } from './rules'
 import { type DayFrame, tellDay } from './story'
 import { FIXED_LINES, JOB_LABELS } from './words'
 
@@ -167,7 +167,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
 
   const askDot = () => {
     if (!day || show || freeDay) return
-    const plan = hung.map((v, i) => (v !== null ? v : clockMin === day.bells[i]!.answer ? (clockMin + 1) % 1440 : clockMin))
+    const plan = hung.map((v, i) => (v !== null ? v : late(day, day.bells[i]!, clockMin) === 0 ? (clockMin + 1) % 1440 : clockMin))
     const stage = misses + 1
     setMisses(stage)
     applyAdvice(helpFor(day, plan, stage))
@@ -262,16 +262,16 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
     if (!day || keepsKey(ev.target, ev.key)) return
     if (ev.key === 'ArrowLeft') {
       ev.preventDefault()
-      setClock(stepTime(clockMin, -1, day.step, day.halves))
+      setClock(stepTime(clockMin, -1, day.step))
     } else if (ev.key === 'ArrowRight') {
       ev.preventDefault()
-      setClock(stepTime(clockMin, 1, day.step, day.halves))
+      setClock(stepTime(clockMin, 1, day.step))
     } else if (ev.key === 'ArrowUp') {
       ev.preventDefault()
-      setClock(jumpHour(clockMin, 1, day.halves))
+      setClock(jumpHour(clockMin, 1))
     } else if (ev.key === 'ArrowDown') {
       ev.preventDefault()
-      setClock(jumpHour(clockMin, -1, day.halves))
+      setClock(jumpHour(clockMin, -1))
     } else if (ev.key === 'm' || ev.key === 'M') {
       if (day.halves) setClock(toggleHalf(clockMin))
     } else if (ev.key === 'h' || ev.key === 'H') {
@@ -297,6 +297,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
     const start = dayAt(300, SKY_PRESETS.spring)
     return {
       view: OVERVIEW,
+      finish: 'luminous' as const,
       dusk: start.skyColour,
       duskStrength: start.skyIntensity,
       moon: { from: start.sunAt, colour: start.sunColour, strength: start.sunIntensity },

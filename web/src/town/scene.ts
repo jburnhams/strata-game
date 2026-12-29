@@ -2,8 +2,8 @@
 // Loads Etch models when approved and always supplies charming plain-shape fallbacks so games run offline.
 
 import { etchModelUrl } from '../api'
-import { type Block, createLodController, type DetailLevel, type Lamp, lowSpec, type Room, type View } from '../engine'
-import { SKY_PRESETS, type SkyLocation } from './astronomy'
+import { type Block, createLodController, type DetailLevel, type FinishLight, type Lamp, lowSpec, type Room, type View } from '../engine'
+import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astronomy'
 import { type BakeryMode, createBakeryStage, queueUrls } from './bakery'
 import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
@@ -180,6 +180,19 @@ export const townUrls = (town: TownDocument) => [
 ]
 
 /** Open a miniature 3D town inside `room`, with the buildings there are by a level, or all of them. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
+/** What the picture's finish is told of the light: towards the sun by day (the moon by night), how golden the hour, how dark. */
+export function finishLightOf(light: DayLight): FinishLight {
+  const sunAlt = light.sky.sun.altitudeDeg
+  const moonAlt = light.sky.moon.altitudeDeg
+  const night = 1 - smoothstep(-10, 1, sunAlt)
+  // Golden around sunrise and sunset, fading as the sun climbs and as twilight deepens.
+  const warmth = smoothstep(-7, 1, sunAlt) * (1 - smoothstep(6, 28, sunAlt))
+  let towards: FinishLight['towards'] = null
+  if (sunAlt > -1.8) towards = light.sky.sun.direction
+  else if (moonAlt > 2 && light.sky.moon.illuminatedFraction > 0.2) towards = altAzToUnit(moonAlt, light.sky.moon.azimuthDeg)
+  return { towards, warmth, night }
+}
+
 export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinity): TownStage {
   // Wide unshadowed countryside ground skirt so terrain meets the sky dome cleanly at the horizon.
   room.add('box', {
@@ -305,6 +318,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       groundColour: currentLight.groundColour,
     })
     skyRig.update(currentLight, cameraEye())
+    room.finishLight(finishLightOf(currentLight))
     for (const lamp of lamps) {
       lamp.light.shine(currentLight.lampGlow * 18)
       const s = 0.85 + currentLight.lampGlow * 0.35
@@ -382,6 +396,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const step = (dt: number) => {
     const eye = cameraEye()
     skyRig.update(currentLight, eye)
+    room.finishLight(finishLightOf(currentLight))
     lod.update(eye)
     bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, dt)
   }

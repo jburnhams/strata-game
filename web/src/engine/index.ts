@@ -39,6 +39,9 @@ export {
 export { PhysicsStage3D, type PhysicsStage3DProps } from './PhysicsStage3D'
 export {
   type Board,
+  type Finish,
+  FINISHES,
+  type FinishLight,
   type Lamp,
   type LampOptions,
   type Loose,

@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Turn the Day: luminous look and automatic AM/PM)
+
+**A dedicated lighting-focused look and smooth clock wrapping.** Asked: give Turn the Day its own more artistic look suited to sunlight and sunsets (picked `luminous`), and switch AM/PM automatically when incrementing or dragging clock hands past 12.
+
+- `web/src/engine/luminous.post.wgsl`, `web/src/engine/room.ts`, `web/src/engine/index.ts`: **new** `luminous` finish (smooth edge-aware brushwork, sun halo and 28-step radial light rays driven by `room.finishLight`, filmic rolloff, cool indigo shadows, subtle canvas weave, bloom kernel 88).
+- `web/src/town/scene.ts`, `web/src/town/sky.ts`: wire `finishLightOf` into sky/camera updates and sharpen the midday horizon gradient (`#b8dcf6`).
+- `web/src/games/turn-the-day/TurnTheDayView.tsx`: enable `finish: 'luminous'`.
+- `web/src/games/turn-the-day/ClockDial.tsx`, `web/src/games/turn-the-day/rules.ts`: wrap `stepTime` and `jumpHour` over the full 24-hour day, track continuous pointer drag angles across all step sizes (including `30m` and `60m`) so crossing 12 flips AM/PM automatically without jumping backwards, and pick the shortest path across 12 on numeral/dial clicks.
+
 ## 2026-12-28 (hedge foliage texture)
 
 **The solid body under the hedge is now leaves and lumps.** Asked: you can see the underlying solid hedge; make a
