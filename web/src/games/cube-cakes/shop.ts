@@ -27,7 +27,6 @@ const MOST_MICE = 12
 const PORTION = 0.72
 /** Past this far back the picture goes soft, so that the shelves do not ask to be looked at. */
 const SHARP = 2.3
-/** Loaves and buns for the shelves behind, which are there to be full and not looked at. */
 
 type Layout = {
   readonly view: Framed

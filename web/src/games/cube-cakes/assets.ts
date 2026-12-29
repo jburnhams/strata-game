@@ -11,7 +11,7 @@ export const piece = (name: (typeof PIECES)[number]) => etchModelUrl(OWN, name)
 export const cakePiece = (name: 'cake cube' | `icing ${string}`, parts: Readonly<Record<string, string>>) =>
   etchModelUrl(OWN, name, '', '', '', parts)
 
-/** What stands on the shelves behind, baked. */
+/** Loaves and buns for the shelves behind, which are there to be full and not looked at. */
 export const BAKED = ['bread', 'bagel', 'baguette bread', 'croissant'] as const
 /** Each row its own sponge and icing, so that the rows can be seen in the cake. Colour is never the only sign: see `TOPPINGS`. */
 export const SPONGES = ['#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a', '#f2c56b', '#e8a15a'] as const
