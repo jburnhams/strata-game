@@ -508,6 +508,10 @@ def create_app() -> FastAPI:
     def get_world_interior(building_id: str) -> world.WorldInteriorPayload:
         return world.get_building_interior(building_id)
 
+    @app.get("/api/world/slices/turn-the-day")
+    def get_world_turn_the_day_slice() -> world.WorldTurnTheDaySlice:
+        return world.get_turn_the_day_slice()
+
     web.add_web(app, STATIC, LANDING)
     return app
 

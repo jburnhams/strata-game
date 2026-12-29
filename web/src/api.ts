@@ -31,6 +31,7 @@ export type WorldInteriorPayload = Schema<'WorldInteriorPayload'>
 export type WorldRoom = Schema<'WorldRoom'>
 export type WorldFurniture = Schema<'WorldFurniture'>
 export type WorldItemInstance = Schema<'WorldItemInstance'>
+export type WorldTurnTheDaySlice = Schema<'WorldTurnTheDaySlice'>
 
 export const api = createTypedApi<paths>()
 
@@ -42,6 +43,7 @@ export const keys = {
   run: (id: number) => ['run', id],
   progress: (profileId: number | null) => ['progress', profileId],
   worldTown: (complexity: number) => ['world', 'town', complexity] as const,
+  worldTurnTheDay: ['world', 'slices', 'turn-the-day'] as const,
 } as const
 
 export const profileLimits = { name: 40 } as const
