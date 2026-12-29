@@ -1,7 +1,8 @@
-import { BrickWall, Check, DoorClosed, Flame, Footprints, House, type LucideIcon, Waves, X } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { Check, DoorClosed, Flame, Footprints, House, Waves, X } from 'lucide-react'
+import type { ComponentType, CSSProperties, ReactNode, SVGProps } from 'react'
 import { CARD_NAMES } from './cards'
 import { Face } from './Face'
+import { Fallen } from './Fallen'
 import { type Guessable, outcomesFor } from './reading'
 import type { Level } from './rules'
 import { DOOR_COLOURS, type DoorMark, DOORS } from './scene'
@@ -10,7 +11,13 @@ import { OUTCOME_NAMES, YES_NO } from './words'
 /** The colour of a door, with words that show up on it. */
 export const paint = (mark: string) => ({ backgroundColor: DOOR_COLOURS[mark], color: mark === 'C' ? '#1c1917' : '#ffffff' })
 
-const PICTURES: Record<Guessable, LucideIcon> = { there: House, short: Footprints, splash: Waves, bump: BrickWall, caught: Flame }
+const PICTURES: Record<Guessable, ComponentType<SVGProps<SVGSVGElement>>> = {
+  there: House,
+  short: Footprints,
+  splash: Waves,
+  bump: Fallen,
+  caught: Flame,
+}
 
 type Choice = { readonly id: string; readonly name: string; readonly picture?: ReactNode; readonly style?: CSSProperties }
 

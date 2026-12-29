@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-28 (Post Island: reading a route, slowly)
 
+**Post Island's "Bump!" answer shows Tuppence fallen on their back.** Asked: "Bump is rarely into a wall. I think better as a diagram of tuppence fell over - on back".
+
+- **new** `web/src/games/post-island/Fallen.tsx`: the drawing, in the colours of the robot on the island.
+- `web/src/games/post-island/Answers.tsx`: it replaces the brick wall on the "Bump!" button.
+
 **Post Island brings in its reading puzzles one kind at a time, in 22 chapters instead of 14, and has a new one: a card too many.** Asked: "the controls for the new options … should be mostly a big icon with small text", "more careful introduction", "remove one card to make the route work", "later chapters and slower", "which colour house" early and again later on far more complex routes, and "we generally need more chapters".
 
 - `post_island.py`: a new question, `extra` (a plan with one card too many, where only one plan can be had by taking one out). `CHAPTERS` has eight new chapters for reading, between the building ones; `others` raised where a door question had fewer than four doors. Ladder version 12 (`ladders.py`).
