@@ -18,6 +18,15 @@ are plain shapes here until they are approved in Etch.
   `web/tests/integration/FreightShift.test.tsx` and `freight-shift-room.test.ts`.
 - `README.md`, `AGENTS.md`: the game.
 
+## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
+
+**Full soft shelves behind, no half-seen customers, Batch still unless he is speaking, and a tap on Games says to hold.** Asked, after playing: shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing. The other notes are in the entry below.
+
+- `web/src/games/cube-cakes/shop.ts`: two shelves of bread, soft past the baker; the hedgehog is gone and the goat shows only for cake over; a move is gone through once; on a phone the counter sits lower in the picture, so that the mice are no longer in front of Batch and he is not cut off.
+- `web/src/games/cube-cakes/CubeCakesView.tsx`: Batch's mouth goes only while his words are heard (**new** `Talking`).
+- `web/src/bakery/index.ts`: `without`, to leave a fixture out. `assets.ts`: the `bread-shelf` model.
+- `web/src/screens/HoldButton.tsx`: a tap says to hold. Every game has this. `web/tests/integration/HoldButton.test.tsx` (**new**).
+
 ## 2026-12-28 (Cube Cakes: first play)
 
 **The rows lever works, the levers and handle move, the mice come in families and the cake is boxed.** Asked: "The lever
