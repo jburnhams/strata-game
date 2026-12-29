@@ -1,5 +1,4 @@
-import { http } from 'msw'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   altAzToUnit,
   dayAt,
@@ -17,9 +16,8 @@ import {
 } from '../../src/town'
 import type { WorldTurnTheDaySlice } from '../../src/api'
 import rawTurnTheDaySlice from '../../src/town/turn-the-day-slice.json'
-import { server } from '../utils/server'
 
-afterEach(() => server.resetHandlers())
+afterEach(() => vi.unstubAllGlobals())
 
 const ALL_21_JOBS = [
   'The bakery opens',
@@ -231,8 +229,19 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
   })
 
   it('aborts a stalled slice request after its deadline so callers can fall back', async () => {
-    server.use(http.get('*/api/world/slices/turn-the-day', () => new Promise(() => {})))
-    await expect(loadTurnTheDayTown(15)).rejects.toThrow()
+    let sawAbort = false
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => {
+            sawAbort = true
+            reject(new DOMException('Slice request aborted', 'AbortError'))
+          })
+        }),
+    )
+    await expect(loadTurnTheDayTown(15)).rejects.toThrow('Slice request aborted')
+    expect(sawAbort).toBe(true)
   })
 
   it('keeps all footpath nodes and edges clear of rotated fallback building footprints', () => {
