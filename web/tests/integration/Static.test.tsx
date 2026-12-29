@@ -208,4 +208,17 @@ describe('the static edition', () => {
     server.use(http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring: [] })))
     expect(await loadWorldCatalog()).toEqual(TAXONOMY_CONCEPT_FIXTURES)
   })
+
+  it('breaks the lighter cargo by the weights that were published', async () => {
+    const { loadWorldCatalog } = await import('../../src/games/world')
+    const { harmOf } = await import('../../src/games/freight-shift/weights')
+    const concepts = [
+      { ...TAXONOMY_CONCEPT_FIXTURES[0]!, name: 'grand piano', world: { mass_kg: 300 } },
+      { ...TAXONOMY_CONCEPT_FIXTURES[1]!, name: 'piano bench', world: { mass_kg: 10 } },
+    ]
+    server.use(http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts, colouring: [] })))
+    const known = await loadWorldCatalog()
+    expect(harmOf(known, 'piano', 'bench')).toBe('broken')
+    expect(harmOf(known, 'bench', 'piano')).toBe('bumped')
+  })
 })

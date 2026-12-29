@@ -76,7 +76,7 @@ describe('the public site', () => {
     const cakes = await inRoom(room => void openCakeShop(room))
     expect(cakes.length).toBeGreaterThan(10)
     expect(missing('cube-cakes', cakes)).toEqual([])
-    const town = await inRoom(room => void openTown(room, TURN_THE_DAY_TOWN, 1))
+    const town = await inRoom(room => void openTown(room, TURN_THE_DAY_TOWN))
     expect(town.length).toBeGreaterThan(5)
     expect(missing('turn-the-day', town)).toEqual([])
   })

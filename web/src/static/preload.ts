@@ -19,6 +19,7 @@ export function usePreload(slug: string): { done: number; total: number } {
     ...models.map(([id, colour]) => etchInstanceUrl(id, colour)),
     ...wanted.sounds.map(etchSoundUrl),
     ...wanted.asks.map(served),
+    ...wanted.wants.map(served), // one Etch had none of is a 404, counted like any other
   ]
   const [done, setDone] = useState(0)
   useEffect(() => {

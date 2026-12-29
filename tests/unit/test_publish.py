@@ -223,6 +223,30 @@ def test_what_a_game_only_wants_goes_out_once_etch_has_it(http_server, tmp_path)
         _theatre(http_server, tmp_path, lines=[], wants=[broken])
 
 
+def test_the_one_world_holds_every_games_concepts(http_server, tmp_path):
+    concepts = [{"id": 7, "name": "duck", "world": {"mass_kg": 1}}, {"id": 8, "name": "harp", "world": {"mass_kg": 40}}]
+    http_server.route("GET", "/api/v1/concepts", {"concepts": concepts})
+    http_server.route("GET", "/api/v1/colouring", [])
+    (tmp_path / "cards").mkdir()
+    for slug in ("a", "b"):
+        (tmp_path / "cards" / f"{slug}.jpg").write_bytes(b"jpg")
+    games = [
+        publish.Game(slug=slug, models=[], sounds=[], lines=[], world=[name])
+        for slug, name in (("a", "duck"), ("b", "harp"))
+    ]
+    built = publish.build(
+        publish.Manifest(format="publish@1", games=games),
+        etch=http_server.url,
+        spoken=speech.Speech(lambda: tmp_path / "speech", speak=lambda line: _silence()),
+        cards=tmp_path / "cards",
+        out=tmp_path / "bundle.tar.gz",
+        taxonomy=http_server.url,
+    )
+    with tarfile.open(built.path) as tar:
+        world = json.load(tar.extractfile("api/theatre-world.json"))  # pyright: ignore[reportArgumentType]
+    assert {c["name"]: c["world"]["mass_kg"] for c in world["concepts"]} == {"duck": 1, "harp": 40}
+
+
 PICTURE = "/api/etch/v1/pictures/bear?format=svg&look=child-vivid"
 DETAILS = "/api/etch/v1/models/duck/meta?variant=sitting"
 

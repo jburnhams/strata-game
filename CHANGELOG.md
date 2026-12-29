@@ -16,7 +16,7 @@ to ours.
 - **new** `web/tests/unit/published.test.ts`: fails when a published game draws a model the bundle lacks, or when a new
   game is neither published nor named as played at home only (Physics Playground and Market World, which need a server).
 - `web/publish.json` written again; `docs/publishing.md`.
-- `export` needs `cube-cakes` and `turn-the-day` card pictures beside the others.
+- `export` needs `cube-cakes`, `turn-the-day` and `freight-shift` card pictures beside the others.
 
 ## 2026-12-29 (Cube Cakes: a better cake)
 

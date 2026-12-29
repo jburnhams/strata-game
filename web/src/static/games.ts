@@ -68,7 +68,9 @@ export const PUBLISHED = [
     models: [],
     painted: [],
     sounds: [],
-    lines: [...new Set([...CAKE_LINES, ...CAKE_PARTS])],
+    lines: CAKE_LINES,
+    // Pieces of sentences, stitched together as they are said.
+    parts: CAKE_PARTS,
     asks: [...new Set([...bakeryUrls(), ...shopUrls(), ...Object.values(cakeSounds())])],
   },
   {
@@ -91,7 +93,8 @@ export const PUBLISHED = [
     models: [],
     painted: [],
     sounds: [],
-    lines: [...new Set([...VAN_LINES, ...VAN_PARTS])],
+    lines: VAN_LINES,
+    parts: VAN_PARTS,
     // How heavy each piece is, which decides what a bump breaks.
     world: [...new Set(Object.values(REAL))],
     asks: [...new Set(Object.values(vanSounds()))],

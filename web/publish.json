@@ -2558,6 +2558,7 @@
     "Not a crumb over.",
     "Lovely.",
     "One each.",
+    "Lovely.",
     "Just right!",
     "Some mice have none.",
     "So many mice, and so little cake!",
@@ -2584,6 +2585,7 @@
     "Is that enough?",
     "Tap once more.",
     "One, two, three.",
+    "A cube for every mouse.",
     "Pull the handle!",
     "Ta-da!",
     "You baked it just right!",
@@ -2593,7 +2595,9 @@
     "one more row",
     "one row less",
     "the big handle",
-    "Batch",
+    "Batch"
+   ],
+   "parts": [
     "Batch has started this one.",
     "Cake for 1 mouse, please!",
     "There is 1 mouse.",
@@ -2710,7 +2714,6 @@
     "That makes 49.",
     "That makes 50."
    ],
-   "parts": [],
    "world": [],
    "asks": [
     "/api/etch/v1/models/shop%20counter/model.glb",
@@ -3004,7 +3007,9 @@
     "Off it goes!",
     "A neat load.",
     "Lovely.",
-    "That is how to pack a van!",
+    "That is how to pack a van!"
+   ],
+   "parts": [
     "First stop, the theatre.",
     "First stop, the bakery.",
     "First stop, the school.",
@@ -3135,7 +3140,6 @@
     "The crown trunk cannot get out at the bakery.",
     "The crown trunk cannot get out at the school."
    ],
-   "parts": [],
    "world": [
     "grand piano",
     "chaise sofa",

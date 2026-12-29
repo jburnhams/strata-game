@@ -32,6 +32,8 @@ deploying and kept out of this repository. Nothing deploys by itself. After a ch
    the short loop the shelf plays under a mouse. Both are ray-traced by
    `<python with bpy> scripts/render_card.py --game <slug> --font <heavy .ttf> --out ~/.game/cards/<slug>.jpg`, and the
    same again with `--animate` and `--out ~/.game/cards/<slug>.mp4` (needs `ffmpeg`).
+   `--game` draws Post Island and Treasure Maze only. For any other game, screenshot it at home at 1200 by 630 for the
+   `.jpg`, and cut a few silent seconds of a browser recording to 600 wide for the `.mp4`.
    For a game filmed in the browser, `<python with bpy> scripts/render_card.py --board "Potion Shop" --font <the same> --out board.png` renders the
    hanging title board alone, to lay over the frames.
 3. From an up-to-date `main`: `STATIC_DOMAIN=<address> scripts/deploy-static`.
