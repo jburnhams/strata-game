@@ -18,6 +18,7 @@ export type ProgressOut = Schema<'ProgressOut'>
 export type Folder = Schema<'Folder'>
 export type SystemStatus = Schema<'StrataGameSystemInfo'>
 export type WorldDistrictSlice = Schema<'WorldDistrictSlice'>
+export type WorldDistrictSummary = Schema<'WorldDistrictSummary'>
 export type WorldBuildingMeta = Schema<'WorldBuildingMeta'>
 export type WorldAssetHint = Schema<'WorldAssetHint'>
 export type WorldTownDocument = Schema<'TownDocument'>
@@ -102,14 +103,21 @@ export const etchModelUrl = (
   colour = '',
   material = '',
   /** A colour for each named part. */
-  parts: Readonly<Record<string, string>> = {},
+  partColours: Readonly<Record<string, string>> = {},
+  /** A material for each named part. */
+  partMaterials: Readonly<Record<string, string>> = {},
 ) => {
   const params = new URLSearchParams()
   if (variant) params.set('variant', variant)
   if (detail) params.set('detail', detail)
   if (colour) params.set('colour', colour)
   if (material) params.set('material', material)
-  for (const [part, shade] of Object.entries(parts)) params.set(`colour.${part}`, shade)
+  for (const [part, shade] of Object.entries(partColours)) {
+    if (shade) params.set(`colour.${part}`, shade)
+  }
+  for (const [part, mat] of Object.entries(partMaterials)) {
+    if (mat) params.set(`material.${part}`, mat)
+  }
   const qs = params.toString()
   return served(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }

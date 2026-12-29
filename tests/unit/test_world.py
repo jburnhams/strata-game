@@ -21,8 +21,12 @@ def test_district_slice_structure_and_refs() -> None:
 
     town = district.town
     assert town.id == "market-town"
-    assert town.grid.world_to_tile(0.0, 0.0) == (8, 8)
-    assert town.grid.tile_to_chunk(8, 8) == (0, 0)
+    assert (district.width_m, district.depth_m) == (112.0, 80.0)
+    assert town.grid.world_to_tile(0.0, 0.0) == (14, 10)
+    assert town.grid.tile_to_chunk(14, 10) == (1, 1)
+    assert district.chunk_size_m == 32.0
+    assert len(district.chunks) >= 4
+    assert [d.id for d in district.districts] == ["market_square", "east_quarter", "riverside_park"]
 
     node_ids = {n.id for n in town.network.nodes}
     assert district.start_node_id in node_ids
@@ -36,7 +40,35 @@ def test_district_slice_structure_and_refs() -> None:
     assert "n_bridge_s" in path
 
     building_ids = {b.id for b in town.buildings}
-    assert {"clock_tower", "house_42", "house_43", "potion_shop", "bakery", "cottage_1"} <= building_ids
+    assert {
+        "clock_tower",
+        "house_42",
+        "house_43",
+        "potion_shop",
+        "bakery",
+        "cottage_1",
+        "market_stall",
+        "theatre",
+        "house_44",
+        "house_45",
+        "freight_depot",
+        "boathouse",
+        "bandstand",
+    } <= building_ids
+    game_links = {bid: meta.game_slug for bid, meta in district.buildings_meta.items() if meta.game_slug}
+    assert game_links == {
+        "clock_tower": "turn-the-day",
+        "bakery": "cube-cakes",
+        "potion_shop": "potion-shop",
+        "post_office": "post-island",
+        "theatre": "silly-theatre",
+        "freight_depot": "freight-shift",
+        "bandstand": "treasure-maze",
+    }
+    by_bldg = {b.id: b for b in town.buildings}
+    assert by_bldg["house_42"].asset.part_materials == {"walls": "brick material", "roof": "slate"}
+    assert by_bldg["house_44"].asset.part_materials == {"walls": "limestone", "roof": "terracotta"}
+    assert by_bldg["house_45"].asset.part_colours == {"walls": "#d9b29a"}
     instance_ids = [district.buildings_meta[b.id].instance_id for b in town.buildings]
     assert len(instance_ids) == len(set(instance_ids))
     for b in town.buildings:
@@ -64,7 +96,7 @@ def test_district_slice_structure_and_refs() -> None:
     assert (by_id["bench_sq_w"].asset.etch_name, by_id["bench_sq_w"].asset.variant) == ("bench", "detailed")
     for ptype in ("tree", "bush", "bench", "fountain", "postbox"):
         assert district.prop_hints[ptype].supports_lod is True
-    for ptype in ("lamp", "bollard"):
+    for ptype in ("lamp", "bollard", "hedgerow"):
         assert district.prop_hints[ptype].supports_lod is False
 
     river = next(p for p in town.grid.patches if p.name == "river")
@@ -80,7 +112,7 @@ def test_district_slice_structure_and_refs() -> None:
 
 def test_complexity_tiers_and_seed_determinism() -> None:
     counts = [len(world.get_district_slice(complexity=tier).town.props) for tier in (1, 2, 3, 4, 5)]
-    assert counts == [6, 14, 21, 27, 31]
+    assert counts == [8, 20, 29, 35, 39]
     assert world.get_district_slice(complexity="simple").complexity == 1
     assert world.get_district_slice(complexity="showcase").complexity == 5
     assert world.get_district_slice(complexity=3).town.props[0].asset is not None
@@ -153,6 +185,10 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert all(i.asset is not None and i.asset.etch_name == "potion bottle" for i in potion.items)
 
     bakery = world.get_building_interior("bakery")
+    assert bakery.game_slug == "cube-cakes"
+    assert bakery.floorplan is not None
+    assert len(bakery.openings) >= 1
+    assert len(bakery.portals) >= 1
     assert len(bakery.items) == 2
     assert [i.asset and i.asset.etch_name for i in bakery.items] == ["bread", "baguette bread"]
     counter = next(f for f in bakery.furniture if f.id == "bakery_counter")
@@ -161,22 +197,45 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert next(f for f in bakery.furniture if f.id == "bakery_shelf").asset is None
     assert next(f for f in bakery.furniture if f.id == "brick_oven").asset is not None
 
+    theatre = world.get_building_interior("theatre")
+    assert theatre.game_slug == "silly-theatre"
+    assert theatre.floorplan is not None
+    assert len(theatre.rooms) == 2
+    assert any(w.is_lintel for w in theatre.walls)
+    assert any(w.is_sill for w in theatre.walls)
 
-def test_world_http_routes(client: TestClient) -> None:
+
+def test_chunk_slicing_and_http_routes(client: TestClient) -> None:
+    assert world.parse_chunk_coords("0,0; 1,-1") == [(0, 0), (1, -1)]
+    for bad in ("", "0", "0,x", "1,2,3"):
+        with pytest.raises(ValueError, match="chunk"):
+            world.parse_chunk_coords(bad)
+
     res = client.get("/api/world/town")
     assert res.status_code == 200
     data = res.json()
     assert data["world_id"] == "market-town"
     assert data["complexity"] == 3
-    assert len(data["town"]["buildings"]) == 9
-    assert len(data["town"]["props"]) == 21
+    assert len(data["town"]["buildings"]) == 16
+    assert len(data["town"]["props"]) == 29
 
     res_simple = client.get("/api/world/town?complexity=simple&seed=7")
     assert res_simple.status_code == 200
     assert res_simple.json()["complexity"] == 1
     assert res_simple.json()["seed"] == 7
-    assert len(res_simple.json()["town"]["props"]) == 6
+    assert len(res_simple.json()["town"]["props"]) == 8
 
+    res_chunks = client.get("/api/world/town?chunks=1,-1")
+    assert res_chunks.status_code == 200
+    chunk_bldgs = {b["id"] for b in res_chunks.json()["town"]["buildings"]}
+    assert {"theatre", "house_44", "house_45"} <= chunk_bldgs
+    assert "house_42" not in chunk_bldgs
+
+    res_chunk_ep = client.get("/api/world/chunks/1/-1")
+    assert res_chunk_ep.status_code == 200
+    assert {b["id"] for b in res_chunk_ep.json()["town"]["buildings"]} == chunk_bldgs
+
+    assert client.get("/api/world/town?chunks=bad").status_code == 400
     res_bad = client.get("/api/world/town?complexity=99")
     assert res_bad.status_code == 400
     assert client.get(f"/api/world/town?seed={2**31 - 1}").status_code == 200
@@ -187,7 +246,12 @@ def test_world_http_routes(client: TestClient) -> None:
     assert res_h42.status_code == 200
     h42 = res_h42.json()
     assert h42["building_id"] == "house_42"
+    assert h42["floorplan"]["id"] == "house_42"
     assert len([i for i in h42["items"] if i["shape"] == "fork"]) == 6
+
+    res_theatre = client.get("/api/world/buildings/theatre/interior")
+    assert res_theatre.status_code == 200
+    assert res_theatre.json()["game_slug"] == "silly-theatre"
 
     res_missing = client.get("/api/world/buildings/no_such_place/interior")
     assert res_missing.status_code == 404

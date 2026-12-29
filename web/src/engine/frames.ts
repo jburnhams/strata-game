@@ -52,3 +52,40 @@ export function isPointInsideVolume(localPos: Vec3Tuple, volume: UsableVolume): 
   const [sx, sy, sz] = volume.size
   return Math.abs(px - cx) <= sx * 0.5 + eps && Math.abs(py - cy) <= sy * 0.5 + eps && Math.abs(pz - cz) <= sz * 0.5 + eps
 }
+
+export type FloatingOriginShift = {
+  readonly shifted: boolean
+  readonly origin: Vec3Tuple
+  readonly delta: Vec3Tuple
+}
+
+export type FloatingOrigin = {
+  readonly origin: () => Vec3Tuple
+  readonly toLocal: (world: Vec3Tuple) => Vec3Tuple
+  readonly toWorld: (local: Vec3Tuple) => Vec3Tuple
+  readonly recenter: (cameraWorld: Vec3Tuple) => FloatingOriginShift
+}
+
+const ORIGIN_SNAP_M = 16
+
+/** Tracks a snapped world origin so large multi-district worlds stay near `(0, 0, 0)` without float32 jitter. */
+export function createFloatingOrigin(thresholdM = 48): FloatingOrigin {
+  let ox = 0
+  let oz = 0
+  return {
+    origin: () => [ox, 0, oz],
+    toLocal: ([x, y, z]) => [x - ox, y, z - oz],
+    toWorld: ([x, y, z]) => [x + ox, y, z + oz],
+    recenter: ([cx, , cz]) => {
+      if (Math.hypot(cx - ox, cz - oz) <= thresholdM) {
+        return { shifted: false, origin: [ox, 0, oz], delta: [0, 0, 0] }
+      }
+      const nextX = Math.round(cx / ORIGIN_SNAP_M) * ORIGIN_SNAP_M
+      const nextZ = Math.round(cz / ORIGIN_SNAP_M) * ORIGIN_SNAP_M
+      const delta: Vec3Tuple = [nextX - ox, 0, nextZ - oz]
+      ox = nextX
+      oz = nextZ
+      return { shifted: true, origin: [ox, 0, oz], delta }
+    },
+  }
+}
