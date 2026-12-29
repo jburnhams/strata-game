@@ -23,21 +23,33 @@ const wrapDay = (minutes: number) => ((minutes % DAY) + DAY) % DAY
 
 const pointerDeg = (dx: number, dy: number) => ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360
 
+/** Move `base` to `targetHour` (0..11) by the shortest path across 12, preserving minutes. */
+const moveToHour = (base: number, targetHour: number): number => {
+  const curHour = Math.floor((base % HALF) / 60)
+  let dHour = targetHour - curHour
+  if (dHour > 6) dHour -= 12
+  else if (dHour < -6) dHour += 12
+  return wrapDay(base + dHour * 60)
+}
+
 /** Snap a click on the dial to the nearest valid time, crossing 12 o'clock into the next half when shortest. */
 const snapClick = (deg: number, step: number, base: number): number => {
-  if (step >= 60) {
-    const targetHour = Math.round((deg / 360) * 12) % 12
-    const curHour = Math.floor((base % HALF) / 60)
-    let dHour = targetHour - curHour
-    if (dHour > 6) dHour -= 12
-    else if (dHour < -6) dHour += 12
-    return wrapDay(base + dHour * 60)
-  }
+  if (step >= 60) return moveToHour(base, Math.round((deg / 360) * 12) % 12)
   const snapped = (Math.round(((deg / 360) * 60) / step) * step) % 60
   let diff = snapped - (base % 60)
   if (diff > 30) diff -= 60
   else if (diff < -30) diff += 60
   return wrapDay(base + diff)
+}
+
+/** Unsnapped continuous pointer time in the same revolution as `snapped`, so drags started between ticks reach adjacent ticks. */
+const seedCont = (deg: number, snapped: number, step: number): number => {
+  const period = step >= 60 ? HALF : 60
+  const raw = (deg / 360) * period
+  let diff = raw - (snapped % period)
+  if (diff > period / 2) diff -= period
+  else if (diff < -period / 2) diff += period
+  return snapped + diff
 }
 
 /** Advance continuous minutes along a pointer drag so crossing 12 flips AM/PM automatically on every step size (including 30m and 60m). */
@@ -50,7 +62,7 @@ const dragStep = (prevDeg: number, nextDeg: number, cont: number, step: number):
 }
 
 export function ClockDial({ minutes, step, halves, disabled, visualHint, onChange }: ClockDialProps) {
-  const drag = useRef<{ deg: number; cont: number } | null>(null)
+  const drag = useRef<{ pointerId: number; deg: number; cont: number } | null>(null)
 
   const modDay = wrapDay(minutes)
   const minuteAngle = (modDay % 60) * 6
@@ -92,25 +104,28 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
         aria-label={`Clock showing ${formatClock(modDay, halves)}`}
         data-testid="clock-dial"
         onPointerDown={ev => {
-          if (disabled) return
+          if (disabled || drag.current) return
           ev.currentTarget.setPointerCapture(ev.pointerId)
           const deg = degFromPointer(ev)
           const next = snapClick(deg, step, modDay)
-          drag.current = { deg, cont: next }
+          drag.current = { pointerId: ev.pointerId, deg, cont: seedCont(deg, next, step) }
           onChange(next)
         }}
         onPointerMove={ev => {
-          if (!drag.current || disabled) return
+          if (!drag.current || ev.pointerId !== drag.current.pointerId || disabled) return
           const deg = degFromPointer(ev)
           const moved = dragStep(drag.current.deg, deg, drag.current.cont, step)
-          drag.current = { deg, cont: moved.cont }
+          drag.current = { pointerId: ev.pointerId, deg, cont: moved.cont }
           onChange(moved.minutes)
         }}
-        onPointerUp={() => {
-          drag.current = null
+        onPointerUp={ev => {
+          if (drag.current?.pointerId === ev.pointerId) drag.current = null
         }}
-        onPointerCancel={() => {
-          drag.current = null
+        onPointerCancel={ev => {
+          if (drag.current?.pointerId === ev.pointerId) drag.current = null
+        }}
+        onLostPointerCapture={ev => {
+          if (drag.current?.pointerId === ev.pointerId) drag.current = null
         }}
       >
         <circle cx={CX} cy={CY} r={RADIUS + 8} fill="var(--color-background)" stroke="var(--color-border)" strokeWidth="6" />
@@ -139,12 +154,7 @@ export function ClockDial({ minutes, step, halves, disabled, visualHint, onChang
                 onClick={ev => {
                   ev.stopPropagation()
                   if (disabled) return
-                  const targetHour = h % 12
-                  const curHour = Math.floor((modDay % HALF) / 60)
-                  let dHour = targetHour - curHour
-                  if (dHour > 6) dHour -= 12
-                  else if (dHour < -6) dHour += 12
-                  onChange(wrapDay(modDay + dHour * 60))
+                  onChange(moveToHour(modDay, h % 12))
                 }}
               >
                 {h}

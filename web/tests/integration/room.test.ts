@@ -362,12 +362,37 @@ describe('the picture', () => {
     expect(values().sunY).toBeCloseTo(0.5, 2)
     expect(values().warmth).toBeCloseTo(0.8, 2)
 
-    // With an explicit surface size, projects using the surface's aspect ratio.
+    // With an explicit 800x400 (aspect=2) surface, verify exact projected coordinates.
     picture(app.app, 800, 400)
     room.finishLight({ towards: [0.15, 0.1, 0.98], warmth: 0.5, night: 0 })
     app.step(1 / 60)
-    expect(values().sunSeen).toBeGreaterThan(0.5)
-    expect(values().sunX).not.toBeCloseTo(0.5, 2)
+    const half = Math.tan((40 * Math.PI) / 360)
+    expect(values().sunX).toBeCloseTo(0.5 + 0.15 / 0.98 / (2 * half * 2), 4)
+    expect(values().sunY).toBeCloseTo(0.5 - 0.1 / 0.98 / (2 * half), 4)
+
+    // Camera roll via sway tilts the camera basis so the glow moves off the midline.
+    room.finishLight({ towards: [0.25, 0, 0.968], warmth: 0.5, night: 0 })
+    room.sway(45)
+    app.step(1 / 60)
+    const rolledRight = room.camera.transform.right
+    const rolledUp = room.camera.transform.up
+    const rolledFwd = room.camera.transform.forward
+    const rolledAhead = 0.25 * rolledFwd.x + 0.968 * rolledFwd.z
+    expect(values().sunY).toBeCloseTo(0.5 - (0.25 * rolledUp.x + 0.968 * rolledUp.z) / rolledAhead / (2 * half), 4)
+    expect(Math.abs(values().sunY - 0.5)).toBeGreaterThan(0.1)
+    expect(values().sunX).toBeCloseTo(0.5 + (0.25 * rolledRight.x + 0.968 * rolledRight.z) / rolledAhead / (2 * half * 2), 4)
+    room.sway(0)
+    app.step(1 / 60)
+
+    // Camera transitions update the finish projection on the SAME frame (no 1-frame lag).
+    room.finishLight({ towards: [0.25, 0, 0.968], warmth: 0.5, night: 0 })
+    app.step(1 / 60)
+    const beforeTransition = values().sunX
+    room.look({ from: [0, 1, -4], at: [0, 1, 0], fov: 80 }, 1 / 60)
+    app.step(1 / 60)
+    const halfWide = Math.tan((80 * Math.PI) / 360)
+    expect(values().sunX).toBeCloseTo(0.5 + 0.25 / 0.968 / (2 * halfWide * 2), 4)
+    expect(values().sunX).not.toBeCloseTo(beforeTransition, 2)
   })
 
   it('is not painted when the room has gone before the paint came', async () => {

@@ -194,6 +194,15 @@ describe('dayAt', () => {
     const moonless = finishLightOf(dayAt(240, SKY_PRESETS.winter))
     expect(moonless.towards).toBeNull()
     expect(moonless.night).toBe(1)
+
+    // While the sun disc is visible near the horizon (-1.8° < alt < 0°), use the sky's exact sun direction (negative Y).
+    let lowMin = springSun.sunsetMinutes
+    while (dayAt(lowMin, SKY_PRESETS.spring).sky.sun.altitudeDeg > -0.5) lowMin += 1
+    const lowDay = dayAt(lowMin, SKY_PRESETS.spring)
+    expect(lowDay.sky.sun.altitudeDeg).toBeGreaterThan(-1.8)
+    expect(lowDay.sky.sun.altitudeDeg).toBeLessThan(0)
+    expect(finishLightOf(lowDay).towards).toEqual(lowDay.sky.sun.direction)
+    expect(finishLightOf(lowDay).towards![1]).toBeLessThan(0)
   })
 })
 

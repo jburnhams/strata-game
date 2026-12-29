@@ -326,13 +326,21 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chapters' }))
     expect(screen.getByRole('list', { name: 'All chapters' })).toBeInTheDocument()
 
-    // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, skyRig states, and all 4 bakeryStage modes.
-    server.use(http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })))
+    // Exercise openTown missing place fallback, model-404 plain-shape fallbacks, skyRig states, luminous uniform wiring, and all 4 bakeryStage modes.
+    const luminousWgsl = (await import('node:fs')).readFileSync(
+      (await import('node:path')).join(import.meta.dirname, '../../src/engine/luminous.post.wgsl'),
+      'utf8',
+    )
+    server.use(
+      http.get('*/luminous.post.wgsl', () => HttpResponse.text(luminousWgsl)),
+      http.get('*/api/etch/*', () => new HttpResponse(null, { status: 404 })),
+    )
     const { openRoom } = await import('../../src/engine')
+    const { PostProcessStack } = await import('@ignifx/core')
     const { SKY_PRESETS } = await import('../../src/town')
     const fresh = await openPhysicsApp()
     try {
-      const room = openRoom(fresh.app, () => undefined, { view: { from: [0, 10, -10], at: [0, 0, 0], fov: 36 } })
+      const room = openRoom(fresh.app, () => undefined, { view: { from: [0, 10, -10], at: [0, 0, 0], fov: 36 }, finish: 'luminous' })
       // The tower's own hands follow the time: at half past three the hour hand, made at ten o'clock, is 165 degrees on from there.
       const hands = new Map<string, number>()
       const watched = {
@@ -361,6 +369,18 @@ describe('Turn the Day', () => {
         // And the clock tower's own, whichever model fails first.
         expect(addSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.size?.[1] === tower.size_m[1] * 0.8)).toBe(true)
       }, SLOW)
+      // Midday vs night updates the luminous finish uniforms through openTown.
+      stage.setLocation(SKY_PRESETS.spring)
+      await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.kernel).toBe(88))
+      stage.applyDay(780)
+      fresh.step(1 / 60)
+      const noonUniforms = room.camera.getComponent(PostProcessStack)!.custom[0]!.values as Record<string, number>
+      expect(noonUniforms.night).toBe(0)
+      stage.applyDay(240)
+      fresh.step(1 / 60)
+      const nightUniforms = room.camera.getComponent(PostProcessStack)!.custom[0]!.values as Record<string, number>
+      expect(nightUniforms.night).toBe(1)
+
       // Cover sky dome across night (moonless), twilight/sunrise, midday, sunset, and moonlit evening.
       stage.setLocation(SKY_PRESETS.winter)
       stage.applyDay(240)
@@ -470,6 +490,7 @@ describe('Turn the Day', () => {
     // Wrap forward across 12 o'clock (45 -> 0 => +15 min).
     fireEvent.pointerDown(dial, { clientX: 120, clientY: 40, pointerId: 1 })
     expect(onChange).toHaveBeenLastCalledWith(13 * 60)
+    fireEvent.pointerUp(dial, { pointerId: 1 })
     // Hour label pointerDown stops propagation so minute drag never fires, and click preserves minutes.
     onChange.mockClear()
     fireEvent.pointerDown(screen.getByText('2'), { clientX: 200, clientY: 80, pointerId: 1 })
@@ -480,10 +501,19 @@ describe('Turn the Day', () => {
     rerender(<ClockDial minutes={13 * 60} step={60} halves={true} disabled={false} visualHint="snail_hare" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 200, clientY: 120, pointerId: 2 })
     expect(onChange).toHaveBeenLastCalledWith(15 * 60)
+    fireEvent.pointerUp(dial, { pointerId: 2 })
     // Click directly at 11 o'clock then drag clockwise across 12 -> 12:00 pm -> 1:00 pm, then counter-clockwise back across 12 -> 11:00 am.
     rerender(<ClockDial minutes={11 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 120 - 40, clientY: 120 - 69, pointerId: 6 }) // 11 o'clock
     expect(onChange).toHaveBeenLastCalledWith(11 * 60)
+    // Second finger down, move, up, cancel, and lost capture are ignored while pointer 6 owns the drag.
+    onChange.mockClear()
+    fireEvent.pointerDown(dial, { clientX: 200, clientY: 120, pointerId: 99 })
+    fireEvent.pointerMove(dial, { clientX: 200, clientY: 120, pointerId: 99 })
+    fireEvent.pointerUp(dial, { pointerId: 99 })
+    fireEvent.pointerCancel(dial, { pointerId: 99 })
+    fireEvent.lostPointerCapture(dial, { pointerId: 99 })
+    expect(onChange).not.toHaveBeenCalled()
     fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 6 }) // 12 o'clock -> 12:00 pm
     expect(onChange).toHaveBeenLastCalledWith(12 * 60)
     fireEvent.pointerMove(dial, { clientX: 120 + 40, clientY: 120 - 69, pointerId: 6 }) // 1 o'clock -> 1:00 pm
@@ -493,6 +523,9 @@ describe('Turn the Day', () => {
     fireEvent.pointerMove(dial, { clientX: 120 - 40, clientY: 120 - 69, pointerId: 6 }) // back to 11 -> 11:00 am
     expect(onChange).toHaveBeenLastCalledWith(11 * 60)
     fireEvent.pointerCancel(dial, { pointerId: 6 })
+    onChange.mockClear()
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 6 })
+    expect(onChange).not.toHaveBeenCalled()
     // Crossing 12 with step=30 (11:30 am -> 12:00 pm -> 12:30 pm) must advance forward into PM, not jump backwards.
     rerender(<ClockDial minutes={11 * 60 + 30} step={30} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 120, clientY: 200, pointerId: 7 }) // :30
@@ -503,7 +536,22 @@ describe('Turn the Day', () => {
     fireEvent.pointerMove(dial, { clientX: 200, clientY: 120, pointerId: 7 }) // :15 clockwise
     fireEvent.pointerMove(dial, { clientX: 120, clientY: 200, pointerId: 7 }) // :30 clockwise -> 12:30 pm
     expect(onChange).toHaveBeenLastCalledWith(12 * 60 + 30)
-    fireEvent.pointerUp(dial, { pointerId: 7 })
+    fireEvent.lostPointerCapture(dial, { pointerId: 7 })
+    onChange.mockClear()
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 7 })
+    expect(onChange).not.toHaveBeenCalled()
+    // Drag started between ticks (:15 at 90°) on a 30-minute dial at noon reaches :00 cleanly when dragged back to 12.
+    rerender(<ClockDial minutes={12 * 60} step={30} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.pointerDown(dial, { clientX: 200, clientY: 120, pointerId: 10 }) // :15 -> snaps to :30 (750)
+    expect(onChange).toHaveBeenLastCalledWith(750)
+    fireEvent.pointerMove(dial, { clientX: 120, clientY: 40, pointerId: 10 }) // back to :00 -> 720
+    expect(onChange).toHaveBeenLastCalledWith(720)
+    fireEvent.pointerUp(dial, { pointerId: 10 })
+    // Starting near :45 (270°) wraps across 0 cleanly (covers diff > period/2 in seedCont).
+    rerender(<ClockDial minutes={12 * 60} step={30} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
+    fireEvent.pointerDown(dial, { clientX: 40, clientY: 120, pointerId: 11 }) // :45 -> snaps to 720
+    expect(onChange).toHaveBeenLastCalledWith(720)
+    fireEvent.pointerUp(dial, { pointerId: 11 })
     // Numeral clicks cross 12 by the shortest path (11:00 am -> click 12 -> 12:00 pm; 12:00 pm -> click 11 -> 11:00 am).
     rerender(<ClockDial minutes={11 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.click(screen.getByText('12'))
@@ -515,15 +563,19 @@ describe('Turn the Day', () => {
     rerender(<ClockDial minutes={23 * 60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 120 + 40, clientY: 120 - 69, pointerId: 8 })
     expect(onChange).toHaveBeenLastCalledWith(60)
+    fireEvent.pointerUp(dial, { pointerId: 8 })
     rerender(<ClockDial minutes={60} step={60} halves={true} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 120 - 40, clientY: 120 - 69, pointerId: 9 })
     expect(onChange).toHaveBeenLastCalledWith(23 * 60)
+    fireEvent.pointerUp(dial, { pointerId: 9 })
     // Wrap backward across 12 o'clock (0 -> 1425 => -15 min) with halves=false and normal drag.
     rerender(<ClockDial minutes={0} step={15} halves={false} disabled={false} visualHint="none" onChange={onChange} />)
     fireEvent.pointerDown(dial, { clientX: 40, clientY: 120, pointerId: 3 })
     expect(onChange).toHaveBeenLastCalledWith(1425)
+    fireEvent.pointerUp(dial, { pointerId: 3 })
     fireEvent.pointerDown(dial, { clientX: 200, clientY: 120, pointerId: 4 })
     expect(onChange).toHaveBeenLastCalledWith(15)
+    fireEvent.pointerUp(dial, { pointerId: 4 })
     // Disabled ignores pointerDown, pointerMove, and hour click.
     onChange.mockClear()
     rerender(<ClockDial minutes={60} step={15} halves={false} disabled={true} visualHint="none" onChange={onChange} />)
@@ -563,6 +615,27 @@ describe('Turn the Day', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mend loose bells' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('button', { name: /Bell 1 locked/ })).toBeDisabled()
     linkedView.unmount()
+
+    // On a halves=false level (Milk and books), Ask Dot with milk hung, library empty, and clock at 10 pm must NOT say "All bells look ready".
+    const books: Day = {
+      id: 'time-books',
+      name: 'Milk and books',
+      bells: [
+        { job: 'The milk comes', says: 'The milk comes at seven.', answer: 420, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'The library opens', says: 'The library opens at ten.', answer: 600, ask: 'at', ticket: '', to: null, gap: 0 },
+      ],
+      step: 60,
+      halves: false,
+      start: 420,
+      steps: 1,
+    }
+    const booksView = await openDay(books, { level: 1 })
+    fireEvent.keyDown(document.body, { key: '1' }) // hang milk at 7 am
+    for (let i = 0; i < 15; i += 1) fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // advance to 10 pm (1320)
+    expect(screen.getByTestId('clock-readout')).toHaveTextContent('10:00')
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
+    expect(screen.getByRole('status')).not.toHaveTextContent('All bells look ready')
+    booksView.unmount()
 
     // WebGPU fallback drives playback via rAF, finishes, and exposes unsaved retry when PUT fails; Flashtap hides Games button.
     const base = made.runs[0] as unknown as RunOut

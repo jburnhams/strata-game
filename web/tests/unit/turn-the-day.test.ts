@@ -115,6 +115,25 @@ describe('Turn the Day rules parity with Python', () => {
     expect(wrongOutcomes.map(o => o.kind)).toEqual(['right', 'clash', 'early', 'clash', 'clash'])
     const lateWrong = planOutcome({ ...d, halves: false }, [420, 560, 660, 1140, 960], TURN_THE_DAY_TOWN)
     expect(lateWrong.map(o => o.kind)).toEqual(['right', 'late', 'right', 'right', 'late'])
+    // When halves=false, bells entered in the opposite half replay in the intended half and chronological order.
+    const books: Day = {
+      id: 'time-books',
+      name: 'Milk and books',
+      bells: [
+        { job: 'The milk comes', says: 'a', answer: 420, ask: 'at', ticket: '', to: null, gap: 0 },
+        { job: 'The library opens', says: 'b', answer: 600, ask: 'at', ticket: '', to: null, gap: 0 },
+      ],
+      step: 60,
+      halves: false,
+      start: 0,
+      steps: 1,
+    }
+    const booksStory = tellDay(books, [1140, 600], TURN_THE_DAY_TOWN)
+    expect(booksStory.sample(0).outcomes.map(o => [o.kind, o.rung])).toEqual([
+      ['right', 420],
+      ['right', 600],
+    ])
+    expect(booksStory.sample(0).headline).toBe('The milk comes: right on time!')
     const wrongHalf = planOutcome(d, [420, 540, 660, 420 + 0, 900], TURN_THE_DAY_TOWN)
     expect(wrongHalf[3]!.kind).toBe('clash')
     const pureWrongHalf = planOutcome(d, [420, 540, 660, 300, 900], TURN_THE_DAY_TOWN)

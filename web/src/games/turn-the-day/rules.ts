@@ -46,6 +46,11 @@ export function late(day: Day, bell: Bell, rung: number): number {
   return roundFace > HALF / 2 ? roundFace - HALF : roundFace
 }
 
+/** Resolve a bell time into the intended half of the day when the dial hides AM/PM. */
+export function resolveBellTime(day: Day, bell: Bell, rung: number): number {
+  return day.halves ? rung : wrap(bell.answer + late(day, bell, rung), DAY)
+}
+
 export function judge(day: Day, plan: readonly number[]): number[] {
   return day.bells.map((bell, i) => late(day, bell, plan[i]!))
 }

@@ -172,7 +172,7 @@ export function finishLightOf(light: DayLight): FinishLight {
   // Golden around sunrise and sunset, fading as the sun climbs and as twilight deepens.
   const warmth = smoothstep(-7, 1, sunAlt) * (1 - smoothstep(6, 28, sunAlt))
   let towards: FinishLight['towards'] = null
-  if (sunAlt > -3) towards = altAzToUnit(Math.max(sunAlt, 0.5), light.sky.sun.azimuthDeg)
+  if (sunAlt > -1.8) towards = light.sky.sun.direction
   else if (moonAlt > 2 && light.sky.moon.illuminatedFraction > 0.2) towards = altAzToUnit(moonAlt, light.sky.moon.azimuthDeg)
   return { towards, warmth, night }
 }

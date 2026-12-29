@@ -2,7 +2,7 @@
 
 import { type Sequence, sequence, type SequenceClip } from '../../engine'
 import { type BakeryMode, type Mood, placeForJob, type TownBeat, type TownDocument } from '../../town'
-import { type Day, HALF, late } from './rules'
+import { type Day, HALF, late, resolveBellTime } from './rules'
 
 export type OutcomeKind = 'right' | 'late' | 'early' | 'wrong_half' | 'clash'
 
@@ -50,7 +50,7 @@ export function planOutcome(day: Day, plan: readonly number[], town: TownDocumen
   }
 
   return day.bells.map((bell, index) => {
-    const rung = plan[index]!
+    const rung = resolveBellTime(day, bell, plan[index]!)
     const offBy = late(day, bell, rung)
     const place = placeForJob(town, bell.job)
     let kind: OutcomeKind = 'right'
@@ -93,7 +93,15 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument, f
   const outcomes: BellOutcome[] = free
     ? day.bells.map((bell, index) => {
         const place = placeForJob(town, bell.job)
-        return { index, job: bell.job, rung: plan[index]!, offBy: 0, kind: 'right', placeId: place.id, note: place.bell_note }
+        return {
+          index,
+          job: bell.job,
+          rung: resolveBellTime(day, bell, plan[index]!),
+          offBy: 0,
+          kind: 'right',
+          placeId: place.id,
+          note: place.bell_note,
+        }
       })
     : planOutcome(day, plan, town)
   const order = [...outcomes].sort((a, b) => a.rung - b.rung)

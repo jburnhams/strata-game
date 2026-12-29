@@ -210,24 +210,25 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const camera = eye.getComponent(Camera)!
   const moveCamera = (dt: number) => {
     clock += dt
-    tellFinish()
     if (taken >= over) defocus()
-    if (taken >= over && shaking === 0 && tipped === 0 && level) return
-    level = tipped === 0
-    taken = Math.min(over, taken + dt)
-    shaking = shaking > 0.001 ? shaking * Math.exp(-6 * dt) : 0
-    const t = ease(taken / over)
-    const [x, y, z] = mix(from.from, to.from, t)
-    const [ax, ay, az] = mix(from.at, to.at, t)
-    const [dx, dy] = [Math.sin(clock * 71) * shaking, Math.sin(clock * 53 + 1) * shaking]
-    eye.transform.localPosition.set(x + dx, y + dy, z)
-    eye.transform.lookAt({ x: ax + dx, y: ay + dy, z: az })
-    if (!level) {
-      const { x: rx, y: ry, z: rz, w } = eye.transform.localRotation
-      const [s, c] = [Math.sin((tipped * Math.PI) / 360), Math.cos((tipped * Math.PI) / 360)]
-      eye.transform.localRotation.set(rx * c + ry * s, ry * c - rx * s, rz * c + w * s, w * c - rz * s) // about the way it looks
+    if (taken < over || shaking !== 0 || tipped !== 0 || !level) {
+      level = tipped === 0
+      taken = Math.min(over, taken + dt)
+      shaking = shaking > 0.001 ? shaking * Math.exp(-6 * dt) : 0
+      const t = ease(taken / over)
+      const [x, y, z] = mix(from.from, to.from, t)
+      const [ax, ay, az] = mix(from.at, to.at, t)
+      const [dx, dy] = [Math.sin(clock * 71) * shaking, Math.sin(clock * 53 + 1) * shaking]
+      eye.transform.localPosition.set(x + dx, y + dy, z)
+      eye.transform.lookAt({ x: ax + dx, y: ay + dy, z: az })
+      if (!level) {
+        const { x: rx, y: ry, z: rz, w } = eye.transform.localRotation
+        const [s, c] = [Math.sin((tipped * Math.PI) / 360), Math.cos((tipped * Math.PI) / 360)]
+        eye.transform.localRotation.set(rx * c + ry * s, ry * c - rx * s, rz * c + w * s, w * c - rz * s) // about the way it looks
+      }
+      camera.fov = from.fov + (to.fov - from.fov) * t
     }
-    camera.fov = from.fov + (to.fov - from.fov) * t
+    tellFinish()
   }
 
   // The paint goes on when its shader has loaded. Without it the room is only less pretty.
@@ -250,19 +251,15 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const onScreen = (towards: Place | null): [x: number, y: number, seen: number] => {
     if (!towards) return [0.5, -1, 0]
     const f = eye.transform.forward
-    const [fx, fy, fz] = [f.x, f.y, f.z]
-    // Right and up of the camera, from its forward and the world's up.
-    let [rx, ry, rz] = [fz, 0, -fx]
-    const rl = Math.hypot(rx, ry, rz) || 1
-    ;[rx, ry, rz] = [rx / rl, ry / rl, rz / rl]
-    const [ux, uy, uz] = [fy * rz - fz * ry, fz * rx - fx * rz, fx * ry - fy * rx]
+    const r = eye.transform.right
+    const u = eye.transform.up
     const [dx, dy, dz] = towards
-    const ahead = dx * fx + dy * fy + dz * fz
+    const ahead = dx * f.x + dy * f.y + dz * f.z
     if (ahead <= 0.02) return [0.5, -1, 0]
     const half = Math.tan((camera.fov * Math.PI) / 360)
     const aspect = app.renderer.surface ? app.renderer.surface.width / app.renderer.surface.height : 16 / 9
-    const x = 0.5 + (dx * rx + dy * ry + dz * rz) / ahead / (2 * half * aspect)
-    const y = 0.5 - (dx * ux + dy * uy + dz * uz) / ahead / (2 * half)
+    const x = 0.5 + (dx * r.x + dy * r.y + dz * r.z) / ahead / (2 * half * aspect)
+    const y = 0.5 - (dx * u.x + dy * u.y + dz * u.z) / ahead / (2 * half)
     // Seen fully when on the picture, fading out over a picture's width beyond its edge.
     const out = Math.max(0, Math.abs(x - 0.5) - 0.5, Math.abs(y - 0.5) - 0.5)
     return [x, y, Math.max(0, 1 - out * 1.5) * Math.min(1, ahead * 4)]
