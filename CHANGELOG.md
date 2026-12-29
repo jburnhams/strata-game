@@ -2,6 +2,22 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-28 (Freight Shift: the depot)
+
+**A new game: pack a removal van and get it all out again.** Asked: start implementing the Freight Shift spec
+(learning-research `games/freight-shift`), with new models and existing materials. This is the first slice, the depot;
+the guided tutorial, the docks and the airfield are not built. The models are strata-etch's `freight` pack and Marlow, and
+are plain shapes here until they are approved in Etch.
+
+- **new** `src/strata_game/freight_shift.py`: the rules (squares, turning, the way out to the doors), a solver and the
+  generator for four chapters; `src/strata_game/ladders.py` adds it; `web/openapi.json` and `web/src/api.generated.ts`.
+- **new** `web/src/games/freight-shift/`: the game. `web/src/games/registry.ts` lists it.
+- `web/src/engine/spots.ts`: the unseen buttons also sit right for a camera that looks from +Z, where +x is on the left.
+- **new** `tests/unit/test_freight_shift.py`, `tests/utils/freight_shift_levels.py` and `freight_shift_runs.py`,
+  `web/src/mocks/freight-shift-runs.json` (`handlers.ts` serves it), `web/tests/unit/freight-shift.test.ts`,
+  `web/tests/integration/FreightShift.test.tsx` and `freight-shift-room.test.ts`.
+- `README.md`, `AGENTS.md`: the game.
+
 ## 2026-12-28 (Cube Cakes: first play)
 
 **The rows lever works, the levers and handle move, the mice come in families and the cake is boxed.** Asked: "The lever

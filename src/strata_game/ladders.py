@@ -8,7 +8,7 @@ import itertools
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from strata_game import cube_cakes, post_island, potion_shop, silly_theatre, treasure_maze, turn_the_day
+from strata_game import cube_cakes, freight_shift, post_island, potion_shop, silly_theatre, treasure_maze, turn_the_day
 
 Puzzle = (
     post_island.MapOut
@@ -17,6 +17,7 @@ Puzzle = (
     | turn_the_day.Day
     | treasure_maze.MazeOut
     | cube_cakes.CakeOrder
+    | freight_shift.Job
 )
 
 
@@ -88,6 +89,13 @@ LADDERS = {
             tuple(recipe.name for recipe in cube_cakes.LADDER),
             cube_cakes.make,
             _firsts({chapter: len(recipes) for chapter, recipes in cube_cakes.CHAPTERS.items()}),
+        ),
+        Ladder(
+            "freight-shift",
+            1,
+            tuple(recipe.name for recipe in freight_shift.LADDER),
+            freight_shift.make,
+            _firsts({chapter: len(recipes) for chapter, recipes in freight_shift.CHAPTERS.items()}),
         ),
         Ladder(
             "turn-the-day",
