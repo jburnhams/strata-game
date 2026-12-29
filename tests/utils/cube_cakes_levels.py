@@ -32,7 +32,7 @@ CHAPTERS: dict[str, tuple[CakeOrder, ...]] = {
     ),
     "two_rows": (
         bake("Four and two rows", 4, 5, 2),
-        bake("Eight at a short table", 8, 5, 2),
+        bake("Eight in a short queue", 8, 5, 2),
         bake("Six friends", 6, 5, 2),
         bake("Ten is a squeeze", 10, 5, 2),
         bake("A little pair", 2, 5, 2),

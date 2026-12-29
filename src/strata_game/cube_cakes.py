@@ -39,7 +39,7 @@ class Recipe:
 
 CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     "long": (Recipe("A short row", (2, 3), 5, 1), Recipe("A long row", (4, 5), 5, 1)),
-    "two_rows": (Recipe("Two rows", (4, 6), 5, 2), Recipe("A short table", (6, 8), 5, 2)),
+    "two_rows": (Recipe("Two rows", (4, 6), 5, 2), Recipe("A short queue", (6, 8), 5, 2)),
     "rows": (Recipe("Rows and rows", (4, 6, 8), 5, 5), Recipe("Nine mice", (6, 8, 9), 5, 5)),
     "one_more_row": (
         Recipe("One more row", (4, 6, 8, 9), 1, 5, widths=(2, 3)),
