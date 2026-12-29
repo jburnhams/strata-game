@@ -1,14 +1,14 @@
 import { ArrowDown, ArrowUp, Compass, CornerUpLeft, CornerUpRight, DoorOpen, Layers, Navigation, Sun } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, ButtonLink, DataView, EmptyState, NativeSelect, Slider, TagLozenge, ToggleGroup, useLoad } from 'strata-react'
+import { Button, ButtonLink, DataView, EmptyState, format, NativeSelect, Slider, TagLozenge, ToggleGroup, useLoad } from 'strata-react'
 import { api, keys, type WorldBuildingMeta, type WorldDistrictSlice, type WorldInteriorPayload, type WorldPlacedBuilding } from '../../api'
-import { type WorldPickHit, type WorldScene, WorldStage } from '../../engine'
+import { type Vec3Tuple, type WorldPickHit, type WorldScene, WorldStage } from '../../engine'
 import { dayAt, type SeasonId, SKY_PRESETS } from '../../town'
 import { GamePage } from '../../screens/GamePage'
 import { FLOATING } from '../../screens/immersive'
 import { Loading } from '../../screens/Loading'
 import { Notice } from '../../screens/Notice'
-import type { GameComponentProps } from '../registry'
+import { findGame, type GameComponentProps } from '../registry'
 import {
   type BirdsEyeState,
   birdsEyeCameraPose,
@@ -19,6 +19,7 @@ import {
   evaluateContainerState,
   type ExplorerMode,
   focusOnBuilding,
+  focusOnDistrict,
   formatMinutes,
   initialBirdsEye,
   interiorCameraPose,
@@ -46,9 +47,18 @@ async function fetchInterior(buildingId: string): Promise<WorldInteriorPayload> 
   })
 }
 
-function setPose(scene: WorldScene | null, pose: CameraPose, smooth = 0): void {
+function conceptQueryName(conceptId: string): string {
+  return conceptId.split(':').at(-1)!.replaceAll('_', ' ').trim()
+}
+
+function setPose(scene: WorldScene | null, pose: CameraPose, smooth = 0, offset: Vec3Tuple = [0, 0, 0]): void {
   const p = cameraPoseToEngine(pose)
-  scene?.setCamera(p.from, p.at, p.fov, smooth)
+  scene?.setCamera(
+    [p.from[0] - offset[0], p.from[1], p.from[2] - offset[2]],
+    [p.at[0] - offset[0], p.at[1], p.at[2] - offset[2]],
+    p.fov,
+    smooth,
+  )
 }
 
 function buildingBadge(meta: WorldBuildingMeta): { name: string; slot: number } {
@@ -138,9 +148,11 @@ function WorldExplorerLoaded({
   const validInitialBuildingId = initialBuildingId && slice.town.buildings.some(b => b.id === initialBuildingId) ? initialBuildingId : null
   const [mode, setMode] = useState<ExplorerMode>(initialMode === 'interior' && !validInitialBuildingId ? 'birdseye' : initialMode)
   const [showPlaces, setShowPlaces] = useState(true)
+  const [districtFilter, setDistrictFilter] = useState<string>('all')
   const [selectedId, setSelectedId] = useState<string>(validInitialBuildingId ?? 'house_42')
   const [minutes, setMinutes] = useState(660)
   const [season, setSeason] = useState<SeasonId>('spring')
+  const [conceptSummary, setConceptSummary] = useState<string | null>(null)
   const [birdsEye, setBirdsEye] = useState<BirdsEyeState>(initialBirdsEye)
   const [street, setStreet] = useState<StreetState>(() => streetStartState(slice))
   const [interior, setInterior] = useState<InteriorState | null>(null)
@@ -173,9 +185,33 @@ function WorldExplorerLoaded({
 
   const selectedBuilding = useMemo(() => slice.town.buildings.find(b => b.id === selectedId)!, [slice.town.buildings, selectedId])
   const selectedMeta = slice.buildings_meta[selectedBuilding.id]!
+  const selectedGame = useMemo(() => findGame(selectedMeta.game_slug ?? undefined), [selectedMeta.game_slug])
+  const visibleBuildings = useMemo(
+    () =>
+      districtFilter === 'all'
+        ? slice.town.buildings
+        : slice.town.buildings.filter(b => slice.buildings_meta[b.id]!.district === districtFilter),
+    [slice.town.buildings, slice.buildings_meta, districtFilter],
+  )
   const nearbyDoor = useMemo(() => nearbyEnterableDoor(street, slice), [street, slice])
   const activeLocation = SKY_PRESETS[season]
   const activeLight = useMemo(() => dayAt(minutes, activeLocation), [minutes, activeLocation])
+
+  // Optional non-blocking live Taxonomy lookup for the selected building's concept.
+  useEffect(() => {
+    const queryName = conceptQueryName(selectedMeta.concept_id)
+    let cancelled = false
+    setConceptSummary(null)
+    fetch(api.url(`/api/taxonomy/v1/find?name=${encodeURIComponent(queryName)}`))
+      .then(res => (res.ok ? (res.json() as Promise<{ description?: string }>) : null))
+      .then(data => {
+        if (!cancelled && data?.description) setConceptSummary(data.description)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [selectedMeta.concept_id])
 
   const mountExterior = useCallback((scene: WorldScene, targetSlice: WorldDistrictSlice) => {
     exteriorCtrlRef.current?.dispose()
@@ -183,6 +219,11 @@ function WorldExplorerLoaded({
     exteriorCtrlRef.current = ctrl
     builtSliceRef.current = targetSlice
     ctrl.applySky(minutesRef.current, SKY_PRESETS[seasonRef.current])
+  }, [])
+
+  const applyExteriorPose = useCallback((scene: WorldScene) => {
+    const pose = modeRef.current === 'street' ? streetCameraPose(streetRef.current) : birdsEyeCameraPose(birdsEyeRef.current)
+    setPose(scene, pose, 0, exteriorCtrlRef.current?.originOffset())
   }, [])
 
   const enterBuilding = useCallback(async (buildingId: string) => {
@@ -227,14 +268,14 @@ function WorldExplorerLoaded({
         const nextStreet = streetStartState(slice, slice.buildings_meta[focusBuilding.id]!.approach_node_id)
         setStreet(nextStreet)
         setMode('street')
-        setPose(scene, streetCameraPose(nextStreet), 0.55)
+        setPose(scene, streetCameraPose(nextStreet), 0.55, exteriorCtrlRef.current?.originOffset())
       } else {
         const nextBirds = focusOnBuilding(birdsEye, focusBuilding)
         setBirdsEye(nextBirds)
         setMode('birdseye')
-        setPose(scene, birdsEyeCameraPose(nextBirds), 0.65)
+        setPose(scene, birdsEyeCameraPose(nextBirds), 0.65, exteriorCtrlRef.current?.originOffset())
       }
-      exteriorCtrlRef.current?.stepFrame()
+      exteriorCtrlRef.current?.syncView(targetMode)
     },
     [slice, birdsEye, mountExterior],
   )
@@ -255,14 +296,16 @@ function WorldExplorerLoaded({
     const scene = sceneRef.current
     if (!scene || modeRef.current === 'interior' || builtSliceRef.current === slice) return
     mountExterior(scene, slice)
-  }, [slice, mountExterior])
+    applyExteriorPose(scene)
+    exteriorCtrlRef.current?.syncView(modeRef.current)
+  }, [slice, mountExterior, applyExteriorPose])
 
   const onMove = useCallback(
     (forward: number, right: number, turn = 0) => {
       if (modeRef.current === 'street') {
         const next = stepStreetWalk(streetRef.current, { forward, right, turn }, 0.14, slice)
         setStreet(next)
-        setPose(sceneRef.current, streetCameraPose(next), 0)
+        setPose(sceneRef.current, streetCameraPose(next), 0, exteriorCtrlRef.current?.originOffset())
       } else {
         const next = stepInteriorWalk(interiorRef.current!, { forward, right, turn }, 0.14, payloadRef.current!)
         setInterior(next)
@@ -310,17 +353,19 @@ function WorldExplorerLoaded({
         setPose(scene, interiorCameraPose(interiorRef.current), 0)
       } else {
         mountExterior(scene, sliceRef.current)
-        const pose = modeRef.current === 'street' ? streetCameraPose(streetRef.current) : birdsEyeCameraPose(birdsEyeRef.current)
-        setPose(scene, pose, 0)
-        exteriorCtrlRef.current?.stepFrame()
+        applyExteriorPose(scene)
+        exteriorCtrlRef.current?.syncView(modeRef.current)
       }
     },
-    [mountExterior],
+    [mountExterior, applyExteriorPose],
   )
 
   const handleFrame = useCallback(
     (dt: number) => {
-      exteriorCtrlRef.current?.stepFrame()
+      const shift = exteriorCtrlRef.current?.stepFrame(modeRef.current)
+      if (shift?.shifted && modeRef.current === 'street') {
+        setPose(sceneRef.current, streetCameraPose(streetRef.current), 0, shift.origin)
+      }
       const pressed = keysDownRef.current
       const fwd = (pressed.has('w') || pressed.has('arrowup') ? 1 : 0) - (pressed.has('s') || pressed.has('arrowdown') ? 1 : 0)
       const right = (pressed.has('d') ? 1 : 0) - (pressed.has('a') ? 1 : 0)
@@ -329,7 +374,7 @@ function WorldExplorerLoaded({
       if (modeRef.current === 'street') {
         const next = stepStreetWalk(streetRef.current, { forward: fwd, right, turn }, dt, slice)
         setStreet(next)
-        setPose(sceneRef.current, streetCameraPose(next), 0)
+        setPose(sceneRef.current, streetCameraPose(next), 0, exteriorCtrlRef.current?.originOffset())
       } else if (modeRef.current === 'interior' && interiorRef.current && payloadRef.current) {
         const next = stepInteriorWalk(interiorRef.current, { forward: fwd, right, turn }, dt, payloadRef.current)
         setInterior(next)
@@ -343,13 +388,13 @@ function WorldExplorerLoaded({
     if (modeRef.current === 'birdseye') {
       setBirdsEye(prev => {
         const next = orbitBirdsEye(prev, dx, dy)
-        setPose(sceneRef.current, birdsEyeCameraPose(next), 0)
+        setPose(sceneRef.current, birdsEyeCameraPose(next), 0, exteriorCtrlRef.current?.originOffset())
         return next
       })
     } else if (modeRef.current === 'street') {
       setStreet(prev => {
         const next = lookStreet(prev, dx, dy)
-        setPose(sceneRef.current, streetCameraPose(next), 0)
+        setPose(sceneRef.current, streetCameraPose(next), 0, exteriorCtrlRef.current?.originOffset())
         return next
       })
     } else {
@@ -370,13 +415,13 @@ function WorldExplorerLoaded({
         const nextStreet = streetStartState(slice, selectedMeta.approach_node_id)
         setStreet(nextStreet)
         setMode('street')
-        setPose(sceneRef.current, streetCameraPose(nextStreet), 0.5)
-        exteriorCtrlRef.current?.stepFrame()
+        setPose(sceneRef.current, streetCameraPose(nextStreet), 0.5, exteriorCtrlRef.current?.originOffset())
+        exteriorCtrlRef.current?.syncView('street')
         return
       }
       setBirdsEye(next)
-      setPose(sceneRef.current, birdsEyeCameraPose(next), 0)
-      exteriorCtrlRef.current?.stepFrame()
+      setPose(sceneRef.current, birdsEyeCameraPose(next), 0, exteriorCtrlRef.current?.originOffset())
+      exteriorCtrlRef.current?.syncView('birdseye')
     },
     [birdsEye, slice, selectedMeta.approach_node_id],
   )
@@ -390,8 +435,8 @@ function WorldExplorerLoaded({
         if (modeRef.current === 'birdseye') {
           const next = focusOnBuilding(birdsEye, found)
           setBirdsEye(next)
-          setPose(sceneRef.current, birdsEyeCameraPose(next), 0.6)
-          exteriorCtrlRef.current?.stepFrame()
+          setPose(sceneRef.current, birdsEyeCameraPose(next), 0.6, exteriorCtrlRef.current?.originOffset())
+          exteriorCtrlRef.current?.syncView('birdseye')
         }
       } else if (hit.target.kind === 'door' && hit.target.id === 'exit_door') {
         leaveToExterior('street', selectedBuilding)
@@ -539,9 +584,35 @@ function WorldExplorerLoaded({
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground">{where}</span>
             <TagLozenge name={slice.world_revision} slot={0} />
+            <span className="text-xs text-muted-foreground">{format.integer(slice.chunks.length)} chunks</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="w-36 shrink-0">
+              <NativeSelect
+                aria-label="District"
+                value={districtFilter}
+                onChange={ev => {
+                  const nextDistrict = ev.target.value
+                  setDistrictFilter(nextDistrict)
+                  const found = slice.districts.find(d => d.id === nextDistrict)
+                  if (found && mode === 'birdseye') {
+                    const next = focusOnDistrict(birdsEye, found)
+                    setBirdsEye(next)
+                    setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65, exteriorCtrlRef.current?.originOffset())
+                    exteriorCtrlRef.current?.syncView('birdseye')
+                  }
+                }}
+              >
+                <option value="all">All districts</option>
+                {slice.districts.map(d => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+
             <div className="w-28 shrink-0">
               <NativeSelect aria-label="Season" value={season} onChange={ev => handleSeasonChange(ev.target.value as SeasonId)}>
                 <option value="spring">Spring</option>
@@ -584,7 +655,7 @@ function WorldExplorerLoaded({
           <div className="space-y-1">
             <h2 className="type-caption font-semibold uppercase tracking-wide text-muted-foreground">Places</h2>
             <div className="flex flex-col gap-1">
-              {slice.town.buildings.map(b => {
+              {visibleBuildings.map(b => {
                 const meta = slice.buildings_meta[b.id]!
                 const tag = buildingBadge(meta)
                 return (
@@ -602,14 +673,14 @@ function WorldExplorerLoaded({
                         setSelectedId(b.id)
                         const next = focusOnBuilding(birdsEye, b)
                         setBirdsEye(next)
-                        setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65)
-                        exteriorCtrlRef.current?.stepFrame()
+                        setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65, exteriorCtrlRef.current?.originOffset())
+                        exteriorCtrlRef.current?.syncView('birdseye')
                       } else {
                         setSelectedId(b.id)
                         const next = streetStartState(slice, meta.approach_node_id)
                         setStreet(next)
-                        setPose(sceneRef.current, streetCameraPose(next), 0.55)
-                        exteriorCtrlRef.current?.stepFrame()
+                        setPose(sceneRef.current, streetCameraPose(next), 0.55, exteriorCtrlRef.current?.originOffset())
+                        exteriorCtrlRef.current?.syncView('street')
                       }
                     }}
                     className={`flex items-center justify-between gap-2 rounded-surface border px-2.5 py-2 text-left text-sm transition ${
@@ -627,6 +698,7 @@ function WorldExplorerLoaded({
           <div className="space-y-2 border-t border-border pt-3">
             <h3 className="text-sm font-semibold">{selectedBuilding.label}</h3>
             <p className="text-xs text-muted-foreground">{selectedMeta.summary}</p>
+            {conceptSummary && <p className="text-xs text-muted-foreground">Taxonomy: {conceptSummary}</p>}
             <p className="font-mono text-xs text-muted-foreground">{selectedMeta.instance_id}</p>
             <p className="text-xs text-muted-foreground">Etch: {assetLabel(selectedBuilding)}</p>
             {mode !== 'interior' && (
@@ -648,9 +720,9 @@ function WorldExplorerLoaded({
                   Open & Enter
                 </Button>
               )}
-              {selectedMeta.game_slug && (
-                <ButtonLink size="sm" to={`/games/${selectedMeta.game_slug}${playerId ? `?player=${playerId}` : ''}`} variant="outline">
-                  {selectedMeta.game_slug === 'turn-the-day' ? 'Play Turn the Day' : 'Play Potion Shop'}
+              {selectedGame && (
+                <ButtonLink size="sm" to={`/games/${selectedGame.slug}${playerId ? `?player=${playerId}` : ''}`} variant="outline">
+                  Play {selectedGame.title}
                 </ButtonLink>
               )}
             </div>

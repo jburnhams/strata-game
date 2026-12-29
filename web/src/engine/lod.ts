@@ -120,28 +120,34 @@ export function createLodController(scene: BlockScene): LodController {
       if (existing.status === 'ready') showOnly(entry, candidate)
       return
     }
-    let state: LevelState
+    let state: LevelState | undefined
+    let earlyLoad = false
+    const onReady = (ready: LevelState) => {
+      if (disposed) return
+      ready.status = 'ready'
+      entry.options.onLoad?.(candidate, ready.block)
+      if (entry.shown === null || bestCandidate(entry, entry.target!) === candidate) {
+        showOnly(entry, candidate)
+      }
+    }
     const block = scene.model(entry.options.urlFor(candidate), {
       on: entry.root,
       scale: entry.options.scale,
       onLoad: () => {
-        if (disposed) return
-        state.status = 'ready'
-        entry.options.onLoad?.(candidate, block)
-        if (entry.shown === null || bestCandidate(entry, entry.target!) === candidate) {
-          showOnly(entry, candidate)
-        }
+        if (state) onReady(state)
+        else earlyLoad = true
       },
       instead: () => {
         if (disposed) return
-        state.status = 'failed'
+        state!.status = 'failed'
         block.visible(false)
         ensureLevel(entry, entry.target!)
       },
     })
-    block.visible(false)
     state = { block, status: 'loading' }
     entry.levels.set(candidate, state)
+    if (earlyLoad) onReady(state)
+    else block.visible(false)
   }
 
   return {

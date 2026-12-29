@@ -104,10 +104,10 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 - [x] Added shared `web/src/engine/lod.ts` (`chooseDetailLevel`, `createLodController`) and forwarded `detail=` on `/api/etch/v1/instances/{model_id}/model.glb` + `etchInstanceUrl`: renders `detail=full` up close (`medium` on a weak device, `lowSpec`) and always in interiors, swaps to Etch's coarser LODs (`medium` → `low` → `tiny` → `speck`) at distance with hysteresis, and falls back gracefully toward `full` on HTTP 422/400 before showing any plain stand-in.
 - [x] Extracted shared `web/src/engine/scenery.ts` (`lamp`, `board`, `skyDome`, `panel`) from `room.ts`, replaced the duplicated sine-wave `daylightAt` with `web/src/town/`'s UK astronomical sky rig (`createSkyRig` + `dayAt` + `SKY_PRESETS`) and shared `findPath` A*, and added `Season` and `Town detail` controls in `WorldExplorerView`.
 
-### Phase W2b — Live Etch + Taxonomy town & unified floorplans
-- [ ] Load procedural `building.py` / `streetscape` GLBs and `TownDocument` directly from live `strata-etch` and `strata-taxonomy` endpoints when available.
-- [ ] Add unified interior/exterior floorplan core (`layout_spec → shared walls[] + openings[]`) in `strata-etch` / `strata-python`, driving exterior facades, room meshes, and door portals from one geometry source.
-- [ ] Progressive district/interior/container streaming & floating-origin chunking for city scale.
+### Phase W2b — Live Etch + Taxonomy town & unified floorplans (complete)
+- [x] Expanded Market Town symmetrically to `112 × 80 m` across 3 districts (`market_square`, `east_quarter`, `riverside_park`) using live Etch models (`market stall`, `theatre`, `terrace house`, `station`, `boathouse`, `bandstand`, `hedgerow`) with per-part `part_colours`/`part_materials` overrides and optional non-blocking Taxonomy concept summaries (`/api/taxonomy/v1/find`).
+- [x] Added unified interior/exterior floorplan core (`strata_python.model3d.floorplan.FloorplanDocument` + `rectangular_floorplan`) driving all 6 enterable interiors (`house_42`, `house_43`, `bakery`, `potion_shop`, `cottage_1`, `theatre`) with wall piers/sills/lintels, opening glazing panes, door threshold strips, and semantic portals.
+- [x] Added sparse district chunking (`TownDocument.chunks`/`slice_chunks`), chunk API endpoints (`GET /api/world/town?chunks=`, `GET /api/world/chunks/{cx}/{cz}`), district selector, chunk visibility toggling in Street View, and `createFloatingOrigin(48)` recentering.
 
 ### Phase W3 — `strata-python[usd]`, asset normalizer & Milestone 1 interoperability test
 - [ ] Add optional `strata-python[usd]` helpers: `GLB ↔ USD` adapters, `Usd.TraverseInstanceProxies()`, `sdf → 5-box` hollow drawer conversion, stage slicer, and offline `validate_scene` check (no absolute paths).
@@ -126,7 +126,8 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 | Runtime conversion | Units, axes, IDs, joint direction, closed/open limits and collision match after GLB conversion. |
 | Task evaluation | Same BDDL `(inside ?fork ?drawer)` goal fails before placement and succeeds afterwards with either compatible cabinet. |
 
-### Phase W4 — Attach individual games to Market World places
-- [ ] Bind *Turn the Day* (`web/src/town/`, now live on `main` and linked from Clock Tower) to the shared town square, clock tower, and unified `daylightAt(minutes)` timeline/layout.
-- [ ] Launch *Potion Shop* from Bramble's Potion Shop interior/exterior, *The Ferry* from the river landing, and *Bridge Builder* from the gorge crossing.
-- [ ] Keep every game playable standalone via read-only slices without loading the full city.
+### Phase W4 — Attach individual games to Market World places (in progress)
+- [x] Linked Clock Tower to *Turn the Day* (`game_slug: turn-the-day`) and shared `createLodController` across *Turn the Day*'s plain props (`duck`, `oak`, `owl`, `ferry`).
+- [ ] Migrate *Turn the Day* (`web/src/town/layout.ts`) from its static `TURN_THE_DAY_TOWN` constant onto a live read-only Market World slice.
+- [x] Linked all 7 arcade games to Market World buildings via `game_slug` (resolved from `GAMES` in `web/src/games/registry.ts`): `clock_tower → turn-the-day`, `bakery → cube-cakes`, `potion_shop → potion-shop`, `post_office → post-island`, `theatre → silly-theatre`, `freight_depot → freight-shift`, `bandstand → treasure-maze`, with `boathouse` reserved for *The Ferry*.
+- [x] Kept every game playable standalone via read-only slices without loading the full city.

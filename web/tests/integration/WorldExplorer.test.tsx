@@ -66,7 +66,12 @@ describe('WorldExplorerView', () => {
     expect(within(places).getByText('Etch: house (town)')).toBeInTheDocument()
     await user.click(within(places).getByRole('button', { name: /42 Market Row/ }))
 
-    // Switch season and town detail tier.
+    // Switch district filter (Bird's Eye focus + All districts), season, and town detail tier.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'District' }), 'east_quarter')
+    expect(within(places).getByRole('button', { name: /Market Theatre/ })).toBeInTheDocument()
+    expect(within(places).queryByRole('button', { name: /42 Market Row/ })).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'District' }), 'all')
+    expect(within(places).getByRole('button', { name: /42 Market Row/ })).toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Season' }), 'winter')
     expect(within(places).getByText(/UK · Winter/)).toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '4')
@@ -134,9 +139,30 @@ describe('WorldExplorerView', () => {
     expect((await screen.findAllByText("Bird's Eye")).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'Play Turn the Day' })).toHaveAttribute('href', '/games/turn-the-day')
 
-    // Select Potion Shop and check game link.
+    // Select Potion Shop and check game link + optional Taxonomy concept note (hit + network error).
+    server.use(
+      http.get('*/api/taxonomy/v1/find', ({ request }) => {
+        const name = new URL(request.url).searchParams.get('name')
+        if (name === 'shop') return HttpResponse.json({ description: 'A place to trade wares.' })
+        if (name === 'station') return HttpResponse.error()
+        return HttpResponse.json({ detail: 'Not found' }, { status: 404 })
+      }),
+    )
     await user.click(screen.getByRole('button', { name: /Bramble's Potion Shop/ }))
     expect(screen.getByRole('link', { name: 'Play Potion Shop' })).toHaveAttribute('href', '/games/potion-shop')
+    expect(await screen.findByText('Taxonomy: A place to trade wares.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Market Theatre/ }))
+    expect(screen.getByRole('link', { name: 'Play The Silly Theatre' })).toHaveAttribute('href', '/games/silly-theatre')
+    await user.click(screen.getByRole('button', { name: /Freight Depot/ }))
+    expect(screen.getByRole('link', { name: 'Play Freight Shift' })).toHaveAttribute('href', '/games/freight-shift')
+    server.resetHandlers()
+    await user.click(screen.getByRole('button', { name: /Hedge Bandstand/ }))
+    expect(screen.getByRole('link', { name: 'Play The Treasure Maze' })).toHaveAttribute('href', '/games/treasure-maze')
+    await user.click(screen.getByRole('button', { name: /Corner Bakery/ }))
+    expect(screen.getByRole('link', { name: 'Play Cube Cakes' })).toHaveAttribute('href', '/games/cube-cakes')
+    await user.click(screen.getByRole('button', { name: /Post Office/ }))
+    expect(screen.getByRole('link', { name: 'Play Post Island' })).toHaveAttribute('href', '/games/post-island')
+    await user.click(screen.getByRole('button', { name: /Bramble's Potion Shop/ }))
 
     // Step inside then back outside.
     await user.click(screen.getByRole('button', { name: 'Open & Enter' }))
@@ -246,8 +272,14 @@ describe('WorldExplorerView', () => {
     fireEvent.wheel(stageHost, { deltaY: -1500 })
     expect((await screen.findAllByText('Street View')).length).toBeGreaterThan(0)
 
-    // Wheel zoom in street mode is a no-op; drag looks around; picking a building in street mode selects it.
+    // Wheel zoom in street mode is a no-op; district filter in street mode keeps street camera; selecting 45 East Terrace (x=49) shifts floating origin.
     fireEvent.wheel(stageHost, { deltaY: -200 })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'District' }), 'east_quarter')
+    await userEvent.click(screen.getByRole('button', { name: /45 East Terrace/ }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'District' }), 'all')
+    await lastApp!.start()
+    lastClock!.advance(16)
+    lastApp!.step(0.05)
     fireEvent.pointerDown(stageHost, { clientX: 100, clientY: 100 })
     fireEvent.pointerMove(stageHost, { clientX: 115, clientY: 95 })
     fireEvent.pointerUp(stageHost, { clientX: 115, clientY: 95 })
@@ -423,11 +455,36 @@ describe('WorldExplorerView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('503')
     expect(screen.getByRole('heading', { level: 3, name: '42 Market Row' })).toBeInTheDocument()
 
-    // MSW mock supports tier names, rejects unknown complexity (400), and distinguishes exterior-only (400) from unknown building (404).
+    // MSW mock supports tier names, chunk slicing, rejects unknown complexity (400), and distinguishes exterior-only (400) from unknown building (404).
     server.resetHandlers()
     const simpleRes = await fetch('/api/world/town?complexity=simple')
     expect(simpleRes.status).toBe(200)
-    expect((await simpleRes.json()).town.props).toHaveLength(6)
+    expect((await simpleRes.json()).town.props).toHaveLength(8)
+    const chunkRes = await fetch('/api/world/town?chunks=1,-1')
+    expect(chunkRes.status).toBe(200)
+    expect((await chunkRes.json()).town.buildings.map((b: { id: string }) => b.id)).toContain('theatre')
+    expect((await fetch('/api/world/town?chunks=bad')).status).toBe(400)
+    const chunkEpRes = await fetch('/api/world/chunks/1/-1?seed=37')
+    expect(chunkEpRes.status).toBe(200)
+    const chunkBody = await chunkEpRes.json()
+    expect([chunkBody.seed, chunkBody.town.seed]).toEqual([37, 37])
+    expect(chunkBody.town.buildings.map((b: { id: string }) => b.id)).toContain('theatre')
+    for (const d of chunkBody.districts as {
+      center_x: number
+      center_z: number
+      chunk_coords: [number, number][]
+      building_ids: string[]
+    }[]) {
+      expect(d.chunk_coords).toEqual([[1, -1]])
+      const members = (chunkBody.town.buildings as { id: string; x: number; z: number }[]).filter(b => d.building_ids.includes(b.id))
+      expect(d.center_x).toBe(Math.round((members.reduce((a, b) => a + b.x, 0) / members.length) * 100) / 100)
+      expect(d.center_z).toBe(Math.round((members.reduce((a, b) => a + b.z, 0) / members.length) * 100) / 100)
+    }
+    expect((await fetch('/api/world/chunks/1/-1?seed=-1')).status).toBe(422)
+    expect((await fetch('/api/world/chunks/x/0')).status).toBe(422)
+    expect((await fetch('/api/world/chunks/0/0?complexity=99')).status).toBe(400)
+    expect((await fetch('/api/taxonomy/v1/find?name=duck')).status).toBe(200)
+    expect((await fetch('/api/taxonomy/v1/find?name=no_such_thing')).status).toBe(404)
     const seeded = await (await fetch('/api/world/town?seed=27')).json()
     expect([seeded.seed, seeded.town.seed]).toEqual([27, 27])
     for (const seed of ['-1', '2147483648', 'x', '', '1e2']) expect((await fetch(`/api/world/town?seed=${seed}`)).status).toBe(422)

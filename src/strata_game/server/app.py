@@ -475,8 +475,19 @@ def create_app() -> FastAPI:
     def get_world_town(
         complexity: str = "3",
         seed: Annotated[int, Query(ge=0, lt=2**31)] = 0,
+        chunks: str | None = None,
     ) -> world.WorldDistrictSlice:
-        return world.get_district_slice(complexity=complexity, seed=seed)
+        parsed = world.parse_chunk_coords(chunks) if chunks is not None else None
+        return world.get_district_slice(complexity=complexity, seed=seed, chunks=parsed)
+
+    @app.get("/api/world/chunks/{chunk_x}/{chunk_z}")
+    def get_world_chunk(
+        chunk_x: int,
+        chunk_z: int,
+        complexity: str = "3",
+        seed: Annotated[int, Query(ge=0, lt=2**31)] = 0,
+    ) -> world.WorldDistrictSlice:
+        return world.get_district_slice(complexity=complexity, seed=seed, chunks=[(chunk_x, chunk_z)])
 
     @app.get("/api/world/buildings/{building_id}/interior")
     def get_world_interior(building_id: str) -> world.WorldInteriorPayload:

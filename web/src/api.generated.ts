@@ -690,6 +690,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/world/chunks/{chunk_x}/{chunk_z}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get World Chunk */
+        get: operations["get_world_chunk_api_world_chunks__chunk_x___chunk_z__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/world/town": {
         parameters: {
             query?: never;
@@ -725,6 +742,14 @@ export interface components {
             /** Params */
             params: {
                 [key: string]: unknown;
+            };
+            /** Part Colours */
+            part_colours: {
+                [key: string]: string;
+            };
+            /** Part Materials */
+            part_materials: {
+                [key: string]: string;
             };
             /**
              * Seed
@@ -850,6 +875,73 @@ export interface components {
             step: number;
             /** Steps */
             steps: number;
+        };
+        /**
+         * DistrictChunk
+         * @description One sparse square world chunk indexing the buildings, props, and terrain patches inside it.
+         */
+        DistrictChunk: {
+            /** Building Ids */
+            building_ids: string[];
+            /** Chunk X */
+            chunk_x: number;
+            /** Chunk Z */
+            chunk_z: number;
+            /** Origin X */
+            origin_x: number;
+            /** Origin Z */
+            origin_z: number;
+            /** Patch Names */
+            patch_names: string[];
+            /** Prop Ids */
+            prop_ids: string[];
+            /** Size M */
+            size_m: number;
+        };
+        /**
+         * FloorplanDocument
+         * @description Unified building-local floorplan driving exterior openings, interior walls, and portals.
+         */
+        FloorplanDocument: {
+            /** Depth M */
+            depth_m: number;
+            /** Exit Door Pos */
+            exit_door_pos: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Height M
+             * @default 3
+             */
+            height_m: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Rooms */
+            rooms: components["schemas"]["RoomSpec"][];
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Spawn Pos */
+            spawn_pos: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Spawn Yaw Deg
+             * @default 0
+             */
+            spawn_yaw_deg: number;
+            /** Walls */
+            walls: components["schemas"]["WallSpec"][];
+            /** Width M */
+            width_m: number;
         };
         /**
          * Folder
@@ -1104,6 +1196,74 @@ export interface components {
             /** Z */
             z: number;
         };
+        /**
+         * OpeningBox
+         * @description 3D box for a door, window, or archway opening derived from a `WallSpec`.
+         */
+        OpeningBox: {
+            /** Depth M */
+            depth_m: number;
+            /**
+             * Exterior
+             * @default false
+             */
+            exterior: boolean;
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "door" | "window" | "archway";
+            /** Opening Id */
+            opening_id: string;
+            /** Wall Id */
+            wall_id: string;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * OpeningSpec
+         * @description A door, window, or archway cut into a `WallSpec`, positioned relative to the wall midpoint.
+         */
+        OpeningSpec: {
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "door" | "window" | "archway";
+            /**
+             * Offset M
+             * @default 0
+             */
+            offset_m: number;
+            /**
+             * Sill M
+             * @default 0
+             */
+            sill_m: number;
+            /** Target Room Id */
+            target_room_id: string | null;
+            /** Width M */
+            width_m: number;
+        };
         /** Order */
         Order: {
             /**
@@ -1286,6 +1446,44 @@ export interface components {
             /** Z */
             z: number;
         };
+        /**
+         * PortalSpec
+         * @description Navigable doorway or archway portal derived from a wall opening.
+         */
+        PortalSpec: {
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exterior_door" | "interior_door";
+            /** Local Pos */
+            local_pos: [
+                number,
+                number,
+                number
+            ];
+            /** Normal */
+            normal: [
+                number,
+                number,
+                number
+            ];
+            /** Opening Id */
+            opening_id: string;
+            /**
+             * Room Ids
+             * @default []
+             */
+            room_ids: string[];
+            /** Wall Id */
+            wall_id: string;
+            /** Width M */
+            width_m: number;
+        };
         /** ProfileCreateIn */
         ProfileCreateIn: {
             /**
@@ -1349,6 +1547,30 @@ export interface components {
             helped: boolean;
             /** Tries */
             tries: number;
+        };
+        /**
+         * RoomSpec
+         * @description One interior room footprint in building-local coordinates.
+         */
+        RoomSpec: {
+            /** Concept Id */
+            concept_id: string;
+            /** Depth M */
+            depth_m: number;
+            /** Floor Colour */
+            floor_colour: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Wall Colour */
+            wall_colour: string;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /** Z */
+            z: number;
         };
         /**
          * RunOut
@@ -1929,6 +2151,53 @@ export interface components {
             type: string;
         };
         /**
+         * WallSpec
+         * @description One wall segment in building-local RH Y-up metres (floor at `y = 0`).
+         */
+        WallSpec: {
+            /**
+             * Colour
+             * @default #efe7da
+             */
+            colour: string;
+            /** End */
+            end: [
+                number,
+                number
+            ];
+            /**
+             * Exterior
+             * @default false
+             */
+            exterior: boolean;
+            /**
+             * Height M
+             * @default 3
+             */
+            height_m: number;
+            /** Id */
+            id: string;
+            /** Material */
+            material: string | null;
+            /** Openings */
+            openings: components["schemas"]["OpeningSpec"][];
+            /**
+             * Room Ids
+             * @default []
+             */
+            room_ids: string[];
+            /** Start */
+            start: [
+                number,
+                number
+            ];
+            /**
+             * Thickness M
+             * @default 0.16
+             */
+            thickness_m: number;
+        };
+        /**
          * WorldAssetHint
          * @description Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether
          *     non-full LODs exist).
@@ -1962,6 +2231,11 @@ export interface components {
             concept_id: string;
             /** Contents Known */
             contents_known: boolean;
+            /**
+             * District
+             * @default market_square
+             */
+            district: string;
             /** Enterable */
             enterable: boolean;
             /** Game Slug */
@@ -1997,6 +2271,13 @@ export interface components {
                 [key: string]: components["schemas"]["WorldBuildingMeta"];
             };
             /**
+             * Chunk Size M
+             * @default 32
+             */
+            chunk_size_m: number;
+            /** Chunks */
+            chunks: components["schemas"]["DistrictChunk"][];
+            /**
              * Complexity
              * @default 3
              * @enum {integer}
@@ -2009,6 +2290,8 @@ export interface components {
             complexity_name: string;
             /** Depth M */
             depth_m: number;
+            /** Districts */
+            districts: components["schemas"]["WorldDistrictSummary"][];
             frame: components["schemas"]["CoordinateFrame"];
             /** Name */
             name: string;
@@ -2033,6 +2316,29 @@ export interface components {
             world_id: string;
             /** World Revision */
             world_revision: string;
+        };
+        /**
+         * WorldDistrictSummary
+         * @description Named neighbourhood grouping sparse town chunks and building IDs.
+         */
+        WorldDistrictSummary: {
+            /** Building Ids */
+            building_ids: string[];
+            /** Center X */
+            center_x: number;
+            /** Center Z */
+            center_z: number;
+            /** Chunk Coords */
+            chunk_coords: [
+                number,
+                number
+            ][];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
         };
         /**
          * WorldFurniture
@@ -2103,6 +2409,7 @@ export interface components {
                 number,
                 number
             ];
+            floorplan: components["schemas"]["FloorplanDocument"] | null;
             frame: components["schemas"]["CoordinateFrame"];
             /** Furniture */
             furniture: components["schemas"]["WorldFurniture"][];
@@ -2119,6 +2426,10 @@ export interface components {
              * @default
              */
             notes: string;
+            /** Openings */
+            openings: components["schemas"]["OpeningBox"][];
+            /** Portals */
+            portals: components["schemas"]["PortalSpec"][];
             /** Rooms */
             rooms: components["schemas"]["WorldRoom"][];
             /** Spawn Pos */
@@ -2263,6 +2574,16 @@ export interface components {
             height_m: number;
             /** Id */
             id: string;
+            /**
+             * Is Lintel
+             * @default false
+             */
+            is_lintel: boolean;
+            /**
+             * Is Sill
+             * @default false
+             */
+            is_sill: boolean;
             /** Width M */
             width_m: number;
             /** X */
@@ -3750,11 +4071,47 @@ export interface operations {
             };
         };
     };
+    get_world_chunk_api_world_chunks__chunk_x___chunk_z__get: {
+        parameters: {
+            query?: {
+                complexity?: string;
+                seed?: number;
+            };
+            header?: never;
+            path: {
+                chunk_x: number;
+                chunk_z: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldDistrictSlice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_world_town_api_world_town_get: {
         parameters: {
             query?: {
                 complexity?: string;
                 seed?: number;
+                chunks?: string | null;
             };
             header?: never;
             path?: never;
