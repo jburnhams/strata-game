@@ -131,6 +131,16 @@
       "title": "Begun",
       "type": "integer"
      },
+     "box_deep": {
+      "default": 0,
+      "title": "Box Deep",
+      "type": "integer"
+     },
+     "box_wide": {
+      "default": 0,
+      "title": "Box Wide",
+      "type": "integer"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -138,7 +148,9 @@
      "kind": {
       "enum": [
        "bake",
-       "finish"
+       "finish",
+       "box",
+       "side"
       ],
       "title": "Kind",
       "type": "string"
@@ -172,7 +184,9 @@
      "most_wide",
      "most_deep",
      "wide",
-     "begun"
+     "begun",
+     "box_wide",
+     "box_deep"
     ],
     "title": "CakeOrder",
     "type": "object"

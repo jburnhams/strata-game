@@ -93,6 +93,15 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
   const sharing = (into: Shop, cake: Order, set: Tin, loud: boolean): Act[] => {
     const made = cubes(cake, set)
     const served = Math.min(made, cake.mice)
+    // Enough cake, but not the box's shape: nobody is served.
+    if (judge(cake, set) === 'wont fit')
+      return [
+        {
+          seconds: 1.6,
+          start: () => (into.act('batch', 'startled'), loud && sound('thud')),
+          step: t => into.jam(set, t),
+        },
+      ]
     const acted: Act[] = [
       { seconds: 0.5, start: () => into.look('party', 0.5) },
       { seconds: 2.8, step: t => into.give(set, served, t) },
@@ -224,6 +233,12 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     shop!.pull(lever, by)
     sound('tap', 0.8, 0.9 + next * 0.05)
   }
+  /** The tin a quarter turn: as many rows as there were in a row, and the other way about. */
+  const spin = () => {
+    if (order?.kind !== 'box' || phase !== 'setting' || tin.wide === tin.deep) return
+    change({ wide: tin.deep, deep: tin.wide })
+    sound('tap', 0.8, 1.2)
+  }
   const pull = () => {
     if (watching && phase === 'setting' && baked > 0 && tin.wide < 3) return
     serve()
@@ -239,6 +254,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
       Enter: pull,
       ' ': () => order && phase === 'setting' && say(asks(order)),
       h: () => !watching && askBatch(),
+      t: spin,
     }
     const does = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key]
     if (!does) return
@@ -336,6 +352,9 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
                     )
                   }),
               )}
+              {order.kind === 'box' && (
+                <button ref={spots.ref('tin')} type="button" aria-label={NAMES.tin} data-say={NAMES.tin} className={SPOT} onClick={spin} />
+              )}
               <button
                 ref={spots.ref('handle')}
                 type="button"
@@ -385,7 +404,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
           </p>
           <p aria-live="polite" className="sr-only">
             {playing &&
-              `${order.mice} mice. The tin is ${tin.wide} wide${order.kind === 'finish' ? ` with ${order.begun} rows baked and ${tin.deep} to add` : ` and ${rows(order, tin)} deep`}.`}
+              `${order.mice} mice.${order.box_wide ? ` The box is ${order.box_wide} wide${order.box_deep ? ` and ${order.box_deep} deep` : ''}.` : ''} The tin is ${tin.wide} wide${order.kind === 'finish' ? ` with ${order.begun} rows baked and ${tin.deep} to add` : ` and ${rows(order, tin)} deep`}.`}
           </p>
           {play.failed && (
             <Notice text="The bakery is shut. The orders did not come.">

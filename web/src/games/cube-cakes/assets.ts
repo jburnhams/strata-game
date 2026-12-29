@@ -3,6 +3,8 @@
 import { etchBestSoundUrl, etchModelUrl } from '../../api'
 
 export const GOAT = etchModelUrl('goat shopper', 'standing')
+/** Who brings a box for the cake to fit. */
+export const PENGUIN = etchModelUrl('penguin shopper', 'standing')
 /** The game's own pieces (learning-research games/cube-cakes/bakery). They face +z, so the scene turns them to the viewer. */
 const OWN = 'cube cakes'
 const PIECES = ['mouse', 'lever-wide', 'lever-deep', 'handle', 'bread-shelf'] as const
@@ -30,6 +32,7 @@ export const PIPING = '#fff6e6'
 /** Every model this room asks for beside the bakery's own. */
 export const shopUrls = () => [
   GOAT,
+  PENGUIN,
   ...PIECES.map(piece),
   ...BAKED.map(name => etchModelUrl(name)),
   ...TOPPINGS.flatMap(({ name }, row) => [
