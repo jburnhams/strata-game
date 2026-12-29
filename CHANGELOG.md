@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Choose how much a game draws)
+
+**Settings has a Picture tab: the tallest picture to draw, and the most pictures a second.** Asked: "add a max resolution setting in all games - ie render at that? Could also allow max fps". Kept per browser.
+
+- **new** `web/src/engine/picture-choice.ts`; `engine/quality.ts`, `engine/pace.ts`, `engine/physics-3d.ts`, `screens/SettingsScreen.tsx`.
+- **new** `web/tests/unit/picture-choice.test.ts`.
+
 ## 2026-12-29 (A black picture is reported)
 
 **WebGPU faults now reach the site's client log, with a rough window size (the collector strips digits).** Asked: a black screen in Post Island with nothing in the log. The cause is not known.

@@ -56,4 +56,15 @@ describe('the pace', () => {
     expect(asked).toEqual([])
     expect(unhurried({ lite: { engine: null } } as unknown as App)).not.toThrow()
   })
+
+  it('keeps to a chosen rate', () => {
+    vi.stubGlobal('localStorage', { getItem: () => '{"fps":30}' })
+    for (const rate of [60, 120, 144]) {
+      const it_ = engine()
+      it_.start()
+      const drawn = run(it_, unhurried(it_.app), rate)
+      expect(drawn).toBeGreaterThanOrEqual(14)
+      expect(drawn).toBeLessThanOrEqual(17) // the engine draws one or two itself before it is held
+    }
+  })
 })

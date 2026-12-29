@@ -21,6 +21,7 @@ import havokWasmUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
 import { etchAssets, type EtchService, type FallbackToneKind } from 'strata-react/game'
 import { createKinematicSlideDriver } from 'strata-react/game-physics'
 import { lowSpec } from './quality'
+import { unhurried } from './pace'
 
 // Doorway wrapping Havok 3D (`@ignifx/physics`) + Babylon Lite (`@ignifx/core`) + `strata-react/game-physics`.
 // Games import from `../../engine` and never from `@ignifx/*` directly (`tests/unit/engine.test.ts`).
@@ -274,8 +275,11 @@ export function openPhysicsScene3D(app: App, options?: { readonly onFrame?: (dt:
   let pendingGravity: number | null = null
 
   const driver = camera.addComponent(PhysicsFrameDriver)
+  // Held back only to a rate chosen in Settings.
+  const paced = unhurried(app, undefined, 0)
   driver.onFrame = dt => {
     if (disposed) return
+    paced()
     started = true
     if (pendingGravity !== null) {
       app.physics.gravity = { x: 0, y: pendingGravity, z: 0 }
