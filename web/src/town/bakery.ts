@@ -109,11 +109,16 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
   })
   const ovenLamp = room.lamp({ at: [oven[0], 0.95, mouthZ + 0.3], colour: '#ff9b42', strength: 0, reach: 9 })
 
-  // Hanging OPEN / CLOSED sign facing the +Z bakery camera.
+  // Two-sided hanging OPEN / CLOSED signboard: front (+Z) faces the Bakery close-up, back (-Z) faces the Overview camera.
   let signOpen = false
-  const sign = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen))
-  sign.block.place(bx, 2.55, counterZ + 0.3)
-  sign.block.turn(180)
+  const signRoot = room.group()
+  signRoot.place(bx, 2.55, counterZ + 0.3)
+  room.add('box', { on: signRoot, colour: '#4b311e', at: [0, 0, 0], size: [1.44, 0.6, 0.06] })
+  const signFront = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen), signRoot)
+  signFront.block.place(0, 0, 0.036)
+  signFront.block.turn(180)
+  const signBack = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen), signRoot)
+  signBack.block.place(0, 0, -0.036)
 
   // Batch behind the counter, stepping forward to peer out when opened too early.
   const baker = batch(room, [counterX, 0, frontZ - 0.05])
@@ -143,7 +148,8 @@ export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryS
     const isOpen = mode === 'on_time' || mode === 'too_early' || (mode === 'idle' && isIdleOpen)
     if (isOpen !== signOpen) {
       signOpen = isOpen
-      sign.redraw()
+      signFront.redraw()
+      signBack.redraw()
     }
 
     const warming = mode === 'on_time' || mode === 'too_early' || (mode === 'idle' && minutes >= 360 && minutes < 1080)

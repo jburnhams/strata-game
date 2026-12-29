@@ -12,21 +12,10 @@ import {
   type Room,
   type RoomOptions,
 } from '../../engine'
-import {
-  BINDINGS,
-  BOOKS,
-  BOTTLES,
-  COVERS,
-  FEATHERS,
-  LIQUIDS,
-  SHOP,
-  VESSELS,
-  customerUrl,
-  type Book,
-  type Bottle,
-  type Piece,
-  pieceUrl,
-} from './assets'
+import { bramble as buildBramble, placed as placeInShop, POTION_SHOP, shell as shopShell, sizeOf } from '../../potion-shop'
+import { type Book, type Bottle, customerUrl, FEATHERS, type Piece, pieceUrl, SHOP } from './assets'
+
+export { sizeOf }
 import { LEVELS } from './chapters'
 import type { Hint } from './help'
 import { type Jug, type Order, type Scale, type Thing, total } from './rules'
@@ -204,47 +193,24 @@ type Ware = {
   readonly turn?: number
 }
 
-const SCALES = [1, 0.8, 1.15, 0.9]
-const SHAPES = { b: Object.keys(BOTTLES) as Bottle[], k: Object.keys(BOOKS) as Book[] }
-export const sizeOf = (shape: Bottle | Book) => ({ ...BOTTLES, ...BOOKS })[shape]
-/** The tallest and deepest a thing on a shelf can be: more and it starts inside the shelf above, or the wall. */
-const ROOM_FOR = { tall: 0.62, deep: 0.34 }
-
-/** Everything loose: the bottles and books, and where each cactus stands. */
+/** Everything loose: the bottles and books, and where each cactus stands (read from shared `potion_shop.json`). */
 export function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } {
   const wares: Ware[] = []
   const cactuses: Place[] = []
-  // Each shelf, left to right: b a bottle, k a book, c a cactus, and a space.
-  const rows = ['bb kkkk b c', 'c b kkk bb ', 'bkkkb c b']
-  const count = { b: 0, k: 0 }
-  rows.forEach((row, shelf) => {
-    let x = -0.38
-    const y = [1.34, 2.06, 2.78][shelf]!
-    for (const what of row) {
-      if (what === 'b' || what === 'k') {
-        const n = count[what]++
-        const shape = SHAPES[what][(n * 2 + shelf) % SHAPES[what].length]!
-        const colours = what === 'b' ? LIQUIDS : COVERS
-        const colour = colours[(n * 2 + shelf) % colours.length]!
-        const [, tall, deep] = sizeOf(shape)
-        const scale = Math.min(SCALES[(n + shelf * 2) % SCALES.length]!, ROOM_FOR.tall / tall, ROOM_FOR.deep / deep)
-        const material = what === 'b' ? VESSELS[n % VESSELS.length]! : BINDINGS[(n + shelf) % BINDINGS.length]!
-        const wide = sizeOf(shape)[0] * scale
-        wares.push({ shape, colour, material, scale, at: [x + wide / 2, y, 2.17] })
-        x += wide + (what === 'b' ? 0.09 : 0.012)
-      } else if (what === 'c') {
-        cactuses.push([x + 0.14, y, 2.17])
-        x += 0.36
-      } else x += 0.16
-    }
-  })
-  // A few things nearer the front, so that there is always something to come down where it can be seen.
-  wares.push(
-    { shape: 'book-fat', colour: COVERS[1], material: BINDINGS[0], scale: 1.1, at: [2.35, COUNTER, 0.32], turn: 90 },
-    { shape: 'bottle-gourd', colour: LIQUIDS[2], material: '', scale: 0.85, at: [0.28, COUNTER, 0.3] },
-    { shape: 'bottle-flask', colour: LIQUIDS[0], material: 'porcelain', scale: 1, at: [-2.05, 0, 1.7] },
-  )
-  cactuses.push([3.2, COUNTER, 0.3], [-2.55, 0, 1.5])
+  const placing = { at: [0, 0, 0] as const, turned: true }
+  for (const ware of POTION_SHOP.wares) {
+    const at = placeInShop(placing, ware.at)
+    if (ware.kind === 'cactus') cactuses.push(at)
+    else
+      wares.push({
+        shape: ware.variant as Bottle | Book,
+        colour: ware.colour,
+        material: ware.material,
+        scale: ware.scale,
+        at,
+        ...(ware.turn ? { turn: -ware.turn } : {}),
+      })
+  }
   return { wares, cactuses }
 }
 
@@ -298,13 +264,14 @@ export function openShop(room: Room, sound: Sounds): Shop {
     })
 
   const fixed = room.group()
+  const shopPlacing = { at: [0, 0, 0] as const, turned: true }
+  const counterSpec = POTION_SHOP.fixtures[0]!
+  const shelfSpec = POTION_SHOP.fixtures[1]!
+  const counterAt = placeInShop(shopPlacing, counterSpec.at)
+  const shelfTiers = shelfSpec.tiers!
   room.model(customerUrl('goat'), { at: [0, -9, 0], instead: () => undefined }) // under the floor, for its bones
-  piece('room', fixed, on => {
-    room.add('box', { on, colour: '#3d2415', at: [0, 1.7, BACK + 0.1], size: [7.4, 3.6, 0.1] })
-    room.add('box', { on, colour: '#4a2d19', at: [0, -0.05, 0.4], size: [7.4, 0.1, 6] })
-    for (const y of [1.3, 2.02, 2.74]) room.add('box', { on, colour: '#24120a', at: [1.35, y, 2.2], size: [3.9, 0.07, 0.42] })
-  })
-  piece('counter', fixed, on => room.add('box', { on, colour: '#4d2a14', at: [0, 0.48, 0], size: [3.6, 0.96, 0.9] }), [1.55, 0, 0])
+  shopShell(room, { ...shopPlacing, on: fixed })
+  piece('counter', fixed, on => room.add('box', { on, colour: counterSpec.colour, at: [0, 0.48, 0], size: [3.6, 0.96, 0.9] }), counterAt)
 
   room.solid([0, -0.1, 0.4], [9, 0.2, 8])
   room.solid([0, CEILING + 0.1, 0.4], [9, 0.2, 8])
@@ -312,13 +279,11 @@ export function openShop(room: Room, sound: Sounds): Shop {
   room.solid([0, 1.7, -1.1], [9, 4, 0.2], true) // glass between the shop and the viewer
   for (const x of [-3.65, 3.65]) room.solid([x, 1.7, 0.4], [0.2, 4, 8])
   room.solid([0.72, 2.15, -0.68], [0.9, 2.36, 0.84], true) // nothing comes to rest in front of the jug
-  room.solid([1.55, 0.48, 0], [3.6, 0.97, 0.95])
-  for (const y of [1.3, 2.02, 2.74]) room.solid([1.35, y, 2.2], [3.9, 0.07, 0.42])
+  room.solid([counterAt[0], 0.48, counterAt[2]], [3.6, 0.97, 0.95])
+  for (const y of shelfTiers) room.solid([shelfSpec.at[0], y, -shelfSpec.at[2]], [3.9, 0.07, 0.42])
 
-  const lamps = [
-    { x: -0.5, z: 0.1 },
-    { x: 3.1, z: 0.9 },
-  ].map(({ x, z }) => {
+  const lamps = POTION_SHOP.lanterns.map(lantern => {
+    const [x, , z] = placeInShop(shopPlacing, lantern.at)
     const hang = room.group()
     hang.place(x, CEILING + 0.05, z)
     const body = room.model(pieceUrl('lantern'), {
@@ -409,18 +374,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
   room.add('box', { on: ledge, colour: '#2b170c', at: [0.72, LEDGE / 2 - 0.03, -0.56], size: [1.4, LEDGE - 0.06, 0.05] })
 
   // Bramble the toad keeps the shop, and helps. She is short, so she stands on a barrel behind the counter.
-  const bramble = room.group()
-  room.add('post', { on: bramble, colour: '#5a3018', at: [0, -0.14, 0], size: [0.8, 0.28, 0.5] })
-  const toad = room.model(customerUrl('toad'), {
-    on: bramble,
-    turn: 180,
-    unique: true,
-    instead: on => {
-      room.add('ball', { on, colour: '#8a6a3c', at: [0, 0.6, 0], size: [0.7, 0.8, 0.6] })
-      room.add('ball', { on, colour: '#8a6a3c', at: [0, 1.1, 0], size: [0.55, 0.4, 0.45] })
-      for (const x of [-0.14, 0.14]) room.add('ball', { on, colour: '#ffe9a8', at: [x, 1.28, 0.2], size: [0.14, 0.14, 0.14] })
-    },
-  })
+  const { group: bramble, toad } = buildBramble(room, WIDE.bramble)
   let talking = false
   let toadAt = 0
 

@@ -416,11 +416,15 @@ describe('Turn the Day', () => {
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'bakery')!,
       )
       boundBakery.update(420, 'on_time', 0.9, 0.1)
-      // Cover bakeryStage idle closed/open, puff burst timing, on_time phases, too_early phases, and too_late queue.
-      stage.applyDay(300) // closed
+      // Cover bakeryStage idle closed/open, puff burst timing, on_time phases, too_early phases, and too_late queue, plus potionShopStage open/closed/dusk/sparkles.
+      stage.applyDay(300) // closed + dusk
       stage.step(0.5)
-      stage.applyDay(480) // open + idle warming puffs
+      stage.applyDay(480) // bakery open + potion shop closed daytime + idle puffs
       stage.step(0.5)
+      stage.applyDay(600) // both open + potion shop sparkle burst
+      stage.step(0.7)
+      stage.applyDay(1050) // both open at dusk
+      stage.step(0.1)
       stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.2 } }, true)
       stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.8 } }, true)
       stage.poseBeat({ minutes: 540, focus: 'bakery', bakery: { mode: 'too_late', progress: 0.5 } }, true)
@@ -429,6 +433,7 @@ describe('Turn the Day', () => {
       }
       // Exercise setView presets and orbit clamping.
       stage.setView('bakery', 0)
+      stage.setView('potion_shop', 0)
       stage.setView('east', 0)
       stage.setView('west', 0)
       stage.setView('sky', 0)

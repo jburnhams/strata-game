@@ -49,6 +49,7 @@ export const FIXED_LINES: readonly string[] = [
   // Buttons, said as they are pressed.
   'Town',
   'Bakery',
+  'Potion Shop',
   'Sunrise',
   'Sunset',
   'Sky',

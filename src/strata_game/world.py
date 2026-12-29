@@ -55,12 +55,13 @@ class CoordinateFrame(ApiModel):
 
 
 class WorldAssetHint(ApiModel):
-    """Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether
-    non-full LODs exist)."""
+    """Client rendering hints for an Etch `AssetRef` (fitted scale, yaw, recolour/material, and LOD flag)."""
 
     model_scale: float = Field(default=1.0, gt=0.0)
     yaw_deg: float = 0.0
     supports_lod: bool = False
+    colour: str = ""
+    material: str = ""
 
 
 class WorldDistrictSummary(ApiModel):
@@ -201,6 +202,7 @@ class WorldFurniture(ApiModel):
     joint: WorldJointBinding | None = None
     usable_volume: WorldUsableVolume | None = None
     contents_known: bool = True
+    tiers: list[float] = Field(default_factory=list[float])
     asset: AssetRef | None = None
     asset_hint: WorldAssetHint = Field(default_factory=WorldAssetHint)
 
@@ -1215,40 +1217,43 @@ def _interior_from_floorplan(
 
 
 class _Piece(ApiModel):
-    """What any piece of the bakery says of its Etch model. Without `etch` it is drawn as plain shapes."""
+    """What any piece of a shared shop says of its Etch model. Without `etch` it is drawn as plain shapes."""
 
     etch: str | None = None
     variant: str = ""
     scale: float = 1.0
     turn: float = 0.0
+    material: str = ""
 
     def asset(self) -> AssetRef | None:
         return AssetRef(etch_name=self.etch, variant=self.variant) if self.etch else None
 
-    def hint(self) -> WorldAssetHint:
-        return WorldAssetHint(model_scale=self.scale, yaw_deg=self.turn)
+    def hint(self, colour: str = "") -> WorldAssetHint:
+        return WorldAssetHint(model_scale=self.scale, yaw_deg=self.turn, colour=colour, material=self.material)
 
 
 class _Fixture(_Piece):
-    """A piece of the bakery that stays put, standing on `at` (x, floor, z)."""
+    """A piece of a shared shop that stays put, standing on `at` (x, floor, z)."""
 
     id: str
     instance: str
     concept: str
     name: str
-    kind: Literal["counter", "shelf", "oven"]
+    kind: Literal["counter", "shelf", "oven", "cauldron_bench"]
     at: Vec3
     size: Vec3
     colour: str
     trim: str
+    tiers: list[float] = Field(default_factory=list[float])
 
 
 class _Ware(_Piece):
-    """Something to eat on one of the fixtures. Market World lists those with a name."""
+    """Something standing on a fixture or floor inside a shared shop. Market World lists those with a name."""
 
     id: str | None = None
     label: str | None = None
     concept: str = "bread"
+    shape: Literal["fork", "mug", "bottle", "loaf", "box"] = "loaf"
     on: str
     at: Vec3
     size: Vec3
@@ -1264,18 +1269,14 @@ class _Bakery(ApiModel):
     wares: list[_Ware]
 
 
-def _bakery_interior() -> WorldInteriorPayload:
-    """The one bakery, from `bakery.json`, which Turn the Day and Cube Cakes draw from as well."""
-    plan = _Bakery.model_validate_json((Path(__file__).parent / "bakery.json").read_text(encoding="utf-8"))
-    width, height, depth = plan.size
-    fixtures = {piece.id: piece for piece in plan.fixtures}
-    furniture = [
+def _shop_furniture(fixtures: list[_Fixture], room_id: str) -> list[WorldFurniture]:
+    return [
         WorldFurniture(
             id=piece.id,
             instance_id=f"urn:strata:instance:{piece.instance}",
             concept_id=f"urn:strata:concept:{piece.concept}",
             name=piece.name,
-            room_id="bakery_floor",
+            room_id=room_id,
             kind=piece.kind,
             x=piece.at[0],
             y=round(piece.at[1] + piece.size[1] / 2, 2),
@@ -1285,36 +1286,62 @@ def _bakery_interior() -> WorldInteriorPayload:
             depth_m=piece.size[2],
             colour=piece.colour,
             trim_colour=piece.trim,
+            tiers=list(piece.tiers),
             asset=piece.asset(),
-            asset_hint=piece.hint(),
+            asset_hint=WorldAssetHint(model_scale=piece.scale, yaw_deg=piece.turn),
         )
-        for piece in plan.fixtures
+        for piece in fixtures
     ]
+
+
+def _shop_items(
+    wares: list[_Ware], fixtures: dict[str, _Fixture], room_id: str, default_shape: Literal["loaf", "bottle", "box"]
+) -> list[WorldItemInstance]:
     items: list[WorldItemInstance] = []
-    for ware in plan.wares:
+    for ware in wares:
         if ware.label is None or ware.id is None:
             continue
-        under = fixtures[ware.on]
+        if ware.on == "floor":
+            parent_id: str | None = None
+            local_pos: Vec3 = (
+                round(ware.at[0], 3),
+                round(ware.at[1] + ware.size[1] / 2, 3),
+                round(ware.at[2], 3),
+            )
+        else:
+            under = fixtures[ware.on]
+            parent_id = f"urn:strata:instance:{under.instance}"
+            local_pos = (
+                round(ware.at[0] - under.at[0], 3),
+                round(ware.at[1] + ware.size[1] / 2 - under.at[1] - under.size[1] / 2 + 0.01, 3),
+                round(ware.at[2] - under.at[2], 3),
+            )
         items.append(
             WorldItemInstance(
                 instance_id=f"urn:strata:instance:{ware.id}",
                 concept_id=f"urn:strata:concept:{ware.concept}",
                 name=ware.label,
-                room_id="bakery_floor",
-                parent_instance_id=f"urn:strata:instance:{under.instance}",
+                room_id=room_id,
+                parent_instance_id=parent_id,
                 relation="ontop",
-                local_pos=(
-                    round(ware.at[0] - under.at[0], 2),
-                    round(ware.at[1] + ware.size[1] / 2 - under.at[1] - under.size[1] / 2 + 0.01, 2),
-                    round(ware.at[2] - under.at[2], 2),
-                ),
+                local_pos=local_pos,
                 size=ware.size,
                 colour=ware.colour,
-                shape="loaf",
+                shape=ware.shape if "shape" in ware.model_fields_set else default_shape,
                 asset=ware.asset(),
-                asset_hint=ware.hint(),
+                asset_hint=ware.hint(colour=ware.colour),
             )
         )
+    return items
+
+
+def _bakery_interior() -> WorldInteriorPayload:
+    """The one bakery, from `bakery.json`, which Turn the Day and Cube Cakes draw from as well."""
+    plan = _Bakery.model_validate_json((Path(__file__).parent / "bakery.json").read_text(encoding="utf-8"))
+    width, height, depth = plan.size
+    fixtures = {piece.id: piece for piece in plan.fixtures}
+    furniture = _shop_furniture(plan.fixtures, "bakery_floor")
+    items = _shop_items(plan.wares, fixtures, "bakery_floor", "loaf")
     bakery_fp = rectangular_floorplan(
         plan_id="bakery",
         name=plan.name,
@@ -1362,6 +1389,63 @@ def _bakery_interior() -> WorldInteriorPayload:
         portals=portals,
         game_slug="cube-cakes",
         notes="Warm morning bakery across from the Clock Tower, shared with Turn the Day and Cube Cakes.",
+    )
+
+
+def _potion_shop_interior() -> WorldInteriorPayload:
+    """The one Bramble's Potion Shop, from `potion_shop.json`, shared with Potion Shop and Turn the Day."""
+    plan = _Bakery.model_validate_json((Path(__file__).parent / "potion_shop.json").read_text(encoding="utf-8"))
+    width, height, depth = plan.size
+    fixtures = {piece.id: piece for piece in plan.fixtures}
+    furniture = _shop_furniture(plan.fixtures, "shop_floor")
+    items = _shop_items(plan.wares, fixtures, "shop_floor", "bottle")
+    potion_fp = rectangular_floorplan(
+        plan_id="potion_shop",
+        name=plan.name,
+        width_m=width,
+        depth_m=depth,
+        height_m=height,
+        wall_colour=plan.wall,
+        rooms=[
+            RoomSpec(
+                id="shop_floor",
+                concept_id="urn:strata:concept:shop",
+                name="Shop Floor",
+                x=0.0,
+                z=0.0,
+                width_m=width,
+                depth_m=depth,
+                floor_colour=plan.floor,
+                wall_colour=plan.wall,
+            )
+        ],
+        front_windows=(-2.1, 2.1),
+        side_windows=(0.0,),
+        spawn_pos=(0.0, 1.55, 2.0),
+    )
+    rooms, walls, openings, portals = _interior_from_floorplan(potion_fp)
+    return WorldInteriorPayload(
+        world_id=WORLD_ID,
+        world_revision=WORLD_REVISION,
+        building_id="potion_shop",
+        building_instance_id="urn:strata:instance:bldg-potion-shop",
+        name=plan.name,
+        width_m=width,
+        depth_m=depth,
+        height_m=height,
+        contents_known=True,
+        exit_door_pos=potion_fp.exit_door_pos,
+        spawn_pos=potion_fp.spawn_pos,
+        spawn_yaw_deg=potion_fp.spawn_yaw_deg,
+        rooms=rooms,
+        walls=walls,
+        floorplan=potion_fp,
+        openings=openings,
+        portals=portals,
+        furniture=furniture,
+        items=items,
+        game_slug="potion-shop",
+        notes="Shared Potion Shop interior from potion_shop.json; launch Potion Shop for the full game.",
     )
 
 
@@ -1612,130 +1696,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         notes="Known empty drawer (0 items, shorter 0.28 m rail) ready as the Milestone 1 fork-move destination.",
     )
 
-    potion_fp = rectangular_floorplan(
-        plan_id="potion_shop",
-        name="Bramble's Potion Shop",
-        width_m=7.0,
-        depth_m=6.0,
-        height_m=3.2,
-        wall_colour="#4c4158",
-        rooms=[
-            RoomSpec(
-                id="shop_floor",
-                concept_id="urn:strata:concept:shop",
-                name="Shop Floor",
-                x=0.0,
-                z=0.0,
-                width_m=7.0,
-                depth_m=6.0,
-                floor_colour="#5b4636",
-                wall_colour="#4c4158",
-            )
-        ],
-        front_windows=(-2.1, 2.1),
-        side_windows=(0.0,),
-        spawn_pos=(0.0, 1.55, 2.0),
-    )
-    potion_rooms, potion_walls, potion_openings, potion_portals = _interior_from_floorplan(potion_fp)
-    potion_shop = WorldInteriorPayload(
-        world_id=WORLD_ID,
-        world_revision=WORLD_REVISION,
-        building_id="potion_shop",
-        building_instance_id="urn:strata:instance:bldg-potion-shop",
-        name="Bramble's Potion Shop",
-        width_m=7.0,
-        depth_m=6.0,
-        height_m=3.2,
-        contents_known=True,
-        exit_door_pos=potion_fp.exit_door_pos,
-        spawn_pos=potion_fp.spawn_pos,
-        spawn_yaw_deg=potion_fp.spawn_yaw_deg,
-        rooms=potion_rooms,
-        walls=potion_walls,
-        floorplan=potion_fp,
-        openings=potion_openings,
-        portals=potion_portals,
-        furniture=[
-            WorldFurniture(
-                id="potion_shelf",
-                instance_id="urn:strata:instance:shelf-potion-1",
-                concept_id="urn:strata:concept:shelf",
-                name="Apothecary Shelf",
-                room_id="shop_floor",
-                kind="shelf",
-                x=-2.1,
-                y=0.95,
-                z=-2.55,
-                width_m=2.0,
-                height_m=1.9,
-                depth_m=0.5,
-                colour="#614231",
-                trim_colour="#d7b97c",
-            ),
-            WorldFurniture(
-                id="cauldron_bench",
-                instance_id="urn:strata:instance:bench-cauldron-1",
-                concept_id="urn:strata:concept:table",
-                name="Cauldron Bench",
-                room_id="shop_floor",
-                kind="cauldron_bench",
-                x=0.8,
-                y=0.45,
-                z=-1.6,
-                width_m=2.4,
-                height_m=0.9,
-                depth_m=1.0,
-                colour="#554032",
-                trim_colour="#9a82b5",
-            ),
-        ],
-        items=[
-            WorldItemInstance(
-                instance_id="urn:strata:instance:potion-9001",
-                concept_id="urn:strata:concept:bottle",
-                name="Fizzy Green Vial",
-                room_id="shop_floor",
-                parent_instance_id="urn:strata:instance:bench-cauldron-1",
-                relation="ontop",
-                local_pos=(-0.6, 0.56, 0.0),
-                size=(0.14, 0.24, 0.14),
-                colour="#56c77a",
-                shape="bottle",
-                asset=AssetRef(etch_name="potion bottle"),
-                asset_hint=WorldAssetHint(model_scale=0.65, supports_lod=False),
-            ),
-            WorldItemInstance(
-                instance_id="urn:strata:instance:potion-9002",
-                concept_id="urn:strata:concept:bottle",
-                name="Starlight Blue Vial",
-                room_id="shop_floor",
-                parent_instance_id="urn:strata:instance:bench-cauldron-1",
-                relation="ontop",
-                local_pos=(0.0, 0.56, 0.0),
-                size=(0.14, 0.24, 0.14),
-                colour="#54a7de",
-                shape="bottle",
-                asset=AssetRef(etch_name="potion bottle"),
-                asset_hint=WorldAssetHint(model_scale=0.65, supports_lod=False),
-            ),
-            WorldItemInstance(
-                instance_id="urn:strata:instance:potion-9003",
-                concept_id="urn:strata:concept:bottle",
-                name="Giggleberry Vial",
-                room_id="shop_floor",
-                parent_instance_id="urn:strata:instance:bench-cauldron-1",
-                relation="ontop",
-                local_pos=(0.6, 0.56, 0.0),
-                size=(0.14, 0.24, 0.14),
-                colour="#c66bd8",
-                shape="bottle",
-                asset=AssetRef(etch_name="potion bottle"),
-                asset_hint=WorldAssetHint(model_scale=0.65, supports_lod=False),
-            ),
-        ],
-        game_slug="potion-shop",
-        notes="Preview of Bramble's shop inside the master world; launch Potion Shop for the full game.",
-    )
+    potion_shop = _potion_shop_interior()
 
     bakery = _bakery_interior()
 

@@ -31,6 +31,7 @@ export {
   type Vec3,
   type ZoneKind,
 } from './layout'
+export { createPotionShopStage, potionQueueUrls, type PotionShopStage } from './potion-shop'
 export {
   CAMERA_PRESETS,
   type CameraPreset,

@@ -404,6 +404,8 @@ describe('openWorldScene and scene-builder', () => {
     buildBuildingInterior(scene, house43, {})
     buildBuildingInterior(scene, potionShop, {})
     await new Promise(resolve => setTimeout(resolve, 10))
+    expect(requestedUrls().some(url => url.includes('potion%20shop') && url.includes('variant=counter'))).toBe(true)
+    expect(requestedUrls().some(url => url.includes('potion%20shop') && url.includes('colour='))).toBe(true)
     buildBuildingInterior(scene, bakery, {})
     await new Promise(resolve => setTimeout(resolve, 10))
     expect(requestedUrls().some(url => url.includes('bread') && url.includes('detail=full'))).toBe(true)

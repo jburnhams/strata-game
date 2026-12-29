@@ -303,7 +303,7 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   }
 }
 
-function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block, at: Vec3Tuple): void {
+function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block | undefined, at: Vec3Tuple): void {
   const [sx, sy, sz] = item.size
   if (item.shape === 'mug' || item.shape === 'bottle') {
     scene.add('post', { on: parent, at, size: [sx, sy, sz], colour: item.colour, glow: item.shape === 'bottle' ? 0.3 : 0 })
@@ -312,24 +312,45 @@ function addFallbackItemShape(scene: WorldScene, item: WorldItemInstance, parent
   }
 }
 
-function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block): void {
+function addItemShape(scene: WorldScene, item: WorldItemInstance, parent?: Block): void {
   const local = canonicalToEnginePos(item.local_pos)
   const etchName = item.asset?.etch_name
   if (etchName) {
     const sy = item.size[1]
-    scene.model(etchModelUrl(etchName, item.asset!.variant, 'full'), {
-      on: parent,
-      at: [local[0], local[1] - sy * 0.5, local[2]],
-      turn: canonicalYawToEngineDeg(item.asset_hint.yaw_deg),
-      scale: item.asset_hint.model_scale,
-      instead: on => addFallbackItemShape(scene, item, on, [0, sy * 0.5, 0]),
-    })
+    scene.model(
+      etchModelUrl(
+        etchName,
+        item.asset!.variant,
+        'full',
+        item.asset_hint.colour,
+        item.asset_hint.material,
+        item.asset!.part_colours,
+        item.asset!.part_materials,
+      ),
+      {
+        on: parent,
+        at: [local[0], local[1] - sy * 0.5, local[2]],
+        turn: canonicalYawToEngineDeg(item.asset_hint.yaw_deg),
+        scale: item.asset_hint.model_scale,
+        instead: on => addFallbackItemShape(scene, item, on, [0, sy * 0.5, 0]),
+      },
+    )
     return
   }
   addFallbackItemShape(scene, item, parent, local)
 }
 
 function addFallbackFurniture(scene: WorldScene, f: WorldFurniture, group: Block): void {
+  if (f.kind === 'shelf') {
+    for (const side of [-1, 1]) {
+      scene.add('box', { on: group, at: [(side * f.width_m) / 2, 0, 0], size: [0.07, f.height_m, f.depth_m], colour: f.colour })
+    }
+    const planks = f.tiers.length > 0 ? f.tiers.map(tier => tier - f.y) : [-f.height_m * 0.22, f.height_m * 0.13, f.height_m * 0.5]
+    for (const py of planks) {
+      scene.add('box', { on: group, at: [0, py, 0], size: [f.width_m, 0.06, f.depth_m], colour: f.colour })
+    }
+    return
+  }
   scene.add('box', { on: group, at: [0, 0, 0], size: [f.width_m, f.height_m, f.depth_m], colour: f.colour })
   scene.add('box', {
     on: group,
@@ -463,13 +484,24 @@ export function buildBuildingInterior(
     group.place(...pos)
     const etchName = f.asset?.etch_name
     if (etchName) {
-      scene.model(etchModelUrl(etchName, f.asset!.variant, 'full'), {
-        on: group,
-        at: [0, -f.height_m * 0.5, 0],
-        turn: canonicalYawToEngineDeg(f.asset_hint.yaw_deg),
-        scale: f.asset_hint.model_scale,
-        instead: on => addFallbackFurniture(scene, f, on),
-      })
+      scene.model(
+        etchModelUrl(
+          etchName,
+          f.asset!.variant,
+          'full',
+          f.asset_hint.colour,
+          f.asset_hint.material,
+          f.asset!.part_colours,
+          f.asset!.part_materials,
+        ),
+        {
+          on: group,
+          at: [0, -f.height_m * 0.5, 0],
+          turn: canonicalYawToEngineDeg(f.asset_hint.yaw_deg),
+          scale: f.asset_hint.model_scale,
+          instead: on => addFallbackFurniture(scene, f, on),
+        },
+      )
     } else {
       addFallbackFurniture(scene, f, group)
     }
@@ -477,6 +509,9 @@ export function buildBuildingInterior(
     for (const item of onTopItems) addItemShape(scene, item, group)
     scene.registerPickTarget({ id: f.id, kind: 'furniture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })
   }
+
+  // Unparented items rest directly on the room floor.
+  for (const item of payload.items.filter(one => one.parent_instance_id === null)) addItemShape(scene, item)
 
   return {
     setOpenness: (furnitureId, openness01) => {
