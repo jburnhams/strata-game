@@ -1,0 +1,31 @@
+import { logClientEvent } from 'strata-react'
+
+// A graphics fault leaves the picture black and throws nothing: WebGPU tells only the device. So every device the
+// engine opens is listened to here, and what it says goes to the site's collector with the window's size.
+
+/** A device given up on purpose, as when a game is left, is not a fault. */
+const ON_PURPOSE = 'destroyed'
+
+export function reportGpuFaults(adapter = globalThis.GPUAdapter?.prototype, log: typeof logClientEvent = logClientEvent): void {
+  if (!adapter) return
+  const request = adapter.requestDevice
+  const said = (what: string) => log('error', `WebGPU ${what} at ${globalThis.innerWidth}x${globalThis.innerHeight} @${globalThis.devicePixelRatio}`)
+  adapter.requestDevice = async function (this: GPUAdapter, descriptor?: GPUDeviceDescriptor) {
+    let device: GPUDevice
+    try {
+      device = await request.call(this, descriptor)
+    } catch (error) {
+      said(`device refused: ${error instanceof Error ? error.message : String(error)}`)
+      throw error
+    }
+    // The same fault comes with every picture, so only the first few of a device are sent.
+    let left = 3
+    device.addEventListener('uncapturederror', event => {
+      if (left-- > 0) said(`error: ${(event as GPUUncapturedErrorEvent).error.message.slice(0, 300)}`)
+    })
+    void device.lost.then(info => {
+      if (info.reason !== ON_PURPOSE) said(`device lost: ${info.message.slice(0, 300)}`)
+    })
+    return device
+  }
+}
