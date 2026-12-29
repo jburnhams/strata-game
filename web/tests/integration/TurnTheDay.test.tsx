@@ -19,6 +19,7 @@ import { server } from '../utils/server'
 let app: import('@ignifx/core').App | null = null
 let clock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
 
+vi.mock('../../src/town', { spy: true })
 vi.mock('@ignifx/physics', async importOriginal => {
   const actual = await importOriginal<typeof import('@ignifx/physics')>()
   return { ...actual, physics: () => actual.physics({ wasmBinary: havokBytes() }) }
@@ -809,24 +810,28 @@ describe('Turn the Day', () => {
   })
 
   it('fetches the read-only Market World slice live and falls back cleanly when unreachable', async () => {
-    let sliceHits = 0
+    const liveTownName = 'Live Slice Square'
     server.use(
-      http.get('*/api/world/slices/turn-the-day', () => {
-        sliceHits += 1
-        return HttpResponse.json(sliceJson)
-      }),
+      http.get('*/api/world/slices/turn-the-day', () =>
+        HttpResponse.json({ ...sliceJson, town: { ...sliceJson.town, name: liveTownName } }),
+      ),
     )
-    const live = renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
+    vi.mocked(openTown).mockClear()
+    const live = renderRoutes([{ path: '/', element: <TurnTheDayView onExit={() => undefined} /> }], {
       route: '/?player=2',
     })
     expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
-    expect(sliceHits).toBeGreaterThanOrEqual(1)
+    await waitFor(() => expect(openTown).toHaveBeenCalled(), SLOW)
+    expect(vi.mocked(openTown).mock.calls[0]![1].name).toBe(liveTownName)
     live.unmount()
 
     server.use(worldTurnTheDaySliceError)
-    renderRoutes([{ path: '/', element: <TurnTheDayView webgpuAvailable={false} onExit={() => undefined} /> }], {
+    vi.mocked(openTown).mockClear()
+    renderRoutes([{ path: '/', element: <TurnTheDayView onExit={() => undefined} /> }], {
       route: '/?player=2',
     })
     expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
+    await waitFor(() => expect(openTown).toHaveBeenCalled(), SLOW)
+    expect(vi.mocked(openTown).mock.calls[0]![1]).toBe(TURN_THE_DAY_TOWN)
   })
 })
