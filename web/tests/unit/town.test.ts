@@ -17,7 +17,10 @@ import {
 import type { WorldTurnTheDaySlice } from '../../src/api'
 import rawTurnTheDaySlice from '../../src/town/turn-the-day-slice.json'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 const ALL_21_JOBS = [
   'The bakery opens',
@@ -229,6 +232,7 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
   })
 
   it('aborts a stalled slice request after its deadline so callers can fall back', async () => {
+    vi.useFakeTimers()
     let sawAbort = false
     vi.stubGlobal(
       'fetch',
@@ -240,8 +244,13 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
           })
         }),
     )
-    await expect(loadTurnTheDayTown(15)).rejects.toThrow('Slice request aborted')
+    const pending = loadTurnTheDayTown(15)
+    const caught = expect(pending).rejects.toThrow('Slice request aborted')
+    vi.advanceTimersByTime(14)
+    expect(sawAbort).toBe(false)
+    vi.advanceTimersByTime(1)
     expect(sawAbort).toBe(true)
+    await caught
   })
 
   it('keeps all footpath nodes and edges clear of rotated fallback building footprints', () => {
