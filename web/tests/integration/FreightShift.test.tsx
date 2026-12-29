@@ -322,7 +322,10 @@ describe('Pip’s first van', () => {
       if (step.say === LESSON.go) break
       press('Dispatch') // nothing but what is asked for does anything
       key('h')
+      key('r')
       key('Escape')
+      press(square(0, 0)) // a square that was not asked for, or with nothing held
+      for (const other of ['To the apron', 'Undo']) fireEvent.click(button(other))
       if (!step.todo) {
         act(() => {
           vi.advanceTimersByTime(10_000) // long enough to read it
@@ -343,6 +346,13 @@ describe('Pip’s first van', () => {
     play(PAST)
     expect(localStorage.getItem('taught:freight-shift:guest')).toBe('yes')
     expect(screen.queryByTestId('pip')).toBeNull()
+    // Pip chose every move, so the pass counts as helped.
+    await waitFor(() => expect(mock.runs.get(9)!.puzzles[0]).toMatchObject({ done: true, helped: true }))
+  })
+
+  it('has the second piece turned where the job allows it', () => {
+    const job = LEVELS.find(level => planFor(level))!
+    expect(planFor(job)![job.pieces[1]!.id]!.turn).not.toBe(job.pieces[1]!.turn)
   })
 
   it('can be skipped, and only jobs of two things with no stops are taught', async () => {

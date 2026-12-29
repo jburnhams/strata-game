@@ -148,7 +148,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   const dispatch = () => {
     if (testing) return acts.skip()
     if (!job || !depot || !editable || !may('dispatch')) return
-    if (plan) endLesson()
+    const guided = plan !== null
+    if (guided) endLesson()
     const left = job.pieces.find(piece => !van.packed[piece.id])
     if (left) {
       depot.marlow('point')
@@ -202,7 +203,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
         },
       )
     acts.play(acted, () => {
-      play.onTry(!fault, helped > 1)
+      play.onTry(!fault, guided || helped > 1)
       depot.mend()
       setTesting(false)
       // A miss is mended from the load as it was, not packed again from nothing.
