@@ -159,6 +159,11 @@ describe('Potion Shop', () => {
   it('goes on from a wrong order, and skips back to one that was left', async () => {
     const { user } = await enter('?player=2')
     await user.click(button('Chapters'))
+    await user.click(button(`Level 2, ${LEVELS[1]!.name}`))
+    play(2)
+    serve(LEVELS[1]!)
+    await user.click(button('Chapters'))
+    play(2)
     await user.click(button(`Level 4, ${LEVELS[3]!.name}`))
     play(2)
     press('Pour Wobble')
@@ -170,6 +175,8 @@ describe('Potion Shop', () => {
     play(PAST)
     play(3)
     expect(status()).toBe(aloud(LEVELS[0]!))
+    serve(LEVELS[0]!) // and, back for what was left, the second is passed over
+    expect(status()).toBe(aloud(LEVELS[2]!))
   })
 
   it('has surprise orders of a chapter, which go back to the map, and lets anything be mixed', async () => {

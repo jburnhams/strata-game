@@ -238,6 +238,17 @@ describe('Post Island', () => {
     expect(button('Chapter 17, Hop or step?')).toBeDisabled()
   })
 
+  it('opens at what is left to do, but plays a chapter picked on the map from its start', async () => {
+    has({ done: mainOf('start').slice(0, 2), last: 'start' })
+    const { user } = openApp('/games/post-island')
+    await begin(user)
+    await stage('Delivery 3, Round the corner')
+    await user.click(button('Chapters'))
+    await user.click(screen.getByRole('button', { name: /^Chapter 1, / }))
+    await begin(user)
+    await stage(`Delivery 1, ${LEVELS.find(level => level.id === mainOf('start')[0])!.name}`)
+  })
+
   it.each([
     ['start', true],
     ['detective', false],

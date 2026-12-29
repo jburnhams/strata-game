@@ -8,7 +8,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - **new** `web/src/runs/after.ts`: the one rule for which puzzle comes next, used by `Round.tsx` and `chapters/useBookPlay.ts`, so every game with chapters has it. Someone catching up on what was left (on opening the game, or after the last level) is still shown only what is not done.
 - `chapters/{useBook.ts,useBookPlay.ts,Book.tsx}`: only the page the game opens on resumes at the first level not done.
-- `web/tests/integration/{PotionShop,PostIsland}.test.tsx`, `docs/overview.md`: follow.
+- **new** `web/tests/integration/Round.test.tsx`; `{PotionShop,PostIsland}.test.tsx`, `docs/overview.md`: follow.
 
 ## 2026-12-29 (One Potion Shop and two-sided bakery sign)
 
