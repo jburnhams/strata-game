@@ -31,12 +31,15 @@ describe('the picture choice', () => {
     expect(pictureChoice()).toEqual({ height: 0, fps: 0 })
   })
 
-  it('draws a tall window no taller than chosen, and leaves a small one', () => {
+  it('draws no taller than chosen at full screen, however small the window is now', () => {
     store()
+    const asIs = rendering({ shadows: true }).maxDevicePixelRatio
     choosePicture({ height: 1080, fps: 0 })
-    vi.stubGlobal('innerHeight', 2160)
+    vi.stubGlobal('screen', { height: 2160 })
+    vi.stubGlobal('innerHeight', 540)
     expect(rendering({ shadows: true }).maxDevicePixelRatio).toBe(0.5)
+    vi.stubGlobal('screen', { height: 500 })
     vi.stubGlobal('innerHeight', 500)
-    expect(rendering({ shadows: true }).maxDevicePixelRatio).toBeLessThanOrEqual(2)
+    expect(rendering({ shadows: true }).maxDevicePixelRatio).toBe(asIs)
   })
 })

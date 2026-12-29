@@ -107,7 +107,10 @@ function Picture() {
   }
   return (
     <div className="grid max-w-xl gap-6">
-      <Field label="Most detail" hint="The tallest picture a game draws. Lower it if a game is slow or goes black.">
+      <Field
+        label="Most detail"
+        hint="The tallest picture a game draws when it fills the screen. Lower it if a game is slow or goes black."
+      >
         <NativeSelect value={choice.height} onChange={e => choose({ height: Number(e.target.value) })}>
           {HEIGHTS.map(height => (
             <option key={height} value={height}>

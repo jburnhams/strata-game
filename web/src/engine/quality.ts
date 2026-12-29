@@ -60,10 +60,11 @@ export function lowSpec(): boolean {
  * picture gets no more than one and a half anywhere: the brush is wider than that, so finer ones cost and do not show. */
 export function rendering<Features extends { readonly shadows: boolean; readonly postProcessing?: boolean }>(features: Features) {
   const low = lowSpec()
-  // The chosen height is of the whole window's picture, so a smaller window is left as it was.
+  // The chosen height is of a picture that fills the screen. The window can grow while a game is open, as at full screen, and
+  // the engine takes this once, so it is worked out from the screen.
   const most = low || features.postProcessing ? 1.5 : 2
   const { height } = pictureChoice()
-  const tall = globalThis.innerHeight
+  const tall = Math.max(globalThis.screen?.height ?? 0, globalThis.innerHeight ?? 0)
   return {
     features: { ...features, shadows: features.shadows && !low },
     maxDevicePixelRatio: height && tall ? Math.min(most, height / tall) : most,

@@ -67,4 +67,10 @@ describe('the pace', () => {
       expect(drawn).toBeLessThanOrEqual(17) // the engine draws one or two itself before it is held
     }
   })
+
+  it('holds nothing back where only a chosen rate should', () => {
+    const it_ = engine()
+    it_.start()
+    expect(run(it_, unhurried(it_.app, undefined, 0), 120)).toBeGreaterThanOrEqual(60)
+  })
 })
