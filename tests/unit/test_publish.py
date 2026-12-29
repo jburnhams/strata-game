@@ -107,6 +107,8 @@ def test_the_committed_manifest_reads():
         "treasure-maze",
         "potion-shop",
         "silly-theatre",
+        "cube-cakes",
+        "turn-the-day",
     ]
 
 

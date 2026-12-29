@@ -126,7 +126,10 @@ describe('the static edition', () => {
   })
 
   it('has the maze too, from its own files', async () => {
-    server.use(http.get('*/speech.json', () => HttpResponse.json({})))
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/etch_*', () => new HttpResponse(null, { status: 404 })),
+    )
     const user = userEvent.setup()
     renderRoutes(edition.routes, { route: '/' })
     // The finished game is above the drafts' heading, the maze below it.
