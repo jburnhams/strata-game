@@ -87,7 +87,10 @@ describe('the cake shop with no models', () => {
       opened.step(0.5)
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
       // They walk in, then say what they came to say, and are there to go home again.
-      shop.welcome(LEVELS.find(one => one.id === 'long-1')!, set)
+      shop.welcome(
+        LEVELS.find(one => one.id === 'long-1')!,
+        set,
+      )
       shop.welcome(order, set) // somebody new, so they walk in
       customers.length = 0
       opened.step(0.05)
