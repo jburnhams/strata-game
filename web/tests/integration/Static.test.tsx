@@ -252,4 +252,17 @@ describe('the static edition', () => {
     expect(asked.some(url => url.endsWith(api.filed(there!)))).toBe(true)
     expect(asked.some(url => url.endsWith(api.filed(gone!)))).toBe(false)
   })
+
+  it('uses the bundled Turn the Day slice snapshot without calling the server', async () => {
+    let called = false
+    server.use(
+      http.get('*/api/world/slices/turn-the-day', () => {
+        called = true
+        return new HttpResponse(null, { status: 500 })
+      }),
+    )
+    const { loadTurnTheDayTown, TURN_THE_DAY_TOWN } = await import('../../src/town')
+    expect(await loadTurnTheDayTown()).toBe(TURN_THE_DAY_TOWN)
+    expect(called).toBe(false)
+  })
 })

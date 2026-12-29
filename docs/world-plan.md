@@ -126,8 +126,8 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 | Runtime conversion | Units, axes, IDs, joint direction, closed/open limits and collision match after GLB conversion. |
 | Task evaluation | Same BDDL `(inside ?fork ?drawer)` goal fails before placement and succeeds afterwards with either compatible cabinet. |
 
-### Phase W4 — Attach individual games to Market World places (in progress)
+### Phase W4 — Attach individual games to Market World places (complete)
 - [x] Linked Clock Tower to *Turn the Day* (`game_slug: turn-the-day`) and shared `createLodController` across *Turn the Day*'s plain props (`duck`, `oak`, `owl`, `ferry`).
-- [ ] Migrate *Turn the Day* (`web/src/town/layout.ts`) from its static `TURN_THE_DAY_TOWN` constant onto a live read-only Market World slice.
+- [x] Migrated *Turn the Day* (`web/src/town/layout.ts`, `TurnTheDayView.tsx`) from its static `TURN_THE_DAY_TOWN` constant onto a read-only Market World slice served at `GET /api/world/slices/turn-the-day` (backed by `strata_python.model3d.town.TownDocument`), keeping a synced snapshot (`web/src/town/turn-the-day-slice.json`) for offline fallback and the static Pages edition.
 - [x] Linked all 7 arcade games to Market World buildings via `game_slug` (resolved from `GAMES` in `web/src/games/registry.ts`): `clock_tower → turn-the-day`, `bakery → cube-cakes`, `potion_shop → potion-shop`, `post_office → post-island`, `theatre → silly-theatre`, `freight_depot → freight-shift`, `bandstand → treasure-maze`, with `boathouse` reserved for *The Ferry*.
 - [x] Kept every game playable standalone via read-only slices without loading the full city.
