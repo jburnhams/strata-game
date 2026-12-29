@@ -39,11 +39,19 @@ describe('the cake shop with no models', () => {
     const room = openRoom(opened.app, dt => shop?.step(dt), ROOM)
     // What each model is asked to do, by its address.
     const moves: string[] = []
+    const customers: string[] = []
     shop = openCakeShop({
       ...room,
       model: (url, options) => {
         const made = room.model(url, options)
-        return { ...made, pose: (clip, t) => (moves.push(`${decodeURIComponent(url).split('variant=')[1]} ${clip}`), made.pose(clip, t)) }
+        return {
+          ...made,
+          pose: (clip, t) => (
+            url.includes('hedgehog') && customers.push(clip),
+            moves.push(`${decodeURIComponent(url).split('variant=')[1]} ${clip}`),
+            made.pose(clip, t)
+          ),
+        }
       },
     })
     const atOnce = standing()
@@ -78,6 +86,26 @@ describe('the cake shop with no models', () => {
       shop.welcome(order, set)
       opened.step(0.5)
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
+      // They walk in, then say what they came to say, and are there to go home again.
+      shop.welcome(
+        LEVELS.find(one => one.id === 'long-1')!,
+        set,
+      )
+      shop.welcome(order, set) // somebody new, so they walk in
+      customers.length = 0
+      opened.step(0.05)
+      shop.act('customer', 'talk')
+      opened.step(0.05)
+      for (let n = 0; n < 40; n += 1) opened.step(0.05)
+      if (!order.box_wide) {
+        expect(customers).toContain('walk')
+        expect(customers.at(-1)).toBe('talk')
+        shop.hush()
+        opened.step(0.05)
+        expect(customers.at(-1)).toBe('idle')
+      }
+      shop.leave(0.5)
+      shop.welcome(order, set)
       // A box stands round where the cake has to be, and one that will not go in bumps on it.
       for (const id of ['turn_round-1', 'in_this_box-1']) {
         const boxed = LEVELS.find(one => one.id === id)!

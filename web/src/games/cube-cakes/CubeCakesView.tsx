@@ -21,12 +21,13 @@ import { asks, counted, NAMES, phrases, RIGHT, WRONG } from './words'
 
 type Phase = 'opening' | 'setting' | 'baking' | 'done'
 
-/** Batch's mouth goes only while there are words to be heard, and not while they are Pip's or a chapter's. */
-function Talking({ shop, by }: { shop: Shop; by: 'batch' | 'pip' }) {
+/** A mouth goes only while its own words are heard: the customer's for the order, Batch's for the rest, and neither for
+ * Pip's or a chapter's. */
+function Talking({ shop, by }: { shop: Shop; by: 'batch' | 'customer' | 'pip' }) {
   const speaking = useSpeaking()
   useEffect(() => {
-    if (!speaking || by !== 'batch') return
-    shop.act('batch', 'talk')
+    if (!speaking || by === 'pip') return
+    shop.act(by, 'talk')
     return () => shop.hush()
   }, [shop, speaking, by])
   return null
@@ -119,9 +120,12 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
         start: () => {
           if (loud) sound('bell')
           into.act('batch', 'pleased')
+          into.act('customer', 'pleased')
         },
         step: t => into.cheer(t),
       })
+    // Everybody has a cube, so home they go.
+    if (made === cake.mice) acted.push({ seconds: 1.6, step: t => into.leave(t) })
     else if (made < cake.mice) acted.push({ seconds: 0.6, start: () => (into.act('batch', 'startled'), loud && sound('gasp')) })
     return acted
   }
@@ -272,7 +276,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
   return (
     <Narration game="cube-cakes" lines={LINES} parts={PARTS} split={phrases}>
       <Spoken key={said.n} text={said.text} muted={muted} />
-      {shop && <Talking shop={shop} by={watching || over ? 'pip' : 'batch'} />}
+      {shop && <Talking shop={shop} by={watching || over ? 'pip' : order && said.text === asks(order) ? 'customer' : 'batch'} />}
       <SayThings muted={muted} of={order?.id} tell={named}>
         <GamePage
           ref={page}

@@ -3,7 +3,7 @@
 import { batch, furnish, type Placing, shell } from '../../bakery'
 import { type Block, type Board, fitted, type Framed, openPuffs, type Room, type RoomOptions, type Spot } from '../../engine'
 import { etchModelUrl } from '../../api'
-import { BAKED, cakePiece, GOAT, ICINGS, PENGUIN, piece, PIPING, SPONGES, TOPPINGS } from './assets'
+import { BAKED, cakePiece, GOAT, HEDGEHOG, ICINGS, PENGUIN, piece, PIPING, SPONGES, TOPPINGS } from './assets'
 import { depths, type Order, rows, type Tin, widths } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -37,6 +37,9 @@ type Layout = {
   readonly mouse: (n: number, of: number) => Place
   readonly batch: Place
   readonly goat: Place
+  /** How far ahead of the mice their customer stands, and how big. */
+  readonly lead: number
+  readonly big: number
   readonly ticket: Place
 }
 
@@ -49,7 +52,7 @@ const long = (from: number, to: number) => Array.from({ length: to - from }, (_,
 /** Mouse `n` of `of`, in one queue on the floor: the families one behind another, each grown one ahead of its little ones. */
 const queue =
   (z: number) =>
-  (n: number, of: number): Place => [long(0, n) + room4(n) / 2 - long(0, of) / 2, 0, z]
+  (n: number, of: number): Place => [long(0, n) + room4(n) / 2 - long(0, of) / 2 - 0.12, 0, z]
 
 /** A phone is too narrow for a second family at the end of the first, so the queue doubles back in front of it. */
 const doubled =
@@ -57,7 +60,7 @@ const doubled =
   (n: number, of: number): Place => {
     const first = n - (n % FAMILY)
     const full = long(0, Math.min(FAMILY, of))
-    return [(long(first, n) + room4(n) / 2) * 0.85 - (full * 0.85) / 2, 0, z - (first / FAMILY) * 0.25]
+    return [(long(first, n) + room4(n) / 2) * 0.85 - (full * 0.85) / 2 - 0.06, 0, z - (first / FAMILY) * 0.25]
   }
 
 const BROAD: Layout = {
@@ -69,10 +72,12 @@ const BROAD: Layout = {
   deep: [-0.64, COUNTER, 0.5],
   handle: [0.94, COUNTER, 0.55],
   mouse: queue(0.15),
+  lead: 0.3,
+  big: 0.6,
   ticket: [0, 1.95, 1.3],
 }
 const TALL: Layout = {
-  view: { from: [0, 2.9, -4.2], at: [0, 0.45, 0.45], fov: 34, across: 1.4, sharpAsFarAs: SHARP },
+  view: { from: [0, 2.9, -4.2], at: [0, 0.45, 0.45], fov: 34, across: 1.55, sharpAsFarAs: SHARP },
   party: { from: [0, 2.7, -4.6], at: [0, 0.45, 0.45], fov: 36, across: 1.7, sharpAsFarAs: SHARP },
   batch: [-0.36, 0, 1.75],
   goat: [0.5, 0, 1.65],
@@ -80,6 +85,8 @@ const TALL: Layout = {
   deep: [-0.3, 0.02, -0.35],
   handle: [0, 0.08, -0.6],
   mouse: doubled(-0.95),
+  lead: 0.22,
+  big: 0.45,
   ticket: [0, 1.6, 1.6],
 }
 /** A picture narrower than this is a phone held upright. */
@@ -94,7 +101,7 @@ export const ROOM: RoomOptions = {
 }
 
 export type Look = 'tin' | 'party'
-export type Person = 'batch' | 'goat'
+export type Person = 'batch' | 'goat' | 'customer'
 
 export type Shop = {
   readonly room: Room
@@ -112,8 +119,10 @@ export type Shop = {
   readonly cheer: (t: number) => void
   /** A cake that will not go in its box bumps on it: `t` of the way through. */
   readonly jam: (tin: Tin, t: number) => void
+  /** The customer and the mice go home with their cake: `t` of the way. */
+  readonly leave: (t: number) => void
   readonly act: (who: Person, move: string) => void
-  /** Batch stops talking, if that is what he is doing. */
+  /** Whoever is talking stops. */
   readonly hush: () => void
   readonly look: (to: Look, seconds?: number) => void
   readonly step: (dt: number) => void
@@ -122,8 +131,8 @@ export type Shop = {
 
 type Mouse = { readonly all: Block; readonly body: Block }
 
-function mouse(room: Room): Mouse {
-  const all = room.group()
+function mouse(room: Room, line: Block): Mouse {
+  const all = room.group(line)
   const body = room.group(all)
   room.model(piece('mouse'), {
     on: body,
@@ -194,21 +203,15 @@ export function openCakeShop(room: Room): Shop {
     },
   })
   goat.visible(false)
-  // The penguin is there with a box, until the goat needs the room.
-  const penguin = room.model(PENGUIN, {
-    at: BROAD.goat,
-    turn: 180,
-    instead: on => {
-      room.add('post', { on, colour: '#2f3a4d', at: [0, 0.4, 0], size: [0.32, 0.62, 0.28] })
-      room.add('ball', { on, colour: '#f4efe6', at: [0, 0.82, 0], size: [0.28, 0.28, 0.26] })
-    },
-  })
-  penguin.visible(false)
   // The box, as its walls standing round where the cake has to be.
   const boxed = Array.from({ length: 4 }, () => room.add('box', { colour: '#e8588a', at: [0, 0, 0], size: [1, 1, 1] }))
   const people = { batch: baker, goat }
   // Each move is gone through once and then he is still again; only talking goes on, for as long as there are words.
-  const moves: Record<Person, { clip: string; t: number }> = { batch: { clip: 'idle', t: 0 }, goat: { clip: 'idle', t: 0.6 } }
+  const moves: Record<Person, { clip: string; t: number }> = {
+    batch: { clip: 'idle', t: 0 },
+    goat: { clip: 'idle', t: 0.6 },
+    customer: { clip: 'idle', t: 0.3 },
+  }
   let fed = 0
 
   // The tin: a marked floor, two sides that stay and two that slide.
@@ -253,7 +256,31 @@ export function openCakeShop(room: Room): Shop {
   // Every colour is asked for as the shop opens, so that the first cake of each row is not waited for.
   ICINGS.forEach((_, row) => paint(0, row))
 
-  const mice = Array.from({ length: MOST_MICE }, () => mouse(room))
+  // Everybody who came in together, so that they walk in and out as one.
+  const line = room.group()
+  const mice = Array.from({ length: MOST_MICE }, () => mouse(room, line))
+  // Who is at the head of the queue: each stands in as plain shapes until Etch has them.
+  const customer = (url: string, body: string, head: string) => {
+    const model = room.model(url, {
+      on: line,
+      at: [0, 0, 0],
+      turn: 180,
+      instead: on => {
+        room.add('post', { on, colour: body, at: [0, 0.4, 0], size: [0.32, 0.62, 0.28] })
+        room.add('ball', { on, colour: head, at: [0, 0.82, 0], size: [0.28, 0.28, 0.26] })
+      },
+    })
+    model.visible(false)
+    return model
+  }
+  const customers = { hedgehog: customer(HEDGEHOG, '#4f7a4a', '#d8b488'), penguin: customer(PENGUIN, '#2f3a4d', '#f4efe6') }
+  const lead = () => customers[order!.box_wide ? 'penguin' : 'hedgehog']
+  /** How far through walking in they are. */
+  let arrived = 1
+  /** What the customer does once they are there: they cannot walk and talk at once. */
+  let after = 'idle'
+  /** Where the line stands, with the screen's left and right as it walks: in from the left, and out to the right. */
+  let along = 0
   let order: Order | null = null
   let layout = BROAD
   let looking: Look = 'tin'
@@ -385,7 +412,7 @@ export function openCakeShop(room: Room): Shop {
       const grown = n % FAMILY === 0
       const size = 1 - (1 - PORTION * MOUSE * (grown ? 1 : SMALL)) * go
       const over = my + MOUSE * (grown ? 0.3 : 0.19)
-      cube.place(fx + (mx - fx) * go, fy + (over - fy) * go + Math.sin(go * Math.PI) * 0.35, fz + (mz - fz) * go)
+      cube.place(fx + (mx + along - fx) * go, fy + (over - fy) * go + Math.sin(go * Math.PI) * 0.35, fz + (mz - fz) * go)
       cube.scale(size, size, size)
     }
   }
@@ -447,7 +474,12 @@ export function openCakeShop(room: Room): Shop {
     ticket.block.place(...layout.ticket)
     baker.place(...layout.batch)
     goat.place(...layout.goat)
-    penguin.place(...layout.goat)
+    if (order) {
+      // Ahead of the last mouse of the front row: the whole queue, but for a phone's, which doubles back after a family.
+      const [x] = layout.mouse((layout === TALL ? Math.min(FAMILY, order.mice) : order.mice) - 1, order.mice)
+      lead().place(x + layout.lead, 0, layout.mouse(0, order.mice)[2])
+      lead().scale(layout.big, layout.big, layout.big)
+    }
     mice.forEach(({ all }, n) => {
       all.visible(n < (order?.mice ?? 0))
       if (!order || n >= order.mice) return
@@ -457,6 +489,14 @@ export function openCakeShop(room: Room): Shop {
     })
     if (handed) give(...handed)
   }
+  const stand = (x: number) => {
+    along = x
+    line.place(x, 0, 0)
+  }
+  const walkTo = (t: number) => {
+    stand(-((1 - t) ** 2) * 2.6)
+    lead().turn(t < 1 ? 90 : 180)
+  }
   const look = (to: Look, seconds = 0) => {
     looking = to
     room.look(fitted(to === 'tin' ? layout.view : layout.party, room.shape()), seconds)
@@ -465,12 +505,20 @@ export function openCakeShop(room: Room): Shop {
   return {
     room,
     welcome: (next, tin) => {
+      const was = order
       order = next
       ordered = next.mice
       fed = 0
       goat.scale(1, 1, 1)
       goat.visible(false)
-      penguin.visible(next.box_wide > 0)
+      // Somebody new walks in; after a miss, or the same cake over again, they are there already.
+      if (next !== was) {
+        arrived = 0
+        after = 'idle'
+        moves.customer = { clip: 'walk', t: 0 }
+      } else moves.customer = { clip: 'idle', t: 0 }
+      walkTo(arrived)
+      for (const [kind, who] of Object.entries(customers)) who.visible(kind === (next.box_wide ? 'penguin' : 'hedgehog'))
       // Nothing is left half worked from the order before.
       for (const [thing, move] of worked) thing.pose(move.clip, 0)
       worked.clear()
@@ -494,7 +542,6 @@ export function openCakeShop(room: Room): Shop {
       popped = null
       const over = Math.max(0, tin.wide * rows(order!, tin) - first)
       goat.visible(over > 0)
-      penguin.visible(order!.box_wide > 0 && over === 0)
       const [gx, , gz] = layout.goat
       for (let n = first; n < first + over; n += 1) {
         const { all } = cake[n]!
@@ -504,6 +551,13 @@ export function openCakeShop(room: Room): Shop {
       }
       fed = t * over
       goat.scale(1 + fed * 0.03, 1 + fed * 0.008, 1 + fed * 0.05)
+    },
+    leave: t => {
+      // Off they all go to the right, each mouse with its cube.
+      stand(t * t * 3.2)
+      lead().turn(90)
+      moves.customer = { clip: 'walk', t: moves.customer.t }
+      if (handed) give(...handed)
     },
     jam: (tin, t) => {
       // It bumps on the box and will not go.
@@ -518,10 +572,12 @@ export function openCakeShop(room: Room): Shop {
         body.place(0, n < (handed?.[1] ?? 0) ? Math.abs(Math.sin(t * 9 + n)) * 0.05 * (1 - t) : 0, 0)
     },
     act: (who, move) => {
-      moves[who] = { clip: move, t: 0 }
+      if (who === 'customer' && arrived < 1) after = move
+      else moves[who] = { clip: move, t: 0 }
     },
     hush: () => {
-      if (moves.batch.clip === 'talk') moves.batch = { clip: 'idle', t: 0 }
+      after = 'idle'
+      for (const who of ['batch', 'customer'] as const) if (moves[who].clip === 'talk') moves[who] = { clip: 'idle', t: 0 }
     },
     look,
     step: dt => {
@@ -545,14 +601,20 @@ export function openCakeShop(room: Room): Shop {
         thing.pose(move.clip, over ? 0 : move.t)
         if (over) worked.delete(thing)
       }
-      for (const who of ['batch', 'goat'] as const) {
+      if (arrived < 1 && order) {
+        arrived = Math.min(1, arrived + dt / 1.6)
+        walkTo(arrived)
+        if (arrived === 1) moves.customer = { clip: after, t: 0 }
+      }
+      for (const who of ['batch', 'goat', 'customer'] as const) {
         const move = moves[who]
-        move.t += dt / (move.clip === 'idle' ? 5 : 2.4)
+        move.t += dt / (move.clip === 'idle' ? 5 : move.clip === 'walk' ? 1 : 2.4)
         if (move.t >= 1) {
           move.t %= 1
-          if (move.clip !== 'talk') move.clip = 'idle'
+          if (move.clip !== 'talk' && move.clip !== 'walk') move.clip = 'idle'
         }
-        people[who].pose(move.clip, move.t)
+        if (who !== 'customer') people[who].pose(move.clip, move.t)
+        else if (order) lead().pose(move.clip, move.t)
       }
     },
     spots: () => {
