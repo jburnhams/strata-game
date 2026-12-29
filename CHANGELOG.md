@@ -2,6 +2,82 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Freight Shift: shapes and damage)
+
+**Cargo in the shapes things really are, which can be dropped and broken.** Asked: a grand piano that is an L, more things
+that are naturally an L or a corner, moves for cargo that is dropped, squashed or damaged, and weights and sizes from
+Taxonomy. The rules are the same.
+
+- `src/strata_game/freight_shift.py`: the piano is an L (it filled a square of two by two). **New** cargo: chaise sofa (the
+  other L), corner desk, cake counter (a long corner), curly seat (an S), aeroplane (a T) and canoe (four in a row). **New**
+  chapter "Funny shapes" before the stops, of two levels.
+- `src/strata_game/ladders.py`: the ladder's version is 2, as its levels mean something else.
+- `tests/utils/freight_shift_levels.py`, `web/src/games/freight-shift/levels.json`: five jobs for the new chapter, and the
+  piano's jobs and two others made again. `chapters.json`, `web/src/mocks/freight-shift-runs.json` to match.
+- `web/src/games/freight-shift/depot.ts`: a piece let go of falls and lands (`dropped`), and one that is run into shakes
+  (`bumped`) or breaks (`broken`) and is then mended. The moves are clips in Etch's models; the plain shapes have none and
+  play as before. A piece can be picked up by any part of the box round it, a square's button covers the square, and a stop's
+  tag hangs over the piece and not over a corner's gap.
+- **new** `web/src/games/freight-shift/weights.ts`: which of Taxonomy's things each piece is, so the heavier of two breaks the
+  lighter. With no answer from Taxonomy a bump only shakes.
+- `web/src/games/freight-shift/FreightShiftView.tsx`, `words.ts`: the above, and what the new cargo is called.
+- `web/tests/unit/freight-shift.test.ts`, `web/tests/integration/FreightShift.test.tsx`, `freight-shift-room.test.ts`: tests.
+- `README.md`: how many vans and chapters there are.
+
+## 2026-12-29 (Cube Cakes: no more "short table")
+
+**The level and surprise names that spoke of a table no longer do.** The mice's table went with the queue.
+
+- `web/src/games/cube-cakes/levels.json`, `chapters.json`, `tests/utils/cube_cakes_levels.py`: "Eight in two rows" and "a second row". `src/strata_game/cube_cakes.py`, `web/src/mocks/cube-cakes-runs.json`: the surprise "Two bigger rows".
+
+## 2026-12-29 (Cube Cakes: the mice queue)
+
+**No table for the mice: they queue on the floor, and a cube of cake goes to hover over each.** Asked: the mice collide with the table; get rid of it, have them queue, and have cake portions hover above each, shrinking. This replaces the boxes of eight.
+
+- `web/src/games/cube-cakes/shop.ts`: one queue, each family's grown one ahead of its little ones (doubling back on a phone); portions shrink to their mouse's size; no bench and no boxes.
+- `web/src/games/cube-cakes/assets.ts`, `CubeCakesView.tsx`, `web/tests/integration/cube-cakes-room.test.ts`, `README.md`: follow.
+
+## 2026-12-28 (Freight Shift: the depot)
+
+**A new game: pack a removal van and get it all out again.** Asked: start implementing the Freight Shift spec
+(learning-research `games/freight-shift`), with new models and existing materials. This is the first slice, the depot;
+the guided tutorial, the docks and the airfield are not built. The models are strata-etch's `freight` pack and Marlow, and
+are plain shapes here until they are approved in Etch.
+
+- **new** `src/strata_game/freight_shift.py`: the rules (squares, turning, the way out to the doors), a solver and the
+  generator for four chapters; `src/strata_game/ladders.py` adds it; `web/openapi.json` and `web/src/api.generated.ts`.
+- **new** `web/src/games/freight-shift/`: the game. `web/src/games/registry.ts` lists it.
+- `web/src/engine/spots.ts`: the unseen buttons also sit right for a camera that looks from +Z, where +x is on the left.
+- **new** `tests/unit/test_freight_shift.py`, `tests/utils/freight_shift_levels.py` and `freight_shift_runs.py`,
+  `web/src/mocks/freight-shift-runs.json` (`handlers.ts` serves it), `web/tests/unit/freight-shift.test.ts`,
+  `web/tests/integration/FreightShift.test.tsx` and `freight-shift-room.test.ts`.
+- `README.md`, `AGENTS.md`: the game.
+- After review: `depot.ts` keeps each van and piece it has made and shows them again, so a room does not grow with every
+  job; a change of screen shape moves only the camera; a chapter's splash starts its van empty (`FreightShiftView.tsx`).
+  The room test waits for the shapes rather than sleeping, and the game test checks that nothing moves during dispatch.
+
+## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
+
+**Full soft shelves behind, no half-seen customers, Batch still unless he is speaking, and a tap on Games says to hold.** Asked, after playing: shelves fuller and faded; other customers half on screen; the badger moves as if talking with no words; the Games link does nothing. The other notes are in the entry below.
+
+- `web/src/games/cube-cakes/shop.ts`: two shelves of bread, soft past the baker; the hedgehog is gone and the goat shows only for cake over; a move is gone through once; on a phone the counter sits lower in the picture, so that the mice are no longer in front of Batch and he is not cut off.
+- `web/src/games/cube-cakes/CubeCakesView.tsx`: Batch's mouth goes only while his words are heard (**new** `Talking`).
+- `web/src/bakery/index.ts`: `without`, to leave a fixture out. `assets.ts`: the `bread-shelf` model.
+- `web/src/screens/HoldButton.tsx`: a tap says to hold. Every game has this. `web/tests/integration/HoldButton.test.tsx` (**new**).
+
+## 2026-12-28 (Cube Cakes: first play)
+
+**The rows lever works, the levers and handle move, the mice come in families and the cake is boxed.** Asked: "The lever
+doesn't move. The row up button doesn't work ... Could we have families of mice? ... Cake gets boxed up (8 per box) and
+shrinks as handed over? Counter needs lowering and badger standing back a bit."
+
+- The unseen button on Batch lay over the "one more row" knob and was on top of it, so pressing it asked for help. It now
+  comes first, under the levers', and Batch stands further back.
+- The handle and levers play their models' moves.
+- Mice come as a grown one with up to seven little ones. Each family's cake goes into a box of eight, which shrinks on its
+  way to them. The plates have gone.
+- The counter stands lower in this game (`Placing.sunk`).
+
 ## 2026-12-28 (Post Island: reading a route, slowly)
 
 **Post Island's "Bump!" answer shows Tuppence fallen on their back.** Asked: "Bump is rarely into a wall. I think better as a diagram of tuppence fell over - on back".

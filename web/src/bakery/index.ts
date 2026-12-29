@@ -31,6 +31,10 @@ export type Placing = {
   readonly turned?: boolean
   /** Leaves out what stands on these, so that a game has the top of the counter to itself. */
   readonly clear?: readonly string[]
+  /** Leaves out these pieces and what stands on them, so that a game can put its own in their place. */
+  readonly without?: readonly string[]
+  /** Fixtures that stand this many metres into the floor, by id, for a game that wants them lower. */
+  readonly sunk?: Readonly<Record<string, number>>
 }
 
 /** Where a place in the plan comes to in the scene. */
@@ -54,11 +58,13 @@ function plain(room: Room, on: Block, { kind, size, colour, trim }: Piece, scale
 
 /** Every fixture and ware, as Etch's models where it has them. */
 export function furnish(room: Room, placing: Placing): void {
-  const { scale = 1, turned = false, clear = [] } = placing
+  const { scale = 1, turned = false, clear = [], without = [], sunk = {} } = placing
   const pieces: readonly Piece[] = [...BAKERY.fixtures, ...BAKERY.wares]
   for (const piece of pieces) {
     if (piece.on && clear.includes(piece.on)) continue
+    if (without.includes(piece.on ?? '') || without.includes(piece.id ?? '')) continue
     const at = placed(placing, piece.at)
+    at[1] -= (piece.id && sunk[piece.id]) || 0
     const turn = (piece.turn ?? 0) + (turned ? 180 : 0)
     if (!piece.etch) {
       const block = room.group()

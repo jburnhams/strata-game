@@ -26,7 +26,8 @@ export function useSpots() {
           const [a, b] = [room.onPicture(x - wide / 2, y + tall / 2, z), room.onPicture(x + wide / 2, y - tall / 2, z)]
           if (!a || !b) continue
           const { style } = element
-          style.left = `${a[0] * 100}%`
+          // Which side of the screen +x is on depends on which side the camera looks from.
+          style.left = `${Math.min(a[0], b[0]) * 100}%`
           style.top = `${a[1] * 100}%`
           if (element.tagName !== 'BUTTON') {
             // What is said stays in the picture, whoever says it.
@@ -34,7 +35,7 @@ export function useSpots() {
             style.left = `${Math.max(12, Math.min(across - box - 12, a[0] * across))}px`
             continue
           }
-          style.width = `${(b[0] - a[0]) * 100}%`
+          style.width = `${Math.abs(b[0] - a[0]) * 100}%`
           style.height = `${(b[1] - a[1]) * 100}%`
         }
       },

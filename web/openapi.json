@@ -364,6 +364,50 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "Job": {
+    "properties": {
+     "columns": {
+      "title": "Columns",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pieces": {
+      "items": {
+       "$ref": "#/components/schemas/Piece"
+      },
+      "title": "Pieces",
+      "type": "array"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "stops": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Stops",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "columns",
+     "rows",
+     "pieces",
+     "stops"
+    ],
+    "title": "Job",
+    "type": "object"
+   },
    "LadderOut": {
     "description": "The levels a game has now, for an app that chooses the level itself.",
     "properties": {
@@ -998,6 +1042,52 @@
     "title": "Part",
     "type": "object"
    },
+   "Piece": {
+    "properties": {
+     "cargo": {
+      "title": "Cargo",
+      "type": "string"
+     },
+     "cells": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "stop": {
+      "title": "Stop",
+      "type": "integer"
+     },
+     "turn": {
+      "title": "Turn",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "cargo",
+     "cells",
+     "turn",
+     "stop"
+    ],
+    "title": "Piece",
+    "type": "object"
+   },
    "PlacedBuilding": {
     "description": "Layer 3a: one building placed in town coordinates (metres, Y up).",
     "properties": {
@@ -1589,6 +1679,9 @@
        },
        {
         "$ref": "#/components/schemas/CakeOrder"
+       },
+       {
+        "$ref": "#/components/schemas/Job"
        }
       ],
       "title": "Puzzle"

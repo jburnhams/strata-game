@@ -72,6 +72,16 @@ export const GAMES: readonly GameDefinition[] = [
     load: () => import('./cube-cakes'),
   },
   {
+    slug: 'freight-shift',
+    title: 'Freight Shift',
+    summary: 'Pack it, send it, see what moves: fit the load in the van, and get it all out again in order.',
+    coverName: 'lorry',
+    modes: [{ id: 'depot', title: 'Four chapters' }],
+    packs: [{ id: 'van', title: 'The removal van' }],
+    launchActions: [{ label: 'Play Freight Shift', mode: 'depot', pack: 'van' }],
+    load: () => import('./freight-shift'),
+  },
+  {
     slug: 'treasure-maze',
     title: 'The Treasure Maze',
     summary: 'Look at the maze, then find your way to the treasure, from above and later from inside the hedges.',
