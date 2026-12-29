@@ -12,6 +12,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -41,6 +42,8 @@ class Game(ApiModel):
     parts: list[str] = Field(default_factory=list)  # pieces of lines, stitched as they are said
     world: list[str] = Field(default_factory=list)  # concepts whose world facts go with the game
     asks: list[str] = Field(default_factory=list)  # asked of Etch by name, as the game's server is asked
+    # As `asks`, but left out while Etch has none: plain shapes are drawn.
+    wants: list[str] = Field(default_factory=list)
 
 
 class Manifest(ApiModel):
@@ -192,8 +195,6 @@ def build(
     said: dict[str, str] = {}
     asked: dict[str, str] = {}  # where each thing asked for by name is kept, for `deploy-static` to check
     credits: list[dict[str, Any]] = [VOICE_CREDIT]
-    if len([game.slug for game in manifest.games if game.world]) > 1:
-        raise ValueError("Only one game may list a world: the bundle holds one.")
     for game in manifest.games:
         for ident in game.models:
             credits.append(_credit(etch, "model", ident))
@@ -205,15 +206,17 @@ def build(
         for ident in game.sounds:
             credits.append(_credit(etch, "sound", ident))
             files[f"etch/sounds/{ident}.mp3"] = encode(_get(f"{etch}/api/v1/sounds/{ident}.wav"))
-        for path in game.asks:
-            answer, credit = _asked(etch, path)
+        for path in [*game.asks, *game.wants]:
+            try:
+                answer, credit = _asked(etch, path)
+            except urllib.error.HTTPError as e:
+                if e.code != 404 or path not in game.wants:
+                    raise
+                continue
             if credit not in credits:
                 credits.append(credit)
             files[filed(path)] = encode(answer) if ".wav" in path else answer
             asked[path] = filed(path)
-        if game.world:
-            files["api/theatre-world.json"] = _world(taxonomy, game.world)
-            credits.append(WORDS_CREDIT)
         for line, clip in _clips(spoken, game.lines, game.parts).items():
             name = f"speech/{clip.stem}.mp3"
             said[line] = name
@@ -226,6 +229,10 @@ def build(
         moving = card.with_suffix(".mp4")  # without one the card is left still
         if moving.is_file():
             files[f"cards/{game.slug}.mp4"] = moving.read_bytes()
+    # The bundle holds one world, of every concept that any game asks about.
+    if world := sorted({name for game in manifest.games for name in game.world}):
+        files["api/theatre-world.json"] = _world(taxonomy, world)
+        credits.append(WORDS_CREDIT)
     if asked:
         files["asked.json"] = json.dumps(asked, sort_keys=True).encode()
     files["speech.json"] = json.dumps(said, sort_keys=True).encode()

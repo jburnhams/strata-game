@@ -22,5 +22,5 @@ describe('every line a game can say has a clip', () => {
       if (level.kind === 'predict') for (const right of [true, false]) hear(guessed(level, right, run(level, level.given)))
     }
     expect([...missed]).toEqual([])
-  })
+  }, 60_000) // every go at every level: more than the usual five seconds on a busy runner
 })

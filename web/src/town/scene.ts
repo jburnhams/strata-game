@@ -4,7 +4,7 @@
 import { etchModelUrl } from '../api'
 import type { Block, FinishLight, Lamp, Room, View } from '../engine'
 import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astronomy'
-import { type BakeryMode, createBakeryStage } from './bakery'
+import { type BakeryMode, createBakeryStage, queueUrls } from './bakery'
 import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
 import { createSkyRig } from './sky'
@@ -163,6 +163,16 @@ function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Ve
   )
 }
 
+const WALKER = () => etchModelUrl('fox shopper', 'standing')
+
+/** Every model the town asks Etch for, beside the bakery's own. */
+export const townUrls = (town: TownDocument) => [
+  ...town.buildings.filter(b => b.building_type !== 'bakery').map(b => etchModelUrl(b.asset.etch_name, b.asset.variant)),
+  ...town.props.map(({ etch_name }) => etchModelUrl(etch_name)),
+  ...queueUrls(),
+  WALKER(),
+]
+
 /** Open a miniature 3D town inside `room`, with the buildings there are by a level, or all of them. Pure `applyDay` / `poseBeat` calls make rewinding exact. */
 /** What the picture's finish is told of the light: towards the sun by day (the moon by night), how golden the hour, how dark. */
 export function finishLightOf(light: DayLight): FinishLight {
@@ -257,7 +267,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const clockLights = [-1, 1].map(side => room.lamp({ at: [0, 12.8, side * 5.5], colour: '#ffe2b0', strength: 0, reach: 9 }))
 
   // Townsperson walking between places along A* footpaths.
-  const walker = room.model(etchModelUrl('fox shopper', 'standing'), {
+  const walker = room.model(WALKER(), {
     at: [0, 0, 4.5],
     unique: true,
     instead: on => buildWalkerFallback(room, on),

@@ -31,5 +31,15 @@ export {
   type Vec3,
   type ZoneKind,
 } from './layout'
-export { CAMERA_PRESETS, type CameraPreset, finishLightOf, type Mood, openTown, OVERVIEW, type TownBeat, type TownStage } from './scene'
+export {
+  CAMERA_PRESETS,
+  type CameraPreset,
+  finishLightOf,
+  type Mood,
+  openTown,
+  OVERVIEW,
+  type TownBeat,
+  type TownStage,
+  townUrls,
+} from './scene'
 export { createSkyRig, type SkyRig } from './sky'
