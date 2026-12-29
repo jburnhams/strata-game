@@ -466,7 +466,8 @@
        "end",
        "card",
        "miss",
-       "gap"
+       "gap",
+       "extra"
       ],
       "title": "Asks",
       "type": "string"

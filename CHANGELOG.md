@@ -92,6 +92,21 @@ shrinks as handed over? Counter needs lowering and badger standing back a bit."
   way to them. The plates have gone.
 - The counter stands lower in this game (`Placing.sunk`).
 
+## 2026-12-28 (Post Island: reading a route, slowly)
+
+**Post Island's "Bump!" answer shows Tuppence fallen on their back.** Asked: "Bump is rarely into a wall. I think better as a diagram of tuppence fell over - on back".
+
+- **new** `web/src/games/post-island/Fallen.tsx`: the drawing, in the colours of the robot on the island.
+- `web/src/games/post-island/Answers.tsx`: it replaces the brick wall on the "Bump!" button.
+
+**Post Island brings in its reading puzzles one kind at a time, in 22 chapters instead of 14, and has a new one: a card too many.** Asked: "the controls for the new options … should be mostly a big icon with small text", "more careful introduction", "remove one card to make the route work", "later chapters and slower", "which colour house" early and again later on far more complex routes, and "we generally need more chapters".
+
+- `post_island.py`: a new question, `extra` (a plan with one card too many, where only one plan can be had by taking one out). `CHAPTERS` has eight new chapters for reading, between the building ones; `others` raised where a door question had fewer than four doors. Ladder version 12 (`ladders.py`).
+- `levels.json`, `chapters.json`: the reading levels moved into the new chapters and more added from the map maker. Progress is kept by level id, so ticks stay.
+- `Answers.tsx`: each answer is a big picture with its name small under it. `PostIslandView.tsx`, `lesson.ts` (`intro`): Pip brings in each question the first time, and a card can be taken out of the plan.
+- `words.ts`: fixed a line that could say "That is the blue door. The parcel is for the blue door." of a plan that leaves a door out.
+- `publish.json` gains the new lines Pip and the chapters say. Tests, `post-island-runs.json` and visual baselines updated. The baselines were written with the machine's Chromium 159, not the pinned one.
+
 ## 2026-12-28 (A game that goes wrong says so and can be started again; a clean console in tests)
 
 Asked for: more robust error handling so games do not break, a repeated failure logged once, and integration tests that fail on any warning or error, with the causes fixed rather than hidden.
