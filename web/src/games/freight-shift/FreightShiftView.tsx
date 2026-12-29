@@ -47,6 +47,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   const welcome = useEffectEvent((into: Depot, next: Job) => {
     acts.cut()
     into.welcome(next)
+    into.show(EMPTY)
     setVan(EMPTY)
     setPast([])
     setTesting(false)
@@ -62,12 +63,14 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     // The splash screen stands in front of the chapter's first van.
     if (showing !== null) {
       depot.welcome(LEVELS.find(level => level.chapter === CHAPTERS[showing]!.id)!)
-      setVan(EMPTY) // the last job's load is not this van's
+      depot.show(EMPTY) // the last job's load is not this van's
+      setVan(EMPTY)
     }
   }, [depot, job, showing])
   useEffect(() => {
     if (!testing) depot?.show(van)
-  }, [depot, van, testing, job, showing])
+    // Not on a new job: `van` is still the last one's then, and the two may share piece ids.
+  }, [depot, van, testing])
 
   const editable = playing && !testing && !sent
   /** A finished edit: the load as it was is kept to go back to. */
