@@ -268,6 +268,8 @@ export const handlers = [
     return HttpResponse.json({ clips: Object.fromEntries(all.map((line, i) => [line, `/api/speech/${i}.wav`])), making: 0 })
   }),
   http.get(at(paths.speechClip), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
+  // The client log's collector, which is the site's and not this app's.
+  http.post('*/_events', () => new HttpResponse(null, { status: 204 })),
   http.get(at(paths.cardVideo), () => new HttpResponse(null, { headers: { 'Content-Type': 'video/mp4' } })),
   http.get(at(paths.card), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
   http.get(at(paths.etchPictureMeta), ({ params }) =>
