@@ -39,8 +39,14 @@ describe('the cake shop with no models', () => {
     const room = openRoom(opened.app, dt => shop?.step(dt), ROOM)
     // What each model is asked to do, by its address.
     const moves: string[] = []
+    // Where the queue and the cubes are put.
+    const placed: [number, number, number][] = []
     shop = openCakeShop({
       ...room,
+      group: on => {
+        const made = room.group(on)
+        return { ...made, place: (x, y, z) => (placed.push([x, y, z]), made.place(x, y, z)) }
+      },
       model: (url, options) => {
         const made = room.model(url, options)
         return { ...made, pose: (clip, t) => (moves.push(`${decodeURIComponent(url).split('variant=')[1]} ${clip}`), made.pose(clip, t)) }
@@ -75,7 +81,11 @@ describe('the cake shop with no models', () => {
     ] as const) {
       picture(opened.app, width, height)
       const set = answer(order, fresh(order))
+      placed.length = 0
       shop.welcome(order, set)
+      // The queue stands on the floor in front of the counter.
+      const queue = placed.filter(([, y, z]) => y === 0 && z !== 0)
+      expect(queue).toHaveLength(order.mice)
       opened.step(0.5)
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
       shop.bake(set, 0)
@@ -83,7 +93,15 @@ describe('the cake shop with no models', () => {
       // Every mouse gets its share, part way and arrived.
       shop.give(set, order.mice, 0.5)
       opened.step(0.5)
+      placed.length = 0
       shop.give(set, order.mice, 1)
+      // Each mouse ends with a cube over its head.
+      expect(placed).toHaveLength(order.mice)
+      for (const [n, [x, y, z]] of placed.entries()) {
+        expect(x).toBeCloseTo(queue[n]![0])
+        expect(y).toBeGreaterThan(0.15)
+        expect(z).toBeCloseTo(queue[n]![2])
+      }
       moves.length = 0
       shop.pull()
       shop.pull('wide', 1)
