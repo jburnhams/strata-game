@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (A black picture is reported)
+
+**WebGPU faults now reach the site's client log, with a rough window size (the collector strips digits).** Asked: a black screen in Post Island with nothing in the log. The cause is not known.
+
+- **new** `web/src/engine/gpu-report.ts`, `web/src/main.tsx`: a device refused, its first three uncaptured errors, and a device lost other than on purpose.
+- **new** `web/tests/unit/gpu-report.test.ts`.
+
 ## 2026-12-29 (One Potion Shop and two-sided bakery sign)
 
 **Bramble's Potion Shop shares one layout and model set across Potion Shop, Market World, and Turn the Day, and the Bakery's `OPEN`/`CLOSED` sign reads properly from both sides.**
