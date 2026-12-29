@@ -284,11 +284,7 @@ describe('Freight Shift', () => {
     play(3) // the depot takes the new job in after its pieces are first listed
     load(job, solve(job)!)
     dispatch()
-    const said = () => screen.queryAllByRole('status').map(one => one.textContent)
-    await waitFor(
-      () => expect([...said(), screen.queryByText('That job was not saved.')?.textContent]).toContain('That job was not saved.'),
-      SLOW,
-    )
+    await screen.findByText('That job was not saved.', {}, SLOW)
     server.resetHandlers()
     press('Save it again')
   })
