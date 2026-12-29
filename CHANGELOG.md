@@ -10,6 +10,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `chapters/{useBook.ts,useBookPlay.ts,Book.tsx}`: only the page the game opens on resumes at the first level not done.
 - **new** `web/tests/integration/Round.test.tsx`; `{PotionShop,PostIsland}.test.tsx`, `docs/overview.md`: follow.
 
+## 2026-12-29 (Choose how much a game draws)
+
+**Settings has a Picture tab: the tallest picture to draw, and the most pictures a second.** Asked: "add a max resolution setting in all games - ie render at that? Could also allow max fps". Kept per browser.
+
+- **new** `web/src/engine/picture-choice.ts`; `engine/quality.ts`, `engine/pace.ts`, `engine/physics-3d.ts`, `screens/SettingsScreen.tsx`.
+- **new** `web/tests/unit/picture-choice.test.ts`.
+
+## 2026-12-29 (A black picture is reported)
+
+**WebGPU faults now reach the site's client log, with a rough window size (the collector strips digits).** Asked: a black screen in Post Island with nothing in the log. The cause is not known.
+
+- **new** `web/src/engine/gpu-report.ts`, `web/src/main.tsx`: a device refused, its first three uncaptured errors, and a device lost other than on purpose.
+- **new** `web/tests/unit/gpu-report.test.ts`.
+
 ## 2026-12-29 (One Potion Shop and two-sided bakery sign)
 
 **Bramble's Potion Shop shares one layout and model set across Potion Shop, Market World, and Turn the Day, and the Bakery's `OPEN`/`CLOSED` sign reads properly from both sides.**

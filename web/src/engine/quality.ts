@@ -1,6 +1,8 @@
 // How much drawing this device and its connection are up to. A capable one draws in full, with soft shadows, warm light and
 // glow. A weak or metered one, or one seen to be slow, draws one and a half pixels for each CSS pixel, without them. `?quality=low` or `?quality=high` in the address says it outright.
 
+import { pictureChoice } from './picture-choice'
+
 type Hints = Navigator & {
   readonly deviceMemory?: number // Chromium only, rounded down to a power of two, at most 8
   readonly connection?: { readonly saveData?: boolean; readonly effectiveType?: string }
@@ -58,9 +60,15 @@ export function lowSpec(): boolean {
  * picture gets no more than one and a half anywhere: the brush is wider than that, so finer ones cost and do not show. */
 export function rendering<Features extends { readonly shadows: boolean; readonly postProcessing?: boolean }>(features: Features) {
   const low = lowSpec()
+  // The chosen height is of a picture that fills the screen. The window can grow while a game is open, as at full screen, and
+  // the engine takes this once, so it is worked out from the screen.
+  const most = low || features.postProcessing ? 1.5 : 2
+  const { height } = pictureChoice()
+  // Its shorter side, which is its height on a wide screen and stays the same when a tablet is turned.
+  const tall = Math.min(globalThis.screen?.width || Infinity, globalThis.screen?.height || Infinity)
   return {
     features: { ...features, shadows: features.shadows && !low },
-    maxDevicePixelRatio: low || features.postProcessing ? 1.5 : 2,
+    maxDevicePixelRatio: height && tall < Infinity ? Math.min(most, height / tall) : most,
     msaaSamples: low ? 1 : 4,
   }
 }
