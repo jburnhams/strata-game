@@ -464,9 +464,23 @@ describe('WorldExplorerView', () => {
     expect(chunkRes.status).toBe(200)
     expect((await chunkRes.json()).town.buildings.map((b: { id: string }) => b.id)).toContain('theatre')
     expect((await fetch('/api/world/town?chunks=bad')).status).toBe(400)
-    const chunkEpRes = await fetch('/api/world/chunks/1/-1')
+    const chunkEpRes = await fetch('/api/world/chunks/1/-1?seed=37')
     expect(chunkEpRes.status).toBe(200)
-    expect((await chunkEpRes.json()).town.buildings.map((b: { id: string }) => b.id)).toContain('theatre')
+    const chunkBody = await chunkEpRes.json()
+    expect([chunkBody.seed, chunkBody.town.seed]).toEqual([37, 37])
+    expect(chunkBody.town.buildings.map((b: { id: string }) => b.id)).toContain('theatre')
+    for (const d of chunkBody.districts as {
+      center_x: number
+      center_z: number
+      chunk_coords: [number, number][]
+      building_ids: string[]
+    }[]) {
+      expect(d.chunk_coords).toEqual([[1, -1]])
+      const members = (chunkBody.town.buildings as { id: string; x: number; z: number }[]).filter(b => d.building_ids.includes(b.id))
+      expect(d.center_x).toBe(Math.round((members.reduce((a, b) => a + b.x, 0) / members.length) * 100) / 100)
+      expect(d.center_z).toBe(Math.round((members.reduce((a, b) => a + b.z, 0) / members.length) * 100) / 100)
+    }
+    expect((await fetch('/api/world/chunks/1/-1?seed=-1')).status).toBe(422)
     expect((await fetch('/api/world/chunks/x/0')).status).toBe(422)
     expect((await fetch('/api/world/chunks/0/0?complexity=99')).status).toBe(400)
     expect((await fetch('/api/taxonomy/v1/find?name=duck')).status).toBe(200)

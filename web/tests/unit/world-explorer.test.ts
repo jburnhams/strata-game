@@ -258,22 +258,55 @@ describe('openWorldScene and scene-builder', () => {
     // First pass: every Etch GLB load fails so every building/prop/furniture/item stand-in branch runs (including bushes & bollards).
     vi.stubGlobal('location', { search: '?quality=low' })
     const loadSpy = vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('offline'))
+    // Capture skyDome.block.place calls to verify recentering rebases the sky eye.
+    const skyPlaces: [number, number, number][] = []
+    const origSkyDome = scene.skyDome.bind(scene)
+    const skyDomeSpy = vi.spyOn(scene, 'skyDome').mockImplementation((radius, size, draw) => {
+      const dome = origSkyDome(radius, size, draw)
+      const origPlace = dome.block.place.bind(dome.block)
+      vi.spyOn(dome.block, 'place').mockImplementation((x, y, z) => {
+        skyPlaces.push([x, y, z])
+        origPlace(x, y, z)
+      })
+      return dome
+    })
     const ext = buildTownExterior(scene, ornateSlice)
+    skyDomeSpy.mockRestore()
     // Calling stepFrame before applySky is a safe no-op; wait for rejected GLB callbacks so lampBulbs populates before applySky.
-    ext.stepFrame('birdseye')
+    const registered: string[] = []
+    const origRegister = scene.registerPickTarget.bind(scene)
+    const regSpy = vi.spyOn(scene, 'registerPickTarget').mockImplementation(target => {
+      registered.push(target.id)
+      origRegister(target)
+    })
+    ext.stepFrame()
     await new Promise(resolve => setTimeout(resolve, 20))
     const night = ext.applySky(60, SKY_PRESETS.winter)
     expect(night.lampGlow).toBe(1)
     const noon = ext.applySky(720, SKY_PRESETS.summer)
     expect(noon.lampGlow).toBe(0)
-    ext.stepFrame('birdseye')
-    // Move camera past threshold in street mode to trigger floating-origin shift & chunk culling.
-    scene.setCamera([-52, 1.65, 6.5], [-56, 1.65, 6.5], 58, 0)
+    // Canonical [-54, 1.65, 38] => engine [54, 1.65, 38] (chunk -2,1): hides chunk 1,0 (freight_depot) without shifting origin.
+    scene.setCamera([54, 1.65, 38], [58, 1.65, 38], 58, 0)
+    registered.length = 0
+    ext.syncView('street')
+    expect(ext.originOffset()).toEqual([0, 0, 0])
+    expect(registered.length).toBeGreaterThan(0)
+    expect(registered.length).toBeLessThan(ornateSlice.town.buildings.length)
+    expect(registered).not.toContain('freight_depot')
+    // stepFrame('street') shifts origin to [48, 0, 32] and passes the rebased eye [6, 1.65, 6] to skyRig.
+    registered.length = 0
     const shifted = ext.stepFrame('street')
     expect(shifted.shifted).toBe(true)
-    expect(ext.originOffset()[0]).toBeLessThan(0)
+    expect(ext.originOffset()).toEqual([48, 0, 32])
+    expect(registered).not.toContain('freight_depot')
+    expect(skyPlaces.at(-1)).toEqual([6, 1.65, 6])
     expect(loadSpy).toHaveBeenCalled()
     expect(scene.cameraEye()[1]).toBeCloseTo(1.65)
+    registered.length = 0
+    ext.stepFrame('birdseye')
+    expect(registered).toHaveLength(ornateSlice.town.buildings.length)
+    expect(registered).toContain('freight_depot')
+    regSpy.mockRestore()
     ext.dispose()
 
     // Second pass: real GLB asset loads succeed via stubbed fetch for exterior models (including clock_tower hand turns).

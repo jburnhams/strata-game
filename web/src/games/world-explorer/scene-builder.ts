@@ -32,6 +32,7 @@ import { activeChunkKeysForCamera, chunkKey, type ExplorerMode } from './navigat
 export type ExteriorSceneController = {
   readonly applySky: (minutes: number, location: SkyLocation) => DayLight
   readonly stepFrame: (mode?: ExplorerMode) => FloatingOriginShift
+  readonly syncView: (mode: ExplorerMode) => void
   readonly originOffset: () => Vec3Tuple
   readonly dispose: () => void
 }
@@ -121,7 +122,9 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   const chunkGroups = new Map<string, Block>()
   const lamps: { lamp: Lamp; base: Vec3Tuple }[] = []
   const lampBulbs: Block[] = []
-  const pickBases: { id: string; center: Vec3Tuple; size: Vec3Tuple }[] = []
+  const pickBases: { id: string; chunk: string; center: Vec3Tuple; size: Vec3Tuple }[] = []
+  let activeChunks: Set<string> | null = null
+  let lastActiveKey = 'all'
   let currentMinutes = 660
   let turnHands = (_minutes: number) => {}
   const chunkSize = slice.chunk_size_m
@@ -139,6 +142,7 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   const registerTargets = (ox: number, oz: number) => {
     scene.clearPickTargets()
     for (const t of pickBases) {
+      if (activeChunks !== null && !activeChunks.has(t.chunk)) continue
       scene.registerPickTarget({
         id: t.id,
         kind: 'building',
@@ -151,7 +155,21 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   const applyOrigin = (ox: number, oz: number) => {
     worldRoot.place(-ox, 0, -oz)
     for (const entry of lamps) entry.lamp.place(entry.base[0] - ox, entry.base[1], entry.base[2] - oz)
-    registerTargets(ox, oz)
+  }
+
+  const syncChunksAndTargets = (mode: ExplorerMode, worldEye: Vec3Tuple, ox: number, oz: number, forceTargets: boolean) => {
+    const nextActive =
+      mode === 'street'
+        ? activeChunkKeysForCamera(engineToCanonicalPos(worldEye)[0], engineToCanonicalPos(worldEye)[2], 2, chunkSize)
+        : null
+    const nextKey = nextActive === null ? 'all' : [...nextActive].sort().join('|')
+    for (const [key, group] of chunkGroups) group.visible(nextActive === null || nextActive.has(key))
+    activeChunks = nextActive
+    if (forceTargets || nextKey !== lastActiveKey) {
+      lastActiveKey = nextKey
+      registerTargets(ox, oz)
+    }
+    lod.update(worldEye)
   }
 
   // Wide unshadowed countryside skirt so the horizon meets the sky dome cleanly.
@@ -205,6 +223,7 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
     const hd = w * Math.abs(Math.sin(rad)) + d * Math.abs(Math.cos(rad))
     pickBases.push({
       id: b.id,
+      chunk: chunkKey(Math.floor(b.x / chunkSize), Math.floor(b.z / chunkSize)),
       center: canonicalToEnginePos([b.x, h * 0.5, b.z]),
       size: [hw, h + 1.5, hd],
     })
@@ -264,16 +283,15 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
       const shift: FloatingOriginShift =
         mode === 'street' ? origin.recenter(worldEye) : { shifted: false, origin: [ox, 0, oz], delta: [0, 0, 0] }
       if (shift.shifted) applyOrigin(shift.origin[0], shift.origin[2])
-      if (lastLight) skyRig.update(lastLight, camLocal)
-      if (mode === 'street') {
-        const canonEye = engineToCanonicalPos(worldEye)
-        const visibleKeys = activeChunkKeysForCamera(canonEye[0], canonEye[2], 2, chunkSize)
-        for (const [key, group] of chunkGroups) group.visible(visibleKeys.has(key))
-      } else {
-        for (const group of chunkGroups.values()) group.visible(true)
-      }
-      lod.update(worldEye)
+      const rebasedEye: Vec3Tuple = shift.shifted ? [camLocal[0] - shift.delta[0], camLocal[1], camLocal[2] - shift.delta[2]] : camLocal
+      if (lastLight) skyRig.update(lastLight, rebasedEye)
+      syncChunksAndTargets(mode ?? 'birdseye', worldEye, shift.origin[0], shift.origin[2], shift.shifted)
       return shift
+    },
+    syncView: mode => {
+      const camLocal = scene.cameraEye()
+      const [ox, , oz] = origin.origin()
+      syncChunksAndTargets(mode, [camLocal[0] + ox, camLocal[1], camLocal[2] + oz], ox, oz, false)
     },
     originOffset: () => origin.origin(),
     dispose: () => {

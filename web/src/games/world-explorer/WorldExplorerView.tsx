@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Compass, CornerUpLeft, CornerUpRight, DoorOpen, Layers, Navigation, Sun } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, ButtonLink, DataView, EmptyState, NativeSelect, Slider, TagLozenge, ToggleGroup, useLoad } from 'strata-react'
+import { Button, ButtonLink, DataView, EmptyState, format, NativeSelect, Slider, TagLozenge, ToggleGroup, useLoad } from 'strata-react'
 import { api, keys, type WorldBuildingMeta, type WorldDistrictSlice, type WorldInteriorPayload, type WorldPlacedBuilding } from '../../api'
 import { type Vec3Tuple, type WorldPickHit, type WorldScene, WorldStage } from '../../engine'
 import { dayAt, type SeasonId, SKY_PRESETS } from '../../town'
@@ -221,6 +221,11 @@ function WorldExplorerLoaded({
     ctrl.applySky(minutesRef.current, SKY_PRESETS[seasonRef.current])
   }, [])
 
+  const applyExteriorPose = useCallback((scene: WorldScene) => {
+    const pose = modeRef.current === 'street' ? streetCameraPose(streetRef.current) : birdsEyeCameraPose(birdsEyeRef.current)
+    setPose(scene, pose, 0, exteriorCtrlRef.current?.originOffset())
+  }, [])
+
   const enterBuilding = useCallback(async (buildingId: string) => {
     const seq = ++requestSeqRef.current
     setInteriorLoading(true)
@@ -270,7 +275,7 @@ function WorldExplorerLoaded({
         setMode('birdseye')
         setPose(scene, birdsEyeCameraPose(nextBirds), 0.65, exteriorCtrlRef.current?.originOffset())
       }
-      exteriorCtrlRef.current?.stepFrame(targetMode)
+      exteriorCtrlRef.current?.syncView(targetMode)
     },
     [slice, birdsEye, mountExterior],
   )
@@ -291,7 +296,9 @@ function WorldExplorerLoaded({
     const scene = sceneRef.current
     if (!scene || modeRef.current === 'interior' || builtSliceRef.current === slice) return
     mountExterior(scene, slice)
-  }, [slice, mountExterior])
+    applyExteriorPose(scene)
+    exteriorCtrlRef.current?.syncView(modeRef.current)
+  }, [slice, mountExterior, applyExteriorPose])
 
   const onMove = useCallback(
     (forward: number, right: number, turn = 0) => {
@@ -346,12 +353,11 @@ function WorldExplorerLoaded({
         setPose(scene, interiorCameraPose(interiorRef.current), 0)
       } else {
         mountExterior(scene, sliceRef.current)
-        const pose = modeRef.current === 'street' ? streetCameraPose(streetRef.current) : birdsEyeCameraPose(birdsEyeRef.current)
-        setPose(scene, pose, 0, exteriorCtrlRef.current?.originOffset())
-        exteriorCtrlRef.current?.stepFrame(modeRef.current)
+        applyExteriorPose(scene)
+        exteriorCtrlRef.current?.syncView(modeRef.current)
       }
     },
-    [mountExterior],
+    [mountExterior, applyExteriorPose],
   )
 
   const handleFrame = useCallback(
@@ -410,12 +416,12 @@ function WorldExplorerLoaded({
         setStreet(nextStreet)
         setMode('street')
         setPose(sceneRef.current, streetCameraPose(nextStreet), 0.5, exteriorCtrlRef.current?.originOffset())
-        exteriorCtrlRef.current?.stepFrame('street')
+        exteriorCtrlRef.current?.syncView('street')
         return
       }
       setBirdsEye(next)
       setPose(sceneRef.current, birdsEyeCameraPose(next), 0, exteriorCtrlRef.current?.originOffset())
-      exteriorCtrlRef.current?.stepFrame('birdseye')
+      exteriorCtrlRef.current?.syncView('birdseye')
     },
     [birdsEye, slice, selectedMeta.approach_node_id],
   )
@@ -430,7 +436,7 @@ function WorldExplorerLoaded({
           const next = focusOnBuilding(birdsEye, found)
           setBirdsEye(next)
           setPose(sceneRef.current, birdsEyeCameraPose(next), 0.6, exteriorCtrlRef.current?.originOffset())
-          exteriorCtrlRef.current?.stepFrame('birdseye')
+          exteriorCtrlRef.current?.syncView('birdseye')
         }
       } else if (hit.target.kind === 'door' && hit.target.id === 'exit_door') {
         leaveToExterior('street', selectedBuilding)
@@ -578,7 +584,7 @@ function WorldExplorerLoaded({
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground">{where}</span>
             <TagLozenge name={slice.world_revision} slot={0} />
-            <span className="text-xs text-muted-foreground">{slice.chunks.length} chunks</span>
+            <span className="text-xs text-muted-foreground">{format.integer(slice.chunks.length)} chunks</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -594,7 +600,7 @@ function WorldExplorerLoaded({
                     const next = focusOnDistrict(birdsEye, found)
                     setBirdsEye(next)
                     setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65, exteriorCtrlRef.current?.originOffset())
-                    exteriorCtrlRef.current?.stepFrame('birdseye')
+                    exteriorCtrlRef.current?.syncView('birdseye')
                   }
                 }}
               >
@@ -668,13 +674,13 @@ function WorldExplorerLoaded({
                         const next = focusOnBuilding(birdsEye, b)
                         setBirdsEye(next)
                         setPose(sceneRef.current, birdsEyeCameraPose(next), 0.65, exteriorCtrlRef.current?.originOffset())
-                        exteriorCtrlRef.current?.stepFrame('birdseye')
+                        exteriorCtrlRef.current?.syncView('birdseye')
                       } else {
                         setSelectedId(b.id)
                         const next = streetStartState(slice, meta.approach_node_id)
                         setStreet(next)
                         setPose(sceneRef.current, streetCameraPose(next), 0.55, exteriorCtrlRef.current?.originOffset())
-                        exteriorCtrlRef.current?.stepFrame('street')
+                        exteriorCtrlRef.current?.syncView('street')
                       }
                     }}
                     className={`flex items-center justify-between gap-2 rounded-surface border px-2.5 py-2 text-left text-sm transition ${

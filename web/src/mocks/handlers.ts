@@ -340,21 +340,21 @@ export const handlers = [
   http.get(at(paths.worldTown), ({ request }) => {
     const asked = new URL(request.url).searchParams
     const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
-    const said = asked.get('seed') ?? '0'
-    const seed = Number(said)
-    if (!/^\d+$/.test(said) || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
+    const seed = parseMockSeed(asked)
+    if (typeof seed !== 'number') return seed
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
     const towns = worldFixtures.towns as Record<string, Record<string, unknown> & { town: Record<string, unknown> }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
     const town = towns[key]!
+    const seeded = { ...town, seed, town: { ...town.town, seed } }
     const chunksRaw = asked.get('chunks')
     if (chunksRaw !== null) {
       const parsed = parseMockChunks(chunksRaw)
       if (!parsed) return refused(`Invalid chunks '${chunksRaw}'; expected 'cx,cz' pairs separated by ';'.`, 400)
-      return HttpResponse.json(sliceMockTown({ ...town, seed, town: { ...town.town, seed } }, parsed))
+      return HttpResponse.json(sliceMockTown(seeded, parsed))
     }
     // The seed is told back, though the town drawn is always the one made with 0.
-    return HttpResponse.json({ ...town, seed, town: { ...town.town, seed } })
+    return HttpResponse.json(seeded)
   }),
   http.get(at(paths.worldChunk), ({ params, request }) => {
     const cx = Number(params.cx)
@@ -362,10 +362,13 @@ export const handlers = [
     if (!Number.isInteger(cx) || !Number.isInteger(cz)) return refused('Chunk coordinates must be integers.', 422)
     const asked = new URL(request.url).searchParams
     const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
+    const seed = parseMockSeed(asked)
+    if (typeof seed !== 'number') return seed
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
     const towns = worldFixtures.towns as Record<string, Record<string, unknown> & { town: Record<string, unknown> }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
-    return HttpResponse.json(sliceMockTown(towns[key]!, [[cx, cz]]))
+    const town = towns[key]!
+    return HttpResponse.json(sliceMockTown({ ...town, seed, town: { ...town.town, seed } }, [[cx, cz]]))
   }),
   http.get(at(paths.worldInterior), ({ params }) => {
     const id = String(params.buildingId)
@@ -383,6 +386,13 @@ const COMPLEXITY_BY_NAME: Readonly<Record<string, string>> = {
   detailed: '3',
   ornate: '4',
   showcase: '5',
+}
+
+function parseMockSeed(asked: URLSearchParams): number | Response {
+  const said = asked.get('seed') ?? '0'
+  const seed = Number(said)
+  if (!/^\d+$/.test(said) || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
+  return seed
 }
 
 function parseMockChunks(raw: string): [number, number][] | null {
@@ -403,16 +413,34 @@ function sliceMockTown(slice: Record<string, unknown> & { town: Record<string, u
   const inChunk = (x: number, z: number) => wanted.has(`${Math.floor(x / size)},${Math.floor(z / size)}`)
   const town = slice.town
   const buildings = (town.buildings as { id: string; x: number; z: number }[]).filter(b => inChunk(b.x, b.z))
-  const keptIds = new Set(buildings.map(b => b.id))
+  const byId = new Map(buildings.map(b => [b.id, b]))
+  const keptIds = new Set(byId.keys())
   const props = (town.props as { x: number; z: number }[]).filter(p => inChunk(p.x, p.z))
   const metaAll = slice.buildings_meta as Record<string, unknown>
   const buildings_meta = Object.fromEntries(Object.entries(metaAll).filter(([id]) => keptIds.has(id)))
   const chunks = ((slice.chunks as { chunk_x: number; chunk_z: number }[] | undefined) ?? []).filter(c =>
     wanted.has(`${c.chunk_x},${c.chunk_z}`),
   )
-  const districts = ((slice.districts as { building_ids: string[] }[] | undefined) ?? [])
-    .map(d => ({ ...d, building_ids: d.building_ids.filter(id => keptIds.has(id)) }))
-    .filter(d => d.building_ids.length > 0)
+  const districts = ((slice.districts as { id: string; name: string; summary: string; building_ids: string[] }[] | undefined) ?? [])
+    .map(d => {
+      const members = d.building_ids.filter(id => keptIds.has(id)).map(id => byId.get(id)!)
+      if (members.length === 0) return null
+      const seen = new Set<string>()
+      const chunk_coords: [number, number][] = []
+      for (const m of members) {
+        const pair: [number, number] = [Math.floor(m.x / size), Math.floor(m.z / size)]
+        const key = `${pair[0]},${pair[1]}`
+        if (!seen.has(key)) {
+          seen.add(key)
+          chunk_coords.push(pair)
+        }
+      }
+      chunk_coords.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      const center_x = Math.round((members.reduce((acc, m) => acc + m.x, 0) / members.length) * 100) / 100
+      const center_z = Math.round((members.reduce((acc, m) => acc + m.z, 0) / members.length) * 100) / 100
+      return { ...d, center_x, center_z, chunk_coords, building_ids: members.map(m => m.id) }
+    })
+    .filter((d): d is NonNullable<typeof d> => d !== null)
   return {
     ...slice,
     town: { ...town, buildings, props },
