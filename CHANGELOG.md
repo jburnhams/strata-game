@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Picture settings on the public games)
+
+**The static games have a Picture settings page, linked under the shelf.** Asked: "add to public games site - ie perhaps it gets a reduced settings screen?"
+
+- **new** `web/src/screens/PictureSettings.tsx` (moved out of `SettingsScreen.tsx`); `web/src/static/routes.tsx`, `web/tests/integration/Static.test.tsx`.
+
 ## 2026-12-29 (Choose how much a game draws)
 
 **Settings has a Picture tab: the tallest picture to draw, and the most pictures a second.** Asked: "add a max resolution setting in all games - ie render at that? Could also allow max fps". Kept per browser.

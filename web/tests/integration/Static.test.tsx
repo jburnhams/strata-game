@@ -28,6 +28,17 @@ vi.setConfig({ testTimeout: 60_000 })
 describe('the static edition', () => {
   beforeEach(() => server.use(http.get('*/etch/*', () => new HttpResponse(new ArrayBuffer(0)))))
 
+  it('has its own picture settings, reached from the shelf', async () => {
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Picture settings' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Most detail' }), '720')
+    expect(JSON.parse(localStorage.getItem('strata-game.picture')!)).toEqual({ height: 720, fps: 0 })
+    localStorage.clear()
+    await user.click(screen.getByRole('link', { name: 'Back to the games' }))
+    expect(await screen.findByRole('heading', { name: 'Which game shall we play?' })).toBeInTheDocument()
+  })
+
   it('takes models and sounds from beside the page', () => {
     expect(api.etchInstanceUrl(5)).toMatch(/etch\/models\/5\.glb$/)
     expect(api.etchInstanceUrl(5, undefined, 'low')).toBe(api.etchInstanceUrl(5))
