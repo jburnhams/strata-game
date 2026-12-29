@@ -11,6 +11,21 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/turn-the-day/TurnTheDayView.tsx`: enable `finish: 'luminous'`.
 - `web/src/games/turn-the-day/ClockDial.tsx`, `web/src/games/turn-the-day/rules.ts`: wrap `stepTime` and `jumpHour` over the full 24-hour day, track continuous pointer drag angles across all step sizes (including `30m` and `60m`) so crossing 12 flips AM/PM automatically without jumping backwards, and pick the shortest path across 12 on numeral/dial clicks.
 
+## 2026-12-28 (hedge foliage texture)
+
+**The solid body under the hedge is now leaves and lumps.** Asked: you can see the underlying solid hedge; make a
+texture from our own leaf models that blends into them, and make the solid shape uneven.
+
+- The public site has the texture too: the maze's `asks` names both canopy pictures, and `publish.py` publishes them
+  with their leaves' licences.
+- `web/src/games/treasure-maze/hedge.ts`, `hedge-shape.ts`: the body takes Etch's foliage texture and normal map once
+  they arrive (plain dark green until then, or without them); it is lumpy, bulges in and out, and the sprigs follow it.
+- `web/src/engine/`: `MeshData.uvs`, `surface(...).dress(mesh, skin)`, **new** `picture.ts`.
+- `web/src/api.ts`, `src/strata_game/server/app.py`: `/api/etch/v1/canopy.png`, proxied to Etch (needs an Etch with
+  `generators/canopy.py`).
+- `web/openapi.json`, `web/src/api.generated.ts`, tests; `docs/screenshots/hedge-texture*.png`.
+- Not in the static edition, which does not publish the maze's Etch hedge models either.
+
 ## 2026-12-29 (Market World W2b & W4: districts, unified floorplans, chunking, and game links)
 
 **Market Town grows to three districts (`112 × 80 m`) with unified floorplans, sparse chunking, per-part Etch overrides, and all seven arcade games linked.**

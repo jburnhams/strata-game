@@ -161,6 +161,7 @@ describe('the static edition', () => {
     )
     expect(api.etchBestSoundUrl('potion shop', 'tap')).toContain('api/etch_v1_sounds_best_wav_name_potion_shop_action_tap_b6bc2cd6.mp3')
     expect(api.filed('/api/etch/v1/pictures/bear?format=svg')).toMatch(/\.svg$/)
+    expect(api.filed('/api/etch/v1/canopy.png?leaf=ivy')).toMatch(/\.png$/)
     expect(api.filed('/api/etch/v1/models/bear/meta')).toBe('api/etch_v1_models_bear_meta_cc5adadf.json')
     server.use(
       http.get('*/speech.json', () => HttpResponse.json({})),

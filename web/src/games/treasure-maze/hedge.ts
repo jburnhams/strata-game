@@ -1,8 +1,8 @@
 // The living hedge: a continuous leafy body with no sign of the cells it stands on, leaves stirring in the wind, a robin
 // hopping along the top and butterflies. Near leaves are Etch's sprigs (or bunches made here), far ones a few broad leaves.
-import { etchModelUrl } from '../../api'
-import { type BlockScene, lowSpec, type MeshData, readGlb, type Scatter } from '../../engine'
-import { body, bunch, random, skylit, type Sprig, sprigs, stand, tallness, type Walls } from './hedge-shape'
+import { etchCanopyUrl, etchModelUrl } from '../../api'
+import { type BlockScene, lowSpec, type MeshData, readGlb, readPicture, type Scatter, type Skin } from '../../engine'
+import { body, bunch, random, skylit, type Sprig, sprigs, stand, tallness, textured, type Walls } from './hedge-shape'
 import { isOpen, type Level } from './rules'
 
 type Colour = readonly [number, number, number]
@@ -96,6 +96,8 @@ const STEP = 1 / 45
 export const hedgeUrls = () => [
   ...KINDS.flatMap(({ etch: [name, variant] }) => ['tiny', 'speck'].map(detail => etchModelUrl(name, variant, detail))),
   ...CREATURES.map(name => etchModelUrl(name)),
+  etchCanopyUrl(CANOPY),
+  etchCanopyUrl(CANOPY, true),
 ]
 
 export type Hedge = {
@@ -138,13 +140,37 @@ async function fromEtch({ etch: [name, variant], across = WIDE }: Kind): Promise
   }
 }
 
+/** The leaves the body's own texture is heaped from: the green sprigs. */
+const CANOPY = ['hedge leaves', 'hedge leaves:broad', 'hedge leaves:willow']
+
+async function picture(url: string) {
+  const found = await fetch(new URL(url, document.baseURI))
+  if (!found.ok) throw new Error(`No picture at ${url}.`)
+  return readPicture(await found.blob())
+}
+
+/** Etch's foliage texture, or null when there is none to be had: the body is then plain dark green, as under deep leaves. */
+async function skinFromEtch(): Promise<Skin | null> {
+  try {
+    // One after the other: Etch makes both maps for the first, and has the second ready.
+    const colour = await picture(etchCanopyUrl(CANOPY))
+    return { colour, relief: await picture(etchCanopyUrl(CANOPY, true)) }
+  } catch {
+    return null
+  }
+}
+
 export function plantHedge(scene: BlockScene, grid: Level['grid']): Hedge {
   const side = grid.length
   // Cells run east and north from the low corner, as `toWorld` puts them.
   const walls: Walls = (column, row) =>
     column >= 0 && row >= 0 && column < side && row < side && !isOpen(grid, { x: column, y: side - 1 - row })
   const origin = -side / 2
-  const solid = scene.surface(body(walls, side, origin))
+  const shape = body(walls, side, origin)
+  const solid = scene.surface(shape)
+  void skinFromEtch().then(skin => {
+    if (skin && !solid.entity.isDestroyed) solid.dress(textured(shape), skin)
+  })
 
   const all = sprigs(walls, side, origin)
   const pick = random(side * 331 + all.length)

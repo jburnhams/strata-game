@@ -55,7 +55,15 @@ export function profileProblem(name: string): string | undefined {
 
 /** Where the static edition keeps what the server answers at `path`: the same name as `publish.py`'s `filed`. */
 export const filed = (path: string) => {
-  const ending = path.includes('/model.glb') ? 'glb' : path.includes('.wav') ? 'mp3' : path.includes('/pictures/') ? 'svg' : 'json'
+  const ending = path.includes('/model.glb')
+    ? 'glb'
+    : path.includes('.wav')
+      ? 'mp3'
+      : path.includes('/pictures/')
+        ? 'svg'
+        : path.includes('/canopy.png')
+          ? 'png'
+          : 'json'
   // A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
   const hash = new TextEncoder().encode(path).reduce((all, byte) => Math.imul(all ^ byte, 16_777_619) >>> 0, 2_166_136_261)
   const name = path.replace(/^\/api\//, '').replaceAll(/[^a-zA-Z0-9]+/g, '_')
@@ -112,6 +120,14 @@ export const etchModelUrl = (
   }
   const qs = params.toString()
   return served(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
+}
+/** Foliage heaped from these leaf models (`name` or `name:variant`), as a texture that repeats; or its normal map. */
+export const etchCanopyUrl = (leaves: readonly string[], normals = false) => {
+  const params = new URLSearchParams(leaves.map(leaf => ['leaf', leaf]))
+  // Brightened as the sprigs themselves are.
+  params.set('light', '1.4')
+  if (normals) params.set('normals', 'true')
+  return served(`/api/etch/v1/canopy.png?${params.toString()}`)
 }
 export const etchModelMetaUrl = (name: string, variant = '') => {
   const params = new URLSearchParams()
