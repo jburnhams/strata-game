@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (One copy of what the games repeated)
+
+**The games' between-level pages, server-fault notices and keyboard listening are each written once.** Asked: abstract out common code from all, to prevent duplication.
+
+- **new** `web/src/chapters/BookPages.tsx`: the map of chapters or the next splash screen, for Cube Cakes, Potion Shop, Freight Shift and Turn the Day.
+- **new** `web/src/chapters/PlayNotices.tsx`: the levels did not come, surprises did not arrive, a result was not saved. Turn the Day's two buttons are now the usual size.
+- **new** `web/src/screens/keys.ts`: `useKeys` for the six games that each added the same listener, `doKey` and `forButton`.
+
 ## 2026-12-29 (Turn the Day: luminous look and automatic AM/PM)
 
 **A dedicated lighting-focused look and smooth clock wrapping.** Asked: give Turn the Day its own more artistic look suited to sunlight and sunsets (picked `luminous`), and switch AM/PM automatically when incrementing or dragging clock hands past 12.
