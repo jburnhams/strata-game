@@ -243,7 +243,7 @@ function WorldExplorerLoaded({
         exteriorCtrlRef.current?.dispose()
         exteriorCtrlRef.current = null
         builtSliceRef.current = null
-        interiorCtrlRef.current = buildBuildingInterior(scene, payload, nextState.openness)
+        interiorCtrlRef.current = buildBuildingInterior(scene, payload, nextState.openness, sliceRef.current.complexity)
         setPose(scene, interiorCameraPose(nextState), 0)
       }
     } catch (err) {
@@ -349,7 +349,12 @@ function WorldExplorerLoaded({
     (scene: WorldScene) => {
       sceneRef.current = scene
       if (modeRef.current === 'interior' && payloadRef.current && interiorRef.current) {
-        interiorCtrlRef.current = buildBuildingInterior(scene, payloadRef.current, interiorRef.current.openness)
+        interiorCtrlRef.current = buildBuildingInterior(
+          scene,
+          payloadRef.current,
+          interiorRef.current.openness,
+          sliceRef.current.complexity,
+        )
         setPose(scene, interiorCameraPose(interiorRef.current), 0)
       } else {
         mountExterior(scene, sliceRef.current)

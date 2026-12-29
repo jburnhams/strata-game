@@ -381,7 +381,13 @@ def create_app() -> FastAPI:
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
     def proxy_etch_model_glb(
-        name: str, http: Request, variant: str = "", detail: str = "", colour: str | None = None
+        name: str,
+        http: Request,
+        variant: str = "",
+        detail: str = "",
+        colour: str | None = None,
+        normalize: bool = False,
+        max_texture: Annotated[int | None, Query(ge=64, le=2048)] = None,
     ) -> Response:
         clean = etch_proxy.validate_segment(name, "model name")
         params: list[tuple[str, str]] = []
@@ -390,6 +396,10 @@ def create_app() -> FastAPI:
         if detail:
             params.append(("detail", detail))
         params.extend(_colour_params(http, colour))
+        if normalize:
+            params.append(("normalize", "true"))
+        if max_texture is not None:
+            params.append(("max_texture", str(max_texture)))
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/model.glb", params)
 
     # By number: the same bytes for good, so a finished game keeps the look it was tested with.
@@ -397,9 +407,20 @@ def create_app() -> FastAPI:
         "/api/etch/v1/instances/{model_id}/model.glb",
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
-    def proxy_etch_instance_glb(model_id: int, http: Request, detail: str = "", colour: str | None = None) -> Response:
+    def proxy_etch_instance_glb(
+        model_id: int,
+        http: Request,
+        detail: str = "",
+        colour: str | None = None,
+        normalize: bool = False,
+        max_texture: Annotated[int | None, Query(ge=64, le=2048)] = None,
+    ) -> Response:
         params: list[tuple[str, str]] = [("detail", detail)] if detail else []
         params.extend(_colour_params(http, colour))
+        if normalize:
+            params.append(("normalize", "true"))
+        if max_texture is not None:
+            params.append(("max_texture", str(max_texture)))
         return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", params)
 
     @app.get(

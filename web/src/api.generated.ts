@@ -2791,6 +2791,8 @@ export interface operations {
             query?: {
                 detail?: string;
                 colour?: string | null;
+                normalize?: boolean;
+                max_texture?: number | null;
             };
             header?: never;
             path: {
@@ -2895,6 +2897,8 @@ export interface operations {
                 variant?: string;
                 detail?: string;
                 colour?: string | null;
+                normalize?: boolean;
+                max_texture?: number | null;
             };
             header?: never;
             path: {
