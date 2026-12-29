@@ -238,6 +238,6 @@ describe('the static edition', () => {
     renderRoutes(edition.routes, { route: '/freight-shift' })
     await waitFor(() => expect(screen.queryByRole('meter', { name: 'Loading' })).not.toBeInTheDocument(), { timeout: 30_000 })
     expect(asked.some(url => url.endsWith(api.filed(there!)))).toBe(true)
-    expect(gone).toBeTruthy()
+    expect(asked.some(url => url.endsWith(api.filed(gone!)))).toBe(false)
   })
 })
