@@ -11,6 +11,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `web/src/games/turn-the-day/TurnTheDayView.tsx`: enable `finish: 'luminous'`.
 - `web/src/games/turn-the-day/ClockDial.tsx`, `web/src/games/turn-the-day/rules.ts`: wrap `stepTime` and `jumpHour` over the full 24-hour day, track continuous pointer drag angles across all step sizes (including `30m` and `60m`) so crossing 12 flips AM/PM automatically without jumping backwards, and pick the shortest path across 12 on numeral/dial clicks.
 
+## 2026-12-29 (Freight Shift: cargo and its base apart)
+
+**The depot asks Etch for each thing and the base under it separately.** Asked: the models usable in other games.
+
+- `web/src/games/freight-shift/assets.ts`, `depot.ts`: `prop` for the thing, `fitted base` by footprint for what is under
+  it; `web/tests/unit/freight-shift.test.ts` to match.
+
+## 2026-12-29 (Freight Shift: a corner piano)
+
+**The grand piano is a corner of three squares.** Asked: the L looked a bit weird.
+
+- `src/strata_game/freight_shift.py`: the piano's footprint. `web/src/games/freight-shift/levels.json` and the mock runs
+  written again from it.
+
 ## 2026-12-29 (Cube Cakes: chapters 5 and 6)
 
 **Turn it round, and In this box.** Asked: "then do 1". The spec's chapters 5 and 6 (learning-research `games/cube-cakes/`).
