@@ -5,7 +5,7 @@
 {"id": "long-4", "name": "Four in a line", "kind": "bake", "mice": 4, "most_wide": 5, "most_deep": 1, "wide": 0, "begun": 0, "chapter": "long"},
 {"id": "long-bonus", "name": "Only one", "kind": "bake", "mice": 1, "most_wide": 5, "most_deep": 1, "wide": 0, "begun": 0, "chapter": "long", "bonus": true},
 {"id": "two_rows-1", "name": "Four and two rows", "kind": "bake", "mice": 4, "most_wide": 5, "most_deep": 2, "wide": 0, "begun": 0, "chapter": "two_rows"},
-{"id": "two_rows-2", "name": "Eight at a short table", "kind": "bake", "mice": 8, "most_wide": 5, "most_deep": 2, "wide": 0, "begun": 0, "chapter": "two_rows"},
+{"id": "two_rows-2", "name": "Eight in a short queue", "kind": "bake", "mice": 8, "most_wide": 5, "most_deep": 2, "wide": 0, "begun": 0, "chapter": "two_rows"},
 {"id": "two_rows-3", "name": "Six friends", "kind": "bake", "mice": 6, "most_wide": 5, "most_deep": 2, "wide": 0, "begun": 0, "chapter": "two_rows"},
 {"id": "two_rows-4", "name": "Ten is a squeeze", "kind": "bake", "mice": 10, "most_wide": 5, "most_deep": 2, "wide": 0, "begun": 0, "chapter": "two_rows"},
 {"id": "two_rows-bonus", "name": "A little pair", "kind": "bake", "mice": 2, "most_wide": 5, "most_deep": 2, "wide": 0, "begun": 0, "chapter": "two_rows", "bonus": true},
