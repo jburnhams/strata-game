@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { http } from 'msw'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import {
   altAzToUnit,
   dayAt,
   findPath,
   finishLightOf,
+  loadTurnTheDayTown,
   mixHex,
   placeForJob,
   SKY_PRESETS,
@@ -15,6 +17,9 @@ import {
 } from '../../src/town'
 import type { WorldTurnTheDaySlice } from '../../src/api'
 import rawTurnTheDaySlice from '../../src/town/turn-the-day-slice.json'
+import { server } from '../utils/server'
+
+afterEach(() => server.resetHandlers())
 
 const ALL_21_JOBS = [
   'The bakery opens',
@@ -223,6 +228,11 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
     expect(converted.lamps).toHaveLength(4)
     expect(converted.props).toHaveLength(9)
     expect(converted.places.bakery!.stand_spot).toEqual([-10, 0, -9.8])
+  })
+
+  it('aborts a stalled slice request after its deadline so callers can fall back', async () => {
+    server.use(http.get('*/api/world/slices/turn-the-day', () => new Promise(() => {})))
+    await expect(loadTurnTheDayTown(15)).rejects.toThrow()
   })
 
   it('keeps all footpath nodes and edges clear of rotated fallback building footprints', () => {

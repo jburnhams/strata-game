@@ -809,17 +809,26 @@ describe('Turn the Day', () => {
     }
   })
 
-  it('fetches the read-only Market World slice live and falls back cleanly when unreachable', async () => {
+  it('fetches the read-only Market World slice live, gates input until ready, and falls back cleanly when unreachable', async () => {
     const liveTownName = 'Live Slice Square'
+    let releaseSlice!: () => void
+    const sliceGate = new Promise<void>(resolve => {
+      releaseSlice = resolve
+    })
     server.use(
-      http.get('*/api/world/slices/turn-the-day', () =>
-        HttpResponse.json({ ...sliceJson, town: { ...sliceJson.town, name: liveTownName } }),
-      ),
+      http.get('*/api/world/slices/turn-the-day', async () => {
+        await sliceGate
+        return HttpResponse.json({ ...sliceJson, town: { ...sliceJson.town, name: liveTownName } })
+      }),
     )
     vi.mocked(openTown).mockClear()
     const live = renderRoutes([{ path: '/', element: <TurnTheDayView onExit={() => undefined} /> }], {
       route: '/?player=2',
     })
+    // While the slice fetch is pending, keyboard controls are inert.
+    fireEvent.keyDown(document.body, { key: '1' })
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    releaseSlice()
     expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
     await waitFor(() => expect(openTown).toHaveBeenCalled(), SLOW)
     expect(vi.mocked(openTown).mock.calls[0]![1].name).toBe(liveTownName)

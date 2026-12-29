@@ -19,6 +19,7 @@ import {
   OVERVIEW,
   type SeasonId,
   SKY_PRESETS,
+  type TownDocument,
   type TownStage,
   TURN_THE_DAY_TOWN,
 } from '../../town'
@@ -64,11 +65,17 @@ const keepsKey = (target: EventTarget | null, key: string) =>
 
 export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Day, Level>({ slug: 'turn-the-day', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Latch the first resolved town (live slice or snapshot fallback) so refetches cannot desync playback from the open scene.
+  const [townDoc, setTownDoc] = useState<TownDocument | null>(null)
   const sliceLoad = useLoad({
     queryKey: keys.worldTurnTheDay,
-    queryFn: loadTurnTheDayTown,
+    queryFn: () => loadTurnTheDayTown(),
   })
-  const townDoc = sliceLoad.status === 'ready' ? sliceLoad.data : sliceLoad.status === 'error' ? TURN_THE_DAY_TOWN : null
+  useEffect(() => {
+    if (townDoc) return
+    if (sliceLoad.status === 'ready') setTownDoc(sliceLoad.data)
+    else if (sliceLoad.status === 'error') setTownDoc(TURN_THE_DAY_TOWN)
+  }, [townDoc, sliceLoad])
   const [muted, setMuted] = useState(false)
   const heard = useSounds(soundUrls, muted)
   const [freeDay, setFreeDay] = useState(false)
@@ -275,7 +282,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
   }, [show?.playing, roomReady])
 
   useKeys(ev => {
-    if (!day || keepsKey(ev.target, ev.key)) return
+    if (!townDoc || !day || keepsKey(ev.target, ev.key)) return
     if (ev.key === 'ArrowLeft') {
       ev.preventDefault()
       setClock(stepTime(clockMin, -1, day.step))
@@ -339,7 +346,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
           chaptersOff={!play.book || over === 'map' || play.starting}
           controls={
             over === 'map' && (
-              <Button size="sm" variant="ghost" disabled={play.starting} onClick={() => setFreeDay(true)}>
+              <Button size="sm" variant="ghost" disabled={play.starting || !townDoc} onClick={() => setFreeDay(true)}>
                 Free day
               </Button>
             )

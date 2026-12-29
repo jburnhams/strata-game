@@ -276,8 +276,16 @@ export function sliceToTownDocument(slice: WorldTurnTheDaySlice): TownDocument {
 /** Synced read-only snapshot used by the static edition and as an offline fallback when the server is unreachable. */
 export const TURN_THE_DAY_TOWN: TownDocument = sliceToTownDocument(turnTheDaySlice as unknown as WorldTurnTheDaySlice)
 
+const SLICE_TIMEOUT_MS = 4000
+
 /** Fetch the read-only *Turn the Day* slice from Market World (or return the synced snapshot in the static edition). */
-export async function loadTurnTheDayTown(): Promise<TownDocument> {
+export async function loadTurnTheDayTown(timeoutMs = SLICE_TIMEOUT_MS): Promise<TownDocument> {
   if (STATIC) return TURN_THE_DAY_TOWN
-  return sliceToTownDocument(await api.get('/api/world/slices/turn-the-day'))
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return sliceToTownDocument(await api.get('/api/world/slices/turn-the-day', { signal: controller.signal }))
+  } finally {
+    clearTimeout(timer)
+  }
 }
