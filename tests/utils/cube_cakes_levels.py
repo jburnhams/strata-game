@@ -21,6 +21,14 @@ def finish(name: str, mice: int, wide: int, begun: int) -> CakeOrder:
     return CakeOrder(id="", name=name, kind="finish", mice=mice, most_wide=1, most_deep=5, wide=wide, begun=begun)
 
 
+def box(name: str, wide: int, deep: int) -> CakeOrder:
+    return bake(name, wide * deep, 5, 5).model_copy(update={"kind": "box", "box_wide": wide, "box_deep": deep})
+
+
+def side(name: str, mice: int, wide: int) -> CakeOrder:
+    return bake(name, mice, wide, 5).model_copy(update={"kind": "side", "box_wide": wide})
+
+
 # Each chapter: its levels in order, the last one a bonus. The first order of all is the one Pip's words are about.
 CHAPTERS: dict[str, tuple[CakeOrder, ...]] = {
     "long": (
@@ -50,6 +58,20 @@ CHAPTERS: dict[str, tuple[CakeOrder, ...]] = {
         finish("Another three", 6, 3, 1),
         finish("A long way to go", 8, 2, 1),
         finish("Batch forgot some", 12, 3, 2),
+    ),
+    "turn_round": (
+        box("A tall thin box", 1, 4),
+        box("Two by three", 2, 3),
+        box("Now turn it", 2, 4),
+        box("The long thin one", 1, 5),
+        box("A big deep box", 2, 5),
+    ),
+    "in_this_box": (
+        side("Six in a box of threes", 6, 3),
+        side("Eight in twos", 8, 2),
+        side("Nine in threes", 9, 3),
+        side("Eight in fours", 8, 4),
+        side("A dozen in threes", 12, 3),
     ),
 }
 

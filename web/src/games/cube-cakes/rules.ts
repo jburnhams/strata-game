@@ -3,12 +3,12 @@
 import type { Schema } from '../../api'
 
 export type Order = Schema<'CakeOrder'>
-export type Fault = 'short' | 'far short' | 'over' | 'far over'
+export type Fault = 'short' | 'far short' | 'over' | 'far over' | 'wont fit'
 /** What the levers are at: how wide, and how many rows to bake, or to add to a cake that is begun. */
 export type Tin = { readonly wide: number; readonly deep: number }
 
 export const widths = (order: Order): readonly [number, number] =>
-  order.kind === 'finish' ? [order.wide, order.wide] : [1, order.most_wide]
+  order.kind === 'finish' ? [order.wide, order.wide] : order.kind === 'side' ? [order.box_wide, order.box_wide] : [1, order.most_wide]
 export const depths = (order: Order): readonly [number, number] =>
   order.kind === 'finish' ? [0, order.most_deep - order.begun] : [1, order.most_deep]
 
@@ -21,7 +21,7 @@ export const cubes = (order: Order, tin: Tin) => tin.wide * rows(order, tin)
 
 export function judge(order: Order, tin: Tin): Fault | null {
   const made = cubes(order, tin)
-  if (made === order.mice) return null
+  if (made === order.mice) return order.kind === 'box' && (tin.wide > order.box_wide || tin.deep > order.box_deep) ? 'wont fit' : null
   if (made < order.mice) return made * 2 <= order.mice ? 'far short' : 'short'
   return made >= order.mice * 2 ? 'far over' : 'over'
 }

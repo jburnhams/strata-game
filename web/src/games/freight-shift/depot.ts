@@ -277,7 +277,7 @@ export function openDepot(room: Room): Depot {
         unique: true, // two alike must not break together
         instead: on => {
           for (const [x, z] of cells)
-            shape('box', { on, colour: PLAIN[piece.cargo]!, at: [x - mx, 0.2 - DECK, z - mz], size: [0.94, 0.4, 0.94] })
+            shape('box', { on, colour: PLAIN[piece.cargo]!, at: [x - mx, 0.2, z - mz], size: [0.94, 0.4, 0.94] })
         },
       })
       const body = {
