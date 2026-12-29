@@ -87,12 +87,21 @@ export const taxonomyColouringUrl = (conceptIds: readonly number[]) => {
   for (const id of conceptIds) params.append('concept', String(id))
   return api.url(`/api/taxonomy/v1/colouring?${params.toString()}`)
 }
-export const etchModelUrl = (name: string, variant = '', detail = '', colour = '', material = '') => {
+export const etchModelUrl = (
+  name: string,
+  variant = '',
+  detail = '',
+  colour = '',
+  material = '',
+  /** A colour for each named part. */
+  parts: Readonly<Record<string, string>> = {},
+) => {
   const params = new URLSearchParams()
   if (variant) params.set('variant', variant)
   if (detail) params.set('detail', detail)
   if (colour) params.set('colour', colour)
   if (material) params.set('material', material)
+  for (const [part, shade] of Object.entries(parts)) params.set(`colour.${part}`, shade)
   const qs = params.toString()
   return served(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }

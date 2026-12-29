@@ -4,7 +4,11 @@ import { etchBestSoundUrl, etchModelUrl } from '../../api'
 
 export const GOAT = etchModelUrl('goat shopper', 'standing')
 /** The game's own pieces (learning-research games/cube-cakes/bakery). They face +z, so the scene turns them to the viewer. */
-export const piece = (name: 'mouse' | 'lever-wide' | 'lever-deep' | 'handle' | 'bread-shelf') => etchModelUrl('cube cakes', name)
+const OWN = 'cube cakes'
+export const piece = (name: 'mouse' | 'lever-wide' | 'lever-deep' | 'handle' | 'bread-shelf') => etchModelUrl(OWN, name)
+/** One of the cake's own models with its parts in these colours. */
+export const cakePiece = (name: 'cake cube' | `icing ${string}`, parts: Readonly<Record<string, string>>) =>
+  etchModelUrl(OWN, name, '', '', '', parts)
 
 const SOUNDS = { lever: 'ratchet', pop: 'bounce', bell: 'bell', thud: 'thud', tap: 'tap', gasp: 'gasp' } as const
 export type SoundName = keyof typeof SOUNDS

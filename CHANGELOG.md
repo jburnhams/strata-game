@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Cube Cakes: a better cake)
+
+**The cake is real cake.** Asked: "Improve the cake first".
+
+- `web/src/games/cube-cakes/shop.ts`: each cube is the game's own model (sponge with crumbs, icing that runs over the edge) in its row's colours, with that row's shape piped on top (dot, star, heart, ring, diamond, swirl); a cube swells and settles as it comes out. The plain blocks stand in without Etch.
+- `web/src/games/cube-cakes/assets.ts`: `cakePiece`.
+
 ## 2026-12-29 (Freight Shift: shapes and damage)
 
 **Cargo in the shapes things really are, which can be dropped and broken.** Asked: a grand piano that is an L, more things
