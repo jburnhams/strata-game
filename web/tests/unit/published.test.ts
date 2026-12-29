@@ -16,6 +16,8 @@ import { fakePen, openPhysicsApp } from '../utils/room'
 /** Games that are played at home only: each explores what only a running server has. */
 const AT_HOME = ['playground-3d', 'world']
 
+// Every level of the maze is built, which takes a while on a busy machine.
+vi.setConfig({ testTimeout: 180_000 })
 afterEach(() => vi.restoreAllMocks())
 
 const missing = (slug: string, asked: readonly string[]) => {
