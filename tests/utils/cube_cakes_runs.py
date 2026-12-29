@@ -60,7 +60,7 @@ def baked(run: RunOut) -> list[dict[str, object]]:
                 "deep": deep,
                 "fault": cube_cakes.judge(order, wide, deep),
             }
-            for wide in ([order.wide] if order.kind == "finish" else range(1, order.most_wide + 1))
+            for wide in cube_cakes.widths(order)
             for deep in range(0 if order.kind == "finish" else 1, order.most_deep + 1 - order.begun)
         ]
     return rows

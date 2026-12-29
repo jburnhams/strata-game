@@ -3,12 +3,13 @@ import { chapterLines } from '../../chapters'
 import { CHAPTERS } from './chapters'
 import { ADD, COUNT, countIn, FEWER, thereAre, tryRow, WATCH } from './help'
 import { LESSON } from './lesson'
-import { BEGUN, forMice, inARow, NAMES, phrases, RIGHT, rowsOf, total, WRONG } from './words'
+import { BEGUN, BOXED, forMice, inARow, NAMES, phrases, RIGHT, rowsOf, total, WRONG } from './words'
 
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 
 export const PARTS = [
   BEGUN,
+  ...phrases(BOXED),
   ...upTo(12).flatMap(n => [...phrases(forMice(n)), thereAre(n)]),
   ...upTo(10).flatMap(n => [inARow(n), rowsOf(n), countIn(n), tryRow(n)]),
   ...upTo(50).map(total),
