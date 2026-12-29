@@ -2,7 +2,7 @@
 // whether it all goes, and whether it can all get out again in order.
 import { RotateCw, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Button } from 'strata-react'
+import { Button, useLoad } from 'strata-react'
 import { ChapterMap, ChapterSplash, useBookPlay } from '../../chapters'
 import { type Act, createActs, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
 import { GamePage } from '../../screens/GamePage'
@@ -10,11 +10,13 @@ import { Loading } from '../../screens/Loading'
 import { Notice } from '../../screens/Notice'
 import { Narration, SayButtons, SayThings, Spoken } from '../../speech'
 import type { GameComponentProps } from '../registry'
+import { loadWorldCatalog } from '../world'
 import { soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { type Depot, openDepot, ROOM, type Scene } from './depot'
 import { blocked, clashes, hint, type Job, occupied, type Packed, type Piece, type Pose, squares } from './rules'
 import { LINES, PARTS } from './voice'
+import { harmOf } from './weights'
 import { asks, CALLED, goes, inTheWay, LOOK, NO_ROOM, phrases, PLACES, RIGHT, stuck, waiting } from './words'
 
 const EMPTY: Scene = { packed: {}, held: null, marked: [] }
@@ -23,6 +25,8 @@ const without = (packed: Packed, id: string): Packed => Object.fromEntries(Objec
 
 export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }: GameComponentProps) {
   const play = useBookPlay<Job, Level>({ slug: 'freight-shift', chapters: CHAPTERS, levels: LEVELS, playerId, storage })
+  // Only for how a bump looks, so the game waits for nothing and says nothing if it does not come.
+  const world = useLoad({ queryKey: ['world-catalog'], queryFn: () => loadWorldCatalog() })
   const [muted, setMuted] = useState(false)
   const sound = useSounds(soundUrls, muted)
   const [depot, setDepot] = useState<Depot | null>(null)
@@ -99,7 +103,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       say(NO_ROOM)
       return setVan({ ...van, held: { ...van.held, pose } })
     }
-    sound('drop')
+    depot!.happen(heldPiece.id, 'dropped', () => sound('drop'))
     edit({ ...van.packed, [heldPiece.id]: pose })
   }
   const turn = () => {
@@ -157,6 +161,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
           step: t => depot.leave(wanted, packed[wanted]!, t, gap),
           end: () => {
             sound('bump')
+            depot.happen(other, harmOf(world.status === 'ready' ? world.data : [], by(wanted).cargo, by(other).cargo))
             depot.show({ packed, held: null, marked: [], wrong: squares(by(other), packed[other]!) })
             depot.marlow('measure')
             say(`${stuck(by(wanted).cargo, job.stops[stop - 1]!)} ${inTheWay(by(other).cargo)}`)
@@ -178,6 +183,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       )
     acts.play(acted, () => {
       play.onTry(!fault, helped > 1)
+      depot.mend()
       setTesting(false)
       // A miss is mended from the load as it was, not packed again from nothing.
       if (fault) return setVan({ packed, held: null, marked: [], wrong: squares(by(fault[2]), packed[fault[2]]!) })

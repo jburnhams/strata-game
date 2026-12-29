@@ -21,10 +21,17 @@ Cell = tuple[int, int]
 _ONE: tuple[Cell, ...] = ((0, 0),)
 _TWO: tuple[Cell, ...] = ((0, 0), (1, 0))
 _THREE: tuple[Cell, ...] = ((0, 0), (1, 0), (2, 0))
+_CORNER: tuple[Cell, ...] = ((0, 0), (1, 0), (0, 1))
 SHAPES: dict[str, tuple[Cell, ...]] = {
-    "piano": ((0, 0), (1, 0), (0, 1), (1, 1)),
-    "corner-seat": ((0, 0), (1, 0), (0, 1)),
-    "corner-seat-b": ((0, 0), (1, 0), (0, 1)),
+    "piano": ((0, 2), (0, 1), (0, 0), (1, 2)),  # an L: keys across the front, long strings behind their left end
+    "chaise-sofa": ((2, 0), (1, 0), (0, 0), (2, 1)),  # the other L, which no turning makes the piano's
+    "corner-seat": _CORNER,
+    "corner-seat-b": _CORNER,
+    "corner-desk": _CORNER,
+    "corner-counter": ((0, 0), (1, 0), (2, 0), (0, 1), (0, 2)),
+    "curly-seat": ((1, 0), (0, 0), (1, 1), (2, 1)),  # an S: two seats that face opposite ways
+    "stage-plane": ((1, 0), (0, 0), (2, 0), (1, 1)),  # a T: wings, and a tail behind them
+    "canoe": ((0, 0), (1, 0), (2, 0), (3, 0)),
     "bench": _TWO,
     "sofa": _TWO,
     "bread-trolley": _TWO,
@@ -175,15 +182,46 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe(
             "A tight load",
             ((4, 2), (3, 3)),
-            (("long-bench", "bench", "sofa", "crate"), ("rolled-rug", "wardrobe", "bench", "harp")),
+            (
+                ("long-bench", "bench", "sofa", "crate"),
+                ("rolled-rug", "wardrobe", "bench", "harp"),
+                ("canoe", "long-bench", "crate"),
+            ),
         ),
     ),
     "corners": (
-        Recipe("Two corners", ((3, 2),), (("corner-seat", "corner-seat-b"),)),
+        Recipe("Two corners", ((3, 2),), (("corner-seat", "corner-seat-b"), ("corner-seat", "corner-desk"))),
         Recipe(
             "Corners and more",
             ((3, 3), (4, 2)),
-            (("corner-seat", "corner-seat-b", "bench"), ("corner-seat", "long-bench", "bench")),
+            (
+                ("corner-seat", "corner-seat-b", "bench"),
+                ("corner-seat", "long-bench", "bench"),
+                ("corner-desk", "corner-seat-b", "sofa"),
+            ),
+        ),
+    ),
+    "shapes": (
+        Recipe(
+            "Funny shapes",
+            ((3, 3), (4, 2)),
+            (
+                ("piano", "corner-desk", "crate"),
+                ("stage-plane", "corner-desk"),
+                ("curly-seat", "bench", "crate"),
+                ("chaise-sofa", "corner-seat", "tea-chest"),
+            ),
+        ),
+        Recipe(
+            "Funny shapes, full van",
+            ((3, 3), (4, 3)),
+            (
+                ("corner-counter", "corner-desk", "crate"),
+                ("corner-counter", "bench", "sofa"),
+                ("piano", "chaise-sofa", "corner-seat", "crate"),
+                ("canoe", "stage-plane", "corner-desk", "crate"),
+                ("curly-seat", "piano", "wardrobe", "harp"),
+            ),
         ),
     ),
     "stops": (
@@ -196,7 +234,11 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         Recipe(
             "Three stops",
             ((3, 2), (4, 2)),
-            (("bench", "sofa", "crate", "tea-chest"), ("corner-seat", "harp", "bread-trolley", "crate")),
+            (
+                ("bench", "sofa", "crate", "tea-chest"),
+                ("corner-seat", "harp", "bread-trolley", "crate"),
+                ("corner-desk", "tea-chest", "sofa"),
+            ),
             stops=3,
         ),
     ),

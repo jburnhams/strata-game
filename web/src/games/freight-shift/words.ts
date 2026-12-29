@@ -4,6 +4,12 @@ import type { Job } from './rules'
 /** What each piece of cargo is called. */
 export const CALLED: Record<string, string> = {
   piano: 'piano',
+  'chaise-sofa': 'long red sofa',
+  'corner-desk': 'corner desk',
+  'corner-counter': 'cake counter',
+  'curly-seat': 'curly seat',
+  'stage-plane': 'aeroplane',
+  canoe: 'canoe',
   bench: 'bench',
   'long-bench': 'long bench',
   sofa: 'sofa',

@@ -2,5 +2,6 @@
   {"id": "both_in", "title": "Can you get it in?", "hint": "Every piece needs its own squares."},
   {"id": "turn", "title": "Turn it round", "hint": "A new arrow. What does it do?"},
   {"id": "corners", "title": "Corner seats", "hint": "Two awkward shapes, one van."},
+  {"id": "shapes", "title": "Funny shapes", "hint": "Look at the shape of the gap."},
   {"id": "stops", "title": "Who comes first?", "hint": "Think about the doors."}
 ]

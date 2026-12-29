@@ -92,7 +92,7 @@ LADDERS = {
         ),
         Ladder(
             "freight-shift",
-            1,
+            2,
             tuple(recipe.name for recipe in freight_shift.LADDER),
             freight_shift.make,
             _firsts({chapter: len(recipes) for chapter, recipes in freight_shift.CHAPTERS.items()}),

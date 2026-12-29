@@ -6,8 +6,9 @@ import type { RunOut } from '../../src/api'
 import { CHAPTERS, LEVELS } from '../../src/games/freight-shift/chapters'
 import { blocked, type Job, type Packed, solve } from '../../src/games/freight-shift/rules'
 import { CALLED, PLACES, waiting } from '../../src/games/freight-shift/words'
+import { clearWorldCatalogCache } from '../../src/games/world'
 import made from '../../src/mocks/freight-shift-runs.json'
-import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunFails, taxonomyConceptsError } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { fakeAudio } from '../utils/audio'
 import { act, openApp, screen, waitFor } from '../utils/render'
@@ -153,8 +154,11 @@ describe('Freight Shift', () => {
     await waitFor(() => expect(mock.runs.get(9)!.puzzles[0]).toMatchObject({ done: true, helped: true }), SLOW)
   })
 
-  it('stops at a piece in the way, and keeps the load to be mended', async () => {
-    const run = made.runs[6] as unknown as RunOut
+  // What the bump looks like hangs on how heavy the two are, and the game goes on without knowing.
+  it.each([true, false])('stops at a piece in the way, and keeps the load to be mended (weights known: %s)', async known => {
+    clearWorldCatalogCache()
+    if (!known) server.use(taxonomyConceptsError)
+    const run = made.runs[8] as unknown as RunOut
     const at = run.puzzles.findIndex(one => wrong(one.puzzle as unknown as Job))
     const puzzles = run.puzzles.map(one => ({ ...one, done: one.position < at }))
     mock.runs.set(9, { ...run, id: 9, puzzles })
@@ -176,7 +180,7 @@ describe('Freight Shift', () => {
   })
 
   it('lets the pieces out stop by stop when the order is right', async () => {
-    const run = made.runs[7] as unknown as RunOut
+    const run = made.runs[9] as unknown as RunOut
     mock.runs.set(9, { ...run, id: 9 })
     openApp('/games/freight-shift?run=9')
     const region = await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)

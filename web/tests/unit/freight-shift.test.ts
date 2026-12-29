@@ -2,10 +2,34 @@ import { describe, expect, it } from 'vite-plus/test'
 import { LEVELS } from '../../src/games/freight-shift/chapters'
 import { blocked, clashes, hint, type Job, type Packed, solve, squares } from '../../src/games/freight-shift/rules'
 import { LINES, PARTS } from '../../src/games/freight-shift/voice'
-import { asks, goes, inTheWay, phrases, stuck, waiting } from '../../src/games/freight-shift/words'
+import { harmOf, REAL } from '../../src/games/freight-shift/weights'
+import { asks, CALLED, goes, inTheWay, phrases, stuck, waiting } from '../../src/games/freight-shift/words'
+import type { WorldConcept } from '../../src/games/world'
 import made from '../../src/mocks/freight-shift-runs.json'
 
 const jobs = [...LEVELS, ...made.runs.flatMap(run => run.puzzles.map(one => one.puzzle as unknown as Job))]
+
+describe('what a bump does', () => {
+  const known = [
+    { name: 'grand piano', world: { mass_kg: 480 } },
+    { name: 'harp', world: { mass_kg: 36 } },
+    { name: 'sofa', world: null },
+  ] as unknown as WorldConcept[]
+
+  it('breaks the lighter of two, and only shakes what is as heavy or whose weight nobody knows', () => {
+    expect(harmOf(known, 'piano', 'harp')).toBe('broken')
+    expect(harmOf(known, 'harp', 'piano')).toBe('bumped')
+    expect(harmOf(known, 'harp', 'harp')).toBe('bumped')
+    expect(harmOf(known, 'piano', 'sofa')).toBe('bumped')
+    expect(harmOf(known, 'canoe', 'harp')).toBe('bumped')
+    expect(harmOf([], 'piano', 'harp')).toBe('bumped')
+  })
+
+  it('has a real thing for every piece of cargo there is a word for', () => {
+    expect(Object.keys(REAL).toSorted()).toEqual(Object.keys(CALLED).toSorted())
+    for (const job of jobs) for (const piece of job.pieces) expect(CALLED).toHaveProperty(piece.cargo)
+  })
+})
 
 describe('the rules of Freight Shift', () => {
   it('covers the same squares and sticks at the same stop as the server', () => {

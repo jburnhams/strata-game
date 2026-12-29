@@ -1,7 +1,7 @@
 // The depot with Etch serving no model at all, as before anybody has approved them: plain shapes stand in for every piece.
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { openRoom } from '../../src/engine'
+import { openRoom, type Room } from '../../src/engine'
 import { LEVELS } from '../../src/games/freight-shift/chapters'
 import { openDepot, ROOM, type Depot } from '../../src/games/freight-shift/depot'
 import { solve } from '../../src/games/freight-shift/rules'
@@ -28,6 +28,82 @@ const missing = () => {
   return () => asked
 }
 const standing = () => ['box', 'ball', 'post', 'cone'].reduce((sum, name) => sum + opened!.app.world.findAllByName(name).length, 0)
+
+describe('what happens to a piece', () => {
+  it('falls when it is let go of, breaks and is mended, and is whole again whenever it is moved', async () => {
+    fakePen()
+    missing()
+    opened = await openPhysicsApp()
+    let depot: Depot | null = null
+    const real = openRoom(opened.app, dt => depot?.step(dt), ROOM)
+    /** The last pose struck by each cargo model, by its address, and how high each tag hangs. */
+    const posed = new Map<string, string>()
+    const tags: number[] = []
+    const room: Room = {
+      ...real,
+      model: (url, options) => {
+        const block = real.model(url, options)
+        const variant = new URL(url, 'http://etch').searchParams.get('variant') ?? 'crate'
+        return {
+          ...block,
+          pose: (clip, t) => {
+            posed.set(variant, `${clip} ${t.toFixed(2)}`)
+            block.pose(clip, t)
+          },
+          place: (x, y, z) => {
+            if (variant.startsWith('tag')) tags.push(y)
+            block.place(x, y, z)
+          },
+        }
+      },
+    }
+    depot = openDepot(room)
+    await opened.app.start()
+    const job = LEVELS.find(level => level.id === 'stops-1')!
+    const [drum, mask] = job.pieces.map(piece => piece.id) as [string, string]
+    const packed = solve(job)!
+    const pass = (seconds: number) => {
+      for (let n = 0; n < seconds * 20; n += 1) opened!.step(0.05)
+    }
+    depot.welcome(job)
+    depot.show({ packed, held: null, marked: [] })
+    const landed = vi.fn()
+    depot.happen(drum, 'dropped', landed)
+    pass(0.1)
+    expect(landed).not.toHaveBeenCalled()
+    expect(tags.at(-1)).toBeGreaterThan(1.4) // its tag comes down with it
+    pass(0.4)
+    expect(landed).toHaveBeenCalledOnce()
+    pass(1.5)
+    expect(landed).toHaveBeenCalledOnce()
+    expect(posed.get('trunk-drum')).toBe('dropped 1.00')
+    expect(tags.at(-1)).toBe(1.05)
+
+    depot.happen(drum, 'broken')
+    depot.happen(mask, 'bumped')
+    pass(0.5)
+    depot.mend() // which leaves alone what will come right by itself
+    pass(0.2)
+    expect(posed.get('trunk-drum')).toMatch(/^broken 0\.0[1-9]/)
+    pass(1)
+    expect(posed.get('trunk-drum')).toBe('broken 0.00')
+    expect(posed.get('trunk-mask')).toBe('bumped 0.00')
+
+    depot.happen(drum, 'broken')
+    pass(3)
+    expect(posed.get('trunk-drum')).toBe('broken 1.00') // it stays broken until it is mended
+    depot.show({ packed, held: { id: drum, pose: null, turn: 0 }, marked: [] })
+    expect(posed.get('trunk-drum')).toBe('broken 0.00')
+    depot.happen(drum, 'broken')
+    pass(0.5)
+    depot.leave(drum, packed[drum]!, 0.5)
+    expect(posed.get('trunk-drum')).toBe('broken 0.00')
+    depot.happen(drum, 'broken')
+    pass(0.5)
+    depot.welcome(LEVELS[0]!)
+    expect(posed.get('trunk-drum')).toBe('broken 0.00')
+  })
+})
 
 describe('the depot with no models', () => {
   it('has a plain shape for every piece, and drives a load off, wide and upright', async () => {

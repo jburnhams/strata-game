@@ -2,6 +2,28 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Freight Shift: shapes and damage)
+
+**Cargo in the shapes things really are, which can be dropped and broken.** Asked: a grand piano that is an L, more things
+that are naturally an L or a corner, moves for cargo that is dropped, squashed or damaged, and weights and sizes from
+Taxonomy. The rules are the same.
+
+- `src/strata_game/freight_shift.py`: the piano is an L (it filled a square of two by two). **New** cargo: chaise sofa (the
+  other L), corner desk, cake counter (a long corner), curly seat (an S), aeroplane (a T) and canoe (four in a row). **New**
+  chapter "Funny shapes" before the stops, of two levels.
+- `src/strata_game/ladders.py`: the ladder's version is 2, as its levels mean something else.
+- `tests/utils/freight_shift_levels.py`, `web/src/games/freight-shift/levels.json`: five jobs for the new chapter, and the
+  piano's jobs and two others made again. `chapters.json`, `web/src/mocks/freight-shift-runs.json` to match.
+- `web/src/games/freight-shift/depot.ts`: a piece let go of falls and lands (`dropped`), and one that is run into shakes
+  (`bumped`) or breaks (`broken`) and is then mended. The moves are clips in Etch's models; the plain shapes have none and
+  play as before. A piece can be picked up by any part of the box round it, a square's button covers the square, and a stop's
+  tag hangs over the piece and not over a corner's gap.
+- **new** `web/src/games/freight-shift/weights.ts`: which of Taxonomy's things each piece is, so the heavier of two breaks the
+  lighter. With no answer from Taxonomy a bump only shakes.
+- `web/src/games/freight-shift/FreightShiftView.tsx`, `words.ts`: the above, and what the new cargo is called.
+- `web/tests/unit/freight-shift.test.ts`, `web/tests/integration/FreightShift.test.tsx`, `freight-shift-room.test.ts`: tests.
+- `README.md`: how many vans and chapters there are.
+
 ## 2026-12-28 (Freight Shift: the depot)
 
 **A new game: pack a removal van and get it all out again.** Asked: start implementing the Freight Shift spec

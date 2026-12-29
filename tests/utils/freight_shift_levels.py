@@ -20,22 +20,29 @@ def job(name: str, floor: tuple[int, int], *pieces: tuple[str, int] | tuple[str,
 # Each chapter: its levels in order, the last one a bonus.
 CHAPTERS: dict[str, tuple[Job, ...]] = {
     "both_in": (
-        job("The piano and the bench", (3, 2), ("piano", 0), ("bench", 1)),
-        job("Bench across the van", (3, 2), ("piano", 0), ("bench", 0)),
+        job("The piano and the bench", (3, 2), ("piano", 1), ("bench", 0)),
+        job("The bench comes off sideways", (3, 2), ("piano", 1), ("bench", 1)),
         job("A sofa too", (3, 2), ("sofa", 0), ("long-bench", 0), ("crate", 0)),
-        job("Around the piano", (3, 2), ("piano", 0), ("crate", 0), ("tea-chest", 0)),
+        job("Around the piano", (3, 2), ("piano", 1), ("crate", 0), ("tea-chest", 0)),
     ),
     "turn": (
         job("The long bench", (3, 2), ("long-bench", 1), ("bench", 1), ("crate", 0)),
         job("Rug and sofa", (4, 2), ("rolled-rug", 1), ("sofa", 1), ("wardrobe", 0), ("crate", 0)),
         job("Three wide", (3, 3), ("long-bench", 0), ("bench", 0), ("sofa", 1), ("harp", 0)),
-        job("Full van", (4, 2), ("long-bench", 1), ("rolled-rug", 1), ("harp", 0), ("tea-chest", 0)),
+        job("The canoe", (4, 2), ("canoe", 1), ("long-bench", 1), ("harp", 0)),
     ),
     "corners": (
         job("Two corner seats", (3, 2), ("corner-seat", 0), ("corner-seat-b", 2)),
         job("Facing the same way", (3, 2), ("corner-seat", 0), ("corner-seat-b", 0)),
-        job("Corner and bench", (3, 3), ("corner-seat", 1), ("corner-seat-b", 1), ("long-bench", 1)),
+        job("The corner desk", (3, 3), ("corner-seat", 1), ("corner-desk", 1), ("long-bench", 1)),
         job("Three corners of the van", (4, 2), ("corner-seat", 3), ("long-bench", 1), ("crate", 0), ("harp", 0)),
+    ),
+    "shapes": (
+        job("Round the piano", (3, 3), ("piano", 0), ("corner-desk", 0), ("crate", 0)),
+        job("The flying machine", (3, 3), ("stage-plane", 1), ("corner-desk", 0), ("bench", 0)),
+        job("Back to back", (4, 2), ("curly-seat", 1), ("sofa", 0), ("crate", 0)),
+        job("The baker's counter", (3, 3), ("corner-counter", 1), ("bench", 1), ("sofa", 1)),
+        job("Left and right", (4, 3), ("piano", 0), ("chaise-sofa", 1), ("corner-desk", 2), ("crate", 0)),
     ),
     "stops": (
         job(
