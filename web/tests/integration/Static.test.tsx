@@ -221,4 +221,23 @@ describe('the static edition', () => {
     expect(harmOf(known, 'piano', 'bench')).toBe('broken')
     expect(harmOf(known, 'bench', 'piano')).toBe('bumped')
   })
+
+  it('fetches ahead only the wanted models that were published', async () => {
+    const manifest = (await import('../../publish.json')).default
+    const [there, gone] = manifest.games.find(game => game.slug === 'freight-shift')!.wants
+    const asked: string[] = []
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/asked.json', () => HttpResponse.json({ [there!]: api.filed(there!) })),
+      http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts: [], colouring: [] })),
+      http.get('*/api/etch_*', ({ request }) => {
+        asked.push(request.url)
+        return new HttpResponse(null, { status: 404 })
+      }),
+    )
+    renderRoutes(edition.routes, { route: '/freight-shift' })
+    await waitFor(() => expect(screen.queryByRole('meter', { name: 'Loading' })).not.toBeInTheDocument(), { timeout: 30_000 })
+    expect(asked.some(url => url.endsWith(api.filed(there!)))).toBe(true)
+    expect(gone).toBeTruthy()
+  })
 })

@@ -5,6 +5,7 @@ import { etchInstanceUrl, etchSoundUrl, served } from '../api'
 import { lowSpec } from '../engine/quality'
 import { RICH_IDS } from '../games/post-island/assets'
 import { findGame } from '../games/registry'
+import { bundled } from '../publish'
 
 /** The game's code, models and sounds, counted off as each arrives. One that fails is counted too: the game has stand-ins. */
 export function usePreload(slug: string): { done: number; total: number } {
@@ -19,23 +20,24 @@ export function usePreload(slug: string): { done: number; total: number } {
     ...models.map(([id, colour]) => etchInstanceUrl(id, colour)),
     ...wanted.sounds.map(etchSoundUrl),
     ...wanted.asks.map(served),
-    ...wanted.wants.map(served), // one Etch had none of is a 404, counted like any other
   ]
   const [done, setDone] = useState(0)
   useEffect(() => {
     let gone = false
     const count = () => !gone && setDone(n => n + 1)
     findGame(slug)!.load().then(count, count)
-    for (const file of files) {
-      fetch(file)
-        .then(answer => answer.arrayBuffer())
-        .then(count, count)
-    }
+    const get = (file: string) => fetch(file).then(answer => answer.arrayBuffer())
+    for (const file of files) get(file).then(count, count)
+    // Only those of `wants` that the bundle holds are fetched; its index says which.
+    const kept = wanted.wants.length
+      ? fetch(bundled('asked.json')).then(answer => answer.json() as Promise<Record<string, string>>)
+      : Promise.resolve<Record<string, string>>({})
+    for (const want of wanted.wants) kept.then(index => (index[want] ? get(served(want)) : null)).then(count, count)
     return () => {
       gone = true
       setDone(0)
     }
     // The list is fixed for a slug.
   }, [slug])
-  return { done, total: files.length + 1 }
+  return { done, total: files.length + wanted.wants.length + 1 }
 }
