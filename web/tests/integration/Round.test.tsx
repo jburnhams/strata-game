@@ -39,12 +39,11 @@ it('plays on through what is done from the one asked for', () => {
 })
 
 it('plays on through what is done after Back', () => {
-  open('x..') // opens on 2
+  open('xx.') // opens on 3
+  press('Back')
   press('Back')
   solve('1')
   on('2')
-  solve('2')
-  on('3')
 })
 
 it('passes over what is done once it has come round to what was left', () => {
