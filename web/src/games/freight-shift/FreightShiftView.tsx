@@ -60,7 +60,10 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     acts.cut()
     say('')
     // The splash screen stands in front of the chapter's first van.
-    if (showing !== null) depot.welcome(LEVELS.find(level => level.chapter === CHAPTERS[showing]!.id)!)
+    if (showing !== null) {
+      depot.welcome(LEVELS.find(level => level.chapter === CHAPTERS[showing]!.id)!)
+      setVan(EMPTY) // the last job's load is not this van's
+    }
   }, [depot, job, showing])
   useEffect(() => {
     if (!testing) depot?.show(van)

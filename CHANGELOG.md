@@ -17,6 +17,9 @@ are plain shapes here until they are approved in Etch.
   `web/src/mocks/freight-shift-runs.json` (`handlers.ts` serves it), `web/tests/unit/freight-shift.test.ts`,
   `web/tests/integration/FreightShift.test.tsx` and `freight-shift-room.test.ts`.
 - `README.md`, `AGENTS.md`: the game.
+- After review: `depot.ts` keeps each van and piece it has made and shows them again, so a room does not grow with every
+  job; a change of screen shape moves only the camera; a chapter's splash starts its van empty (`FreightShiftView.tsx`).
+  The room test waits for the shapes rather than sleeping, and the game test checks that nothing moves during dispatch.
 
 ## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
 

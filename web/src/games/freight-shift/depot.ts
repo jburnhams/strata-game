@@ -94,15 +94,20 @@ export type Depot = {
 export function openDepot(room: Room): Depot {
   let job: Job | null = null
   let waitingAt: Packed = {}
-  let scene: Scene = { packed: {}, held: null, marked: [] }
   let shaped = 0
-  let van: Block = room.group()
-  let cargo = room.group()
-  let shutter: ReturnType<Room['model']> | null = null
+  // A block cannot be thrown away, so what has been made is kept and shown again: a van for each floor and its stops, and a
+  // block for each piece of cargo. The same room then holds no more however many jobs are played in it.
+  const vans = new Map<string, { readonly all: Block; readonly shutter: ReturnType<Room['model']> }>()
+  let van: { readonly all: Block; readonly shutter: ReturnType<Room['model']> } | null = null
+  const cargo = new Map<string, Block>()
   const pieces = new Map<string, Block>()
-  let squaresLit: { good: Block; bad: Block }[] = []
-  let dot: Block | null = null
-  let tiles: Block | null = null
+  const squaresLit = Array.from({ length: 12 }, () => ({
+    good: room.add('box', { colour: '#63c66f', at: [0, 0.012, 0], size: [0.9, 0.012, 0.9], glow: 0.5, solid: 0.65 }),
+    bad: room.add('box', { colour: '#e0473d', at: [0, 0.014, 0], size: [0.9, 0.012, 0.3], glow: 0.6 }),
+  }))
+  const dot = room.add('ball', { colour: '#fff6d8', at: [0, 0, 0], size: [0.22, 0.22, 0.22], glow: 0.8 })
+  const unlit = () => [dot, ...squaresLit.flatMap(one => [one.good, one.bad])].forEach(block => block.visible(false))
+  unlit()
   const marlow = room.model(MARLOW, {
     at: [0, ROAD, 0],
     unique: true,
@@ -134,62 +139,77 @@ export function openDepot(room: Room): Depot {
   const kit = (on: Block, stem: string, [x, y, z]: Place, turn: number, instead: (on: Block) => void) =>
     room.model(model(stem), { on, at: [-x, y, z], turn: -turn, instead })
 
-  const build = (next: Job) => {
-    van.visible(false)
-    van = room.group()
+  const make = (next: Job) => {
+    const all = room.group()
     const { columns, rows } = next
     const xs = Array.from({ length: columns }, (_, c) => c - (columns - 1) / 2)
     const zs = Array.from({ length: rows }, (_, r) => r - (rows - 1) / 2)
     xs.forEach((x, c) => {
       zs.forEach((z, r) =>
-        kit(van, ['van-floor', 'van-floor-b', 'van-floor-c'][(c + 2 * r) % 3]!, [x, 0, z], 0, on => {
+        kit(all, ['van-floor', 'van-floor-b', 'van-floor-c'][(c + 2 * r) % 3]!, [x, 0, z], 0, on => {
           shape('box', { on, colour: (c + r) % 2 ? '#c08a52' : '#b17a44', at: [0, -0.04, 0], size: [0.98, 0.08, 0.98] })
         }),
       )
       const arch = c === columns - 1 ? '-arch' : ''
-      kit(van, `van-wall-far${arch || (c === 0 ? '-blanket' : '')}`, [x, 0, -rows / 2], 0, on => {
+      kit(all, `van-wall-far${arch || (c === 0 ? '-blanket' : '')}`, [x, 0, -rows / 2], 0, on => {
         shape('box', { on, colour: '#e9dcc0', at: [0, 0.75, -0.05], size: [1, 1.5, 0.1] })
       })
-      kit(van, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
+      kit(all, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
         shape('box', { on, colour: '#24636a', at: [0, -0.2, 0.05], size: [1, 0.5, 0.08] })
       })
       for (let r = 0; r < 4; r += 1)
-        kit(van, ['apron-tile', 'apron-tile-b', 'apron-tile-c'][(c + r) % 3]!, [x, 0, rows / 2 + 1 + r], 0, on => {
+        kit(all, ['apron-tile', 'apron-tile-b', 'apron-tile-c'][(c + r) % 3]!, [x, 0, rows / 2 + 1 + r], 0, on => {
           shape('box', { on, colour: '#a9a7a0', at: [0, -0.05, 0], size: [0.96, 0.08, 0.96] })
         })
     })
-    kit(van, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
+    kit(all, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
       shape('box', { on, colour: '#24636a', at: [-0.75, 0.3, 0], size: [1.4, 1, rows + 0.2] })
       shape('box', { on, colour: '#e9dcc0', at: [-0.65, 0.95, 0], size: [1.2, 0.4, rows + 0.2] })
     })
-    shutter = kit(van, `van-shutter-${rows}`, [columns / 2, 0, 0], 0, on => {
+    const shutter = kit(all, `van-shutter-${rows}`, [columns / 2, 0, 0], 0, on => {
       for (const z of [-rows / 2 - 0.05, rows / 2 + 0.05])
         shape('box', { on, colour: '#e9dcc0', at: [0.1, 0.6, z], size: [0.12, 1.2, 0.1] })
     })
     for (const side of [1, -1])
-      kit(van, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
+      kit(all, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
     for (let x = -columns; x <= columns + 1; x += 2)
-      kit(van, 'depot-wall', [x, 0, -(rows / 2 + 0.9)], 0, on => {
+      kit(all, 'depot-wall', [x, 0, -(rows / 2 + 0.9)], 0, on => {
         shape('box', { on, colour: '#9c5a44', at: [0, 1.2, -0.1], size: [2, 3.6, 0.1] })
       })
-    shape('box', { on: van, colour: '#57565c', at: [0, ROAD - 0.05, 1], size: [columns + 9, 0.1, 14] })
+    shape('box', { on: all, colour: '#57565c', at: [0, ROAD - 0.05, 1], size: [columns + 9, 0.1, 14] })
     next.stops.forEach((place, at) =>
-      kit(van, `sign-${place}`, [columns / 2 + 1.1, 0, rows / 2 + 1 + at * 0.9], 0, on => {
+      kit(all, `sign-${place}`, [columns / 2 + 1.1, 0, rows / 2 + 1 + at * 0.9], 0, on => {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
       }),
     )
-    marlow.place(columns / 2 + 0.4, ROAD, rows / 2 + 0.9)
+    return { all, shutter }
+  }
+
+  const build = (next: Job) => {
+    const key = [next.columns, next.rows, ...next.stops].join()
+    van?.all.visible(false)
+    van = vans.get(key) ?? make(next)
+    vans.set(key, van)
+    van.all.visible(true)
+    marlow.place(next.columns / 2 + 0.4, ROAD, next.rows / 2 + 0.9)
     marlow.turn(-30)
   }
 
   const load = (next: Job) => {
-    cargo.visible(false)
-    cargo = room.group()
+    cargo.forEach(block => block.visible(false))
     pieces.clear()
-    for (const piece of next.pieces) {
-      const all = room.group(cargo)
+    for (const [n, piece] of next.pieces.entries()) {
+      const place = piece.stop ? next.stops[piece.stop - 1]! : ''
+      // Which of its kind it is, as a job may hold two alike.
+      const key = [piece.cargo, place, next.pieces.slice(0, n).filter(one => one.cargo === piece.cargo).length].join()
+      const made = cargo.get(key)
+      if (made) {
+        pieces.set(piece.id, made)
+        continue
+      }
+      const all = room.group()
       kit(all, piece.cargo, [0, 0, 0], 0, on => {
         const [ax, az] = piece.cells[0] as Cell
         const xs = (piece.cells as Cell[]).map(c => c[0])
@@ -205,20 +225,13 @@ export function openDepot(room: Room): Depot {
       })
       // A flat plate with the stop's picture on what is for a stop.
       if (piece.stop)
-        kit(all, `tag-${next.stops[piece.stop - 1]!}`, [0, 1.05, 0], 0, on => {
+        kit(all, `tag-${place}`, [0, 1.05, 0], 0, on => {
           shape('ball', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][piece.stop - 1]!, at: [0, 0, 0], size: [0.3, 0.1, 0.3] })
         })
+      cargo.set(key, all)
       pieces.set(piece.id, all)
     }
-    squaresLit.forEach(one => [one.good, one.bad].forEach(b => b.visible(false)))
-    tiles?.visible(false)
-    tiles = room.group()
-    squaresLit = Array.from({ length: 12 }, () => ({
-      good: room.add('box', { on: tiles!, colour: '#63c66f', at: [0, 0.012, 0], size: [0.9, 0.012, 0.9], glow: 0.5, solid: 0.65 }),
-      bad: room.add('box', { on: tiles!, colour: '#e0473d', at: [0, 0.014, 0], size: [0.9, 0.012, 0.3], glow: 0.6 }),
-    }))
-    dot?.visible(false)
-    dot = room.add('ball', { colour: '#fff6d8', at: [0, 0, 0], size: [0.22, 0.22, 0.22], glow: 0.8 })
+    unlit()
   }
 
   // Apron places are counted in the floor's own squares, off its near side, so one sum serves both.
@@ -231,14 +244,13 @@ export function openDepot(room: Room): Depot {
     all.visible(true)
   }
 
-  const show = (next: Scene) => {
-    scene = next
+  const show = (scene: Scene) => {
     if (!job) return
     const lit: { cell: Cell; bad: boolean }[] = [
       ...scene.marked.map(cell => ({ cell, bad: false })),
       ...(scene.wrong ?? []).map(cell => ({ cell, bad: true })),
     ]
-    dot!.visible(false)
+    dot.visible(false)
     for (const piece of job.pieces) {
       const held = scene.held?.id === piece.id ? scene.held : null
       const placed = scene.packed[piece.id]
@@ -247,17 +259,14 @@ export function openDepot(room: Room): Depot {
         const pose = held.pose ?? { ...home, turn: held.turn }
         stand(piece, pose, HELD)
         const [dx, dz] = middle(job, [pose.x, pose.z])
-        dot!.place(dx, HELD + 1.15, dz)
-        dot!.visible(true)
+        dot.place(dx, HELD + 1.15, dz)
+        dot.visible(true)
         if (held.pose) {
-          const taken = Object.entries(scene.packed).filter(([id]) => id !== piece.id)
           const others = new Set(
-            taken.flatMap(([id, p]) =>
-              squares(
-                job!.pieces.find(one => one.id === id)!,
-                p,
-              ).map(c => c.join()),
-            ),
+            job.pieces.flatMap(one => {
+              const pose = one.id === piece.id ? undefined : scene.packed[one.id]
+              return pose ? squares(one, pose).map(c => c.join()) : []
+            }),
           )
           lit.push(...squares(piece, held.pose).map(cell => ({ cell, bad: !inside(job!, cell) || others.has(cell.join()) })))
         }
@@ -283,12 +292,12 @@ export function openDepot(room: Room): Depot {
       waitingAt = apron(next)
       build(next)
       load(next)
-      shutter?.pose('roll', 0)
+      van!.shutter.pose('roll', 0)
       move = { clip: 'idle', t: 0 }
       shaped = 0
     },
     show,
-    shutter: t => shutter?.pose('roll', Math.min(0.999, t)),
+    shutter: t => van?.shutter.pose('roll', Math.min(0.999, t)),
     leave: (id, pose, t, short) => {
       const piece = job!.pieces.find(one => one.id === id)!
       const far = short ?? job!.columns + 1.5
@@ -302,8 +311,8 @@ export function openDepot(room: Room): Depot {
       const now = room.shape()
       if (job && now !== shaped) {
         shaped = now
+        // Only the camera: what has driven off stays gone.
         look(job)
-        show(scene)
       }
       move.t = (move.t + dt / 2.4) % 1
       marlow.pose(move.clip, move.t)

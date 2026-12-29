@@ -42,21 +42,22 @@ describe('the depot with no models', () => {
     await opened.app.start()
     const job = LEVELS.find(level => level.stops.length === 3 && level.columns === 4) ?? LEVELS.at(-1)!
     depot.welcome(job)
-    let drawn = 0
+    // Every piece asks Etch once and draws plain shapes when the answer is no: step until far more stands than at first.
     await vi.waitFor(
-      async () => {
-        const last = drawn
-        for (let n = 0; n < 40; n += 1) {
-          opened!.step(0.05)
-          await new Promise(done => setTimeout(done, 100))
-        }
-        drawn = standing()
-        expect(drawn).toBe(last)
+      () => {
+        opened!.step(0.05)
+        expect(asked()).toBeGreaterThan(10)
+        expect(standing()).toBeGreaterThan(atOnce + 36)
       },
-      { timeout: 50_000, interval: 10 },
+      { timeout: 50_000, interval: 20 },
     )
-    expect(asked()).toBeGreaterThan(10)
-    expect(drawn).toBeGreaterThan(atOnce + 36)
+    // Jobs played again are drawn with what was made for them the first time.
+    depot.welcome(LEVELS[0]!)
+    depot.welcome(job)
+    const kept = opened.app.world.findAllByName('box').length
+    depot.welcome(LEVELS[0]!)
+    depot.welcome(job)
+    expect(opened.app.world.findAllByName('box').length).toBe(kept)
     const packed = solve(job)!
     const [first] = job.pieces
     for (const [width, height] of [

@@ -218,8 +218,13 @@ describe('Freight Shift', () => {
     while (!button('Undo').hasAttribute('disabled')) press('Undo')
     load(job, right)
     press('Dispatch')
+    // While it is being tried, a tap picks nothing up and Marlow moves nothing.
+    const names = () => screen.getAllByRole('button', { name: /^Square/ }).map(one => one.getAttribute('aria-label'))
+    const before = names()
     press(square(0, 0))
     press('Ask Marlow for help')
+    expect(names()).toEqual(before)
+    expect(button(/^Turn$/)).toBeDisabled()
     play(PAST)
   })
 
