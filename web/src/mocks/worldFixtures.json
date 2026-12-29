@@ -2937,7 +2937,9 @@
         "asset_hint": {
           "model_scale": 0.64,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "house_42": {
@@ -2957,7 +2959,9 @@
         "asset_hint": {
           "model_scale": 0.78,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "house_43": {
@@ -2977,7 +2981,9 @@
         "asset_hint": {
           "model_scale": 0.84,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "school": {
@@ -2997,7 +3003,9 @@
         "asset_hint": {
           "model_scale": 0.84,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "post_office": {
@@ -3017,7 +3025,9 @@
         "asset_hint": {
           "model_scale": 0.72,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "bakery": {
@@ -3037,7 +3047,9 @@
         "asset_hint": {
           "model_scale": 0.82,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "library": {
@@ -3057,7 +3069,9 @@
         "asset_hint": {
           "model_scale": 0.63,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "potion_shop": {
@@ -3077,7 +3091,9 @@
         "asset_hint": {
           "model_scale": 0.79,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "cottage_1": {
@@ -3097,7 +3113,9 @@
         "asset_hint": {
           "model_scale": 0.83,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "market_stall": {
@@ -3117,7 +3135,9 @@
         "asset_hint": {
           "model_scale": 0.9,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "theatre": {
@@ -3137,7 +3157,9 @@
         "asset_hint": {
           "model_scale": 0.62,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "house_44": {
@@ -3157,7 +3179,9 @@
         "asset_hint": {
           "model_scale": 0.84,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "house_45": {
@@ -3177,7 +3201,9 @@
         "asset_hint": {
           "model_scale": 0.84,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "freight_depot": {
@@ -3197,7 +3223,9 @@
         "asset_hint": {
           "model_scale": 0.68,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "boathouse": {
@@ -3217,7 +3245,9 @@
         "asset_hint": {
           "model_scale": 0.78,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "bandstand": {
@@ -3237,7 +3267,9 @@
         "asset_hint": {
           "model_scale": 0.78,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       }
     },
@@ -3245,42 +3277,58 @@
       "lamp": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
-        "supports_lod": false
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
       },
       "tree": {
         "model_scale": 1.22,
         "yaw_deg": 0.0,
-        "supports_lod": true
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
       },
       "bush": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
-        "supports_lod": true
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
       },
       "bench": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
-        "supports_lod": true
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
       },
       "fountain": {
         "model_scale": 0.6,
         "yaw_deg": 0.0,
-        "supports_lod": true
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
       },
       "postbox": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
-        "supports_lod": true
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
       },
       "bollard": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
-        "supports_lod": false
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
       },
       "hedgerow": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
-        "supports_lod": false
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
       }
     },
     "chunks": [
@@ -5977,7 +6025,9 @@
           "asset_hint": {
             "model_scale": 0.64,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_42": {
@@ -5997,7 +6047,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_43": {
@@ -6017,7 +6069,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "school": {
@@ -6037,7 +6091,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "post_office": {
@@ -6057,7 +6113,9 @@
           "asset_hint": {
             "model_scale": 0.72,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bakery": {
@@ -6077,7 +6135,9 @@
           "asset_hint": {
             "model_scale": 0.82,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "library": {
@@ -6097,7 +6157,9 @@
           "asset_hint": {
             "model_scale": 0.63,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "potion_shop": {
@@ -6117,7 +6179,9 @@
           "asset_hint": {
             "model_scale": 0.79,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "cottage_1": {
@@ -6137,7 +6201,9 @@
           "asset_hint": {
             "model_scale": 0.83,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "market_stall": {
@@ -6157,7 +6223,9 @@
           "asset_hint": {
             "model_scale": 0.9,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "theatre": {
@@ -6177,7 +6245,9 @@
           "asset_hint": {
             "model_scale": 0.62,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_44": {
@@ -6197,7 +6267,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_45": {
@@ -6217,7 +6289,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "freight_depot": {
@@ -6237,7 +6311,9 @@
           "asset_hint": {
             "model_scale": 0.68,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "boathouse": {
@@ -6257,7 +6333,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bandstand": {
@@ -6277,7 +6355,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       },
@@ -6285,42 +6365,58 @@
         "lamp": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "tree": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bush": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bench": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "fountain": {
           "model_scale": 0.6,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "postbox": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "hedgerow": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "chunks": [
@@ -9340,7 +9436,9 @@
           "asset_hint": {
             "model_scale": 0.64,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_42": {
@@ -9360,7 +9458,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_43": {
@@ -9380,7 +9480,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "school": {
@@ -9400,7 +9502,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "post_office": {
@@ -9420,7 +9524,9 @@
           "asset_hint": {
             "model_scale": 0.72,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bakery": {
@@ -9440,7 +9546,9 @@
           "asset_hint": {
             "model_scale": 0.82,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "library": {
@@ -9460,7 +9568,9 @@
           "asset_hint": {
             "model_scale": 0.63,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "potion_shop": {
@@ -9480,7 +9590,9 @@
           "asset_hint": {
             "model_scale": 0.79,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "cottage_1": {
@@ -9500,7 +9612,9 @@
           "asset_hint": {
             "model_scale": 0.83,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "market_stall": {
@@ -9520,7 +9634,9 @@
           "asset_hint": {
             "model_scale": 0.9,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "theatre": {
@@ -9540,7 +9656,9 @@
           "asset_hint": {
             "model_scale": 0.62,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_44": {
@@ -9560,7 +9678,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_45": {
@@ -9580,7 +9700,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "freight_depot": {
@@ -9600,7 +9722,9 @@
           "asset_hint": {
             "model_scale": 0.68,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "boathouse": {
@@ -9620,7 +9744,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bandstand": {
@@ -9640,7 +9766,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       },
@@ -9648,42 +9776,58 @@
         "lamp": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "tree": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bush": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bench": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "fountain": {
           "model_scale": 0.6,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "postbox": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "hedgerow": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "chunks": [
@@ -12979,7 +13123,9 @@
           "asset_hint": {
             "model_scale": 0.64,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_42": {
@@ -12999,7 +13145,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_43": {
@@ -13019,7 +13167,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "school": {
@@ -13039,7 +13189,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "post_office": {
@@ -13059,7 +13211,9 @@
           "asset_hint": {
             "model_scale": 0.72,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bakery": {
@@ -13079,7 +13233,9 @@
           "asset_hint": {
             "model_scale": 0.82,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "library": {
@@ -13099,7 +13255,9 @@
           "asset_hint": {
             "model_scale": 0.63,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "potion_shop": {
@@ -13119,7 +13277,9 @@
           "asset_hint": {
             "model_scale": 0.79,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "cottage_1": {
@@ -13139,7 +13299,9 @@
           "asset_hint": {
             "model_scale": 0.83,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "market_stall": {
@@ -13159,7 +13321,9 @@
           "asset_hint": {
             "model_scale": 0.9,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "theatre": {
@@ -13179,7 +13343,9 @@
           "asset_hint": {
             "model_scale": 0.62,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_44": {
@@ -13199,7 +13365,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_45": {
@@ -13219,7 +13387,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "freight_depot": {
@@ -13239,7 +13409,9 @@
           "asset_hint": {
             "model_scale": 0.68,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "boathouse": {
@@ -13259,7 +13431,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bandstand": {
@@ -13279,7 +13453,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       },
@@ -13287,42 +13463,58 @@
         "lamp": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "tree": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bush": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bench": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "fountain": {
           "model_scale": 0.6,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "postbox": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "hedgerow": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "chunks": [
@@ -16801,7 +16993,9 @@
           "asset_hint": {
             "model_scale": 0.64,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_42": {
@@ -16821,7 +17015,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_43": {
@@ -16841,7 +17037,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "school": {
@@ -16861,7 +17059,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "post_office": {
@@ -16881,7 +17081,9 @@
           "asset_hint": {
             "model_scale": 0.72,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bakery": {
@@ -16901,7 +17103,9 @@
           "asset_hint": {
             "model_scale": 0.82,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "library": {
@@ -16921,7 +17125,9 @@
           "asset_hint": {
             "model_scale": 0.63,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "potion_shop": {
@@ -16941,7 +17147,9 @@
           "asset_hint": {
             "model_scale": 0.79,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "cottage_1": {
@@ -16961,7 +17169,9 @@
           "asset_hint": {
             "model_scale": 0.83,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "market_stall": {
@@ -16981,7 +17191,9 @@
           "asset_hint": {
             "model_scale": 0.9,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "theatre": {
@@ -17001,7 +17213,9 @@
           "asset_hint": {
             "model_scale": 0.62,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_44": {
@@ -17021,7 +17235,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_45": {
@@ -17041,7 +17257,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "freight_depot": {
@@ -17061,7 +17279,9 @@
           "asset_hint": {
             "model_scale": 0.68,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "boathouse": {
@@ -17081,7 +17301,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bandstand": {
@@ -17101,7 +17323,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       },
@@ -17109,42 +17333,58 @@
         "lamp": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "tree": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bush": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bench": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "fountain": {
           "model_scale": 0.6,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "postbox": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "hedgerow": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "chunks": [
@@ -20745,7 +20985,9 @@
           "asset_hint": {
             "model_scale": 0.64,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_42": {
@@ -20765,7 +21007,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_43": {
@@ -20785,7 +21029,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "school": {
@@ -20805,7 +21051,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "post_office": {
@@ -20825,7 +21073,9 @@
           "asset_hint": {
             "model_scale": 0.72,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bakery": {
@@ -20845,7 +21095,9 @@
           "asset_hint": {
             "model_scale": 0.82,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "library": {
@@ -20865,7 +21117,9 @@
           "asset_hint": {
             "model_scale": 0.63,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "potion_shop": {
@@ -20885,7 +21139,9 @@
           "asset_hint": {
             "model_scale": 0.79,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "cottage_1": {
@@ -20905,7 +21161,9 @@
           "asset_hint": {
             "model_scale": 0.83,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "market_stall": {
@@ -20925,7 +21183,9 @@
           "asset_hint": {
             "model_scale": 0.9,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "theatre": {
@@ -20945,7 +21205,9 @@
           "asset_hint": {
             "model_scale": 0.62,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_44": {
@@ -20965,7 +21227,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "house_45": {
@@ -20985,7 +21249,9 @@
           "asset_hint": {
             "model_scale": 0.84,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "freight_depot": {
@@ -21005,7 +21271,9 @@
           "asset_hint": {
             "model_scale": 0.68,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "boathouse": {
@@ -21025,7 +21293,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         "bandstand": {
@@ -21045,7 +21315,9 @@
           "asset_hint": {
             "model_scale": 0.78,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       },
@@ -21053,42 +21325,58 @@
         "lamp": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "tree": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bush": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bench": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "fountain": {
           "model_scale": 0.6,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "postbox": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": true
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
         },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         },
         "hedgerow": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
-          "supports_lod": false
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
         }
       },
       "chunks": [
@@ -21923,11 +22211,14 @@
             ]
           },
           "contents_known": true,
+          "tiers": [],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -21950,11 +22241,14 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -21977,6 +22271,7 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": {
             "etch_name": "table",
             "variant": "",
@@ -21990,7 +22285,9 @@
           "asset_hint": {
             "model_scale": 0.75,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -22018,7 +22315,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -22044,7 +22343,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -22070,7 +22371,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -22096,7 +22399,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -22122,7 +22427,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -22148,7 +22455,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -22183,7 +22492,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": true
+            "supports_lod": true,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -23056,11 +23367,14 @@
             ]
           },
           "contents_known": true,
+          "tiers": [],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -23490,9 +23804,9 @@
         "meters_per_unit": 1.0,
         "front_axis": "+Z"
       },
-      "width_m": 7.0,
+      "width_m": 7.4,
       "depth_m": 6.0,
-      "height_m": 3.2,
+      "height_m": 3.32,
       "contents_known": true,
       "exit_door_pos": [
         0.0,
@@ -23512,34 +23826,34 @@
           "name": "Shop Floor",
           "x": 0.0,
           "z": 0.0,
-          "width_m": 7.0,
+          "width_m": 7.4,
           "depth_m": 6.0,
-          "floor_colour": "#5b4636",
-          "wall_colour": "#4c4158"
+          "floor_colour": "#4a2d19",
+          "wall_colour": "#3d2415"
         }
       ],
       "walls": [
         {
           "id": "wall_north_pier_0",
           "x": 0.0,
-          "y": 1.6,
+          "y": 1.66,
           "z": -3.0,
-          "width_m": 7.0,
-          "height_m": 3.2,
+          "width_m": 7.4,
+          "height_m": 3.32,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
         {
           "id": "wall_south_pier_0",
-          "x": -3.075,
-          "y": 1.6,
+          "x": -3.175,
+          "y": 1.66,
           "z": 3.0,
-          "width_m": 0.85,
-          "height_m": 3.2,
+          "width_m": 1.05,
+          "height_m": 3.32,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
@@ -23551,55 +23865,55 @@
           "width_m": 1.1,
           "height_m": 0.95,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": true
         },
         {
           "id": "wall_south_south_win_0_lintel",
           "x": -2.1,
-          "y": 2.65,
+          "y": 2.71,
           "z": 3.0,
           "width_m": 1.1,
-          "height_m": 1.1,
+          "height_m": 1.22,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": true,
           "is_sill": false
         },
         {
           "id": "wall_south_pier_1",
           "x": -1.075,
-          "y": 1.6,
+          "y": 1.66,
           "z": 3.0,
           "width_m": 0.95,
-          "height_m": 3.2,
+          "height_m": 3.32,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
         {
           "id": "wall_south_front_door_lintel",
           "x": 0.0,
-          "y": 2.675,
+          "y": 2.735,
           "z": 3.0,
           "width_m": 1.2,
-          "height_m": 1.05,
+          "height_m": 1.17,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": true,
           "is_sill": false
         },
         {
           "id": "wall_south_pier_2",
           "x": 1.075,
-          "y": 1.6,
+          "y": 1.66,
           "z": 3.0,
           "width_m": 0.95,
-          "height_m": 3.2,
+          "height_m": 3.32,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
@@ -23611,184 +23925,203 @@
           "width_m": 1.1,
           "height_m": 0.95,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": true
         },
         {
           "id": "wall_south_south_win_1_lintel",
           "x": 2.1,
-          "y": 2.65,
+          "y": 2.71,
           "z": 3.0,
           "width_m": 1.1,
-          "height_m": 1.1,
+          "height_m": 1.22,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": true,
           "is_sill": false
         },
         {
           "id": "wall_south_pier_3",
-          "x": 3.075,
-          "y": 1.6,
+          "x": 3.175,
+          "y": 1.66,
           "z": 3.0,
-          "width_m": 0.85,
-          "height_m": 3.2,
+          "width_m": 1.05,
+          "height_m": 3.32,
           "depth_m": 0.16,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
         {
           "id": "wall_west_pier_0",
-          "x": -3.5,
-          "y": 1.6,
+          "x": -3.7,
+          "y": 1.66,
           "z": -1.775,
           "width_m": 0.16,
-          "height_m": 3.2,
+          "height_m": 3.32,
           "depth_m": 2.45,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
         {
           "id": "wall_west_west_win_0_sill",
-          "x": -3.5,
+          "x": -3.7,
           "y": 0.475,
           "z": 0.0,
           "width_m": 0.16,
           "height_m": 0.95,
           "depth_m": 1.1,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": true
         },
         {
           "id": "wall_west_west_win_0_lintel",
-          "x": -3.5,
-          "y": 2.65,
+          "x": -3.7,
+          "y": 2.71,
           "z": 0.0,
           "width_m": 0.16,
-          "height_m": 1.1,
+          "height_m": 1.22,
           "depth_m": 1.1,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": true,
           "is_sill": false
         },
         {
           "id": "wall_west_pier_1",
-          "x": -3.5,
-          "y": 1.6,
+          "x": -3.7,
+          "y": 1.66,
           "z": 1.775,
           "width_m": 0.16,
-          "height_m": 3.2,
+          "height_m": 3.32,
           "depth_m": 2.45,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
         {
           "id": "wall_east_pier_0",
-          "x": 3.5,
-          "y": 1.6,
+          "x": 3.7,
+          "y": 1.66,
           "z": -1.775,
           "width_m": 0.16,
-          "height_m": 3.2,
+          "height_m": 3.32,
           "depth_m": 2.45,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         },
         {
           "id": "wall_east_east_win_0_sill",
-          "x": 3.5,
+          "x": 3.7,
           "y": 0.475,
           "z": 0.0,
           "width_m": 0.16,
           "height_m": 0.95,
           "depth_m": 1.1,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": true
         },
         {
           "id": "wall_east_east_win_0_lintel",
-          "x": 3.5,
-          "y": 2.65,
+          "x": 3.7,
+          "y": 2.71,
           "z": 0.0,
           "width_m": 0.16,
-          "height_m": 1.1,
+          "height_m": 1.22,
           "depth_m": 1.1,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": true,
           "is_sill": false
         },
         {
           "id": "wall_east_pier_1",
-          "x": 3.5,
-          "y": 1.6,
+          "x": 3.7,
+          "y": 1.66,
           "z": 1.775,
           "width_m": 0.16,
-          "height_m": 3.2,
+          "height_m": 3.32,
           "depth_m": 2.45,
-          "colour": "#4c4158",
+          "colour": "#3d2415",
           "is_lintel": false,
           "is_sill": false
         }
       ],
       "furniture": [
         {
-          "id": "potion_shelf",
-          "instance_id": "urn:strata:instance:shelf-potion-1",
-          "concept_id": "urn:strata:concept:shelf",
-          "name": "Apothecary Shelf",
+          "id": "potion_counter",
+          "instance_id": "urn:strata:instance:counter-potion-1",
+          "concept_id": "urn:strata:concept:counter",
+          "name": "Potion Counter",
           "room_id": "shop_floor",
-          "kind": "shelf",
-          "x": -2.1,
-          "y": 0.95,
-          "z": -2.55,
-          "width_m": 2.0,
-          "height_m": 1.9,
-          "depth_m": 0.5,
-          "colour": "#614231",
-          "trim_colour": "#d7b97c",
-          "drawer_instance_id": null,
-          "drawer_concept_id": null,
-          "joint": null,
-          "usable_volume": null,
-          "contents_known": true,
-          "asset": null,
-          "asset_hint": {
-            "model_scale": 1.0,
-            "yaw_deg": 0.0,
-            "supports_lod": false
-          }
-        },
-        {
-          "id": "cauldron_bench",
-          "instance_id": "urn:strata:instance:bench-cauldron-1",
-          "concept_id": "urn:strata:concept:table",
-          "name": "Cauldron Bench",
-          "room_id": "shop_floor",
-          "kind": "cauldron_bench",
-          "x": 0.8,
-          "y": 0.45,
-          "z": -1.6,
-          "width_m": 2.4,
-          "height_m": 0.9,
-          "depth_m": 1.0,
-          "colour": "#554032",
+          "kind": "counter",
+          "x": 1.55,
+          "y": 0.48,
+          "z": 0.0,
+          "width_m": 3.6,
+          "height_m": 0.96,
+          "depth_m": 0.9,
+          "colour": "#4d2a14",
           "trim_colour": "#9a82b5",
           "drawer_instance_id": null,
           "drawer_concept_id": null,
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "counter",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "id": "potion_shelves",
+          "instance_id": "urn:strata:instance:shelf-potion-1",
+          "concept_id": "urn:strata:concept:shelf",
+          "name": "Apothecary Shelves",
+          "room_id": "shop_floor",
+          "kind": "shelf",
+          "x": 1.35,
+          "y": 1.43,
+          "z": -2.2,
+          "width_m": 3.9,
+          "height_m": 2.85,
+          "depth_m": 0.42,
+          "colour": "#24120a",
+          "trim_colour": "#d7b97c",
+          "drawer_instance_id": null,
+          "drawer_concept_id": null,
+          "joint": null,
+          "usable_volume": null,
+          "contents_known": true,
+          "tiers": [
+            1.3,
+            2.02,
+            2.74
+          ],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -23796,25 +24129,25 @@
         {
           "instance_id": "urn:strata:instance:potion-9001",
           "concept_id": "urn:strata:concept:bottle",
-          "name": "Fizzy Green Vial",
+          "name": "Potion Bottle #1",
           "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:bench-cauldron-1",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
           "relation": "ontop",
           "local_pos": [
-            -0.6,
-            0.56,
-            0.0
+            -1.575,
+            0.15,
+            0.03
           ],
           "size": [
-            0.14,
-            0.24,
-            0.14
+            0.31,
+            0.45,
+            0.31
           ],
-          "colour": "#56c77a",
+          "colour": "#f9ad50",
           "shape": "bottle",
           "asset": {
-            "etch_name": "potion bottle",
-            "variant": "",
+            "etch_name": "potion shop",
+            "variant": "bottle-round",
             "generator_kind": null,
             "generator_type": null,
             "seed": 0,
@@ -23823,33 +24156,35 @@
             "part_materials": {}
           },
           "asset_hint": {
-            "model_scale": 0.65,
+            "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "#f9ad50",
+            "material": ""
           }
         },
         {
           "instance_id": "urn:strata:instance:potion-9002",
           "concept_id": "urn:strata:concept:bottle",
-          "name": "Starlight Blue Vial",
+          "name": "Potion Bottle #2",
           "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:bench-cauldron-1",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
           "relation": "ontop",
           "local_pos": [
-            0.0,
-            0.56,
-            0.0
+            -1.178,
+            0.15,
+            0.03
           ],
           "size": [
-            0.14,
-            0.24,
-            0.14
+            0.38,
+            0.45,
+            0.38
           ],
-          "colour": "#54a7de",
+          "colour": "#ad7ce7",
           "shape": "bottle",
           "asset": {
-            "etch_name": "potion bottle",
-            "variant": "",
+            "etch_name": "potion shop",
+            "variant": "bottle-flask",
             "generator_kind": null,
             "generator_type": null,
             "seed": 0,
@@ -23858,33 +24193,183 @@
             "part_materials": {}
           },
           "asset_hint": {
-            "model_scale": 0.65,
+            "model_scale": 0.8,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "#ad7ce7",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9001",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #1",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.733,
+            0.115,
+            0.03
+          ],
+          "size": [
+            0.086,
+            0.38,
+            0.28
+          ],
+          "colour": "#b77f38",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-plain",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#b77f38",
+            "material": "leather material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9002",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #2",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.622,
+            0.075,
+            0.03
+          ],
+          "size": [
+            0.14,
+            0.3,
+            0.26
+          ],
+          "colour": "#7e59aa",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-fat",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.8,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#7e59aa",
+            "material": "cardboard material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9003",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #3",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.505,
+            0.115,
+            0.03
+          ],
+          "size": [
+            0.086,
+            0.38,
+            0.28
+          ],
+          "colour": "#ae5975",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-plain",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.15,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ae5975",
+            "material": "leather material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9004",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #4",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.38,
+            0.075,
+            0.03
+          ],
+          "size": [
+            0.14,
+            0.3,
+            0.26
+          ],
+          "colour": "#509769",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-fat",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.9,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#509769",
+            "material": "cardboard material"
           }
         },
         {
           "instance_id": "urn:strata:instance:potion-9003",
           "concept_id": "urn:strata:concept:bottle",
-          "name": "Giggleberry Vial",
+          "name": "Potion Bottle #3",
           "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:bench-cauldron-1",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
           "relation": "ontop",
           "local_pos": [
-            0.6,
-            0.56,
-            0.0
+            0.004,
+            0.175,
+            0.03
           ],
           "size": [
-            0.14,
-            0.24,
-            0.14
+            0.26,
+            0.5,
+            0.26
           ],
-          "colour": "#c66bd8",
+          "colour": "#ee7ca2",
           "shape": "bottle",
           "asset": {
-            "etch_name": "potion bottle",
-            "variant": "",
+            "etch_name": "potion shop",
+            "variant": "bottle-gourd",
             "generator_kind": null,
             "generator_type": null,
             "seed": 0,
@@ -23893,9 +24378,751 @@
             "part_materials": {}
           },
           "asset_hint": {
-            "model_scale": 0.65,
+            "model_scale": 1.15,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "#ee7ca2",
+            "material": "porcelain"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:cactus-9001",
+          "concept_id": "urn:strata:concept:plant",
+          "name": "Potted Cactus #1",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.544,
+            0.175,
+            0.03
+          ],
+          "size": [
+            0.27,
+            0.5,
+            0.27
+          ],
+          "colour": "",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "cactus",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:cactus-9002",
+          "concept_id": "urn:strata:concept:plant",
+          "name": "Potted Cactus #2",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.59,
+            0.895,
+            0.03
+          ],
+          "size": [
+            0.27,
+            0.5,
+            0.27
+          ],
+          "colour": "",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "cactus",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9004",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #4",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.058,
+            0.87,
+            0.03
+          ],
+          "size": [
+            0.38,
+            0.45,
+            0.38
+          ],
+          "colour": "#ad7ce7",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-flask",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.8,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ad7ce7",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9005",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #5",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.627,
+            0.865,
+            0.03
+          ],
+          "size": [
+            0.05,
+            0.44,
+            0.26
+          ],
+          "colour": "#ae5975",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-thin",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.15,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ae5975",
+            "material": "cardboard material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9006",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #6",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.557,
+            0.775,
+            0.03
+          ],
+          "size": [
+            0.066,
+            0.26,
+            0.21
+          ],
+          "colour": "#509769",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-small",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.9,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#509769",
+            "material": "leather material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9007",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #7",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.49,
+            0.865,
+            0.03
+          ],
+          "size": [
+            0.05,
+            0.44,
+            0.26
+          ],
+          "colour": "#457eae",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-thin",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#457eae",
+            "material": "cardboard material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9005",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #5",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.144,
+            0.895,
+            0.03
+          ],
+          "size": [
+            0.26,
+            0.5,
+            0.26
+          ],
+          "colour": "#ee7ca2",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-gourd",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.15,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ee7ca2",
+            "material": "silver metal"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9006",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #6",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.177,
+            0.945,
+            0.03
+          ],
+          "size": [
+            0.18,
+            0.6,
+            0.18
+          ],
+          "colour": "#6fcf90",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-tall",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.9,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#6fcf90",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9007",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #7",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.581,
+            1.615,
+            0.03
+          ],
+          "size": [
+            0.26,
+            0.5,
+            0.26
+          ],
+          "colour": "#ee7ca2",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-gourd",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.15,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ee7ca2",
+            "material": "copper"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9008",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #8",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.302,
+            1.555,
+            0.03
+          ],
+          "size": [
+            0.086,
+            0.38,
+            0.28
+          ],
+          "colour": "#509769",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-plain",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.9,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#509769",
+            "material": "cardboard material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9009",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #9",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.182,
+            1.515,
+            0.03
+          ],
+          "size": [
+            0.14,
+            0.3,
+            0.26
+          ],
+          "colour": "#457eae",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-fat",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#457eae",
+            "material": "leather material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9010",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #10",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.065,
+            1.555,
+            0.03
+          ],
+          "size": [
+            0.086,
+            0.38,
+            0.28
+          ],
+          "colour": "#b77f38",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-plain",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.8,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#b77f38",
+            "material": "cardboard material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9008",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #8",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.938,
+            1.665,
+            0.03
+          ],
+          "size": [
+            0.18,
+            0.6,
+            0.18
+          ],
+          "colour": "#6fcf90",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-tall",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.9,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#6fcf90",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:cactus-9003",
+          "concept_id": "urn:strata:concept:plant",
+          "name": "Potted Cactus #3",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.467,
+            1.615,
+            0.03
+          ],
+          "size": [
+            0.27,
+            0.5,
+            0.27
+          ],
+          "colour": "",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "cactus",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9009",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #9",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:shelf-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.028,
+            1.57,
+            0.03
+          ],
+          "size": [
+            0.23,
+            0.41,
+            0.23
+          ],
+          "colour": "#61adee",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-square",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#61adee",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:book-9011",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #11",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.8,
+            0.65,
+            -0.32
+          ],
+          "size": [
+            0.14,
+            0.3,
+            0.26
+          ],
+          "colour": "#509769",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-fat",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.1,
+            "yaw_deg": -90.0,
+            "supports_lod": false,
+            "colour": "#509769",
+            "material": "leather material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9010",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #10",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.27,
+            0.75,
+            -0.3
+          ],
+          "size": [
+            0.26,
+            0.5,
+            0.26
+          ],
+          "colour": "#ad7ce7",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-gourd",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.85,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ad7ce7",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9011",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #11",
+          "room_id": "shop_floor",
+          "parent_instance_id": null,
+          "relation": "ontop",
+          "local_pos": [
+            -2.05,
+            0.225,
+            -1.7
+          ],
+          "size": [
+            0.38,
+            0.45,
+            0.38
+          ],
+          "colour": "#f9ad50",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-flask",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#f9ad50",
+            "material": "porcelain"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:cactus-9004",
+          "concept_id": "urn:strata:concept:plant",
+          "name": "Potted Cactus #4",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            1.65,
+            0.75,
+            -0.3
+          ],
+          "size": [
+            0.27,
+            0.5,
+            0.27
+          ],
+          "colour": "",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "cactus",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:cactus-9005",
+          "concept_id": "urn:strata:concept:plant",
+          "name": "Potted Cactus #5",
+          "room_id": "shop_floor",
+          "parent_instance_id": null,
+          "relation": "ontop",
+          "local_pos": [
+            -2.55,
+            0.25,
+            -1.5
+          ],
+          "size": [
+            0.27,
+            0.5,
+            0.27
+          ],
+          "colour": "",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "cactus",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -23903,9 +25130,9 @@
         "schema_version": 1,
         "id": "potion_shop",
         "name": "Bramble's Potion Shop",
-        "width_m": 7.0,
+        "width_m": 7.4,
         "depth_m": 6.0,
-        "height_m": 3.2,
+        "height_m": 3.32,
         "rooms": [
           {
             "id": "shop_floor",
@@ -23913,26 +25140,26 @@
             "name": "Shop Floor",
             "x": 0.0,
             "z": 0.0,
-            "width_m": 7.0,
+            "width_m": 7.4,
             "depth_m": 6.0,
-            "floor_colour": "#5b4636",
-            "wall_colour": "#4c4158"
+            "floor_colour": "#4a2d19",
+            "wall_colour": "#3d2415"
           }
         ],
         "walls": [
           {
             "id": "wall_north",
             "start": [
-              -3.5,
+              -3.7,
               -3.0
             ],
             "end": [
-              3.5,
+              3.7,
               -3.0
             ],
             "thickness_m": 0.16,
-            "height_m": 3.2,
-            "colour": "#4c4158",
+            "height_m": 3.32,
+            "colour": "#3d2415",
             "material": null,
             "exterior": true,
             "room_ids": [
@@ -23943,16 +25170,16 @@
           {
             "id": "wall_south",
             "start": [
-              -3.5,
+              -3.7,
               3.0
             ],
             "end": [
-              3.5,
+              3.7,
               3.0
             ],
             "thickness_m": 0.16,
-            "height_m": 3.2,
-            "colour": "#4c4158",
+            "height_m": 3.32,
+            "colour": "#3d2415",
             "material": null,
             "exterior": true,
             "room_ids": [
@@ -23991,16 +25218,16 @@
           {
             "id": "wall_west",
             "start": [
-              -3.5,
+              -3.7,
               -3.0
             ],
             "end": [
-              -3.5,
+              -3.7,
               3.0
             ],
             "thickness_m": 0.16,
-            "height_m": 3.2,
-            "colour": "#4c4158",
+            "height_m": 3.32,
+            "colour": "#3d2415",
             "material": null,
             "exterior": true,
             "room_ids": [
@@ -24021,16 +25248,16 @@
           {
             "id": "wall_east",
             "start": [
-              3.5,
+              3.7,
               -3.0
             ],
             "end": [
-              3.5,
+              3.7,
               3.0
             ],
             "thickness_m": 0.16,
-            "height_m": 3.2,
-            "colour": "#4c4158",
+            "height_m": 3.32,
+            "colour": "#3d2415",
             "material": null,
             "exterior": true,
             "room_ids": [
@@ -24109,7 +25336,7 @@
           "wall_id": "wall_west",
           "opening_id": "west_win_0",
           "kind": "window",
-          "x": -3.5,
+          "x": -3.7,
           "y": 1.525,
           "z": 0.0,
           "width_m": 0.16,
@@ -24123,7 +25350,7 @@
           "wall_id": "wall_east",
           "opening_id": "east_win_0",
           "kind": "window",
-          "x": 3.5,
+          "x": 3.7,
           "y": 1.525,
           "z": 0.0,
           "width_m": 0.16,
@@ -24157,7 +25384,7 @@
         }
       ],
       "game_slug": "potion-shop",
-      "notes": "Preview of Bramble's shop inside the master world; launch Potion Shop for the full game."
+      "notes": "Shared Potion Shop interior from potion_shop.json; launch Potion Shop for the full game."
     },
     "bakery": {
       "world_id": "market-town",
@@ -24438,6 +25665,7 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": {
             "etch_name": "shop counter",
             "variant": "",
@@ -24451,7 +25679,9 @@
           "asset_hint": {
             "model_scale": 0.82,
             "yaw_deg": 180.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -24474,11 +25704,14 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -24501,6 +25734,7 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": {
             "etch_name": "oven",
             "variant": "",
@@ -24514,7 +25748,9 @@
           "asset_hint": {
             "model_scale": 1.55,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -24551,7 +25787,9 @@
           "asset_hint": {
             "model_scale": 1.3,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "#c78b46",
+            "material": ""
           }
         },
         {
@@ -24586,7 +25824,9 @@
           "asset_hint": {
             "model_scale": 0.95,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "#b97b38",
+            "material": ""
           }
         }
       ],
@@ -25838,11 +27078,14 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         },
         {
@@ -25865,11 +27108,14 @@
           "joint": null,
           "usable_volume": null,
           "contents_known": true,
+          "tiers": [],
           "asset": null,
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],
@@ -25897,7 +27143,9 @@
           "asset_hint": {
             "model_scale": 1.0,
             "yaw_deg": 0.0,
-            "supports_lod": false
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
           }
         }
       ],

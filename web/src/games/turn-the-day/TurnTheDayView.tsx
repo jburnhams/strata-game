@@ -302,6 +302,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
   const cameraButtons: readonly { readonly id: CameraPreset; readonly label: string }[] = [
     { id: 'overview', label: 'Town' },
     { id: 'bakery', label: 'Bakery' },
+    { id: 'potion_shop', label: 'Potion Shop' },
     { id: 'east', label: 'Sunrise' },
     { id: 'west', label: 'Sunset' },
     { id: 'sky', label: 'Sky' },

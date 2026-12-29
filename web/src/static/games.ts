@@ -1,6 +1,7 @@
 // What the static edition publishes, and all that each game needs from a server. `web/publish.json` is written from this
 // (a unit test keeps it current) for `game export`, which fetches these and nothing else.
 import { bakeryUrls } from '../bakery'
+import { potionShopUrls } from '../potion-shop'
 import { shopUrls, soundUrls as cakeSounds } from '../games/cube-cakes/assets'
 import { LINES as CAKE_LINES, PARTS as CAKE_PARTS } from '../games/cube-cakes/voice'
 import { freightUrls, soundUrls as vanSounds } from '../games/freight-shift/assets'
@@ -86,7 +87,7 @@ export const PUBLISHED = [
         ...CLOCK_LEVELS.flatMap(day => day.bells.map(bell => bell.says)),
       ]),
     ],
-    asks: [...new Set([...townUrls(TURN_THE_DAY_TOWN), ...bakeryUrls(), ...Object.values(clockSounds())])],
+    asks: [...new Set([...townUrls(TURN_THE_DAY_TOWN), ...bakeryUrls(), ...potionShopUrls(), ...Object.values(clockSounds())])],
   },
   {
     ...SHELF[6],

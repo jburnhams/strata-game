@@ -2219,10 +2219,19 @@ export interface components {
         };
         /**
          * WorldAssetHint
-         * @description Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether
-         *     non-full LODs exist).
+         * @description Client rendering hints for an Etch `AssetRef` (fitted scale, yaw, recolour/material, and LOD flag).
          */
         WorldAssetHint: {
+            /**
+             * Colour
+             * @default
+             */
+            colour: string;
+            /**
+             * Material
+             * @default
+             */
+            material: string;
             /**
              * Model Scale
              * @default 1
@@ -2398,6 +2407,8 @@ export interface components {
             name: string;
             /** Room Id */
             room_id: string;
+            /** Tiers */
+            tiers: number[];
             /** Trim Colour */
             trim_colour: string;
             usable_volume: components["schemas"]["WorldUsableVolume"] | null;

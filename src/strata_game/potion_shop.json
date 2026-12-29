@@ -1,0 +1,743 @@
+{
+  "name": "Bramble's Potion Shop",
+  "size": [
+    7.4,
+    3.32,
+    6.0
+  ],
+  "floor": "#4a2d19",
+  "wall": "#3d2415",
+  "trim": "#24120a",
+  "room": {
+    "etch": "potion shop",
+    "variant": "room"
+  },
+  "bramble": {
+    "at": [
+      2.2,
+      1.02,
+      -0.78
+    ]
+  },
+  "lanterns": [
+    {
+      "id": "lantern_left",
+      "at": [
+        -0.5,
+        3.37,
+        -0.1
+      ],
+      "etch": "potion shop",
+      "variant": "lantern"
+    },
+    {
+      "id": "lantern_right",
+      "at": [
+        3.1,
+        3.37,
+        -0.9
+      ],
+      "etch": "potion shop",
+      "variant": "lantern"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "potion_counter",
+      "instance": "counter-potion-1",
+      "concept": "counter",
+      "name": "Potion Counter",
+      "kind": "counter",
+      "at": [
+        1.55,
+        0.0,
+        0.0
+      ],
+      "size": [
+        3.6,
+        0.96,
+        0.9
+      ],
+      "colour": "#4d2a14",
+      "trim": "#9a82b5",
+      "etch": "potion shop",
+      "variant": "counter",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "potion_shelves",
+      "instance": "shelf-potion-1",
+      "concept": "shelf",
+      "name": "Apothecary Shelves",
+      "kind": "shelf",
+      "at": [
+        1.35,
+        0.0,
+        -2.2
+      ],
+      "size": [
+        3.9,
+        2.85,
+        0.42
+      ],
+      "colour": "#24120a",
+      "trim": "#d7b97c",
+      "tiers": [
+        1.3,
+        2.02,
+        2.74
+      ]
+    }
+  ],
+  "wares": [
+    {
+      "id": "potion-9001",
+      "label": "Potion Bottle #1",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-round",
+      "on": "potion_shelves",
+      "at": [
+        -0.225,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.31,
+        0.45,
+        0.31
+      ],
+      "colour": "#f9ad50",
+      "material": "",
+      "scale": 1,
+      "turn": 0
+    },
+    {
+      "id": "potion-9002",
+      "label": "Potion Bottle #2",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-flask",
+      "on": "potion_shelves",
+      "at": [
+        0.172,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.38,
+        0.45,
+        0.38
+      ],
+      "colour": "#ad7ce7",
+      "material": "",
+      "scale": 0.8,
+      "turn": 0
+    },
+    {
+      "id": "book-9001",
+      "label": "Spellbook #1",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-plain",
+      "on": "potion_shelves",
+      "at": [
+        0.617,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.086,
+        0.38,
+        0.28
+      ],
+      "colour": "#b77f38",
+      "material": "leather material",
+      "scale": 1,
+      "turn": 0
+    },
+    {
+      "id": "book-9002",
+      "label": "Spellbook #2",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-fat",
+      "on": "potion_shelves",
+      "at": [
+        0.728,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.14,
+        0.3,
+        0.26
+      ],
+      "colour": "#7e59aa",
+      "material": "cardboard material",
+      "scale": 0.8,
+      "turn": 0
+    },
+    {
+      "id": "book-9003",
+      "label": "Spellbook #3",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-plain",
+      "on": "potion_shelves",
+      "at": [
+        0.8455,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.086,
+        0.38,
+        0.28
+      ],
+      "colour": "#ae5975",
+      "material": "leather material",
+      "scale": 1.15,
+      "turn": 0
+    },
+    {
+      "id": "book-9004",
+      "label": "Spellbook #4",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-fat",
+      "on": "potion_shelves",
+      "at": [
+        0.9699,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.14,
+        0.3,
+        0.26
+      ],
+      "colour": "#509769",
+      "material": "cardboard material",
+      "scale": 0.9,
+      "turn": 0
+    },
+    {
+      "id": "potion-9003",
+      "label": "Potion Bottle #3",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-gourd",
+      "on": "potion_shelves",
+      "at": [
+        1.3544,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.26,
+        0.5,
+        0.26
+      ],
+      "colour": "#ee7ca2",
+      "material": "porcelain",
+      "scale": 1.15,
+      "turn": 0
+    },
+    {
+      "id": "cactus-9001",
+      "label": "Potted Cactus #1",
+      "concept": "plant",
+      "shape": "box",
+      "kind": "cactus",
+      "etch": "potion shop",
+      "variant": "cactus",
+      "on": "potion_shelves",
+      "at": [
+        1.8939,
+        1.34,
+        -2.17
+      ],
+      "size": [
+        0.27,
+        0.5,
+        0.27
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "cactus-9002",
+      "label": "Potted Cactus #2",
+      "concept": "plant",
+      "shape": "box",
+      "kind": "cactus",
+      "etch": "potion shop",
+      "variant": "cactus",
+      "on": "potion_shelves",
+      "at": [
+        -0.24,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.27,
+        0.5,
+        0.27
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "potion-9004",
+      "label": "Potion Bottle #4",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-flask",
+      "on": "potion_shelves",
+      "at": [
+        0.292,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.38,
+        0.45,
+        0.38
+      ],
+      "colour": "#ad7ce7",
+      "material": "",
+      "scale": 0.8,
+      "turn": 0
+    },
+    {
+      "id": "book-9005",
+      "label": "Spellbook #5",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-thin",
+      "on": "potion_shelves",
+      "at": [
+        0.7228,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.05,
+        0.44,
+        0.26
+      ],
+      "colour": "#ae5975",
+      "material": "cardboard material",
+      "scale": 1.15,
+      "turn": 0
+    },
+    {
+      "id": "book-9006",
+      "label": "Spellbook #6",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-small",
+      "on": "potion_shelves",
+      "at": [
+        0.7932,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.066,
+        0.26,
+        0.21
+      ],
+      "colour": "#509769",
+      "material": "leather material",
+      "scale": 0.9,
+      "turn": 0
+    },
+    {
+      "id": "book-9007",
+      "label": "Spellbook #7",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-thin",
+      "on": "potion_shelves",
+      "at": [
+        0.8599,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.05,
+        0.44,
+        0.26
+      ],
+      "colour": "#457eae",
+      "material": "cardboard material",
+      "scale": 1,
+      "turn": 0
+    },
+    {
+      "id": "potion-9005",
+      "label": "Potion Bottle #5",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-gourd",
+      "on": "potion_shelves",
+      "at": [
+        1.2064,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.26,
+        0.5,
+        0.26
+      ],
+      "colour": "#ee7ca2",
+      "material": "silver metal",
+      "scale": 1.15,
+      "turn": 0
+    },
+    {
+      "id": "potion-9006",
+      "label": "Potion Bottle #6",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-tall",
+      "on": "potion_shelves",
+      "at": [
+        1.5269,
+        2.06,
+        -2.17
+      ],
+      "size": [
+        0.18,
+        0.6,
+        0.18
+      ],
+      "colour": "#6fcf90",
+      "material": "",
+      "scale": 0.9,
+      "turn": 0
+    },
+    {
+      "id": "potion-9007",
+      "label": "Potion Bottle #7",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-gourd",
+      "on": "potion_shelves",
+      "at": [
+        -0.2305,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.26,
+        0.5,
+        0.26
+      ],
+      "colour": "#ee7ca2",
+      "material": "copper",
+      "scale": 1.15,
+      "turn": 0
+    },
+    {
+      "id": "book-9008",
+      "label": "Spellbook #8",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-plain",
+      "on": "potion_shelves",
+      "at": [
+        0.0477,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.086,
+        0.38,
+        0.28
+      ],
+      "colour": "#509769",
+      "material": "cardboard material",
+      "scale": 0.9,
+      "turn": 0
+    },
+    {
+      "id": "book-9009",
+      "label": "Spellbook #9",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-fat",
+      "on": "potion_shelves",
+      "at": [
+        0.1684,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.14,
+        0.3,
+        0.26
+      ],
+      "colour": "#457eae",
+      "material": "leather material",
+      "scale": 1,
+      "turn": 0
+    },
+    {
+      "id": "book-9010",
+      "label": "Spellbook #10",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-plain",
+      "on": "potion_shelves",
+      "at": [
+        0.2848,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.086,
+        0.38,
+        0.28
+      ],
+      "colour": "#b77f38",
+      "material": "cardboard material",
+      "scale": 0.8,
+      "turn": 0
+    },
+    {
+      "id": "potion-9008",
+      "label": "Potion Bottle #8",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-tall",
+      "on": "potion_shelves",
+      "at": [
+        0.4122,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.18,
+        0.6,
+        0.18
+      ],
+      "colour": "#6fcf90",
+      "material": "",
+      "scale": 0.9,
+      "turn": 0
+    },
+    {
+      "id": "cactus-9003",
+      "label": "Potted Cactus #3",
+      "concept": "plant",
+      "shape": "box",
+      "kind": "cactus",
+      "etch": "potion shop",
+      "variant": "cactus",
+      "on": "potion_shelves",
+      "at": [
+        0.8832,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.27,
+        0.5,
+        0.27
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "potion-9009",
+      "label": "Potion Bottle #9",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-square",
+      "on": "potion_shelves",
+      "at": [
+        1.3782,
+        2.78,
+        -2.17
+      ],
+      "size": [
+        0.23,
+        0.41,
+        0.23
+      ],
+      "colour": "#61adee",
+      "material": "",
+      "scale": 1,
+      "turn": 0
+    },
+    {
+      "id": "book-9011",
+      "label": "Spellbook #11",
+      "concept": "book",
+      "shape": "box",
+      "kind": "book",
+      "etch": "potion shop",
+      "variant": "book-fat",
+      "on": "potion_counter",
+      "at": [
+        2.35,
+        0.97,
+        -0.32
+      ],
+      "size": [
+        0.14,
+        0.3,
+        0.26
+      ],
+      "colour": "#509769",
+      "material": "leather material",
+      "scale": 1.1,
+      "turn": -90
+    },
+    {
+      "id": "potion-9010",
+      "label": "Potion Bottle #10",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-gourd",
+      "on": "potion_counter",
+      "at": [
+        0.28,
+        0.97,
+        -0.3
+      ],
+      "size": [
+        0.26,
+        0.5,
+        0.26
+      ],
+      "colour": "#ad7ce7",
+      "material": "",
+      "scale": 0.85,
+      "turn": 0
+    },
+    {
+      "id": "potion-9011",
+      "label": "Potion Bottle #11",
+      "concept": "bottle",
+      "shape": "bottle",
+      "kind": "bottle",
+      "etch": "potion shop",
+      "variant": "bottle-flask",
+      "on": "floor",
+      "at": [
+        -2.05,
+        0.0,
+        -1.7
+      ],
+      "size": [
+        0.38,
+        0.45,
+        0.38
+      ],
+      "colour": "#f9ad50",
+      "material": "porcelain",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "cactus-9004",
+      "label": "Potted Cactus #4",
+      "concept": "plant",
+      "shape": "box",
+      "kind": "cactus",
+      "etch": "potion shop",
+      "variant": "cactus",
+      "on": "potion_counter",
+      "at": [
+        3.2,
+        0.97,
+        -0.3
+      ],
+      "size": [
+        0.27,
+        0.5,
+        0.27
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "cactus-9005",
+      "label": "Potted Cactus #5",
+      "concept": "plant",
+      "shape": "box",
+      "kind": "cactus",
+      "etch": "potion shop",
+      "variant": "cactus",
+      "on": "floor",
+      "at": [
+        -2.55,
+        0.0,
+        -1.5
+      ],
+      "size": [
+        0.27,
+        0.5,
+        0.27
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
+    }
+  ]
+}

@@ -181,8 +181,17 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
 
     potion = world.get_building_interior("potion_shop")
     assert potion.game_slug == "potion-shop"
-    assert len(potion.items) == 3
-    assert all(i.asset is not None and i.asset.etch_name == "potion bottle" for i in potion.items)
+    assert potion.floorplan is not None
+    assert len(potion.items) == 27
+    assert all(i.asset is not None and i.asset.etch_name == "potion shop" for i in potion.items)
+    potion_counter = next(f for f in potion.furniture if f.id == "potion_counter")
+    assert potion_counter.asset is not None
+    assert potion_counter.asset.variant == "counter"
+    potion_shelves = next(f for f in potion.furniture if f.id == "potion_shelves")
+    assert potion_shelves.asset is None
+    assert potion_shelves.tiers == [1.3, 2.02, 2.74]
+    assert any(i.asset_hint.colour and i.asset_hint.material for i in potion.items)
+    assert any(i.parent_instance_id is None for i in potion.items)
 
     bakery = world.get_building_interior("bakery")
     assert bakery.game_slug == "cube-cakes"

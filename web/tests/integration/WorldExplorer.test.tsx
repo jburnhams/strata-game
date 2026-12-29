@@ -167,6 +167,9 @@ describe('WorldExplorerView', () => {
     // Step inside then back outside.
     await user.click(screen.getByRole('button', { name: 'Open & Enter' }))
     expect(await screen.findByText("Bramble's Potion Shop · Shop Floor")).toBeInTheDocument()
+    const shopInspector = screen.getByLabelText('Interior inspector')
+    expect(within(shopInspector).getByText('(ontop urn:strata:instance:potion-9011 shop_floor)')).toBeInTheDocument()
+    expect(within(shopInspector).getByText('(ontop urn:strata:instance:cactus-9005 shop_floor)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Hide places' }))
     await user.click(screen.getByRole('button', { name: 'Step In' }))
     await user.click(screen.getByRole('button', { name: 'Step Back' }))

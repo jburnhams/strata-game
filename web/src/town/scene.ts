@@ -7,10 +7,11 @@ import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astron
 import { type BakeryMode, createBakeryStage, queueUrls } from './bakery'
 import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
+import { createPotionShopStage, potionQueueUrls } from './potion-shop'
 import { createSkyRig } from './sky'
 
 export type Mood = 'idle' | 'walk' | 'pleased' | 'startled' | 'yawn' | 'grumpy'
-export type CameraPreset = 'overview' | 'bakery' | 'east' | 'west' | 'sky'
+export type CameraPreset = 'overview' | 'bakery' | 'potion_shop' | 'east' | 'west' | 'sky'
 
 export type TownBeat = {
   readonly minutes: number
@@ -33,7 +34,7 @@ export type TownStage = {
 
 export const OVERVIEW: View = { from: [0, 12.5, -42], at: [0, 7.5, 4], fov: 46 }
 
-export const CAMERA_PRESETS: Readonly<Record<Exclude<CameraPreset, 'bakery'>, View>> = {
+export const CAMERA_PRESETS: Readonly<Record<Exclude<CameraPreset, 'bakery' | 'potion_shop'>, View>> = {
   overview: OVERVIEW,
   east: { from: [6, 5.5, -16], at: [-50, 18, -10], fov: 54 }, // Sunrise horizon (East = -X)
   west: { from: [-6, 5.5, -16], at: [50, 18, -10], fov: 54 }, // Sunset horizon (West = +X)
@@ -169,13 +170,16 @@ const WALKER = () => etchModelUrl('fox shopper', 'standing')
 const LOD_PROPS = new Set(['duck', 'oak', 'owl', 'ferry'])
 const LOD_LEVELS: readonly DetailLevel[] = ['full', 'medium', 'low', 'tiny', 'speck']
 
-/** Every model the town asks Etch for, beside the bakery's own. */
+/** Every model the town asks Etch for, beside the bakery's and potion shop's own. */
 export const townUrls = (town: TownDocument) => [
-  ...town.buildings.filter(b => b.building_type !== 'bakery').map(b => etchModelUrl(b.asset.etch_name, b.asset.variant)),
+  ...town.buildings
+    .filter(b => b.building_type !== 'bakery' && b.building_type !== 'potion_shop')
+    .map(b => etchModelUrl(b.asset.etch_name, b.asset.variant)),
   ...town.props.flatMap(({ etch_name }) =>
     LOD_PROPS.has(etch_name) ? LOD_LEVELS.map(level => etchModelUrl(etch_name, '', level)) : [etchModelUrl(etch_name)],
   ),
   ...queueUrls(),
+  ...potionQueueUrls(),
   WALKER(),
 ]
 
@@ -218,7 +222,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const standing: { b: PlacedBuilding; model: Block }[] = []
   for (const b of town.buildings) {
     if (b.unlock_level > unlockedLevel) continue
-    if (b.building_type === 'bakery') continue // the shared bakery stands there, open to the square
+    if (b.building_type === 'bakery' || b.building_type === 'potion_shop') continue // shared open-fronted interiors stand there
     const isTower = b.building_type === 'clock_tower'
     const model = room.model(etchModelUrl(b.asset.etch_name, b.asset.variant), {
       at: [b.x, b.y, b.z],
@@ -270,6 +274,8 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const skyRig = createSkyRig(room)
   const bakeryBuilding = town.buildings.find(b => b.building_type === 'bakery')!
   const bakeryStage = createBakeryStage(room, bakeryBuilding)
+  const potionBuilding = town.buildings.find(b => b.building_type === 'potion_shop')!
+  const potionShopStage = createPotionShopStage(room, potionBuilding)
 
   // Street lamps that turn on smoothly at dusk and stay lit overnight.
   const lamps: { light: Lamp; bulb: Block }[] = town.lamps.map(([lx, ly, lz]) => {
@@ -333,6 +339,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     currentMinutes = minutes
     const light = refreshSkyAndLight()
     bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, 0)
+    potionShopStage.update(currentMinutes, 0)
     return light
   }
 
@@ -365,8 +372,8 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   const setView = (preset: CameraPreset, seconds = 0.45) => {
-    if (preset === 'bakery') {
-      focusPlace('bakery', seconds)
+    if (preset === 'bakery' || preset === 'potion_shop') {
+      focusPlace(preset, seconds)
       return
     }
     clearFor()
@@ -399,6 +406,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     room.finishLight(finishLightOf(currentLight))
     lod.update(eye)
     bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, dt)
+    potionShopStage.update(currentMinutes, dt)
   }
 
   const poseBeat = (beat: TownBeat, snap = false) => {
