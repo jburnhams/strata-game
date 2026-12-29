@@ -225,6 +225,28 @@ describe('distance LOD controller', () => {
     pendingTiny.instead()
     expect(told()).toEqual(before) // nothing is shown, hidden or asked for
     expect(failStandIn).toHaveBeenCalledTimes(1)
+
+    // Synchronous onLoad fired inside scene.model() resolves safely once state is assigned.
+    const syncBlock = { visible: vi.fn(), place: vi.fn(), turn: vi.fn(), pose: vi.fn(), scale: vi.fn(), entity: {} }
+    const syncScene = {
+      group: () => ({ visible: vi.fn(), place: vi.fn(), turn: vi.fn(), pose: vi.fn(), scale: vi.fn(), entity: {} }),
+      model: (_url: string, opts: { onLoad?: () => void }) => {
+        opts.onLoad?.()
+        return syncBlock
+      },
+    } as never
+    const syncLoaded = vi.fn()
+    const syncCtrl = createLodController(syncScene)
+    syncCtrl.add({
+      at: [0, 0, 0],
+      supportsLod: false,
+      urlFor: level => `/s?detail=${level}`,
+      onLoad: syncLoaded,
+      instead: vi.fn(),
+    })
+    syncCtrl.update([0, 0, 5])
+    expect(syncLoaded).toHaveBeenCalledWith('full', syncBlock)
+    expect(syncBlock.visible).toHaveBeenLastCalledWith(true)
   })
 })
 
