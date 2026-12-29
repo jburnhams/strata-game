@@ -78,6 +78,15 @@ describe('the cake shop with no models', () => {
       shop.welcome(order, set)
       opened.step(0.5)
       shop.cheer(0.5) // nobody has cake yet, so nobody hops
+      // A box stands round where the cake has to be, and one that will not go in bumps on it.
+      for (const id of ['turn_round-1', 'in_this_box-1']) {
+        const boxed = LEVELS.find(one => one.id === id)!
+        shop.welcome(boxed, fresh(boxed))
+        shop.bake(answer(boxed, fresh(boxed)), boxed.mice)
+        shop.jam(answer(boxed, fresh(boxed)), 0.5)
+        shop.feed(answer(boxed, fresh(boxed)), boxed.mice, 0.5)
+      }
+      shop.welcome(order, set)
       shop.bake(set, 0)
       shop.bake(set, cubes(order, set))
       // Every mouse gets its cube, part way and over its head.

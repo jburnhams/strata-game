@@ -767,13 +767,23 @@ export interface components {
         CakeOrder: {
             /** Begun */
             begun: number;
+            /**
+             * Box Deep
+             * @default 0
+             */
+            box_deep: number;
+            /**
+             * Box Wide
+             * @default 0
+             */
+            box_wide: number;
             /** Id */
             id: string;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "bake" | "finish";
+            kind: "bake" | "finish" | "box" | "side";
             /** Mice */
             mice: number;
             /** Most Deep */

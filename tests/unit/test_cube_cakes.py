@@ -16,13 +16,20 @@ def test_every_order_can_be_baked_and_fits_its_recipe(level: int):
     for seed in SEEDS:
         order = make(level, seed)
         assert order == make(level, seed)
-        assert order.mice in recipe.mice
+        assert order.mice in recipe.mice or (order.box_wide, order.box_deep) in recipe.boxes
         assert ways(order), order
         if order.kind == "finish":
             assert order.begun >= 1
             assert all(rows >= 1 for _, rows in ways(order))  # there is always something to add
         else:
             assert order.wide == order.begun == 0
+        if order.kind == "box":
+            assert ways(order) == [(order.box_wide, order.box_deep)]
+
+
+def test_a_cake_of_the_right_number_but_the_wrong_shape_will_not_go_in_its_box():
+    order = cube_cakes_levels.box("", 2, 4)
+    assert (judge(order, 4, 2), judge(order, 2, 4), judge(order, 2, 3)) == ("wont fit", None, "short")
 
 
 def test_one_more_row_leaves_one_and_more_rows_leaves_what_is_left():

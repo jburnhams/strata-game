@@ -3,7 +3,7 @@
 import { batch, furnish, type Placing, shell } from '../../bakery'
 import { type Block, type Board, fitted, type Framed, openPuffs, type Room, type RoomOptions, type Spot } from '../../engine'
 import { etchModelUrl } from '../../api'
-import { cakePiece, GOAT, piece } from './assets'
+import { cakePiece, GOAT, PENGUIN, piece } from './assets'
 import { depths, type Order, rows, type Tin, widths } from './rules'
 
 type Place = readonly [x: number, y: number, z: number]
@@ -125,6 +125,8 @@ export type Shop = {
   /** What is over goes to the goat, who gets rounder. */
   readonly feed: (tin: Tin, first: number, t: number) => void
   readonly cheer: (t: number) => void
+  /** A cake that will not go in its box bumps on it: `t` of the way through. */
+  readonly jam: (tin: Tin, t: number) => void
   readonly act: (who: Person, move: string) => void
   /** Batch stops talking, if that is what he is doing. */
   readonly hush: () => void
@@ -207,6 +209,18 @@ export function openCakeShop(room: Room): Shop {
     },
   })
   goat.visible(false)
+  // The penguin is there with a box, until the goat needs the room.
+  const penguin = room.model(PENGUIN, {
+    at: BROAD.goat,
+    turn: 180,
+    instead: on => {
+      room.add('post', { on, colour: '#2f3a4d', at: [0, 0.4, 0], size: [0.32, 0.62, 0.28] })
+      room.add('ball', { on, colour: '#f4efe6', at: [0, 0.82, 0], size: [0.28, 0.28, 0.26] })
+    },
+  })
+  penguin.visible(false)
+  // The box, as its walls standing round where the cake has to be.
+  const boxed = Array.from({ length: 4 }, () => room.add('box', { colour: '#e8588a', at: [0, 0, 0], size: [1, 1, 1] }))
   const people = { batch: baker, goat }
   // Each move is gone through once and then he is still again; only talking goes on, for as long as there are words.
   const moves: Record<Person, { clip: string; t: number }> = { batch: { clip: 'idle', t: 0 }, goat: { clip: 'idle', t: 0.6 } }
@@ -404,8 +418,31 @@ export function openCakeShop(room: Room): Shop {
       paint(n, Math.floor(n / tin.wide) % ICINGS.length)
     })
   }
+  const fence = (order: Order) => {
+    const [wide, deep] = [order.box_wide, order.box_deep || order.most_deep]
+    const [from, to, far] = [x0(order.most_wide), x0(order.most_wide) + wide * CUBE, FRONT + deep * CUBE]
+    const [left, right, front, back] = boxed as [Block, Block, Block, Block]
+    for (const wall of boxed) wall.visible(wide > 0)
+    // A box that is only so wide has no end to it.
+    back.visible(order.box_deep > 0)
+    for (const [wall, x] of [
+      [left, from - 0.03],
+      [right, to + 0.03],
+    ] as const) {
+      wall.place(x, COUNTER + 0.03, (FRONT + far) / 2)
+      wall.scale(0.02, 0.05, far - FRONT + 0.07)
+    }
+    for (const [wall, z] of [
+      [front, FRONT - 0.035],
+      [back, far + 0.035],
+    ] as const) {
+      wall.place((from + to) / 2, COUNTER + 0.018, z)
+      wall.scale(to - from + 0.08, 0.025, 0.02)
+    }
+  }
   const set = (tin: Tin) => {
     walls(order!, tin)
+    fence(order!)
     levers.wide.shows(tin.wide)
     levers.deep.shows(tin.deep)
     // A lever that cannot move is not there.
@@ -425,6 +462,7 @@ export function openCakeShop(room: Room): Shop {
     ticket.block.place(...layout.ticket)
     baker.place(...layout.batch)
     goat.place(...layout.goat)
+    penguin.place(...layout.goat)
     mice.forEach(({ all }, n) => {
       all.visible(n < (order?.mice ?? 0))
       if (!order || n >= order.mice) return
@@ -447,6 +485,7 @@ export function openCakeShop(room: Room): Shop {
       fed = 0
       goat.scale(1, 1, 1)
       goat.visible(false)
+      penguin.visible(next.box_wide > 0)
       // Nothing is left half worked from the order before.
       for (const [thing, move] of worked) thing.pose(move.clip, 0)
       worked.clear()
@@ -470,6 +509,7 @@ export function openCakeShop(room: Room): Shop {
       popped = null
       const count = cake.map(({ all }, n) => ({ all, n })).slice(first, tin.wide * rows(order!, tin))
       goat.visible(count.length > 0)
+      penguin.visible(order!.box_wide > 0 && count.length === 0)
       const [gx, , gz] = layout.goat
       for (const { all, n } of count) {
         const [fx, fy, fz] = place(order!, n, tin.wide)
@@ -478,6 +518,13 @@ export function openCakeShop(room: Room): Shop {
       }
       fed = t * count.length
       goat.scale(1 + fed * 0.03, 1 + fed * 0.008, 1 + fed * 0.05)
+    },
+    jam: (tin, t) => {
+      // It bumps on the box and will not go.
+      for (let n = 0; n < tin.wide * tin.deep; n += 1) {
+        const [x, y, z] = place(order!, n, tin.wide)
+        cake[n]!.all.place(x, y + Math.abs(Math.sin(t * Math.PI * 4)) * 0.06 * (1 - t), z)
+      }
     },
     cheer: t => {
       // Only those who have cake hop.
@@ -534,6 +581,7 @@ export function openCakeShop(room: Room): Shop {
         ['handle', [hx, hy + 0.3, hz], [0.3, 0.55]],
         ['batch', [layout.batch[0], 1.2, layout.batch[2]], [0.6, 0.8]],
         ['ticket', layout.ticket, [0.6, 0.34]],
+        ['tin', [0, COUNTER + 0.1, FRONT + 0.3], [0.7, 0.3]],
       ]
     },
   }

@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Cube Cakes: chapters 5 and 6)
+
+**Turn it round, and In this box.** Asked: "then do 1". The spec's chapters 5 and 6 (learning-research `games/cube-cakes/`).
+
+- `src/strata_game/cube_cakes.py`: two new kinds of order, `box` (the cake must fit a box) and `side` (the box settles the width); `box_wide` and `box_deep`; a right number of the wrong shape is `wont fit`. Four new levels, added after the old ones.
+- `web/src/games/cube-cakes/`: the box's walls on the counter; tapping the tin (or T) turns it round; a cake that will not go in bumps and nobody is served; the penguin comes with the box; ten orders made by hand.
+
 ## 2026-12-29 (Cube Cakes: a better cake)
 
 **The cake is real cake.** Asked: "Improve the cake first".

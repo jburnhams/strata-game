@@ -151,6 +151,45 @@ describe('Cube Cakes', () => {
     expect(status()).toBe(WRONG.over)
   })
 
+  it('turns the tin round for a cake that will not go in its box, and finds the rows of a narrow one', async () => {
+    localStorage.setItem('taught:cube-cakes:guest', 'yes')
+    const run = made.runs[8] as unknown as RunOut // "turn it round"
+    const [turned, narrow] = ['turn_round-3', 'in_this_box-1'].map(id => LEVELS.find(one => one.id === id)!) as [Order, Order]
+    const puzzles = run.puzzles.map(one => ({
+      ...one,
+      puzzle: (one.position % 2 ? narrow : turned) as unknown as typeof one.puzzle,
+    }))
+    mock.runs.set(9, { ...run, id: 9, puzzles })
+    openApp('/games/cube-cakes?run=9')
+    const region = await screen.findByRole('region', { name: 'Cube Cakes' }, SLOW)
+    await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
+    play(3)
+    expect(status()).toBe(asks(turned))
+    expect(asks(turned)).toContain('box')
+    // The box is 2 wide and 4 deep: the same cake the other way round will not go in.
+    press('longer rows', turned.box_deep! - 1)
+    press('one more row', turned.box_wide! - 1)
+    press('Pull the handle')
+    play(PAST)
+    expect(status()).toBe(WRONG['wont fit'])
+    press('turn the tin round')
+    key('t')
+    key('t')
+    press('turn the tin round') // and once more, to where it fits
+    key('t')
+    press('Pull the handle')
+    press('Skip')
+    play(PAST)
+    expect(status()).toBe(asks(narrow))
+    // The box settles the width, so there is no lever for it and no turning.
+    expect(screen.queryByRole('button', { name: 'turn the tin round' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'longer rows' })).toBeNull()
+    key('t')
+    press('Ask Batch for help')
+    press('Ask Batch for help')
+    expect(helpFor(narrow, fresh(narrow), 2).say).not.toBe('')
+  })
+
   it('has surprise orders, the whole screen, the sound off and Pip again when asked', async () => {
     let whole: Element | null = null
     const enter = vi.fn(() => {

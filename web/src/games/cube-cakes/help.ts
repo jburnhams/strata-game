@@ -20,10 +20,12 @@ export function helpFor(order: Order, tin: Tin, stage: number): { readonly say: 
   // For a cake that is begun, what he says is the way the rows really need to go, if they need to go at all.
   const way = Math.sign(right.deep - tin.deep)
   const mend = way > 0 ? ADD : way < 0 ? FEWER : COUNT
-  if (stage === 2) return { say: order.kind === 'finish' ? mend : COUNT }
+  // With the width settled, by a cake begun or by a box, only the rows are left to say anything about.
+  const settled = order.kind === 'finish' || order.kind === 'side'
+  if (stage === 2) return { say: settled ? mend : COUNT }
   if (stage === 3) {
     // One lever, and one that can work: the width, or for a cake that is begun, one row.
-    if (order.kind === 'finish') return { say: mend, set: { ...tin, deep: tin.deep + way } }
+    if (settled) return { say: mend, set: { ...tin, deep: tin.deep + way } }
     return { say: `${tryRow(right.wide)} ${countIn(right.wide)}`, set: { ...tin, wide: right.wide } }
   }
   return { say: `${WATCH} ${inARow(right.wide)} ${rows(order, right) === 1 ? '1 row.' : `${rows(order, right)} rows.`}`, set: right }
