@@ -26,6 +26,14 @@ texture from our own leaf models that blends into them, and make the solid shape
 - `web/openapi.json`, `web/src/api.generated.ts`, tests; `docs/screenshots/hedge-texture*.png`.
 - Not in the static edition, which does not publish the maze's Etch hedge models either.
 
+## 2026-12-29 (Freight Shift: Pip guides the first van)
+
+**A first-time player is shown how to load a van, doing each step themselves.** Asked: the tutorial first.
+
+- **new** `web/src/games/freight-shift/lesson.ts`: Pip's lines and steps for a job of two things.
+- `FreightShiftView.tsx`, `voice.ts`: the lesson runs until Dispatch or Skip, and only what Pip asks for works.
+- `web/tests/integration/FreightShift.test.tsx`, `README.md`, `docs/overview.md`: to match.
+
 ## 2026-12-29 (Market World W2b & W4: districts, unified floorplans, chunking, and game links)
 
 **Market Town grows to three districts (`112 × 80 m`) with unified floorplans, sparse chunking, per-part Etch overrides, and all seven arcade games linked.**
