@@ -74,3 +74,11 @@ describe("the cake's own models", () => {
     expect(asked(cakePiece('icing swirl', { piping: '#fff6e6' }))).toContain('?variant=icing swirl&colour.piping=#fff6e6')
   })
 })
+
+describe('Batch with a cake that will not go in its box', () => {
+  it('says to turn it, and not to count again', () => {
+    const order = LEVELS.find(one => one.id === 'turn_round-3')!
+    const turned = { wide: order.box_deep!, deep: order.box_wide! }
+    for (const stage of [1, 2]) expect(helpFor(order, turned, stage).say).toBe(WRONG['wont fit'])
+  })
+})
