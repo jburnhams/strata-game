@@ -119,7 +119,12 @@ def _credit(etch: str, kind: str, ident: int) -> dict[str, Any]:
 def filed(path: str) -> str:
     """Where an answer to `path` is kept: the same name as `filed` in `web/src/api.ts`."""
     ending = next(
-        (end for mark, end in (("/model.glb", "glb"), (".wav", "mp3"), ("/pictures/", "svg")) if mark in path), "json"
+        (
+            end
+            for mark, end in (("/model.glb", "glb"), (".wav", "mp3"), ("/pictures/", "svg"), ("/canopy.png", "png"))
+            if mark in path
+        ),
+        "json",
     )
     # A tar holds names up to 100 letters, so a long path is cut and told apart by its FNV-1a number.
     number = 2_166_136_261
@@ -129,7 +134,7 @@ def filed(path: str) -> str:
     return f"api/{name[:70]}_{number:08x}.{ending}"
 
 
-def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
+def _asked(etch: str, path: str) -> tuple[bytes, list[dict[str, Any]]]:
     """The answer to a model, sound, picture or model's details asked for by name, and the credit for it."""
     if not path.startswith("/api/etch/"):
         raise ValueError(f"{path} is not one of Etch's, so it cannot be published.")
@@ -139,21 +144,29 @@ def _asked(etch: str, path: str) -> tuple[bytes, dict[str, Any]]:
     if asked.path.endswith("/model.glb"):
         variant = urllib.parse.parse_qs(asked.query).get("variant", [""])[0]
         meta = f"{address.partition('/model.glb')[0]}/meta?variant={urllib.parse.quote(variant)}"
-        return _get(address), _checked("model", path, json.loads(_get(meta)))
+        return _get(address), [_checked("model", path, json.loads(_get(meta)))]
     if "/v1/models/" in asked.path and name == "meta":
         answer = _get(address)
-        return answer, _checked("model", path, json.loads(answer))
+        return answer, [_checked("model", path, json.loads(answer))]
     if "/v1/pictures/" in asked.path:
         # The look that was asked for is the one whose licence counts.
         look = urllib.parse.parse_qs(asked.query).get("look", [""])[0]
         meta = f"{etch}{asked.path}/meta?{urllib.parse.urlencode({'look': look})}"
-        return _get(address), _checked("picture", path, json.loads(_get(meta)))
+        return _get(address), [_checked("picture", path, json.loads(_get(meta)))]
+    if asked.path.endswith("/v1/canopy.png"):
+        # Painted from models, so it is their licences that count.
+        credits: list[dict[str, Any]] = []
+        for leaf in urllib.parse.parse_qs(asked.query)["leaf"]:
+            model, _, variant = leaf.partition(":")
+            meta = f"{etch}/api/v1/models/{urllib.parse.quote(model)}/meta?variant={urllib.parse.quote(variant)}"
+            credits.append(_checked("model", path, json.loads(_get(meta))))
+        return _get(address), credits
     if asked.path.endswith("/sounds/best.wav"):
         # The take that was served, not another of the same name, is the one whose licence counts.
         wav, take = _best(address)
         if not take:
             raise ValueError(f"Etch has no sound for {path}.")
-        return wav, _checked("sound", path, json.loads(_get(f"{etch}/api/v1/sounds/{take}/meta")))
+        return wav, [_checked("sound", path, json.loads(_get(f"{etch}/api/v1/sounds/{take}/meta")))]
     raise ValueError(f"{path} is not something that can be published.")
 
 
@@ -208,13 +221,12 @@ def build(
             files[f"etch/sounds/{ident}.mp3"] = encode(_get(f"{etch}/api/v1/sounds/{ident}.wav"))
         for path in [*game.asks, *game.wants]:
             try:
-                answer, credit = _asked(etch, path)
+                answer, found = _asked(etch, path)
             except urllib.error.HTTPError as e:
                 if e.code != 404 or path not in game.wants:
                     raise
                 continue
-            if credit not in credits:
-                credits.append(credit)
+            credits += [credit for credit in found if credit not in credits]
             files[filed(path)] = encode(answer) if ".wav" in path else answer
             asked[path] = filed(path)
         for line, clip in _clips(spoken, game.lines, game.parts).items():

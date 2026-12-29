@@ -27,7 +27,7 @@ function drawSkyDome(pen: CanvasRenderingContext2D, width: number, height: numbe
   const twiHorizon = mixHex('#303966', isMorning ? '#df916a' : '#d66d50', smoothstep(-10, 1, sunAlt))
   const dayZenith = mixHex('#356fb8', '#2c6ec4', smoothstep(4, 30, sunAlt))
   const dayMid = mixHex('#72aee0', '#6ab2e8', smoothstep(4, 30, sunAlt))
-  const dayHorizon = mixHex('#f0be96', '#dcecf8', smoothstep(2, 20, sunAlt))
+  const dayHorizon = mixHex('#f0be96', '#b8dcf6', smoothstep(2, 20, sunAlt))
 
   const zenith =
     sunAlt < -2 ? mixHex(nightZenith, twiZenith, smoothstep(-14, -2, sunAlt)) : mixHex(twiZenith, dayZenith, smoothstep(-2, 12, sunAlt))
@@ -37,7 +37,7 @@ function drawSkyDome(pen: CanvasRenderingContext2D, width: number, height: numbe
 
   const grad = pen.createLinearGradient(0, 0, 0, height)
   grad.addColorStop(0, zenith)
-  grad.addColorStop(0.28, mid)
+  grad.addColorStop(0.34, mid)
   grad.addColorStop(0.495, horizon)
   grad.addColorStop(0.51, light.groundColour)
   grad.addColorStop(1, light.groundColour)

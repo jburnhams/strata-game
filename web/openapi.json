@@ -46,6 +46,20 @@
       "title": "Params",
       "type": "object"
      },
+     "part_colours": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Part Colours",
+      "type": "object"
+     },
+     "part_materials": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Part Materials",
+      "type": "object"
+     },
      "seed": {
       "default": 0,
       "title": "Seed",
@@ -63,7 +77,9 @@
      "generator_kind",
      "generator_type",
      "seed",
-     "params"
+     "params",
+     "part_colours",
+     "part_materials"
     ],
     "title": "AssetRef",
     "type": "object"
@@ -302,6 +318,167 @@
      "steps"
     ],
     "title": "Day",
+    "type": "object"
+   },
+   "DistrictChunk": {
+    "description": "One sparse square world chunk indexing the buildings, props, and terrain patches inside it.",
+    "properties": {
+     "building_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Building Ids",
+      "type": "array"
+     },
+     "chunk_x": {
+      "title": "Chunk X",
+      "type": "integer"
+     },
+     "chunk_z": {
+      "title": "Chunk Z",
+      "type": "integer"
+     },
+     "origin_x": {
+      "title": "Origin X",
+      "type": "number"
+     },
+     "origin_z": {
+      "title": "Origin Z",
+      "type": "number"
+     },
+     "patch_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Patch Names",
+      "type": "array"
+     },
+     "prop_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Prop Ids",
+      "type": "array"
+     },
+     "size_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Size M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "chunk_x",
+     "chunk_z",
+     "origin_x",
+     "origin_z",
+     "size_m",
+     "building_ids",
+     "prop_ids",
+     "patch_names"
+    ],
+    "title": "DistrictChunk",
+    "type": "object"
+   },
+   "FloorplanDocument": {
+    "description": "Unified building-local floorplan driving exterior openings, interior walls, and portals.",
+    "properties": {
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "exit_door_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Exit Door Pos",
+      "type": "array"
+     },
+     "height_m": {
+      "default": 3.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/RoomSpec"
+      },
+      "title": "Rooms",
+      "type": "array"
+     },
+     "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "spawn_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Spawn Pos",
+      "type": "array"
+     },
+     "spawn_yaw_deg": {
+      "default": 0.0,
+      "title": "Spawn Yaw Deg",
+      "type": "number"
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/WallSpec"
+      },
+      "title": "Walls",
+      "type": "array"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "schema_version",
+     "id",
+     "name",
+     "width_m",
+     "depth_m",
+     "height_m",
+     "rooms",
+     "walls",
+     "exit_door_pos",
+     "spawn_pos",
+     "spawn_yaw_deg"
+    ],
+    "title": "FloorplanDocument",
     "type": "object"
    },
    "Folder": {
@@ -929,6 +1106,146 @@
     "title": "NetworkNode",
     "type": "object"
    },
+   "OpeningBox": {
+    "description": "3D box for a door, window, or archway opening derived from a `WallSpec`.",
+    "properties": {
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "exterior": {
+      "default": false,
+      "title": "Exterior",
+      "type": "boolean"
+     },
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "door",
+       "window",
+       "archway"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "opening_id": {
+      "title": "Opening Id",
+      "type": "string"
+     },
+     "wall_id": {
+      "title": "Wall Id",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "wall_id",
+     "opening_id",
+     "kind",
+     "x",
+     "y",
+     "z",
+     "width_m",
+     "height_m",
+     "depth_m",
+     "yaw_deg",
+     "exterior"
+    ],
+    "title": "OpeningBox",
+    "type": "object"
+   },
+   "OpeningSpec": {
+    "description": "A door, window, or archway cut into a `WallSpec`, positioned relative to the wall midpoint.",
+    "properties": {
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "door",
+       "window",
+       "archway"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "offset_m": {
+      "default": 0.0,
+      "title": "Offset M",
+      "type": "number"
+     },
+     "sill_m": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Sill M",
+      "type": "number"
+     },
+     "target_room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Room Id"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "offset_m",
+     "width_m",
+     "height_m",
+     "sill_m",
+     "target_room_id"
+    ],
+    "title": "OpeningSpec",
+    "type": "object"
+   },
    "Order": {
     "properties": {
      "customer": {
@@ -1406,6 +1723,96 @@
     "title": "PlacedProp",
     "type": "object"
    },
+   "PortalSpec": {
+    "description": "Navigable doorway or archway portal derived from a wall opening.",
+    "properties": {
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "exterior_door",
+       "interior_door"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "local_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Local Pos",
+      "type": "array"
+     },
+     "normal": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Normal",
+      "type": "array"
+     },
+     "opening_id": {
+      "title": "Opening Id",
+      "type": "string"
+     },
+     "room_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Room Ids",
+      "type": "array"
+     },
+     "wall_id": {
+      "title": "Wall Id",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "wall_id",
+     "opening_id",
+     "kind",
+     "local_pos",
+     "normal",
+     "width_m",
+     "height_m",
+     "room_ids"
+    ],
+    "title": "PortalSpec",
+    "type": "object"
+   },
    "ProfileCreateIn": {
     "properties": {
      "avatar": {
@@ -1549,6 +1956,62 @@
      "done"
     ],
     "title": "PuzzleReportIn",
+    "type": "object"
+   },
+   "RoomSpec": {
+    "description": "One interior room footprint in building-local coordinates.",
+    "properties": {
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "string"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "floor_colour": {
+      "title": "Floor Colour",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "wall_colour": {
+      "title": "Wall Colour",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "concept_id",
+     "name",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "floor_colour",
+     "wall_colour"
+    ],
+    "title": "RoomSpec",
     "type": "object"
    },
    "RunOut": {
@@ -3050,6 +3513,105 @@
     "title": "ValidationError",
     "type": "object"
    },
+   "WallSpec": {
+    "description": "One wall segment in building-local RH Y-up metres (floor at `y = 0`).",
+    "properties": {
+     "colour": {
+      "default": "#efe7da",
+      "title": "Colour",
+      "type": "string"
+     },
+     "end": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "End",
+      "type": "array"
+     },
+     "exterior": {
+      "default": false,
+      "title": "Exterior",
+      "type": "boolean"
+     },
+     "height_m": {
+      "default": 3.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "material": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Material"
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/OpeningSpec"
+      },
+      "title": "Openings",
+      "type": "array"
+     },
+     "room_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Room Ids",
+      "type": "array"
+     },
+     "start": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Start",
+      "type": "array"
+     },
+     "thickness_m": {
+      "default": 0.16,
+      "exclusiveMinimum": 0.0,
+      "title": "Thickness M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "start",
+     "end",
+     "thickness_m",
+     "height_m",
+     "colour",
+     "material",
+     "exterior",
+     "room_ids",
+     "openings"
+    ],
+    "title": "WallSpec",
+    "type": "object"
+   },
    "WorldAssetHint": {
     "description": "Client rendering hints for an Etch `AssetRef` (fitted scale, how far it is turned to face the room, and whether\nnon-full LODs exist).",
     "properties": {
@@ -3095,6 +3657,11 @@
      "contents_known": {
       "title": "Contents Known",
       "type": "boolean"
+     },
+     "district": {
+      "default": "market_square",
+      "title": "District",
+      "type": "string"
      },
      "enterable": {
       "title": "Enterable",
@@ -3157,6 +3724,7 @@
      "instance_id",
      "concept_id",
      "kind",
+     "district",
      "wall_colour",
      "roof_colour",
      "trim_colour",
@@ -3181,6 +3749,19 @@
       "title": "Buildings Meta",
       "type": "object"
      },
+     "chunk_size_m": {
+      "default": 32.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Chunk Size M",
+      "type": "number"
+     },
+     "chunks": {
+      "items": {
+       "$ref": "#/components/schemas/DistrictChunk"
+      },
+      "title": "Chunks",
+      "type": "array"
+     },
      "complexity": {
       "default": 3,
       "enum": [
@@ -3202,6 +3783,13 @@
       "exclusiveMinimum": 0.0,
       "title": "Depth M",
       "type": "number"
+     },
+     "districts": {
+      "items": {
+       "$ref": "#/components/schemas/WorldDistrictSummary"
+      },
+      "title": "Districts",
+      "type": "array"
      },
      "frame": {
       "$ref": "#/components/schemas/CoordinateFrame"
@@ -3254,12 +3842,75 @@
      "frame",
      "width_m",
      "depth_m",
+     "chunk_size_m",
      "start_node_id",
      "town",
      "buildings_meta",
-     "prop_hints"
+     "prop_hints",
+     "chunks",
+     "districts"
     ],
     "title": "WorldDistrictSlice",
+    "type": "object"
+   },
+   "WorldDistrictSummary": {
+    "description": "Named neighbourhood grouping sparse town chunks and building IDs.",
+    "properties": {
+     "building_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Building Ids",
+      "type": "array"
+     },
+     "center_x": {
+      "title": "Center X",
+      "type": "number"
+     },
+     "center_z": {
+      "title": "Center Z",
+      "type": "number"
+     },
+     "chunk_coords": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Chunk Coords",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "summary",
+     "center_x",
+     "center_z",
+     "chunk_coords",
+     "building_ids"
+    ],
+    "title": "WorldDistrictSummary",
     "type": "object"
    },
    "WorldFurniture": {
@@ -3456,6 +4107,16 @@
       "title": "Exit Door Pos",
       "type": "array"
      },
+     "floorplan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FloorplanDocument"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "frame": {
       "$ref": "#/components/schemas/CoordinateFrame"
      },
@@ -3497,6 +4158,20 @@
       "default": "",
       "title": "Notes",
       "type": "string"
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/OpeningBox"
+      },
+      "title": "Openings",
+      "type": "array"
+     },
+     "portals": {
+      "items": {
+       "$ref": "#/components/schemas/PortalSpec"
+      },
+      "title": "Portals",
+      "type": "array"
      },
      "rooms": {
       "items": {
@@ -3566,6 +4241,9 @@
      "walls",
      "furniture",
      "items",
+     "floorplan",
+     "openings",
+     "portals",
      "game_slug",
      "notes"
     ],
@@ -3870,6 +4548,16 @@
       "title": "Id",
       "type": "string"
      },
+     "is_lintel": {
+      "default": false,
+      "title": "Is Lintel",
+      "type": "boolean"
+     },
+     "is_sill": {
+      "default": false,
+      "title": "Is Sill",
+      "type": "boolean"
+     },
      "width_m": {
       "exclusiveMinimum": 0.0,
       "title": "Width M",
@@ -3896,7 +4584,9 @@
      "width_m",
      "height_m",
      "depth_m",
-     "colour"
+     "colour",
+     "is_lintel",
+     "is_sill"
     ],
     "title": "WorldWallSegment",
     "type": "object"
@@ -3947,6 +4637,74 @@
      }
     },
     "summary": "Get Card"
+   }
+  },
+  "/api/etch/v1/canopy.png": {
+   "get": {
+    "description": "A foliage texture Etch heaps from leaf models; the first one asked for takes it some seconds.",
+    "operationId": "proxy_etch_canopy_api_etch_v1_canopy_png_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "leaf",
+      "required": true,
+      "schema": {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 8,
+       "minItems": 1,
+       "title": "Leaf",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "normals",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Normals",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "light",
+      "required": false,
+      "schema": {
+       "default": 1.0,
+       "maximum": 4,
+       "minimum": 0.25,
+       "title": "Light",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Canopy"
    }
   },
   "/api/etch/v1/instances/{model_id}/model.glb": {
@@ -6266,6 +7024,76 @@
     "summary": "Get World Interior"
    }
   },
+  "/api/world/chunks/{chunk_x}/{chunk_z}": {
+   "get": {
+    "operationId": "get_world_chunk_api_world_chunks__chunk_x___chunk_z__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "chunk_x",
+      "required": true,
+      "schema": {
+       "title": "Chunk X",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "chunk_z",
+      "required": true,
+      "schema": {
+       "title": "Chunk Z",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "complexity",
+      "required": false,
+      "schema": {
+       "default": "3",
+       "title": "Complexity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seed",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "exclusiveMaximum": 2147483648,
+       "minimum": 0,
+       "title": "Seed",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorldDistrictSlice"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get World Chunk"
+   }
+  },
   "/api/world/town": {
    "get": {
     "operationId": "get_world_town_api_world_town_get",
@@ -6290,6 +7118,22 @@
        "minimum": 0,
        "title": "Seed",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "chunks",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Chunks"
       }
      }
     ],

@@ -122,7 +122,7 @@ describe('the maze rules', () => {
         add: (_: string, spec: { size: unknown }) => (sizes.push(spec.size), block),
         group: () => block,
         model: () => block,
-        surface: () => ({ ...block, entity: {} }),
+        surface: () => ({ ...block, entity: {}, dress: () => {} }),
         scatter: () => ({ moved: () => undefined }),
       }
       buildMaze(scene as unknown as BlockScene, { ...level, gate })
@@ -144,7 +144,7 @@ describe('the maze rules', () => {
     const scene = {
       add: (kind: string) => (shapes.push(kind), block),
       group: () => block,
-      surface: () => ({ ...block, entity: {} }),
+      surface: () => ({ ...block, entity: {}, dress: () => {} }),
       scatter: () => ({ moved: () => undefined }),
       model: (url: string, spec: { instead: (on: unknown) => void }) => (asked.push(url), spec.instead(block), block),
     }

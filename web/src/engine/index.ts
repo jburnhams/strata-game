@@ -11,6 +11,8 @@ export {
   type BlockShape,
   type ModelBlock,
   type Scatter,
+  type Skin,
+  type SurfaceBlock,
   type ScatterOptions,
   type ModelOptions,
   openBlockScene,
@@ -37,6 +39,9 @@ export {
 export { PhysicsStage3D, type PhysicsStage3DProps } from './PhysicsStage3D'
 export {
   type Board,
+  type Finish,
+  FINISHES,
+  type FinishLight,
   type Lamp,
   type LampOptions,
   type Loose,
@@ -56,7 +61,10 @@ export {
   canonicalToEnginePos,
   canonicalToZUpPos,
   canonicalYawToEngineDeg,
+  createFloatingOrigin,
   engineToCanonicalPos,
+  type FloatingOrigin,
+  type FloatingOriginShift,
   isPointInsideVolume,
   type UsableVolume,
   type Vec3Tuple,
@@ -85,3 +93,4 @@ export {
   type WorldSceneOptions,
 } from './world-stage'
 export { WorldStage, type WorldStageProps } from './WorldStage'
+export { type Picture, readPicture } from './picture'

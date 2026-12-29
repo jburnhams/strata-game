@@ -32,6 +32,9 @@ describe('api helpers', () => {
     expect(etchModelUrl('chair', '', '', 'red', 'oak material')).toBe(
       '/api/etch/v1/models/chair/model.glb?colour=red&material=oak+material',
     )
+    expect(etchModelUrl('townhouse', '', 'full', '', '', { walls: '#c47a5e', door: '' }, { walls: 'brick material', roof: '' })).toBe(
+      '/api/etch/v1/models/townhouse/model.glb?detail=full&colour.walls=%23c47a5e&material.walls=brick+material',
+    )
     expect(etchBaseUrl()).toBe('/api/etch')
     expect(taxonomyBaseUrl()).toBe('/api/taxonomy')
     expect(taxonomyConceptsUrl()).toBe('/api/taxonomy/v1/concepts')

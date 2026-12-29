@@ -46,6 +46,11 @@ export function late(day: Day, bell: Bell, rung: number): number {
   return roundFace > HALF / 2 ? roundFace - HALF : roundFace
 }
 
+/** Resolve a bell time into the intended half of the day when the dial hides AM/PM. */
+export function resolveBellTime(day: Day, bell: Bell, rung: number): number {
+  return day.halves ? rung : wrap(bell.answer + late(day, bell, rung), DAY)
+}
+
 export function judge(day: Day, plan: readonly number[]): number[] {
   return day.bells.map((bell, i) => late(day, bell, plan[i]!))
 }
@@ -86,14 +91,12 @@ export function looseBells(day: Day, plan: readonly number[]): number[] {
   return day.bells.map((_bell, i) => i).filter(i => misses[i]! !== 0 && slip(day, i, plan) !== 'follows a wrong one')
 }
 
-export function stepTime(current: number, deltaSteps: number, step: number, halves: boolean): number {
-  const span = halves ? DAY : HALF
-  return wrap(current + deltaSteps * step, span)
+export function stepTime(current: number, deltaSteps: number, step: number): number {
+  return wrap(current + deltaSteps * step, DAY)
 }
 
-export function jumpHour(current: number, deltaHours: number, halves: boolean): number {
-  const span = halves ? DAY : HALF
-  return wrap(current + deltaHours * 60, span)
+export function jumpHour(current: number, deltaHours: number): number {
+  return wrap(current + deltaHours * 60, DAY)
 }
 
 export function toggleHalf(current: number): number {

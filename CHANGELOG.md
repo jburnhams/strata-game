@@ -6,6 +6,45 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
 
+## 2026-12-29 (Turn the Day: luminous look and automatic AM/PM)
+
+**A dedicated lighting-focused look and smooth clock wrapping.** Asked: give Turn the Day its own more artistic look suited to sunlight and sunsets (picked `luminous`), and switch AM/PM automatically when incrementing or dragging clock hands past 12.
+
+- `web/src/engine/luminous.post.wgsl`, `web/src/engine/room.ts`, `web/src/engine/index.ts`: **new** `luminous` finish (smooth edge-aware brushwork, sun halo and 28-step radial light rays driven by `room.finishLight`, filmic rolloff, cool indigo shadows, subtle canvas weave, bloom kernel 88).
+- `web/src/town/scene.ts`, `web/src/town/sky.ts`: wire `finishLightOf` into sky/camera updates and sharpen the midday horizon gradient (`#b8dcf6`).
+- `web/src/games/turn-the-day/TurnTheDayView.tsx`: enable `finish: 'luminous'`.
+- `web/src/games/turn-the-day/ClockDial.tsx`, `web/src/games/turn-the-day/rules.ts`: wrap `stepTime` and `jumpHour` over the full 24-hour day, track continuous pointer drag angles across all step sizes (including `30m` and `60m`) so crossing 12 flips AM/PM automatically without jumping backwards, and pick the shortest path across 12 on numeral/dial clicks.
+
+## 2026-12-28 (hedge foliage texture)
+
+**The solid body under the hedge is now leaves and lumps.** Asked: you can see the underlying solid hedge; make a
+texture from our own leaf models that blends into them, and make the solid shape uneven.
+
+- The public site has the texture too: the maze's `asks` names both canopy pictures, and `publish.py` publishes them
+  with their leaves' licences.
+- `web/src/games/treasure-maze/hedge.ts`, `hedge-shape.ts`: the body takes Etch's foliage texture and normal map once
+  they arrive (plain dark green until then, or without them); it is lumpy, bulges in and out, and the sprigs follow it.
+- `web/src/engine/`: `MeshData.uvs`, `surface(...).dress(mesh, skin)`, **new** `picture.ts`.
+- `web/src/api.ts`, `src/strata_game/server/app.py`: `/api/etch/v1/canopy.png`, proxied to Etch (needs an Etch with
+  `generators/canopy.py`).
+- `web/openapi.json`, `web/src/api.generated.ts`, tests; `docs/screenshots/hedge-texture*.png`.
+- Not in the static edition, which does not publish the maze's Etch hedge models either.
+
+## 2026-12-29 (Market World W2b & W4: districts, unified floorplans, chunking, and game links)
+
+**Market Town grows to three districts (`112 × 80 m`) with unified floorplans, sparse chunking, per-part Etch overrides, and all seven arcade games linked.**
+
+- `pyproject.toml`, `uv.lock`: bump `strata-python[db]>=1.10.0,<2` for `model3d.floorplan` and `TownDocument` chunking.
+- `src/strata_game/world.py`, `src/strata_game/server/app.py`: expand Market Town symmetrically across `market_square`, `east_quarter`, and `riverside_park` (16 buildings incl. `market_stall`, enterable `theatre`, `house_44`/`house_45`, `freight_depot`, `boathouse`, `bandstand`, plus `hedgerow` props) with per-part `part_colours`/`part_materials`; migrate all 6 enterable interiors onto `rectangular_floorplan` (emitting `is_lintel`/`is_sill`, `openings`, `portals`); link all 7 arcade games via `game_slug`; add `?chunks=` and `GET /api/world/chunks/{cx}/{cz}`.
+- `web/src/engine/frames.ts`, `web/src/engine/index.ts`: add `createFloatingOrigin(thresholdM = 48)`.
+- `web/src/engine/lod.ts`: handle synchronous `onLoad` callbacks during model creation without throwing on uninitialized state.
+- `web/src/api.ts`: add optional `partMaterials` on `etchModelUrl` and export `WorldDistrictSummary`.
+- `web/src/town/scene.ts`: share `createLodController` in *Turn the Day* for plain props (`duck`, `oak`, `owl`, `ferry`), keep buildings and non-LOD props unqualified, and update `townUrls` + `web/publish.json` to match.
+- `web/src/games/world-explorer/{navigation.ts,scene-builder.ts,WorldExplorerView.tsx}`: widen Bird's Eye bounds (`84 m`), add district focus/filtering, chunk group visibility + pick-target filtering + floating-origin recentering, glazing panes & door threshold strips from `openings`, non-blocking `/api/taxonomy/v1/find` concept notes, `format.integer` chunk readout, and dynamic `Play ${game.title}` links from `GAMES`.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/{worldFixtures.json,handlers.ts}`: regenerated for the new endpoints and districts, with seed validation and recomputed district summaries in chunk mocks.
+- `docs/overview.md`: update Market Town dimensions, districts, and game-link summary.
+- `docs/world-plan.md`, `README.md`, tests: update W2b & W4 progress and add unit/integration coverage.
+
 ## 2026-12-29 (Cube Cakes: customers walk in)
 
 **Somebody is ordering.** Asked: customers walking in, the customer at the head of the mouse queue.

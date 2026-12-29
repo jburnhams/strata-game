@@ -1,5 +1,6 @@
 import type {
   WorldDistrictSlice,
+  WorldDistrictSummary,
   WorldFurniture,
   WorldInteriorPayload,
   WorldItemInstance,
@@ -62,7 +63,7 @@ export type ContainerEvaluation = {
 }
 
 export const BIRDS_EYE_MIN_DIST = 8
-export const BIRDS_EYE_MAX_DIST = 64
+export const BIRDS_EYE_MAX_DIST = 84
 export const STREET_DROP_THRESHOLD = 10.5
 const DEG = Math.PI / 180
 const PLAYER_RADIUS = 0.45
@@ -106,8 +107,8 @@ export function orbitBirdsEye(state: BirdsEyeState, dx: number, dy: number): Bir
 export function panBirdsEye(state: BirdsEyeState, dx: number, dz: number): BirdsEyeState {
   return {
     ...state,
-    focusX: clamp(state.focusX + dx, -28, 28),
-    focusZ: clamp(state.focusZ + dz, -28, 28),
+    focusX: clamp(state.focusX + dx, -52, 52),
+    focusZ: clamp(state.focusZ + dz, -36, 36),
   }
 }
 
@@ -127,6 +128,32 @@ export function focusOnBuilding(state: BirdsEyeState, building: WorldPlacedBuild
     distance: Math.min(state.distance, 20),
     pitchDeg: clamp(state.pitchDeg, 26, 48),
   }
+}
+
+export function focusOnDistrict(state: BirdsEyeState, district: WorldDistrictSummary): BirdsEyeState {
+  return {
+    ...state,
+    focusX: district.center_x,
+    focusZ: district.center_z,
+    distance: 44,
+    pitchDeg: clamp(state.pitchDeg, 32, 52),
+  }
+}
+
+export function chunkKey(cx: number, cz: number): string {
+  return `${cx},${cz}`
+}
+
+export function activeChunkKeysForCamera(x: number, z: number, radiusChunks = 2, chunkSizeM = 32): Set<string> {
+  const cx0 = Math.floor(x / chunkSizeM)
+  const cz0 = Math.floor(z / chunkSizeM)
+  const keys = new Set<string>()
+  for (let cx = cx0 - radiusChunks; cx <= cx0 + radiusChunks; cx++) {
+    for (let cz = cz0 - radiusChunks; cz <= cz0 + radiusChunks; cz++) {
+      keys.add(chunkKey(cx, cz))
+    }
+  }
+  return keys
 }
 
 /** Rotate a building's local footprint `(width_m, depth_m)` by multiples of 90° (or general yaw AABB). */
@@ -292,7 +319,7 @@ function isInteriorBlocked(x: number, z: number, payload: WorldInteriorPayload):
   if (Math.abs(x) > halfW || Math.abs(z) > halfD) return true
   for (const w of payload.walls) {
     // Skip overhead doorway lintels so players can walk cleanly between rooms.
-    if (w.y - w.height_m * 0.5 >= PLAYER_HEIGHT) continue
+    if (w.is_lintel || w.y - w.height_m * 0.5 >= PLAYER_HEIGHT) continue
     if (Math.abs(x - w.x) < w.width_m * 0.5 + 0.25 && Math.abs(z - w.z) < w.depth_m * 0.5 + 0.25) return true
   }
   return false

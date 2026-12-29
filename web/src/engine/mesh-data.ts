@@ -7,6 +7,8 @@ export type MeshData = {
   /** Four to a vertex, linear light. */
   readonly colours: Float32Array
   readonly indices: Uint32Array
+  /** Two to a vertex: where on a texture, 1 being once across it. */
+  readonly uvs?: Float32Array
 }
 
 type Gltf = {
