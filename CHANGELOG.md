@@ -10,6 +10,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `ShelfScreen.tsx` takes the public shelf's order, words and drafts from `static/shelf.ts`, then Physics Playground 3D and Market World under "Only at home". Players and family bests stay below.
 - `src/strata_game/server/app.py`: **new** `/api/cards/{slug}.mp4` beside the `.jpg`; `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `tests/unit/test_server.py`.
 
+## 2026-12-29 (Words for a game world)
+
+**The world's words are agreed, and the plan says where a world is kept.** Asked: "get the world terms right first", with the layout and dimensions in strata-taxonomy and OpenUSD built here.
+
+- `AGENTS.md`: use the `world` glossary's words, with the lookup script pinned to a reviewed revision. `docs/world-plan.md`: who keeps a world's data. No code changes.
+
 ## 2026-12-29 (Market World: Etch texture budget and normalization wiring)
 
 **Forwards Etch's on-demand `?normalize=` and `?max_texture=` parameters through `strata-game` and wires texture budgets into Market World.**
