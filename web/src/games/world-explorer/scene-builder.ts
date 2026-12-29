@@ -13,21 +13,26 @@ import {
   canonicalAxisToEngine,
   canonicalToEnginePos,
   canonicalYawToEngineDeg,
+  createFloatingOrigin,
   createLodController,
   type DetailLevel,
+  engineToCanonicalPos,
+  type FloatingOriginShift,
   type Lamp,
   lowSpec,
   type Vec3Tuple,
   type WorldScene,
 } from '../../engine'
 import { createSkyRig, dayAt, type DayLight, type SkyLocation } from '../../town'
+import { activeChunkKeysForCamera, chunkKey, type ExplorerMode } from './navigation'
 
 // Builds Market World exteriors (full Etch GLBs up close, distance-based coarse LODs afar, shared UK sky)
 // and lazy-loaded interiors on `WorldScene`. All canonical RH Y-up coordinates pass through `frames.ts`.
 
 export type ExteriorSceneController = {
   readonly applySky: (minutes: number, location: SkyLocation) => DayLight
-  readonly stepFrame: () => void
+  readonly stepFrame: (mode?: ExplorerMode) => FloatingOriginShift
+  readonly originOffset: () => Vec3Tuple
   readonly dispose: () => void
 }
 
@@ -99,6 +104,8 @@ function addPropStandIn(scene: WorldScene, prop: WorldPlacedProp, on: Block, lam
     scene.add('post', { on, at: [0, 1.0, 0], size: [0.45, 1.4, 0.45], colour: '#c5bfb3' })
   } else if (prop.prop_type === 'bollard') {
     scene.add('post', { on, at: [0, 0.46, 0], size: [0.24, 0.92, 0.24], colour: '#2d3138' })
+  } else if (prop.prop_type === 'hedgerow') {
+    scene.add('box', { on, at: [0, 0.64, 0], size: [2.85, 1.28, 0.66], colour: '#3e6e36' })
   } else {
     scene.add('post', { on, at: [0, 0.75, 0], size: [0.48, 1.5, 0.48], colour: '#bc2828' })
   }
@@ -109,16 +116,50 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   scene.clearPickTargets()
   const finest: DetailLevel = lowSpec() ? 'medium' : 'full'
   const lod = createLodController(scene)
-  const lamps: Lamp[] = []
+  const origin = createFloatingOrigin(48)
+  const worldRoot = scene.group()
+  const chunkGroups = new Map<string, Block>()
+  const lamps: { lamp: Lamp; base: Vec3Tuple }[] = []
   const lampBulbs: Block[] = []
+  const pickBases: { id: string; center: Vec3Tuple; size: Vec3Tuple }[] = []
   let currentMinutes = 660
   let turnHands = (_minutes: number) => {}
+  const chunkSize = slice.chunk_size_m
+
+  const chunkParent = (x: number, z: number): Block => {
+    const key = chunkKey(Math.floor(x / chunkSize), Math.floor(z / chunkSize))
+    let group = chunkGroups.get(key)
+    if (!group) {
+      group = scene.group(worldRoot)
+      chunkGroups.set(key, group)
+    }
+    return group
+  }
+
+  const registerTargets = (ox: number, oz: number) => {
+    scene.clearPickTargets()
+    for (const t of pickBases) {
+      scene.registerPickTarget({
+        id: t.id,
+        kind: 'building',
+        center: [t.center[0] - ox, t.center[1], t.center[2] - oz],
+        size: t.size,
+      })
+    }
+  }
+
+  const applyOrigin = (ox: number, oz: number) => {
+    worldRoot.place(-ox, 0, -oz)
+    for (const entry of lamps) entry.lamp.place(entry.base[0] - ox, entry.base[1], entry.base[2] - oz)
+    registerTargets(ox, oz)
+  }
 
   // Wide unshadowed countryside skirt so the horizon meets the sky dome cleanly.
   scene.add('box', {
+    on: worldRoot,
     colour: '#4d6a3c',
     at: [0, -0.25, 0],
-    size: [260, 0.1, 260],
+    size: [320, 0.1, 320],
     castShadows: false,
     receiveShadows: false,
   })
@@ -126,6 +167,7 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   for (const patch of slice.town.grid.patches) {
     const pos = canonicalToEnginePos([patch.x, patch.y - 0.05, patch.z])
     scene.add('box', {
+      on: worldRoot,
       at: pos,
       size: [patch.width_m, 0.1, patch.depth_m],
       colour: SURFACE_COLOURS[patch.surface]!,
@@ -137,11 +179,12 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
     const [w, h, d] = b.size_m
     const isTower = b.id === 'clock_tower'
     lod.add({
+      on: chunkParent(b.x, b.z),
       at: canonicalToEnginePos([b.x, b.y, b.z]),
       turn: canonicalYawToEngineDeg(b.yaw_deg),
       scale: meta.asset_hint.model_scale,
       supportsLod: meta.asset_hint.supports_lod,
-      urlFor: level => etchModelUrl(b.asset.etch_name!, b.asset.variant, level),
+      urlFor: level => etchModelUrl(b.asset.etch_name!, b.asset.variant, level, '', '', b.asset.part_colours, b.asset.part_materials),
       finest,
       onLoad: isTower
         ? (_level, model) => {
@@ -160,29 +203,32 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
     const rad = (b.yaw_deg * Math.PI) / 180
     const hw = w * Math.abs(Math.cos(rad)) + d * Math.abs(Math.sin(rad))
     const hd = w * Math.abs(Math.sin(rad)) + d * Math.abs(Math.cos(rad))
-    scene.registerPickTarget({
+    pickBases.push({
       id: b.id,
-      kind: 'building',
       center: canonicalToEnginePos([b.x, h * 0.5, b.z]),
       size: [hw, h + 1.5, hd],
     })
   }
+  registerTargets(0, 0)
 
   for (const prop of slice.town.props) {
     const hint = slice.prop_hints[prop.prop_type]!
     const sizeScale = prop.prop_type === 'tree' ? prop.size_m[1] / 5.0 : prop.prop_type === 'bush' ? prop.size_m[1] / 1.1 : 1
     const base = canonicalToEnginePos([prop.x, prop.y, prop.z])
     lod.add({
+      on: chunkParent(prop.x, prop.z),
       at: base,
       turn: canonicalYawToEngineDeg(prop.yaw_deg),
       scale: hint.model_scale * sizeScale,
       supportsLod: hint.supports_lod,
-      urlFor: level => etchModelUrl(prop.asset!.etch_name!, prop.asset!.variant, level),
+      urlFor: level =>
+        etchModelUrl(prop.asset!.etch_name!, prop.asset!.variant, level, '', '', prop.asset!.part_colours, prop.asset!.part_materials),
       finest,
       instead: on => addPropStandIn(scene, prop, on, lampBulbs),
     })
     if (prop.prop_type === 'lamp') {
-      lamps.push(scene.lamp({ at: [base[0], 3.3, base[2]], colour: '#ffcf7a', strength: 0, reach: 14 }))
+      const basePos: Vec3Tuple = [base[0], 3.3, base[2]]
+      lamps.push({ lamp: scene.lamp({ at: basePos, colour: '#ffcf7a', strength: 0, reach: 14 }), base: basePos })
     }
   }
 
@@ -205,20 +251,34 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
         groundColour: light.groundColour,
       })
       skyRig.update(light, scene.cameraEye())
-      for (const lamp of lamps) lamp.shine(light.lampGlow * 18)
+      for (const entry of lamps) entry.lamp.shine(light.lampGlow * 18)
       const bulbScale = 0.9 + light.lampGlow * 0.45
       for (const bulb of lampBulbs) bulb.scale(bulbScale, bulbScale, bulbScale)
       turnHands(light.minutes)
       return light
     },
-    stepFrame: () => {
-      const eye = scene.cameraEye()
-      if (lastLight) skyRig.update(lastLight, eye)
-      lod.update(eye)
+    stepFrame: mode => {
+      const camLocal = scene.cameraEye()
+      const [ox, , oz] = origin.origin()
+      const worldEye: Vec3Tuple = [camLocal[0] + ox, camLocal[1], camLocal[2] + oz]
+      const shift: FloatingOriginShift =
+        mode === 'street' ? origin.recenter(worldEye) : { shifted: false, origin: [ox, 0, oz], delta: [0, 0, 0] }
+      if (shift.shifted) applyOrigin(shift.origin[0], shift.origin[2])
+      if (lastLight) skyRig.update(lastLight, camLocal)
+      if (mode === 'street') {
+        const canonEye = engineToCanonicalPos(worldEye)
+        const visibleKeys = activeChunkKeysForCamera(canonEye[0], canonEye[2], 2, chunkSize)
+        for (const [key, group] of chunkGroups) group.visible(visibleKeys.has(key))
+      } else {
+        for (const group of chunkGroups.values()) group.visible(true)
+      }
+      lod.update(worldEye)
+      return shift
     },
+    originOffset: () => origin.origin(),
     dispose: () => {
       lod.dispose()
-      for (const lamp of lamps) lamp.remove()
+      for (const entry of lamps) entry.lamp.remove()
       lamps.length = 0
       skyRig.setVisible(false)
     },
@@ -341,6 +401,26 @@ export function buildBuildingInterior(
       size: [wall.width_m, wall.height_m, wall.depth_m],
       colour: wall.colour,
     })
+  }
+
+  for (const op of payload.openings) {
+    if (op.kind === 'window') {
+      const isX = op.width_m > op.depth_m
+      scene.add('box', {
+        at: canonicalToEnginePos([op.x, op.y, op.z]),
+        size: [isX ? op.width_m : 0.04, op.height_m, isX ? 0.04 : op.depth_m],
+        colour: '#b8dcf0',
+        solid: 0.35,
+        castShadows: false,
+      })
+    } else {
+      scene.add('box', {
+        at: canonicalToEnginePos([op.x, 0.015, op.z]),
+        size: [op.width_m, 0.03, Math.max(op.depth_m, 0.22)],
+        colour: '#70523a',
+        castShadows: false,
+      })
+    }
   }
 
   // Visual exit mat + pick target on the front door (+Z).

@@ -8,6 +8,7 @@ import {
   canonicalToZUpPos,
   canonicalYawToEngineDeg,
   chooseDetailLevel,
+  createFloatingOrigin,
   createLodController,
   engineToCanonicalPos,
   intersectRayAabb,
@@ -17,17 +18,20 @@ import {
   zUpToCanonicalPos,
 } from '../../src/engine'
 import {
+  activeChunkKeysForCamera,
   BIRDS_EYE_MAX_DIST,
   BIRDS_EYE_MIN_DIST,
   birdsEyeCameraPose,
   buildingFootprintHalfExtents,
   cameraPoseToEngine,
+  chunkKey,
   currentRoomOf,
   enterBuildingState,
   evaluateContainerState,
   findPath,
   findWorldPath,
   focusOnBuilding,
+  focusOnDistrict,
   formatMinutes,
   initialBirdsEye,
   interiorCameraPose,
@@ -54,6 +58,7 @@ const house43 = worldFixtures.interiors.house_43 as unknown as WorldInteriorPayl
 const cottage1 = worldFixtures.interiors.cottage_1 as unknown as WorldInteriorPayload
 const potionShop = worldFixtures.interiors.potion_shop as unknown as WorldInteriorPayload
 const bakery = worldFixtures.interiors.bakery as unknown as WorldInteriorPayload
+const theatre = worldFixtures.interiors.theatre as unknown as WorldInteriorPayload
 
 const stubNodeDom = () => {
   vi.stubGlobal('document', {
@@ -83,6 +88,16 @@ describe('frames', () => {
     expect(isPointInsideVolume([0.4, 0.22, 0], vol)).toBe(false)
     expect(isPointInsideVolume([0, 0.1, 0], vol)).toBe(false)
     expect(isPointInsideVolume([0, 0.22, 0.3], vol)).toBe(false)
+  })
+
+  it('recenters floating origin only past threshold and converts world <-> local cleanly', () => {
+    const fo = createFloatingOrigin(48)
+    expect(fo.origin()).toEqual([0, 0, 0])
+    expect(fo.recenter([10, 0, 10])).toEqual({ shifted: false, origin: [0, 0, 0], delta: [0, 0, 0] })
+    const shift = fo.recenter([52, 0, 18])
+    expect(shift).toEqual({ shifted: true, origin: [48, 0, 16], delta: [48, 0, 16] })
+    expect(fo.toLocal([50, 1, 20])).toEqual([2, 1, 4])
+    expect(fo.toWorld([2, 1, 4])).toEqual([50, 1, 20])
   })
 })
 
@@ -245,15 +260,20 @@ describe('openWorldScene and scene-builder', () => {
     const loadSpy = vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('offline'))
     const ext = buildTownExterior(scene, ornateSlice)
     // Calling stepFrame before applySky is a safe no-op; wait for rejected GLB callbacks so lampBulbs populates before applySky.
-    ext.stepFrame()
+    ext.stepFrame('birdseye')
     await new Promise(resolve => setTimeout(resolve, 20))
     const night = ext.applySky(60, SKY_PRESETS.winter)
     expect(night.lampGlow).toBe(1)
     const noon = ext.applySky(720, SKY_PRESETS.summer)
     expect(noon.lampGlow).toBe(0)
-    ext.stepFrame()
+    ext.stepFrame('birdseye')
+    // Move camera past threshold in street mode to trigger floating-origin shift & chunk culling.
+    scene.setCamera([-52, 1.65, 6.5], [-56, 1.65, 6.5], 58, 0)
+    const shifted = ext.stepFrame('street')
+    expect(shifted.shifted).toBe(true)
+    expect(ext.originOffset()[0]).toBeLessThan(0)
     expect(loadSpy).toHaveBeenCalled()
-    expect(scene.cameraEye()[1]).toBeCloseTo(20)
+    expect(scene.cameraEye()[1]).toBeCloseTo(1.65)
     ext.dispose()
 
     // Second pass: real GLB asset loads succeed via stubbed fetch for exterior models (including clock_tower hand turns).
@@ -268,10 +288,11 @@ describe('openWorldScene and scene-builder', () => {
     // Buildings always request `detail=full`; far props request coarse levels and upgrade up close.
     const requestedUrls = () => loadOkSpy.mock.calls.map(([arg]) => (typeof arg === 'string' ? arg : ''))
     expect(requestedUrls().some(url => url.includes('clock%20tower') && url.includes('detail=full'))).toBe(true)
+    expect(requestedUrls().some(url => url.includes('townhouse') && url.includes('material.walls=brick+material'))).toBe(true)
     expect(requestedUrls().some(url => url.includes('deciduous%20tree') && /detail=(low|tiny|speck)/.test(url))).toBe(true)
     // Move camera close to square: upgrades trees/benches toward `full`.
     scene.setCamera([0, 1.65, 2], [0, 1.65, -2], 58, 0)
-    extOk.stepFrame()
+    extOk.stepFrame('street')
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(requestedUrls().some(url => url.includes('bench') && url.includes('detail=full'))).toBe(true)
     extOk.dispose()
@@ -332,6 +353,7 @@ describe('openWorldScene and scene-builder', () => {
     await new Promise(resolve => setTimeout(resolve, 10))
     expect(requestedUrls().some(url => url.includes('bread') && url.includes('detail=full'))).toBe(true)
     buildBuildingInterior(scene, cottage1, {})
+    buildBuildingInterior(scene, theatre, {})
 
     scene.dispose()
     app.dispose()
@@ -360,8 +382,8 @@ describe('navigation pure logic', () => {
     const orbited = orbitBirdsEye(start, 40, -1000)
     expect(orbited.pitchDeg).toBe(16)
     const panned = panBirdsEye(start, 100, -100)
-    expect([panned.focusX, panned.focusZ]).toEqual([28, -28])
-    const zOut = zoomBirdsEye({ ...start, distance: 60 }, 500)
+    expect([panned.focusX, panned.focusZ]).toEqual([52, -36])
+    const zOut = zoomBirdsEye({ ...start, distance: 80 }, 500)
     expect(zOut.state.distance).toBe(BIRDS_EYE_MAX_DIST)
     expect(zOut.shouldEnterStreet).toBe(false)
     const zZero = zoomBirdsEye({ ...start, distance: 9 }, 0)
@@ -375,6 +397,14 @@ describe('navigation pure logic', () => {
     expect([focused.focusX, focused.focusZ, focused.distance]).toEqual([h42.x, h42.z, 20])
     expect(cameraPoseToEngine(birdsEyeCameraPose(focused)).at[0]).toBe(16)
     expect(buildingFootprintHalfExtents(h42)[0]).toBeCloseTo(3.2)
+
+    const eastDistrict = slice.districts.find(d => d.id === 'east_quarter')!
+    const focusedDist = focusOnDistrict(start, eastDistrict)
+    expect([focusedDist.focusX, focusedDist.focusZ, focusedDist.distance]).toEqual([eastDistrict.center_x, eastDistrict.center_z, 44])
+    expect(chunkKey(1, -1)).toBe('1,-1')
+    const active = activeChunkKeysForCamera(34, -12, 1, 32)
+    expect(active.has('1,-1')).toBe(true)
+    expect(active.has('-2,2')).toBe(false)
   })
 
   it('finds A* paths via shared town.findPath across the bridge and nearest nodes', () => {
@@ -424,8 +454,8 @@ describe('navigation pure logic', () => {
     expect(blockedWater.z).toBeLessThan(16.5)
 
     // World edge and building collision.
-    const blockedEdge = stepStreetWalk({ x: 30.9, z: 6.5, yawDeg: 90, pitchDeg: 0 }, { forward: 1, right: 0 }, 0.5, slice)
-    expect(blockedEdge.x).toBe(30.9)
+    const blockedEdge = stepStreetWalk({ x: 54.9, z: 6.5, yawDeg: 90, pitchDeg: 0 }, { forward: 1, right: 0 }, 0.5, slice)
+    expect(blockedEdge.x).toBe(54.9)
     const blockedBldg = stepStreetWalk({ x: -16, z: -7.4, yawDeg: 180, pitchDeg: 0 }, { forward: 1, right: 0 }, 0.5, slice)
     expect(blockedBldg.z).toBeGreaterThan(-7.76)
 

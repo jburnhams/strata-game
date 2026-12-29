@@ -349,6 +349,10 @@ describe('Turn the Day', () => {
       expect(hands.get('clock_pz.hour_hand')).toBe(300 - 105) // seen from the other side
       const tower = TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'clock_tower')!
       const addSpy = vi.spyOn(room, 'add')
+      const origLocation = globalThis.location
+      vi.stubGlobal('location', { search: '?quality=low' })
+      openTown(room, TURN_THE_DAY_TOWN, 1)
+      vi.stubGlobal('location', origLocation)
       const stage = openTown(room, TURN_THE_DAY_TOWN, 1)
       const afterSync = addSpy.mock.calls.length
       await fresh.app.start()

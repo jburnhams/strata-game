@@ -2,6 +2,19 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (Market World W2b & W4: districts, unified floorplans, chunking, and game links)
+
+**Market Town grows to three districts (`112 × 80 m`) with unified floorplans, sparse chunking, per-part Etch overrides, and all seven arcade games linked.**
+
+- `pyproject.toml`, `uv.lock`: bump `strata-python[db]>=1.10.0,<2` for `model3d.floorplan` and `TownDocument` chunking.
+- `src/strata_game/world.py`, `src/strata_game/server/app.py`: expand Market Town symmetrically across `market_square`, `east_quarter`, and `riverside_park` (16 buildings incl. `market_stall`, enterable `theatre`, `house_44`/`house_45`, `freight_depot`, `boathouse`, `bandstand`, plus `hedgerow` props) with per-part `part_colours`/`part_materials`; migrate all 6 enterable interiors onto `rectangular_floorplan` (emitting `is_lintel`/`is_sill`, `openings`, `portals`); link all 7 arcade games via `game_slug`; add `?chunks=` and `GET /api/world/chunks/{cx}/{cz}`.
+- `web/src/engine/frames.ts`, `web/src/engine/index.ts`: add `createFloatingOrigin(thresholdM = 48)`.
+- `web/src/api.ts`: add optional `partMaterials` on `etchModelUrl` and export `WorldDistrictSummary`.
+- `web/src/town/scene.ts`: share `createLodController` in *Turn the Day* for plain props (`duck`, `oak`, `owl`, `ferry`), keep buildings and non-LOD props unqualified, and update `townUrls` + `web/publish.json` to match.
+- `web/src/games/world-explorer/{navigation.ts,scene-builder.ts,WorldExplorerView.tsx}`: widen Bird's Eye bounds (`84 m`), add district focus/filtering, chunk group visibility + floating-origin recentering, glazing panes & door threshold strips from `openings`, non-blocking `/api/taxonomy/v1/find` concept notes, and dynamic `Play ${game.title}` links from `GAMES`.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/{worldFixtures.json,handlers.ts}`: regenerated for the new endpoints and districts.
+- `docs/world-plan.md`, `README.md`, tests: check off W2b & W4 and add unit/integration coverage.
+
 ## 2026-12-29 (Cube Cakes: customers walk in)
 
 **Somebody is ordering.** Asked: customers walking in, the customer at the head of the mouse queue.

@@ -80,7 +80,9 @@ export const paths = {
   taxonomyMaterials: '/api/taxonomy/v1/materials',
   taxonomyConceptMaterials: '/api/taxonomy/v1/concepts/:id/materials',
   taxonomyWorldGaps: '/api/taxonomy/v1/world/gaps',
+  taxonomyFind: '/api/taxonomy/v1/find',
   worldTown: '/api/world/town',
+  worldChunk: '/api/world/chunks/:cx/:cz',
   worldInterior: '/api/world/buildings/:buildingId/interior',
 } as const
 
@@ -329,6 +331,12 @@ export const handlers = [
   }),
   http.get(at(paths.taxonomyConceptMaterials), () => HttpResponse.json({ main: TAXONOMY_MATERIAL_FIXTURES, parts: {} })),
   http.get(at(paths.taxonomyWorldGaps), () => HttpResponse.json(TAXONOMY_WORLD_GAPS_FIXTURE)),
+  http.get(at(paths.taxonomyFind), ({ request }) => {
+    const name = (new URL(request.url).searchParams.get('name') ?? '').trim().toLowerCase()
+    const match = TAXONOMY_CONCEPT_FIXTURES.find(c => c.name.toLowerCase() === name || c.heading.toLowerCase() === name)
+    if (!match) return refused(`No concept named '${name}'.`, 404)
+    return HttpResponse.json(match)
+  }),
   http.get(at(paths.worldTown), ({ request }) => {
     const asked = new URL(request.url).searchParams
     const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
@@ -336,11 +344,28 @@ export const handlers = [
     const seed = Number(said)
     if (!/^\d+$/.test(said) || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
-    const towns = worldFixtures.towns as Record<string, { town: object }>
+    const towns = worldFixtures.towns as Record<string, Record<string, unknown> & { town: Record<string, unknown> }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
-    // The seed is told back, though the town drawn is always the one made with 0.
     const town = towns[key]!
+    const chunksRaw = asked.get('chunks')
+    if (chunksRaw !== null) {
+      const parsed = parseMockChunks(chunksRaw)
+      if (!parsed) return refused(`Invalid chunks '${chunksRaw}'; expected 'cx,cz' pairs separated by ';'.`, 400)
+      return HttpResponse.json(sliceMockTown({ ...town, seed, town: { ...town.town, seed } }, parsed))
+    }
+    // The seed is told back, though the town drawn is always the one made with 0.
     return HttpResponse.json({ ...town, seed, town: { ...town.town, seed } })
+  }),
+  http.get(at(paths.worldChunk), ({ params, request }) => {
+    const cx = Number(params.cx)
+    const cz = Number(params.cz)
+    if (!Number.isInteger(cx) || !Number.isInteger(cz)) return refused('Chunk coordinates must be integers.', 422)
+    const asked = new URL(request.url).searchParams
+    const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
+    const key = COMPLEXITY_BY_NAME[raw] ?? raw
+    const towns = worldFixtures.towns as Record<string, Record<string, unknown> & { town: Record<string, unknown> }>
+    if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
+    return HttpResponse.json(sliceMockTown(towns[key]!, [[cx, cz]]))
   }),
   http.get(at(paths.worldInterior), ({ params }) => {
     const id = String(params.buildingId)
@@ -358,6 +383,43 @@ const COMPLEXITY_BY_NAME: Readonly<Record<string, string>> = {
   detailed: '3',
   ornate: '4',
   showcase: '5',
+}
+
+function parseMockChunks(raw: string): [number, number][] | null {
+  const text = raw.trim()
+  if (!text) return null
+  const out: [number, number][] = []
+  for (const part of text.split(';')) {
+    const pair = part.split(',').map(s => s.trim())
+    if (pair.length !== 2 || !/^-?\d+$/.test(pair[0]!) || !/^-?\d+$/.test(pair[1]!)) return null
+    out.push([Number(pair[0]), Number(pair[1])])
+  }
+  return out
+}
+
+function sliceMockTown(slice: Record<string, unknown> & { town: Record<string, unknown> }, coords: readonly (readonly [number, number])[]) {
+  const size = Number(slice.chunk_size_m ?? 32)
+  const wanted = new Set(coords.map(([x, z]) => `${x},${z}`))
+  const inChunk = (x: number, z: number) => wanted.has(`${Math.floor(x / size)},${Math.floor(z / size)}`)
+  const town = slice.town
+  const buildings = (town.buildings as { id: string; x: number; z: number }[]).filter(b => inChunk(b.x, b.z))
+  const keptIds = new Set(buildings.map(b => b.id))
+  const props = (town.props as { x: number; z: number }[]).filter(p => inChunk(p.x, p.z))
+  const metaAll = slice.buildings_meta as Record<string, unknown>
+  const buildings_meta = Object.fromEntries(Object.entries(metaAll).filter(([id]) => keptIds.has(id)))
+  const chunks = ((slice.chunks as { chunk_x: number; chunk_z: number }[] | undefined) ?? []).filter(c =>
+    wanted.has(`${c.chunk_x},${c.chunk_z}`),
+  )
+  const districts = ((slice.districts as { building_ids: string[] }[] | undefined) ?? [])
+    .map(d => ({ ...d, building_ids: d.building_ids.filter(id => keptIds.has(id)) }))
+    .filter(d => d.building_ids.length > 0)
+  return {
+    ...slice,
+    town: { ...town, buildings, props },
+    buildings_meta,
+    chunks,
+    districts,
+  }
 }
 
 export const worldTownError = http.get(at(paths.worldTown), down)
