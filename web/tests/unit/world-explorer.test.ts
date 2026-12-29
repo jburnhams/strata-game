@@ -1,6 +1,6 @@
 import { createApp, createManualClock, MODEL_ASSET_TYPE, type ModelAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { WorldDistrictSlice, WorldInteriorPayload } from '../../src/api'
+import { etchInstanceUrl, etchModelUrl, type WorldDistrictSlice, type WorldInteriorPayload } from '../../src/api'
 import {
   canonicalAxisToEngine,
   canonicalHingeLimitsToEngine,
@@ -47,10 +47,11 @@ import {
   streetStartState,
   zoomBirdsEye,
 } from '../../src/games/world-explorer/navigation'
-import { buildBuildingInterior, buildTownExterior } from '../../src/games/world-explorer/scene-builder'
+import { buildBuildingInterior, buildTownExterior, etchGlbBudget } from '../../src/games/world-explorer/scene-builder'
 import worldFixtures from '../../src/mocks/worldFixtures.json'
 import { SKY_PRESETS } from '../../src/town'
 
+const simpleSlice = worldFixtures.towns['1'] as unknown as WorldDistrictSlice
 const slice = worldFixtures.town as unknown as WorldDistrictSlice
 const ornateSlice = worldFixtures.towns['4'] as unknown as WorldDistrictSlice
 const house42 = worldFixtures.interiors.house_42 as unknown as WorldInteriorPayload
@@ -342,15 +343,49 @@ describe('openWorldScene and scene-builder', () => {
     await new Promise(resolve => setTimeout(resolve, 20))
     // Buildings always request `detail=full`; far props request coarse levels and upgrade up close.
     const requestedUrls = () => loadOkSpy.mock.calls.map(([arg]) => (typeof arg === 'string' ? arg : ''))
-    expect(requestedUrls().some(url => url.includes('clock%20tower') && url.includes('detail=full'))).toBe(true)
+    expect(
+      requestedUrls().some(
+        url => url.includes('clock%20tower') && url.includes('detail=full') && url.includes('normalize=true&max_texture=512'),
+      ),
+    ).toBe(true)
     expect(requestedUrls().some(url => url.includes('townhouse') && url.includes('material.walls=brick+material'))).toBe(true)
-    expect(requestedUrls().some(url => url.includes('deciduous%20tree') && /detail=(low|tiny|speck)/.test(url))).toBe(true)
+    expect(
+      requestedUrls().some(
+        url => url.includes('deciduous%20tree') && /detail=(low|tiny|speck)/.test(url) && url.includes('normalize=true&max_texture=256'),
+      ),
+    ).toBe(true)
     // Move camera close to square: upgrades trees/benches toward `full`.
     scene.setCamera([0, 1.65, 2], [0, 1.65, -2], 58, 0)
     extOk.stepFrame('street')
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(requestedUrls().some(url => url.includes('bench') && url.includes('detail=full'))).toBe(true)
     extOk.dispose()
+
+    // Simple tier caps exterior GLB textures to 128px; Ornate keeps full-detail buildings un-capped while capping coarse LODs.
+    const beforeSimple = loadOkSpy.mock.calls.length
+    const extSimple = buildTownExterior(scene, simpleSlice)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    const simpleUrls = requestedUrls().slice(beforeSimple)
+    expect(simpleUrls.some(url => url.includes('clock%20tower') && url.includes('normalize=true&max_texture=128'))).toBe(true)
+    extSimple.dispose()
+
+    scene.setCamera([0, 28, 42], [0, 2, 0], 46, 0)
+    const beforeOrnate = loadOkSpy.mock.calls.length
+    const extOrnate = buildTownExterior(scene, ornateSlice)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    const ornateUrls = requestedUrls().slice(beforeOrnate)
+    expect(
+      ornateUrls.some(
+        url => url.includes('clock%20tower') && url.includes('detail=full') && !url.includes('max_texture') && !url.includes('normalize'),
+      ),
+    ).toBe(true)
+    expect(
+      ornateUrls.some(
+        url =>
+          url.includes('deciduous%20tree') && /detail=(medium|low|tiny|speck)/.test(url) && url.includes('normalize=true&max_texture=512'),
+      ),
+    ).toBe(true)
+    extOrnate.dispose()
     scene.clear()
 
     // Smooth camera glide + snap.
@@ -411,14 +446,53 @@ describe('openWorldScene and scene-builder', () => {
     expect(addSpy.mock.calls.some(([, opts]) => opts.colour === '#5f9a61')).toBe(true)
     expect(potionShop.items.find(i => i.instance_id.includes('cactus'))!.asset_hint.colour).toBe('')
     addSpy.mockRestore()
+    const beforeBakery = loadOkSpy.mock.calls.length
     buildBuildingInterior(scene, bakery, {})
     await new Promise(resolve => setTimeout(resolve, 10))
-    expect(requestedUrls().some(url => url.includes('bread') && url.includes('detail=full'))).toBe(true)
+    const bakeryUrls = requestedUrls().slice(beforeBakery)
+    expect(bakeryUrls.some(url => url.includes('bread') && url.includes('detail=full') && !url.includes('max_texture'))).toBe(true)
+    const beforeSimpleBakery = loadOkSpy.mock.calls.length
+    buildBuildingInterior(scene, bakery, {}, 1)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    const simpleBakeryUrls = requestedUrls().slice(beforeSimpleBakery)
+    expect(
+      simpleBakeryUrls.some(url => url.includes('bread') && url.includes('detail=full') && url.includes('normalize=true&max_texture=256')),
+    ).toBe(true)
     buildBuildingInterior(scene, cottage1, {})
     buildBuildingInterior(scene, theatre, {})
 
     scene.dispose()
     app.dispose()
+  })
+
+  it('computes Etch GLB texture budgets and encodes normalize/max_texture query parameters', () => {
+    expect(etchGlbBudget(1, 'full', false, 'exterior')).toEqual({ normalize: true, maxTexture: 128 })
+    expect(etchGlbBudget(1, 'full', false, 'interior')).toEqual({ normalize: true, maxTexture: 256 })
+    expect(etchGlbBudget(1, 'medium', true)).toEqual({ normalize: true, maxTexture: 128 })
+    expect(etchGlbBudget(2, 'full', true, 'exterior')).toEqual({ normalize: true, maxTexture: 256 })
+    expect(etchGlbBudget(2, 'medium', true, 'exterior')).toEqual({ normalize: true, maxTexture: 128 })
+    expect(etchGlbBudget(2, 'full', true, 'interior')).toEqual({ normalize: true, maxTexture: 256 })
+    expect(etchGlbBudget(2, 'full', false, 'exterior')).toEqual({ normalize: true, maxTexture: 512 })
+    expect(etchGlbBudget(2, 'medium', false, 'exterior')).toEqual({ normalize: true, maxTexture: 256 })
+    expect(etchGlbBudget(3, 'full', true, 'exterior')).toEqual({ normalize: true, maxTexture: 256 })
+    expect(etchGlbBudget(3, 'medium', true, 'exterior')).toEqual({ normalize: true, maxTexture: 128 })
+    expect(etchGlbBudget(3, 'full', true, 'interior')).toEqual({ normalize: true, maxTexture: 512 })
+    expect(etchGlbBudget(4, 'full', true, 'exterior')).toEqual({ normalize: true, maxTexture: 512 })
+    expect(etchGlbBudget(5, 'low', true, 'exterior')).toEqual({ normalize: true, maxTexture: 256 })
+    expect(etchGlbBudget(3, 'full', false, 'interior')).toEqual({})
+    expect(etchGlbBudget(4, 'full', false, 'exterior')).toEqual({})
+    expect(etchGlbBudget(4, 'medium', false, 'exterior')).toEqual({ normalize: true, maxTexture: 512 })
+    expect(etchGlbBudget(3, 'full', false, 'exterior')).toEqual({ normalize: true, maxTexture: 512 })
+    expect(etchGlbBudget(3, 'medium', false, 'exterior')).toEqual({ normalize: true, maxTexture: 256 })
+
+    expect(etchModelUrl('clock tower', '', 'full', '', '', {}, {}, { normalize: true, maxTexture: 256 })).toContain(
+      'detail=full&normalize=true&max_texture=256',
+    )
+    expect(etchModelUrl('clock tower', '', 'full')).not.toContain('max_texture')
+    expect(etchInstanceUrl(7, undefined, 'medium', { normalize: true, maxTexture: 512 })).toContain(
+      'detail=medium&normalize=true&max_texture=512',
+    )
+    expect(etchInstanceUrl(7)).not.toContain('normalize')
   })
 
   it('handles reduced motion and explicit sky colour cleanly', async () => {

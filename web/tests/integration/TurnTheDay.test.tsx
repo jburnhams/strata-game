@@ -8,7 +8,8 @@ import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { ClockDial } from '../../src/games/turn-the-day/ClockDial'
 import { type Day, formatClock } from '../../src/games/turn-the-day/rules'
 import { TurnTheDayView } from '../../src/games/turn-the-day/TurnTheDayView'
-import { mock, reportGoFails, startRunFails } from '../../src/mocks/handlers'
+import { mock, reportGoFails, startRunFails, worldTurnTheDaySliceError } from '../../src/mocks/handlers'
+import sliceJson from '../../src/town/turn-the-day-slice.json'
 import made from '../../src/mocks/turn-the-day-runs.json'
 import { openTown, TURN_THE_DAY_TOWN } from '../../src/town'
 import { act, openApp, screen, waitFor } from '../utils/render'
@@ -18,6 +19,7 @@ import { server } from '../utils/server'
 let app: import('@ignifx/core').App | null = null
 let clock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
 
+vi.mock('../../src/town', { spy: true })
 vi.mock('@ignifx/physics', async importOriginal => {
   const actual = await importOriginal<typeof import('@ignifx/physics')>()
   return { ...actual, physics: () => actual.physics({ wasmBinary: havokBytes() }) }
@@ -805,5 +807,41 @@ describe('Turn the Day', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('fetches the read-only Market World slice live, gates input until ready, and falls back cleanly when unreachable', async () => {
+    const liveTownName = 'Live Slice Square'
+    let releaseSlice!: () => void
+    const sliceGate = new Promise<void>(resolve => {
+      releaseSlice = resolve
+    })
+    server.use(
+      http.get('*/api/world/slices/turn-the-day', async () => {
+        await sliceGate
+        return HttpResponse.json({ ...sliceJson, town: { ...sliceJson.town, name: liveTownName } })
+      }),
+    )
+    vi.mocked(openTown).mockClear()
+    const live = renderRoutes([{ path: '/', element: <TurnTheDayView onExit={() => undefined} /> }], {
+      route: '/?player=2',
+    })
+    // While the slice fetch is pending, Free day is disabled and keyboard controls are inert.
+    fireEvent.click(await screen.findByRole('button', { name: 'Chapters' }, SLOW))
+    expect(screen.getByRole('button', { name: 'Free day' })).toBeDisabled()
+    for (const key of ['1', '2', '3', '4', '5', 'Enter']) fireEvent.keyDown(document.body, { key })
+    releaseSlice()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Free day' })).toBeEnabled(), SLOW)
+    await waitFor(() => expect(openTown).toHaveBeenCalled(), SLOW)
+    expect(vi.mocked(openTown).mock.calls[0]![1].name).toBe(liveTownName)
+    live.unmount()
+
+    server.use(worldTurnTheDaySliceError)
+    vi.mocked(openTown).mockClear()
+    renderRoutes([{ path: '/', element: <TurnTheDayView onExit={() => undefined} /> }], {
+      route: '/?player=2',
+    })
+    expect(await screen.findByRole('button', { name: 'Let’s go!' }, SLOW)).toBeInTheDocument()
+    await waitFor(() => expect(openTown).toHaveBeenCalled(), SLOW)
+    expect(vi.mocked(openTown).mock.calls[0]![1]).toBe(TURN_THE_DAY_TOWN)
   })
 })

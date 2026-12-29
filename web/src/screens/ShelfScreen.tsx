@@ -100,51 +100,55 @@ export function ShelfScreen() {
         <h2 id="games-list" className="type-heading">
           Choose a game
         </h2>
-        {SHELVES.map(shelf => (
-          <div key={shelf.heading ?? 'ready'} className="grid gap-4">
-            {shelf.heading && <h3 className="type-heading">{shelf.heading}</h3>}
-            <ShelfGrid>
-              {shelf.games.map(game => {
-                const reached = progressLoad.data?.find(found => found.game_slug === game.slug)
-                const playerQuery = activeProfile ? `&player=${activeProfile.id}` : ''
-                const address = ({ mode, pack }: LaunchAction) => `/games/${game.slug}?mode=${mode}&pack=${pack}${playerQuery}`
-                return (
-                  <ShelfCard
-                    key={game.slug}
-                    to={launchBlocked ? undefined : address(game.launchActions[0]!)}
-                    picture={cardUrl(game.slug)}
-                    video={cardVideoUrl(game.slug)}
-                    spare={etchPictureUrl(game.coverName, 128)}
-                    summary={game.summary}
-                  >
-                    {/* The picture carries the title; this says it to a screen reader. */}
-                    <h4 className="sr-only">{game.title}</h4>
-                    {reached && (
-                      <p className="type-caption">
-                        {activeProfile!.name} is at level {reached.level} of {reached.levels}: {reached.name}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      {game.launchActions.map((action, actionIndex) => {
-                        // One filled button on the screen: the first game's.
-                        const variant = game.slug === SHELF[0].slug && actionIndex === 0 ? 'default' : 'outline'
-                        return launchBlocked ? (
-                          <Button key={action.label} variant={variant} disabled>
-                            {action.label}
-                          </Button>
-                        ) : (
-                          <ButtonLink key={action.label} variant={variant} to={address(action)}>
-                            {action.label}
-                          </ButtonLink>
-                        )
-                      })}
-                    </div>
-                  </ShelfCard>
-                )
-              })}
-            </ShelfGrid>
-          </div>
-        ))}
+        {SHELVES.map(shelf => {
+          // Under the shelf's own heading where it has one, so no level is skipped.
+          const Title = shelf.heading ? 'h4' : 'h3'
+          return (
+            <div key={shelf.heading ?? 'ready'} className="grid gap-4">
+              {shelf.heading && <h3 className="type-heading">{shelf.heading}</h3>}
+              <ShelfGrid>
+                {shelf.games.map(game => {
+                  const reached = progressLoad.data?.find(found => found.game_slug === game.slug)
+                  const playerQuery = activeProfile ? `&player=${activeProfile.id}` : ''
+                  const address = ({ mode, pack }: LaunchAction) => `/games/${game.slug}?mode=${mode}&pack=${pack}${playerQuery}`
+                  return (
+                    <ShelfCard
+                      key={game.slug}
+                      to={launchBlocked ? undefined : address(game.launchActions[0]!)}
+                      picture={cardUrl(game.slug)}
+                      video={cardVideoUrl(game.slug)}
+                      spare={etchPictureUrl(game.coverName, 128)}
+                      summary={game.summary}
+                    >
+                      {/* The picture carries the title; this says it to a screen reader. */}
+                      <Title className="sr-only">{game.title}</Title>
+                      {reached && (
+                        <p className="type-caption">
+                          {activeProfile!.name} is at level {reached.level} of {reached.levels}: {reached.name}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {game.launchActions.map((action, actionIndex) => {
+                          // One filled button on the screen: the first game's.
+                          const variant = game.slug === SHELF[0].slug && actionIndex === 0 ? 'default' : 'outline'
+                          return launchBlocked ? (
+                            <Button key={action.label} variant={variant} disabled>
+                              {action.label}
+                            </Button>
+                          ) : (
+                            <ButtonLink key={action.label} variant={variant} to={address(action)}>
+                              {action.label}
+                            </ButtonLink>
+                          )
+                        })}
+                      </div>
+                    </ShelfCard>
+                  )
+                })}
+              </ShelfGrid>
+            </div>
+          )
+        })}
       </section>
 
       <section aria-labelledby="players" className="grid gap-4">

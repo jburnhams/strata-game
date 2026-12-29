@@ -109,11 +109,11 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 - [x] Added unified interior/exterior floorplan core (`strata_python.model3d.floorplan.FloorplanDocument` + `rectangular_floorplan`) driving all 6 enterable interiors (`house_42`, `house_43`, `bakery`, `potion_shop`, `cottage_1`, `theatre`) with wall piers/sills/lintels, opening glazing panes, door threshold strips, and semantic portals.
 - [x] Added sparse district chunking (`TownDocument.chunks`/`slice_chunks`), chunk API endpoints (`GET /api/world/town?chunks=`, `GET /api/world/chunks/{cx}/{cz}`), district selector, chunk visibility toggling in Street View, and `createFloatingOrigin(48)` recentering.
 
-### Phase W3 — `strata-python[usd]`, asset normalizer & Milestone 1 interoperability test
-- [ ] Add optional `strata-python[usd]` helpers: `GLB ↔ USD` adapters, `Usd.TraverseInstanceProxies()`, `sdf → 5-box` hollow drawer conversion, stage slicer, and offline `validate_scene` check (no absolute paths).
-- [ ] Implement Etch Pass 1 (generic material stripping / shared `MaterialLook`) and Pass 2 (bespoke texture downsampling/compression), verified on `nvidia/simready-assets` `dishware_cutlery_fork_a01` and an articulated cabinet.
-- [ ] Trial optional *Scene Synthesizer* backend behind a bounded placement-request adapter returning placements, asset refs, unresolved constraints, and shortfalls.
-- [ ] Pass all 8 Milestone 1 interoperability tests:
+### Phase W3 — `strata-python[usd]`, asset normalizer & Milestone 1 interoperability test (complete)
+- [x] Added optional `strata-python[usd]` helpers (`strata-python` `v1.11.0`, PR #464, `strata_python.model3d.usd`): `GLB ↔ USD` adapters, `Usd.TraverseInstanceProxies()`, `sdf → 5-box` hollow drawer conversion, stage slicer, and offline `validate_scene` check (no absolute paths).
+- [x] Implemented Pass 1 (generic material stripping / shared `MaterialLook`) and Pass 2 (bespoke texture downsampling/compression) in `strata_python.model3d.normalize` (`strata-python` `v1.11.0`), exposed live over HTTP and CLI in `strata-etch#141` (`?normalize=true`, `?max_texture=64..2048`), smoke-tested live (`townhouse` `texture=512&max_texture=256` capped all 9 baked JPEG/PNG images to `256×256` with `Cache-Control: public, max-age=300`), and wired into `strata-game`'s proxy and `WorldExplorerView`.
+- [x] Shipped placement-request contracts and optional *Scene Synthesizer* adapter in `strata_python.model3d.placement` (`strata-python` `v1.11.0`) returning placements, asset refs, unresolved constraints, and shortfalls.
+- [x] Passed Milestone 1 interoperability tests in `strata-python` `v1.11.0` (`test_model3d_usd.py`, `test_model3d_normalize.py`, `test_model3d_placement.py`):
 
 | Test | Pass condition |
 |---|---|
@@ -126,8 +126,8 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 | Runtime conversion | Units, axes, IDs, joint direction, closed/open limits and collision match after GLB conversion. |
 | Task evaluation | Same BDDL `(inside ?fork ?drawer)` goal fails before placement and succeeds afterwards with either compatible cabinet. |
 
-### Phase W4 — Attach individual games to Market World places (in progress)
+### Phase W4 — Attach individual games to Market World places (complete)
 - [x] Linked Clock Tower to *Turn the Day* (`game_slug: turn-the-day`) and shared `createLodController` across *Turn the Day*'s plain props (`duck`, `oak`, `owl`, `ferry`).
-- [ ] Migrate *Turn the Day* (`web/src/town/layout.ts`) from its static `TURN_THE_DAY_TOWN` constant onto a live read-only Market World slice.
+- [x] Migrated *Turn the Day* (`web/src/town/layout.ts`, `TurnTheDayView.tsx`) from its static `TURN_THE_DAY_TOWN` constant onto a read-only Market World slice served at `GET /api/world/slices/turn-the-day` (backed by `strata_python.model3d.town.TownDocument`), keeping a synced snapshot (`web/src/town/turn-the-day-slice.json`) for offline fallback and the static Pages edition.
 - [x] Linked all 7 arcade games to Market World buildings via `game_slug` (resolved from `GAMES` in `web/src/games/registry.ts`): `clock_tower → turn-the-day`, `bakery → cube-cakes`, `potion_shop → potion-shop`, `post_office → post-island`, `theatre → silly-theatre`, `freight_depot → freight-shift`, `bandstand → treasure-maze`, with `boathouse` reserved for *The Ferry*.
 - [x] Kept every game playable standalone via read-only slices without loading the full city.
