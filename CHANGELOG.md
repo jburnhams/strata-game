@@ -8,6 +8,22 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - `web/src/games/cube-cakes/`: the hedgehog, or the penguin when there is a box, walks in at the head of the mice; their mouth goes as the order is said; after a cake that is right they all go home with a cube each.
 
+## 2026-12-29 (the public site has what home has)
+
+**The public site gets the maze's real models, Cube Cakes, Turn the Day and Freight Shift.** Asked: the public site should be identical
+to ours.
+
+- `web/src/static/games.ts`, `shelf.ts`: both games published; the maze lists Hazel, the treats, the hedge parts (both
+  detail levels), the butterflies and the robin, which it was showing plain shapes for.
+- `bakery/`, `town/`, `games/treasure-maze/`, `games/cube-cakes/`: each says what it asks Etch for (`…Urls`).
+- Freight Shift: published, with its cargo's weights. Its models that Etch has not approved yet are listed as `wants`:
+  `publish.py` leaves out what Etch has none of, and publishes each once it is approved.
+- `publish.py`: the bundle's one world holds every game's concepts; `web/src/games/world.ts` reads it on the static site.
+- **new** `web/tests/unit/published.test.ts`: fails when a published game draws a model the bundle lacks, or when a new
+  game is neither published nor named as played at home only (Physics Playground and Market World, which need a server).
+- `web/publish.json` written again; `docs/publishing.md`.
+- `export` needs `cube-cakes`, `turn-the-day` and `freight-shift` card pictures beside the others.
+
 ## 2026-12-29 (Freight Shift: cargo and its base apart)
 
 **The depot asks Etch for each thing and the base under it separately.** Asked: the models usable in other games.

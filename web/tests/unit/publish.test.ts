@@ -20,6 +20,7 @@ describe('publish.json', () => {
             parts: 'parts' in game ? game.parts : [],
             world: 'world' in game ? game.world : [],
             asks: 'asks' in game ? game.asks : [],
+            wants: 'wants' in game ? game.wants : [],
           }
         }),
       },

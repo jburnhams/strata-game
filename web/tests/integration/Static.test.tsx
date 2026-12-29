@@ -126,7 +126,10 @@ describe('the static edition', () => {
   })
 
   it('has the maze too, from its own files', async () => {
-    server.use(http.get('*/speech.json', () => HttpResponse.json({})))
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/api/etch_*', () => new HttpResponse(null, { status: 404 })),
+    )
     const user = userEvent.setup()
     renderRoutes(edition.routes, { route: '/' })
     // The finished game is above the drafts' heading, the maze below it.
@@ -198,5 +201,43 @@ describe('the static edition', () => {
     expect(shown).toEqual(published)
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play The Silly Theatre' })).toBeInTheDocument()
+  })
+
+  it('reads how heavy the cargo is from what was published', async () => {
+    const { loadWorldCatalog } = await import('../../src/games/world')
+    server.use(http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring: [] })))
+    expect(await loadWorldCatalog()).toEqual(TAXONOMY_CONCEPT_FIXTURES)
+  })
+
+  it('breaks the lighter cargo by the weights that were published', async () => {
+    const { loadWorldCatalog } = await import('../../src/games/world')
+    const { harmOf } = await import('../../src/games/freight-shift/weights')
+    const concepts = [
+      { ...TAXONOMY_CONCEPT_FIXTURES[0]!, name: 'grand piano', world: { mass_kg: 300 } },
+      { ...TAXONOMY_CONCEPT_FIXTURES[1]!, name: 'piano bench', world: { mass_kg: 10 } },
+    ]
+    server.use(http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts, colouring: [] })))
+    const known = await loadWorldCatalog()
+    expect(harmOf(known, 'piano', 'bench')).toBe('broken')
+    expect(harmOf(known, 'bench', 'piano')).toBe('bumped')
+  })
+
+  it('fetches ahead only the wanted models that were published', async () => {
+    const manifest = (await import('../../publish.json')).default
+    const [there, gone] = manifest.games.find(game => game.slug === 'freight-shift')!.wants
+    const asked: string[] = []
+    server.use(
+      http.get('*/speech.json', () => HttpResponse.json({})),
+      http.get('*/asked.json', () => HttpResponse.json({ [there!]: api.filed(there!) })),
+      http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts: [], colouring: [] })),
+      http.get('*/api/etch_*', ({ request }) => {
+        asked.push(request.url)
+        return new HttpResponse(null, { status: 404 })
+      }),
+    )
+    renderRoutes(edition.routes, { route: '/freight-shift' })
+    await waitFor(() => expect(screen.queryByRole('meter', { name: 'Loading' })).not.toBeInTheDocument(), { timeout: 30_000 })
+    expect(asked.some(url => url.endsWith(api.filed(there!)))).toBe(true)
+    expect(asked.some(url => url.endsWith(api.filed(gone!)))).toBe(false)
   })
 })

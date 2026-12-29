@@ -10,8 +10,13 @@ export type Move = keyof typeof MOVES
 /** One for each chapter in turn, by their names in Etch. */
 export const TREATS = ['golden acorn', 'hazelnut stump', 'giant pine cone', 'walnut cake', 'berry jam', 'toadstool basket']
 
+const HAZEL = ['squirrel', 'standing'] as const
+
+/** Every model of Hazel's and of the treats. */
+export const castUrls = () => [etchModelUrl(...HAZEL), ...TREATS.map(name => etchModelUrl(name))]
+
 export function addHazel(scene: BlockScene, on: Block): Block {
-  return scene.model(etchModelUrl('squirrel', 'standing'), {
+  return scene.model(etchModelUrl(...HAZEL), {
     on,
     scale: 0.7,
     instead: block => {

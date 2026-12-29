@@ -82,6 +82,9 @@ const CUSTOMERS: readonly CustomerSpec[] = [
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
+/** The models of the queue: each customer and what they carry away. */
+export const queueUrls = () => CUSTOMERS.flatMap(spec => [etchModelUrl(spec.species, 'shopper'), etchModelUrl(spec.loaf)])
+
 export function createBakeryStage(room: Room, building: PlacedBuilding): BakeryStage {
   const bx = building.x
   // The one bakery, its front open to the square, small enough for the plot the town gives it.
