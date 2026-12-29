@@ -10,8 +10,8 @@ afterEach(() => {
 describe('ShelfScreen', () => {
   it('shows games, switches players, adds a player, and shows scores', async () => {
     const { user, router } = openApp('/')
-    expect(await screen.findByRole('heading', { level: 3, name: 'Post Island' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { level: 3, name: 'Physics Playground 3D' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 4, name: 'Post Island' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 4, name: 'Physics Playground 3D' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Drawer & Desk' })).toBeInTheDocument()
     expect(await screen.findByText('Playing as Fox.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Otter Switch to player' }))

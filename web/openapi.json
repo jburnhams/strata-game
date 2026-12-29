@@ -4659,6 +4659,46 @@
     "summary": "Get Card"
    }
   },
+  "/api/cards/{slug}.mp4": {
+   "get": {
+    "operationId": "get_card_video_api_cards__slug__mp4_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "video/mp4": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Card Video"
+   }
+  },
   "/api/etch/v1/canopy.png": {
    "get": {
     "description": "A foliage texture Etch heaps from leaf models; the first one asked for takes it some seconds.",

@@ -592,6 +592,10 @@ def test_a_card_picture_comes_from_the_apps_folder_and_nothing_else_does(client:
     cards.mkdir(parents=True)
     (cards / "post-island.jpg").write_bytes(b"picture")
     (cards.parent / "private.jpg").write_bytes(b"private")
+    (cards / "post-island.mp4").write_bytes(b"loop")
+    loop = client.get("/api/cards/post-island.mp4")
+    assert (loop.content, loop.headers["content-type"]) == (b"loop", "video/mp4")
+    assert client.get("/api/cards/potion-shop.mp4").status_code == 404
     card = client.get("/api/cards/post-island.jpg")
     assert (card.content, card.headers["content-type"]) == (b"picture", "image/jpeg")
     for slug in ("potion-shop", "..%2Fprivate", "Post%20Island", "a" * 300):
