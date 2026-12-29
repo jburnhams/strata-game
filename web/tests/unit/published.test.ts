@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import manifest from '../../publish.json'
 import { type BlockScene, openRoom, type Room } from '../../src/engine'
 import { openCakeShop, ROOM } from '../../src/games/cube-cakes/shop'
+import { openDepot } from '../../src/games/freight-shift/depot'
+import freightLevels from '../../src/games/freight-shift/levels.json'
+import type { Job } from '../../src/games/freight-shift/rules'
 import { GAMES } from '../../src/games/registry'
 import { LEVELS as MAZE_LEVELS } from '../../src/games/treasure-maze/rules'
 import { buildMaze } from '../../src/games/treasure-maze/scene'
@@ -21,7 +24,8 @@ vi.setConfig({ testTimeout: 180_000 })
 afterEach(() => vi.restoreAllMocks())
 
 const missing = (slug: string, asked: readonly string[]) => {
-  const published = new Set<string>(manifest.games.find(game => game.slug === slug)!.asks)
+  const game = manifest.games.find(one => one.slug === slug)!
+  const published = new Set<string>([...game.asks, ...('wants' in game ? (game.wants as string[]) : [])])
   const path = (url: string) => url.replace(/^https?:\/\/[^/]+/, '')
   return [...new Set(asked.map(path))].filter(url => !published.has(url))
 }
@@ -75,5 +79,14 @@ describe('the public site', () => {
     const town = await inRoom(room => void openTown(room, TURN_THE_DAY_TOWN, 1))
     expect(town.length).toBeGreaterThan(5)
     expect(missing('turn-the-day', town)).toEqual([])
+  })
+
+  it('has everything the van is loaded from', async () => {
+    const van = await inRoom(room => {
+      const depot = openDepot(room)
+      for (const job of freightLevels as unknown as Job[]) depot.welcome(job)
+    })
+    expect(van.length).toBeGreaterThan(20)
+    expect(missing('freight-shift', van)).toEqual([])
   })
 })

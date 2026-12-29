@@ -202,4 +202,10 @@ describe('the static edition', () => {
     await user.click(screen.getByRole('button', { name: 'Games' })) // one tap, with no hold
     expect(await screen.findByRole('link', { name: 'Play The Silly Theatre' })).toBeInTheDocument()
   })
+
+  it('reads how heavy the cargo is from what was published', async () => {
+    const { loadWorldCatalog } = await import('../../src/games/world')
+    server.use(http.get('*/api/theatre-world.json', () => HttpResponse.json({ concepts: TAXONOMY_CONCEPT_FIXTURES, colouring: [] })))
+    expect(await loadWorldCatalog()).toEqual(TAXONOMY_CONCEPT_FIXTURES)
+  })
 })

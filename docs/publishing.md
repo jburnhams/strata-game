@@ -24,7 +24,8 @@ The host is Cloudflare: a Worker named `strata-games` that only serves files, on
 deploying and kept out of this repository. Nothing deploys by itself. After a change merges:
 
 1. In the pull request that changes what the games use or say: `UPDATE_PUBLISH=1 npm run test:unit` in `web/` (a test
-   fails until you do), and commit `web/publish.json`.
+   fails until you do), and commit `web/publish.json`. A game's `asks` must be in Etch or the export stops; its `wants`
+   go out only if Etch has them, for models not approved yet (a republish is needed once they are).
 2. From the repository root, on a machine with Etch, strata-models, `ffmpeg` and `gh`: `./game export --release`, and
    commit `deploy/pages.json`. It refuses any asset without an open licence. Each game needs two
    files in `~/.game/cards/`: `<slug>.jpg` (1200 by 630), which the app also shows while a game loads, and `<slug>.mp4`,

@@ -3,6 +3,9 @@
 import { bakeryUrls } from '../bakery'
 import { shopUrls, soundUrls as cakeSounds } from '../games/cube-cakes/assets'
 import { LINES as CAKE_LINES, PARTS as CAKE_PARTS } from '../games/cube-cakes/voice'
+import { freightUrls, soundUrls as vanSounds } from '../games/freight-shift/assets'
+import { LINES as VAN_LINES, PARTS as VAN_PARTS } from '../games/freight-shift/voice'
+import { REAL } from '../games/freight-shift/weights'
 import { BIRD_MODELS, MODELS, PAINTED, SOUND_IDS } from '../games/post-island/assets'
 import { LINES } from '../games/post-island/words'
 import { soundUrls as potionSounds } from '../games/potion-shop/assets'
@@ -82,5 +85,17 @@ export const PUBLISHED = [
       ]),
     ],
     asks: [...new Set([...townUrls(TURN_THE_DAY_TOWN), ...bakeryUrls(), ...Object.values(clockSounds())])],
+  },
+  {
+    ...SHELF[6],
+    models: [],
+    painted: [],
+    sounds: [],
+    lines: [...new Set([...VAN_LINES, ...VAN_PARTS])],
+    // How heavy each piece is, which decides what a bump breaks.
+    world: [...new Set(Object.values(REAL))],
+    asks: [...new Set(Object.values(vanSounds()))],
+    // Not all approved in Etch yet: each goes out once it is, and until then is a plain shape, as at home.
+    wants: freightUrls(),
   },
 ] as const

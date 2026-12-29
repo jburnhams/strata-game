@@ -4,7 +4,7 @@ import { type Colouring, createTaxonomyApi } from 'strata-react/taxonomy'
 import { etchBestSoundUrl, etchModelMetaUrl, etchModelUrl, etchPictureUrl, etchSoundsUrl, etchSoundUrl, TAXONOMY_MOUNT } from '../../api'
 import { bundled, STATIC } from '../../publish'
 import type { SoundSource } from '../../engine'
-import { loadWorldCatalog, type WorldConcept } from '../world'
+import { loadWorldCatalog, WORLD_FILE, type WorldConcept } from '../world'
 
 export type ModelMetaSummary = {
   readonly name: string
@@ -64,8 +64,6 @@ function defaultMetaFromConcept(name: string, variant: string, concept: WorldCon
   }
 }
 
-/** As `game export` writes it (`publish.py`). */
-export const WORLD_FILE = 'api/theatre-world.json'
 type PublishedWorld = { readonly concepts: readonly WorldConcept[]; readonly colouring: readonly ColouringInfo[] }
 
 export async function loadTheatreAssets(taxonomyBase = TAXONOMY_MOUNT, signal?: AbortSignal): Promise<TheatreAssets> {

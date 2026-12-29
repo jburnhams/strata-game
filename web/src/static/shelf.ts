@@ -31,4 +31,10 @@ export const SHELF = [
     draft: true,
     summary: 'Set the town clock for every bell, pull the lever, and watch the whole day unfold.',
   },
+  {
+    slug: 'freight-shift',
+    title: 'Freight Shift',
+    draft: true,
+    summary: 'Pack it, send it, see what moves: fit the load in the van, and get it all out again in order.',
+  },
 ] as const

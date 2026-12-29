@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import tarfile
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -109,6 +110,7 @@ def test_the_committed_manifest_reads():
         "silly-theatre",
         "cube-cakes",
         "turn-the-day",
+        "freight-shift",
     ]
 
 
@@ -201,6 +203,24 @@ def test_what_cannot_be_published_by_name_stops_it(http_server, tmp_path, asked,
             cards=tmp_path,
             out=tmp_path / "bundle.tar.gz",
         )
+
+
+def test_what_a_game_only_wants_goes_out_once_etch_has_it(http_server, tmp_path):
+    meta = {"name": "duck", "licence": "CC0-1.0", "source": "made"}
+    http_server.route("GET", "/api/v1/models/duck/model.glb", b"glb")
+    http_server.route("GET", "/api/v1/models/duck/meta", meta)
+    missing = "/api/etch/v1/models/harp/model.glb"
+    http_server.route("GET", "/api/v1/models/harp/model.glb", b"", status=404)
+    there = "/api/etch/v1/models/duck/model.glb"
+    built = _theatre(http_server, tmp_path, lines=[], wants=[there, missing])
+    with tarfile.open(built.path) as tar:
+        kept = json.load(tar.extractfile("asked.json"))  # pyright: ignore[reportArgumentType]
+    assert set(kept) == {there}
+
+    broken = "/api/etch/v1/models/drum/model.glb"
+    http_server.route("GET", "/api/v1/models/drum/model.glb", b"", status=500)  # anything but "none" still stops it
+    with pytest.raises(urllib.error.HTTPError):
+        _theatre(http_server, tmp_path, lines=[], wants=[broken])
 
 
 PICTURE = "/api/etch/v1/pictures/bear?format=svg&look=child-vivid"

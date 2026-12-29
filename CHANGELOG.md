@@ -4,12 +4,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-29 (the public site has what home has)
 
-**The public site gets the maze's real models, Cube Cakes and Turn the Day.** Asked: the public site should be identical
+**The public site gets the maze's real models, Cube Cakes, Turn the Day and Freight Shift.** Asked: the public site should be identical
 to ours.
 
 - `web/src/static/games.ts`, `shelf.ts`: both games published; the maze lists Hazel, the treats, the hedge parts (both
   detail levels), the butterflies and the robin, which it was showing plain shapes for.
 - `bakery/`, `town/`, `games/treasure-maze/`, `games/cube-cakes/`: each says what it asks Etch for (`…Urls`).
+- Freight Shift: published, with its cargo's weights. Its models that Etch has not approved yet are listed as `wants`:
+  `publish.py` leaves out what Etch has none of, and publishes each once it is approved.
+- `publish.py`: the bundle's one world holds every game's concepts; `web/src/games/world.ts` reads it on the static site.
 - **new** `web/tests/unit/published.test.ts`: fails when a published game draws a model the bundle lacks, or when a new
   game is neither published nor named as played at home only (Physics Playground and Market World, which need a server).
 - `web/publish.json` written again; `docs/publishing.md`.
