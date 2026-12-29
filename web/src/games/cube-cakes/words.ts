@@ -5,7 +5,11 @@ import { rows } from './rules'
 const mice = (n: number) => `${n} ${n === 1 ? 'mouse' : 'mice'}`
 
 export const BEGUN = 'Batch has started this one.'
-export const asks = (order: Order) => (order.kind === 'finish' ? `${BEGUN} ${forMice(order.mice)}` : forMice(order.mice))
+export const BOXED = 'It has to fit in this box.'
+export const asks = (order: Order) => {
+  if (order.kind === 'finish') return `${BEGUN} ${forMice(order.mice)}`
+  return order.box_wide ? `${forMice(order.mice)} ${BOXED}` : forMice(order.mice)
+}
 export const forMice = (n: number) => `Cake for ${mice(n)}, please!`
 
 export const inARow = (n: number) => `${n} in a row.`
@@ -19,6 +23,7 @@ export const WRONG: Record<Fault, string> = {
   'far short': 'So many mice, and so little cake!',
   over: 'The goat will have the rest.',
   'far over': 'That is far too much cake!',
+  'wont fit': 'It will not go in the box. Tap the tin to turn it round.',
 }
 
 export const NAMES = {
@@ -27,6 +32,7 @@ export const NAMES = {
   more: 'one more row',
   fewer: 'one row less',
   handle: 'the big handle',
+  tin: 'turn the tin round',
   batch: 'Batch',
 } as const
 

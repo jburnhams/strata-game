@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { cakePiece } from '../../src/games/cube-cakes/assets'
 import { LEVELS } from '../../src/games/cube-cakes/chapters'
 import { ADD, COUNT, FEWER, helpFor, SHOWS } from '../../src/games/cube-cakes/help'
 import { lesson } from '../../src/games/cube-cakes/lesson'
@@ -61,5 +62,23 @@ describe('Batch with a cake that is begun', () => {
       expect(helpFor(order, tin, 2).say).toBe(say)
       expect(helpFor(order, tin, 3)).toEqual({ say, set: right })
     }
+  })
+})
+
+describe("the cake's own models", () => {
+  it('are asked for by their names, with a colour for each part', () => {
+    const asked = (url: string) => decodeURIComponent(url.replaceAll('+', ' '))
+    expect(asked(cakePiece('cake cube', { sponge: '#f2c56b', icing: '#a8d8a0' }))).toContain(
+      '/api/etch/v1/models/cube cakes/model.glb?variant=cake cube&colour.sponge=#f2c56b&colour.icing=#a8d8a0',
+    )
+    expect(asked(cakePiece('icing swirl', { piping: '#fff6e6' }))).toContain('?variant=icing swirl&colour.piping=#fff6e6')
+  })
+})
+
+describe('Batch with a cake that will not go in its box', () => {
+  it('says to turn it, and not to count again', () => {
+    const order = LEVELS.find(one => one.id === 'turn_round-3')!
+    const turned = { wide: order.box_deep!, deep: order.box_wide! }
+    for (const stage of [1, 2]) expect(helpFor(order, turned, stage).say).toBe(WRONG['wont fit'])
   })
 })

@@ -90,8 +90,8 @@ def test_a_run_has_one_other_level_for_a_change_unless_something_comes_back():
 def test_chapters_say_where_a_level_is_and_what_goes_with_it():
     ladder = LADDERS[GAME]
     firsts = [first for _, first in ladder.chapters]
-    assert (firsts[0], len(firsts)) == (1, 14)
-    assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 13]
+    assert (firsts[0], len(firsts)) == (1, 22)
+    assert [ladder.chapter(level) for level in (1, firsts[1] - 1, firsts[1], len(ladder.levels))] == [0, 0, 1, 21]
     for chapter, first in enumerate(firsts):
         size = [ladder.chapter(level) for level in range(1, len(ladder.levels) + 1)].count(chapter)
         assert 4 <= size <= 10
@@ -104,7 +104,7 @@ def test_chapters_say_where_a_level_is_and_what_goes_with_it():
 
 def test_a_player_moves_up_and_a_missed_level_comes_back(db_session: Session, player: int):
     first = runs.start(db_session, GAME, player)
-    assert (first.level, first.levels, first.name, first.score) == (1, 112, "Next door", None)
+    assert (first.level, first.levels, first.name, first.score) == (1, 141, "Next door", None)
     done = play(db_session, first, (1, True), (1, True), (1, True))
     assert (done.score, done.next_level) == (1.0, 3)
 
@@ -139,7 +139,7 @@ def test_progress_and_removing_a_player(db_session: Session, player: int):
     play(db_session, runs.start(db_session, GAME, player), (1, True), (2, True), (1, True))
     runs.start(db_session, GAME, player, level=2)
     (at,) = runs.progress(db_session, player)
-    assert (at.game_slug, at.level, at.name, at.runs, at.last_score) == (GAME, 2, "Will she get there?", 2, 0.93)
+    assert (at.game_slug, at.level, at.name, at.runs, at.last_score) == (GAME, 2, "Round the corner", 2, 0.93)
     profiles.delete_profile(db_session, player)
     assert runs.count(db_session) == 0
     assert db_session.scalar(select(func.count()).select_from(RunPuzzle)) == 0
@@ -172,8 +172,8 @@ def test_the_api(client: TestClient):
     assert client.get("/api/runs/999").status_code == 404
     assert client.post("/api/games/boing-box/runs", json={}).status_code == 404
     assert client.post(f"/api/games/{GAME}/runs", json={"profile_id": 999}).status_code == 404
-    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 113})
-    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 112, not 113.")
+    refused = client.post(f"/api/games/{GAME}/runs", json={"level": 142})
+    assert (refused.status_code, refused.json()["detail"]) == (400, "This game has levels 1 to 141, not 142.")
     player = client.post("/api/profiles", json={"name": "Fox"}).json()["id"]
     client.post(f"/api/games/{GAME}/runs", json={"profile_id": player})
     assert client.get(f"/api/profiles/{player}/progress").json()[0]["runs"] == 1
@@ -194,7 +194,7 @@ def test_a_run_of_a_chapter(client: TestClient):
     url = f"/api/games/{GAME}/runs"
     run = client.post(url, json={"chapter": "hand", "seed": 3}).json()
     assert run["chapters"][run["chapter"]]["id"] == "hand"
-    assert {p["level"] for p in run["puzzles"]} <= set(range(18, 27))
+    assert {p["level"] for p in run["puzzles"]} <= set(range(13, 19))
     assert client.post(url, json={"chapter": "tour"}).status_code == 200
     assert client.post(url, json={"chapter": "nowhere"}).status_code == 400
     assert client.post(url, json={"chapter": "hand", "level": 2}).status_code == 400

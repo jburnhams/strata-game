@@ -58,15 +58,18 @@ describe('full screen', () => {
     expect(screen.getByRole('button', { name: 'Go again' })).toHaveTextContent('Again')
     expect(screen.getByRole('status').closest('.sr-only')).not.toBeNull()
     // Where there is only a door to name, the doors take the cards' place.
-    for (let i = 0; i < 5; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
+    for (let i = 0; i < 2; i += 1) await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('group', { name: 'Which door?' })).toBeInTheDocument()
-    // So do the endings to choose from.
-    await user.click(screen.getByRole('button', { name: 'Chapters' }))
-    await user.click(screen.getByRole('button', { name: 'Level 8, What will happen?' }))
+    // So do the endings to choose from, in a later chapter opened early. (A press of a key counts as a hold.)
+    const open = async (chapter: string, level: string) => {
+      await user.click(screen.getByRole('button', { name: 'Chapters' }))
+      fireEvent.click(within(screen.getByRole('listitem', { name: chapter })).getByRole('button', { name: 'Open' }), { detail: 0 })
+      await user.click(screen.getByRole('button', { name: level }))
+    }
+    await open('What happens next?', 'Level 2, What will happen?')
     expect(within(screen.getByRole('group', { name: 'What will happen?' })).getByRole('button', { name: 'Splash!' })).toBeInTheDocument()
     // And the cards for a gap in the plan.
-    await user.click(screen.getByRole('button', { name: 'Chapters' }))
-    await user.click(screen.getByRole('button', { name: 'Level 5, One card is missing' }))
+    await open('The missing card', 'Level 1, One card is missing')
     expect(screen.getByRole('img', { name: 'Card 4, missing' })).toBeInTheDocument()
     // A hand of cards stands where the cards to add do.
     await user.click(screen.getByRole('button', { name: 'Chapters' }))

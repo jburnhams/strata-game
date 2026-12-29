@@ -2,6 +2,7 @@
 // Reads directly from `strata-taxonomy` via `strata-react/taxonomy` with no bundled fallback catalogue.
 import type { FallbackToneKind } from 'strata-react/game'
 import { TAXONOMY_MOUNT } from '../api'
+import { bundled, STATIC } from '../publish'
 import {
   type ColourEntry,
   type Colouring,
@@ -39,6 +40,9 @@ const DEFAULT_FALLBACK_TONE: Record<SoundEvent, FallbackToneKind> = {
   ambient: 'chime',
 }
 
+/** As `game export` writes it (`publish.py`). */
+export const WORLD_FILE = 'api/theatre-world.json'
+
 const catalogCache = new Map<string, Promise<readonly WorldConcept[]>>()
 
 export function clearWorldCatalogCache(): void {
@@ -47,6 +51,8 @@ export function clearWorldCatalogCache(): void {
 
 /** Loads live concepts directly from `strata-taxonomy` (`GET /v1/concepts`), propagating errors so callers show Retry. */
 export function loadWorldCatalog(taxonomyBase = TAXONOMY_MOUNT): Promise<readonly WorldConcept[]> {
+  // The static edition has no catalogue, only what was published of the concepts its games name.
+  if (STATIC) return fetch(bundled(WORLD_FILE)).then(async answer => ((await answer.json()) as { concepts: WorldConcept[] }).concepts)
   const api = createTaxonomyApi(taxonomyBase.replace(/\/+$/, ''))
   const key = api.url('/v1/concepts')
   const cached = catalogCache.get(key)

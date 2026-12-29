@@ -384,5 +384,5 @@ def test_a_way_with_no_room_for_a_lane_still_starts_somewhere():
 
 
 def test_there_are_no_levels_past_the_last():
-    with pytest.raises(ValueError, match="levels 1 to 112, not 113"):
-        make(113, 0)
+    with pytest.raises(ValueError, match="levels 1 to 141, not 142"):
+        make(142, 0)

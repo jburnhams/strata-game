@@ -1,6 +1,8 @@
 [
   {"id": "long", "title": "One long cake", "hint": "A cube for every mouse.", "show": "long-2"},
-  {"id": "two_rows", "title": "Two rows", "hint": "A new lever, and a short table.", "show": "two_rows-2"},
+  {"id": "two_rows", "title": "Two rows", "hint": "A new lever, and a second row.", "show": "two_rows-2"},
   {"id": "rows", "title": "Rows and rows", "hint": "How many rows will you need?", "show": "rows-1"},
-  {"id": "one_more_row", "title": "One more row", "hint": "Batch has started. What else do you need?", "show": "one_more_row-1"}
+  {"id": "one_more_row", "title": "One more row", "hint": "Batch has started. What else do you need?", "show": "one_more_row-1"},
+  {"id": "turn_round", "title": "Turn it round", "hint": "Tap the tin to turn it round. What changes?", "show": "turn_round-2"},
+  {"id": "in_this_box", "title": "In this box", "hint": "The box is settled one way. How many rows?", "show": "in_this_box-1"}
 ]

@@ -787,13 +787,23 @@ export interface components {
         CakeOrder: {
             /** Begun */
             begun: number;
+            /**
+             * Box Deep
+             * @default 0
+             */
+            box_deep: number;
+            /**
+             * Box Wide
+             * @default 0
+             */
+            box_wide: number;
             /** Id */
             id: string;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "bake" | "finish";
+            kind: "bake" | "finish" | "box" | "side";
             /** Mice */
             mice: number;
             /** Most Deep */
@@ -887,6 +897,21 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Job */
+        Job: {
+            /** Columns */
+            columns: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Pieces */
+            pieces: components["schemas"]["Piece"][];
+            /** Rows */
+            rows: number;
+            /** Stops */
+            stops: string[];
+        };
         /**
          * LadderOut
          * @description The levels a game has now, for an app that chooses the level itself.
@@ -914,7 +939,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            asks: "" | "door" | "works" | "end" | "card" | "miss" | "gap";
+            asks: "" | "door" | "works" | "end" | "card" | "miss" | "gap" | "extra";
             /**
              * Body
              * @default 1
@@ -1139,6 +1164,22 @@ export interface components {
              * @enum {string}
              */
             thing: "giggles" | "moonlight" | "wobble" | "thunder" | "rainbow" | "cloud" | "feathers" | "echo";
+        };
+        /** Piece */
+        Piece: {
+            /** Cargo */
+            cargo: string;
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
+            /** Id */
+            id: string;
+            /** Stop */
+            stop: number;
+            /** Turn */
+            turn: number;
         };
         /**
          * PlacedBuilding
@@ -1377,7 +1418,7 @@ export interface components {
             /** Position */
             position: number;
             /** Puzzle */
-            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"] | components["schemas"]["CakeOrder"];
+            puzzle: components["schemas"]["MapOut"] | components["schemas"]["TheatreRequestOut"] | components["schemas"]["Order"] | components["schemas"]["Day"] | components["schemas"]["MazeOut"] | components["schemas"]["CakeOrder"] | components["schemas"]["Job"];
             /** Score */
             score: number | null;
             /** Tries */

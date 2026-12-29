@@ -82,12 +82,23 @@ const KINDS: readonly Kind[] = [
   },
 ]
 
+const BUTTERFLIES = ['butterfly', 'monarch butterfly'] as const
+const CREATURES = [...BUTTERFLIES, 'robin'] as const
+
 /** Metres across a sprig, as made here and as Etch's are stretched to. */
 const WIDE = 0.26
 /** Sprigs nearer the camera than this many metres are drawn in full. */
 const NEAR = 6
 /** The leaves are moved this often, in seconds. */
 const STEP = 1 / 45
+
+/** Every model the hedge asks Etch for, at both the detail a quick device gets and a slow one's. */
+export const hedgeUrls = () => [
+  ...KINDS.flatMap(({ etch: [name, variant] }) => ['tiny', 'speck'].map(detail => etchModelUrl(name, variant, detail))),
+  ...CREATURES.map(name => etchModelUrl(name)),
+  etchCanopyUrl(CANOPY),
+  etchCanopyUrl(CANOPY, true),
+]
 
 export type Hedge = {
   readonly live: (seconds: number) => void
@@ -197,7 +208,7 @@ export function plantHedge(scene: BlockScene, grid: Level['grid']): Hedge {
   const somewhere = () => perches[Math.floor(creature() * perches.length)]!
   const fliers = Array.from({ length: Math.min(6, Math.floor(side / 2)) }, (_, n) => {
     const [x, z] = somewhere()
-    const block = scene.model(etchModelUrl(n % 2 ? 'monarch butterfly' : 'butterfly'), {
+    const block = scene.model(etchModelUrl(BUTTERFLIES[n % 2]!), {
       scale: 2,
       instead: on => {
         for (const wing of [-1, 1])

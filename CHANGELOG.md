@@ -7,6 +7,8 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **The solid body under the hedge is now leaves and lumps.** Asked: you can see the underlying solid hedge; make a
 texture from our own leaf models that blends into them, and make the solid shape uneven.
 
+- The public site has the texture too: the maze's `asks` names both canopy pictures, and `publish.py` publishes them
+  with their leaves' licences.
 - `web/src/games/treasure-maze/hedge.ts`, `hedge-shape.ts`: the body takes Etch's foliage texture and normal map once
   they arrive (plain dark green until then, or without them); it is lumpy, bulges in and out, and the sprigs follow it.
 - `web/src/engine/`: `MeshData.uvs`, `surface(...).dress(mesh, skin)`, **new** `picture.ts`.
@@ -14,6 +16,110 @@ texture from our own leaf models that blends into them, and make the solid shape
   `generators/canopy.py`).
 - `web/openapi.json`, `web/src/api.generated.ts`, tests; `docs/screenshots/hedge-texture*.png`.
 - Not in the static edition, which does not publish the maze's Etch hedge models either.
+
+## 2026-12-29 (Cube Cakes: customers walk in)
+
+**Somebody is ordering.** Asked: customers walking in, the customer at the head of the mouse queue.
+
+- `web/src/games/cube-cakes/`: the hedgehog, or the penguin when there is a box, walks in at the head of the mice; their mouth goes as the order is said; after a cake that is right they all go home with a cube each.
+
+## 2026-12-29 (the public site has what home has)
+
+**The public site gets the maze's real models, Cube Cakes, Turn the Day and Freight Shift.** Asked: the public site should be identical
+to ours.
+
+- `web/src/static/games.ts`, `shelf.ts`: both games published; the maze lists Hazel, the treats, the hedge parts (both
+  detail levels), the butterflies and the robin, which it was showing plain shapes for.
+- `bakery/`, `town/`, `games/treasure-maze/`, `games/cube-cakes/`: each says what it asks Etch for (`…Urls`).
+- Freight Shift: published, with its cargo's weights. Its models that Etch has not approved yet are listed as `wants`:
+  `publish.py` leaves out what Etch has none of, and publishes each once it is approved.
+- `publish.py`: the bundle's one world holds every game's concepts; `web/src/games/world.ts` reads it on the static site.
+- **new** `web/tests/unit/published.test.ts`: fails when a published game draws a model the bundle lacks, or when a new
+  game is neither published nor named as played at home only (Physics Playground and Market World, which need a server).
+- `web/publish.json` written again; `docs/publishing.md`.
+- `export` needs `cube-cakes`, `turn-the-day` and `freight-shift` card pictures beside the others.
+
+## 2026-12-29 (Freight Shift: cargo and its base apart)
+
+**The depot asks Etch for each thing and the base under it separately.** Asked: the models usable in other games.
+
+- `web/src/games/freight-shift/assets.ts`, `depot.ts`: `prop` for the thing, `fitted base` by footprint for what is under
+  it; `web/tests/unit/freight-shift.test.ts` to match.
+
+## 2026-12-29 (Freight Shift: a corner piano)
+
+**The grand piano is a corner of three squares.** Asked: the L looked a bit weird.
+
+- `src/strata_game/freight_shift.py`: the piano's footprint. `web/src/games/freight-shift/levels.json` and the mock runs
+  written again from it.
+
+## 2026-12-29 (Cube Cakes: chapters 5 and 6)
+
+**Turn it round, and In this box.** Asked: "then do 1". The spec's chapters 5 and 6 (learning-research `games/cube-cakes/`).
+
+- `src/strata_game/cube_cakes.py`: two new kinds of order, `box` (the cake must fit a box) and `side` (the box settles the width); `box_wide` and `box_deep`; a right number of the wrong shape is `wont fit`. Four new levels, added after the old ones.
+- `web/src/games/cube-cakes/`: the box's walls on the counter; tapping the tin (or T) turns it round; a cake that will not go in bumps and nobody is served; the penguin comes with the box; ten orders made by hand.
+
+## 2026-12-29 (Cube Cakes: a better cake)
+
+**The cake is real cake.** Asked: "Improve the cake first".
+
+- `web/src/games/cube-cakes/shop.ts`: each cube is the game's own model (sponge with crumbs, icing that runs over the edge) in its row's colours, with that row's shape piped on top (dot, star, heart, ring, diamond, swirl); a cube swells and settles as it comes out. The plain blocks stand in without Etch.
+- `web/src/games/cube-cakes/assets.ts`: `cakePiece`.
+
+## 2026-12-29 (Freight Shift: shapes and damage)
+
+**Cargo in the shapes things really are, which can be dropped and broken.** Asked: a grand piano that is an L, more things
+that are naturally an L or a corner, moves for cargo that is dropped, squashed or damaged, and weights and sizes from
+Taxonomy. The rules are the same.
+
+- `src/strata_game/freight_shift.py`: the piano is an L (it filled a square of two by two). **New** cargo: chaise sofa (the
+  other L), corner desk, cake counter (a long corner), curly seat (an S), aeroplane (a T) and canoe (four in a row). **New**
+  chapter "Funny shapes" before the stops, of two levels.
+- `src/strata_game/ladders.py`: the ladder's version is 2, as its levels mean something else.
+- `tests/utils/freight_shift_levels.py`, `web/src/games/freight-shift/levels.json`: five jobs for the new chapter, and the
+  piano's jobs and two others made again. `chapters.json`, `web/src/mocks/freight-shift-runs.json` to match.
+- `web/src/games/freight-shift/depot.ts`: a piece let go of falls and lands (`dropped`), and one that is run into shakes
+  (`bumped`) or breaks (`broken`) and is then mended. The moves are clips in Etch's models; the plain shapes have none and
+  play as before. A piece can be picked up by any part of the box round it, a square's button covers the square, and a stop's
+  tag hangs over the piece and not over a corner's gap.
+- **new** `web/src/games/freight-shift/weights.ts`: which of Taxonomy's things each piece is, so the heavier of two breaks the
+  lighter. With no answer from Taxonomy a bump only shakes.
+- `web/src/games/freight-shift/FreightShiftView.tsx`, `words.ts`: the above, and what the new cargo is called.
+- `web/tests/unit/freight-shift.test.ts`, `web/tests/integration/FreightShift.test.tsx`, `freight-shift-room.test.ts`: tests.
+- `README.md`: how many vans and chapters there are.
+
+## 2026-12-29 (Cube Cakes: no more "short table")
+
+**The level and surprise names that spoke of a table no longer do.** The mice's table went with the queue.
+
+- `web/src/games/cube-cakes/levels.json`, `chapters.json`, `tests/utils/cube_cakes_levels.py`: "Eight in two rows" and "a second row". `src/strata_game/cube_cakes.py`, `web/src/mocks/cube-cakes-runs.json`: the surprise "Two bigger rows".
+
+## 2026-12-29 (Cube Cakes: the mice queue)
+
+**No table for the mice: they queue on the floor, and a cube of cake goes to hover over each.** Asked: the mice collide with the table; get rid of it, have them queue, and have cake portions hover above each, shrinking. This replaces the boxes of eight.
+
+- `web/src/games/cube-cakes/shop.ts`: one queue, each family's grown one ahead of its little ones (doubling back on a phone); portions shrink to their mouse's size; no bench and no boxes.
+- `web/src/games/cube-cakes/assets.ts`, `CubeCakesView.tsx`, `web/tests/integration/cube-cakes-room.test.ts`, `README.md`: follow.
+
+## 2026-12-28 (Freight Shift: the depot)
+
+**A new game: pack a removal van and get it all out again.** Asked: start implementing the Freight Shift spec
+(learning-research `games/freight-shift`), with new models and existing materials. This is the first slice, the depot;
+the guided tutorial, the docks and the airfield are not built. The models are strata-etch's `freight` pack and Marlow, and
+are plain shapes here until they are approved in Etch.
+
+- **new** `src/strata_game/freight_shift.py`: the rules (squares, turning, the way out to the doors), a solver and the
+  generator for four chapters; `src/strata_game/ladders.py` adds it; `web/openapi.json` and `web/src/api.generated.ts`.
+- **new** `web/src/games/freight-shift/`: the game. `web/src/games/registry.ts` lists it.
+- `web/src/engine/spots.ts`: the unseen buttons also sit right for a camera that looks from +Z, where +x is on the left.
+- **new** `tests/unit/test_freight_shift.py`, `tests/utils/freight_shift_levels.py` and `freight_shift_runs.py`,
+  `web/src/mocks/freight-shift-runs.json` (`handlers.ts` serves it), `web/tests/unit/freight-shift.test.ts`,
+  `web/tests/integration/FreightShift.test.tsx` and `freight-shift-room.test.ts`.
+- `README.md`, `AGENTS.md`: the game.
+- After review: `depot.ts` keeps each van and piece it has made and shows them again, so a room does not grow with every
+  job; a change of screen shape moves only the camera; a chapter's splash starts its van empty (`FreightShiftView.tsx`).
+  The room test waits for the shapes rather than sleeping, and the game test checks that nothing moves during dispatch.
 
 ## 2026-12-28 (Cube Cakes: the rest of the first-play notes)
 
@@ -36,6 +142,21 @@ shrinks as handed over? Counter needs lowering and badger standing back a bit."
 - Mice come as a grown one with up to seven little ones. Each family's cake goes into a box of eight, which shrinks on its
   way to them. The plates have gone.
 - The counter stands lower in this game (`Placing.sunk`).
+
+## 2026-12-28 (Post Island: reading a route, slowly)
+
+**Post Island's "Bump!" answer shows Tuppence fallen on their back.** Asked: "Bump is rarely into a wall. I think better as a diagram of tuppence fell over - on back".
+
+- **new** `web/src/games/post-island/Fallen.tsx`: the drawing, in the colours of the robot on the island.
+- `web/src/games/post-island/Answers.tsx`: it replaces the brick wall on the "Bump!" button.
+
+**Post Island brings in its reading puzzles one kind at a time, in 22 chapters instead of 14, and has a new one: a card too many.** Asked: "the controls for the new options … should be mostly a big icon with small text", "more careful introduction", "remove one card to make the route work", "later chapters and slower", "which colour house" early and again later on far more complex routes, and "we generally need more chapters".
+
+- `post_island.py`: a new question, `extra` (a plan with one card too many, where only one plan can be had by taking one out). `CHAPTERS` has eight new chapters for reading, between the building ones; `others` raised where a door question had fewer than four doors. Ladder version 12 (`ladders.py`).
+- `levels.json`, `chapters.json`: the reading levels moved into the new chapters and more added from the map maker. Progress is kept by level id, so ticks stay.
+- `Answers.tsx`: each answer is a big picture with its name small under it. `PostIslandView.tsx`, `lesson.ts` (`intro`): Pip brings in each question the first time, and a card can be taken out of the plan.
+- `words.ts`: fixed a line that could say "That is the blue door. The parcel is for the blue door." of a plan that leaves a door out.
+- `publish.json` gains the new lines Pip and the chapters say. Tests, `post-island-runs.json` and visual baselines updated. The baselines were written with the machine's Chromium 159, not the pinned one.
 
 ## 2026-12-28 (A game that goes wrong says so and can be started again; a clean console in tests)
 
