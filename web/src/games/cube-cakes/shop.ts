@@ -468,15 +468,16 @@ export function openCakeShop(room: Room): Shop {
     },
     feed: (tin, first, t) => {
       popped = null
-      const count = cake.map(({ all }, n) => ({ all, n })).slice(first, tin.wide * rows(order!, tin))
-      goat.visible(count.length > 0)
+      const over = Math.max(0, tin.wide * rows(order!, tin) - first)
+      goat.visible(over > 0)
       const [gx, , gz] = layout.goat
-      for (const { all, n } of count) {
+      for (let n = first; n < first + over; n += 1) {
+        const { all } = cake[n]!
         const [fx, fy, fz] = place(order!, n, tin.wide)
         all.place(fx + (gx - fx) * t, fy + (0.8 - fy) * t + Math.sin(t * Math.PI) * 0.6, fz + (gz - fz) * t)
         all.visible(t < 1)
       }
-      fed = t * count.length
+      fed = t * over
       goat.scale(1 + fed * 0.03, 1 + fed * 0.008, 1 + fed * 0.05)
     },
     cheer: t => {
