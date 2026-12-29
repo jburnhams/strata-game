@@ -2,6 +2,10 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29: browser faults are logged
+
+- Takes strata-react 3.24.6 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
+
 ## 2026-12-29 (One copy of what the games repeated)
 
 **The games' between-level pages, server-fault notices and keyboard listening are each written once.** Asked: abstract out common code from all, to prevent duplication.
