@@ -31,7 +31,7 @@ const BADGE_COLOUR: Readonly<Record<OutcomeKind, string>> = {
   clash: '#d64040',
 }
 
-const STAGED_PLACES = new Set(['bakery', 'potion_shop', 'square', 'market_stall'])
+const STAGED_PLACES = new Set(['bakery', 'potion_shop', 'square', 'market_stall', 'bandstand', 'station'])
 
 /** Classify every bell's outcome as pure data (right, late, early, wrong half, or clashing with another bell). */
 export function planOutcome(day: Day, plan: readonly number[], town: TownDocument): BellOutcome[] {
@@ -69,7 +69,8 @@ const moodOf = (kind: OutcomeKind): Mood => {
 const stageModeOf = (o: BellOutcome): StageMode => {
   if (o.kind === 'right') return 'on_time'
   if (o.kind === 'clash') return 'clash'
-  if (o.kind === 'wrong_half') return o.placeId === 'square' || o.offBy >= 0 ? 'wrong_half' : 'too_early'
+  if (o.kind === 'wrong_half')
+    return o.placeId === 'square' || o.placeId === 'bandstand' || o.placeId === 'station' || o.offBy >= 0 ? 'wrong_half' : 'too_early'
   return o.offBy < 0 ? 'too_early' : 'too_late'
 }
 
@@ -102,6 +103,20 @@ const lineFor = (o: BellOutcome): string => {
     if (o.offBy < 0) return 'The market opens: empty crates and a big yawn from Gideon!'
     return 'The market opens: shoppers tapping their feet while Gideon dozes!'
   }
+  if (o.placeId === 'bandstand') {
+    if (o.kind === 'right') return 'The band practises: Percy leads a grand brass tune!'
+    if (o.kind === 'clash') return 'The band practises: Kip booted a football right through the band!'
+    if (o.kind === 'wrong_half') return 'The band practises: wrong half of the day — everyone yawns in tempo!'
+    if (o.offBy < 0) return 'The band practises: too early — Percy yawns alone on the deck!'
+    return 'The band practises: Duck and Hedgehog are waiting while Percy naps!'
+  }
+  if (o.placeId === 'station') {
+    if (o.kind === 'right') return 'The train goes: all aboard with Cinder right on time!'
+    if (o.kind === 'clash') return 'The train goes: buffers banging — hold the signal!'
+    if (o.kind === 'wrong_half') return 'The train goes: wrong half of the day — sleepy passengers on the platform!'
+    if (o.offBy < 0) return 'The train goes: the platform is empty, so Cinder lets out a smoky yawn!'
+    return 'The train goes: hurry, Rusty and Edd just missed the whistle!'
+  }
   if (o.kind === 'right') return `${o.job}: right on time!`
   if (o.kind === 'late') return `${o.job}: running late!`
   if (o.kind === 'early') return `${o.job}: way too early!`
@@ -110,7 +125,7 @@ const lineFor = (o: BellOutcome): string => {
 }
 
 const cueFor = (o: BellOutcome): string => {
-  if (o.kind === 'clash') return 'miss'
+  if (o.kind === 'clash') return o.placeId === 'bandstand' ? 'frogGiggle' : 'miss'
   if (o.placeId === 'bakery') {
     if (o.kind === 'right') return 'bakeryBell'
     if (o.offBy < 0) return 'bakerGiggle'
@@ -126,6 +141,13 @@ const cueFor = (o: BellOutcome): string => {
   if (o.placeId === 'market_stall') {
     if (o.kind === 'right') return 'goatCheer'
     if (o.offBy < 0) return 'goatYawn'
+  }
+  if (o.placeId === 'bandstand') {
+    if (o.kind === 'right') return 'penguinCheer'
+  }
+  if (o.placeId === 'station') {
+    if (o.kind === 'right') return 'dragonCheer'
+    if (o.kind !== 'wrong_half' && o.offBy < 0) return 'dragonYawn'
   }
   return o.kind === 'right' ? `bell:${o.note}` : 'miss'
 }
