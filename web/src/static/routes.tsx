@@ -5,16 +5,21 @@ import { findGame } from '../games/registry'
 import { GameGuard } from '../screens/GameGuard'
 import { Loading } from '../screens/Loading'
 import { PictureSettings } from '../screens/PictureSettings'
+import { ShelfCard, ShelfGrid } from '../screens/Shelf'
+import { bundled } from '../publish'
 import { usePreload } from './preload'
 import { SHELF } from './shelf'
-import { ShelfCard } from './ShelfCard'
 
 const Games = ({ games }: { games: readonly (typeof SHELF)[number][] }) => (
-  <ul className="grid gap-4 sm:grid-cols-2">
+  <ShelfGrid>
     {games.map(({ slug, title, summary }) => (
-      <ShelfCard key={slug} slug={slug} title={title} summary={summary} />
+      <ShelfCard key={slug} to={`/${slug}`} picture={bundled(`cards/${slug}.jpg`)} video={bundled(`cards/${slug}.mp4`)} summary={summary}>
+        <ButtonLink to={`/${slug}`} variant="default">
+          Play {title}
+        </ButtonLink>
+      </ShelfCard>
     ))}
-  </ul>
+  </ShelfGrid>
 )
 
 function Shelf() {
