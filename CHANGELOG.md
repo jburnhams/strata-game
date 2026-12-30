@@ -4,10 +4,6 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-30 (Freight Shift is handled by pointing)
 
-**Depth of field samples (not for merging).** Jonathan asked for a subtler, more realistic blur and samples of different approaches.
-
-- `web/src/engine/room.ts`: temporary `?dof=off|now|gentle|graded|hush` variants and `__dof`/`__photos` hooks used to take the samples. To be replaced by the chosen one.
-
 **A thing is picked up by pressing anywhere on it, follows the pointer and is put down with a press.** Asked: a lot easier to click, carried higher with where it would land lit, a drop animation, anywhere on the apron, double click to turn.
 
 - **new** `web/src/games/freight-shift/handling.ts`: what is under the pointer, where a held piece would land, and where it finds room on the apron.

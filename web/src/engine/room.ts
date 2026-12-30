@@ -163,37 +163,7 @@ const REACHED = LayerMask.everything().without(CLEAR)
 /** A photo of what is out of focus is this many pixels wide and tall, and blurred this far. It comes in over as many photos, this
  * many seconds apart, and more are taken only while something is changing. A device that has failed at as many tries is left with
  * a sharp picture. */
-// SAMPLES ONLY. Each band is [metres behind the sharp distance, blur in dots of the photo].
-const SAMPLES = {
-  off: { wide: 384, tall: 216, bands: [[0, 4]], colour: 1, light: 1 },
-  now: { wide: 384, tall: 216, bands: [[0, 4]], colour: 1, light: 1 },
-  gentle: { wide: 960, tall: 540, bands: [[0, 2]], colour: 1, light: 1 },
-  graded: {
-    wide: 960,
-    tall: 540,
-    bands: [
-      [0, 1],
-      [0.5, 2],
-      [1.4, 4],
-    ],
-    colour: 1,
-    light: 1,
-  },
-  hush: {
-    wide: 960,
-    tall: 540,
-    bands: [
-      [0, 1],
-      [0.5, 2],
-      [1.4, 3],
-    ],
-    colour: 0.72,
-    light: 0.82,
-  },
-} as const
-let ASKED = new URLSearchParams(globalThis.location?.search).get('dof') ?? 'now'
-let SAMPLE: (typeof SAMPLES)[keyof typeof SAMPLES] = SAMPLES[ASKED as keyof typeof SAMPLES] ?? SAMPLES.now
-const PHOTO = { wide: SAMPLE.wide, tall: SAMPLE.tall, again: 0.12, over: 4, tries: 5 }
+const PHOTO = { wide: 384, tall: 216, blur: 4, again: 0.12, over: 4, tries: 5 }
 
 /** How far the camera sees when nothing is in the way, and how fast a thing has to go to spoil a photo. */
 const FURTHEST = 200
@@ -385,38 +355,8 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     if (data[3] === 0) throw new Error('Nothing was drawn on the film.')
     spoilt = 0
     if (look !== looks) return
-    // SAMPLES ONLY (?dof=): extra photos with the lens starting further back give bands of depth, each blurred its own amount.
-    const layers: ArrayLike<number>[] = [data]
-    for (const [offset] of SAMPLE.bands.slice(1)) {
-      lens.near = far + 0.02 + offset
-      await app.renderer.renderToTexture(lens, film)
-      layers.push((await film.readPixels()).data)
-    }
-    if (look !== looks) return
     photos += 1
-    const solid = Math.min(1, photos / PHOTO.over)
-    const last = layers.length - 1
-    const pixels = blurred(layers[last]!, PHOTO.wide, PHOTO.tall, SAMPLE.bands[last]![1], solid)
-    for (let k = last - 1; k >= 0; k -= 1) {
-      // Where starting the lens further back changes a dot, something in this band covers it.
-      const a = layers[k]!
-      const b = layers[k + 1]!
-      const mask = new Uint8Array(a.length)
-      for (let i = 0; i < a.length; i += 4) {
-        const differs = Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 10
-        mask[i] = mask[i + 1] = mask[i + 2] = differs ? 255 : 0
-      }
-      const soft = blurred(mask, PHOTO.wide, PHOTO.tall, 2)
-      const near = blurred(a, PHOTO.wide, PHOTO.tall, SAMPLE.bands[k]![1], solid)
-      for (let i = 0; i < pixels.length; i += 4) {
-        const m = soft[i]! / 255
-        for (let c = 0; c < 3; c += 1) pixels[i + c] = pixels[i + c]! * (1 - m) + near[i + c]! * m
-      }
-    }
-    for (let i = 0; SAMPLE.colour !== 1 && i < pixels.length; i += 4) {
-      const grey = 0.21 * pixels[i]! + 0.72 * pixels[i + 1]! + 0.07 * pixels[i + 2]!
-      for (let c = 0; c < 3; c += 1) pixels[i + c] = (grey + (pixels[i + c]! - grey) * SAMPLE.colour) * SAMPLE.light
-    }
+    const pixels = blurred(data, PHOTO.wide, PHOTO.tall, PHOTO.blur, Math.min(1, photos / PHOTO.over))
     const tall = 2 * far * half
     const size = [(tall * PHOTO.wide) / PHOTO.tall, tall] as const
     if (shown) shown.update(pixels)
@@ -429,7 +369,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   }
   const defocus = () => {
     const canvas = app.renderer.surface
-    if (!canvas || ASKED === 'off' || to.sharpTo === undefined || photographing || spoilt === PHOTO.tries) return
+    if (!canvas || to.sharpTo === undefined || photographing || spoilt === PHOTO.tries) return
     if (stirring() || canvas.width / canvas.height !== shapeThen) arrived()
     if (clock - photographed < PHOTO.again || (photos >= PHOTO.over && wanted === 0)) return
     photographing = true
@@ -448,22 +388,6 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         photographing = false
       })
   }
-
-  // SAMPLES ONLY: swap the sample without loading the room again.
-  Object.assign(globalThis, {
-    __dof: (name: keyof typeof SAMPLES) => {
-      ASKED = name
-      SAMPLE = SAMPLES[name]
-      looks += 1
-      photos = 0
-      photographed = Number.NEGATIVE_INFINITY
-      wanted = 2
-      putAway()
-      camera.far = FURTHEST
-      show()
-    },
-    __photos: () => (ASKED === 'off' ? 99 : photos),
-  })
 
   return {
     ...scene,
