@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { addProfileFails, mock, profilesEmpty, profilesError, removeProfileFails, scoresEmpty } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor } from '../utils/render'
+import { fireEvent } from '@testing-library/react'
 import { server } from '../utils/server'
 
 afterEach(() => {
@@ -31,6 +32,13 @@ describe('ShelfScreen', () => {
     mock.progress = [{ game_slug: 'post-island', level: 3, levels: 12, name: 'Mind the pond', runs: 2, last_score: 0.9 }]
     openApp('/')
     expect(await screen.findByText('Fox is at level 3 of 12: Mind the pond')).toBeInTheDocument()
+  })
+
+  it('shows the cover picture where a game has no card', async () => {
+    openApp('/')
+    const card = (await screen.findByRole('link', { name: 'Play Post Island' })).closest('li')!
+    fireEvent.error(card.querySelector('img')!)
+    expect(card.querySelector('img')!.getAttribute('src')).toContain('/api/etch/v1/pictures/robot')
   })
 
   it('removes a player with undo and restores on failure', async () => {
