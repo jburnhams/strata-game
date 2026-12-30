@@ -98,6 +98,7 @@ export const ROOM: RoomOptions = {
   duskStrength: 0.7,
   moon: { from: [-4, 3, -3], colour: '#ffe2ad', strength: 2.2 },
   finish: 'icing',
+  lens: true,
 }
 
 export type Look = 'tin' | 'party'

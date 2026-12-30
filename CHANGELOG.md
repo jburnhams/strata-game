@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (live blur in the painted rooms)
+
+**The live lens in Cube Cakes, Freight Shift and Turn the Day.** The owner tried it on Silly Theatre and asked for it in the other games.
+
+- `web/src/engine/lens.ts`: its passes now go before the engine's last step and copy the result back into the picture, so a painted finish and its glow are done to the blurred picture. `focus(null)` takes them out of the frame.
+- `web/src/engine/room.ts`: a `lens` option, sharp as far off as the view looks. Cube Cakes (`shop.ts`), Freight Shift (`depot.ts`) and Turn the Day (`TurnTheDayView.tsx`) ask for it.
+- Potion Shop keeps the photographed backdrop, which its thick glass jug bends; Post Island and Treasure Maze are still to do.
+- `web/tests/unit/lens.test.ts`: the new passes.
+
 ## 2026-12-30 (a live lens blur on Silly Theatre)
 
 **Depth of field that is worked out every frame, tried on Silly Theatre.** The owner found the still-photo blur too limiting and asked for a proper lens effect.
