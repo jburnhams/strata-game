@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Camera, MeshRenderer, PostProcessStack, type RenderTexture } from '@ignifx/core'
+import { Camera, MeshRenderer, PostProcessStack, type RenderTexture, TextureAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { http, HttpResponse } from 'msw'
 import { openPuffs, openRoom, type Room, type View } from '../../src/engine'
@@ -179,6 +179,31 @@ describe('what is far off', () => {
     remove()
     await step(0.5)
     expect(shot).toHaveBeenCalled() // so that what was behind it is straight again
+  })
+
+  it('hangs a photograph that is bent where a pane of glass stands before it', async () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 16 })
+    const hungFirst = vi.spyOn(TextureAsset, 'fromPixels')
+    /** The first photograph hung of a picture that gets lighter from left to right. */
+    const hangs = async (pane: boolean) => {
+      const room = await open()
+      picture(app.app, 800, 400)
+      const { read } = film()
+      const data = Uint8Array.from({ length: 480 * 270 * 4 }, (_, i) => 1 + ((Math.floor(i / 4) % 480) >> 1))
+      read.mockResolvedValue({ width: 480, height: 270, data })
+      if (pane) room.pane([0, 0, 0], 1.5, 2)
+      hungFirst.mockClear()
+      room.look(SHARP)
+      await step(0.3)
+      return hungFirst.mock.calls.at(-1)![2] as Uint8Array
+    }
+    const straight = await hangs(false)
+    app.app.dispose()
+    const bentOne = await hangs(true)
+    const changed = Array.from(straight).flatMap((byte, i) => (byte === bentOne[i] ? [] : [Math.floor(i / 4) % 480]))
+    expect(changed.length).toBeGreaterThan(100)
+    expect(Math.min(...changed)).toBeGreaterThan(120) // and only about the middle, where the pane is
+    expect(Math.max(...changed)).toBeLessThan(360)
   })
 
   it('is not drawn at all once its photograph hangs there, and is taken again only when something there has changed', async () => {

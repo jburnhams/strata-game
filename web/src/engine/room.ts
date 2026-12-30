@@ -381,7 +381,8 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       lens.near = far + 0.02 + BANDS[n]!.behind
       return app.renderer.renderToTexture(lens, films[n]!)
     })
-    await Promise.all(shots)
+    // All are waited for even when one fails, as the films are thrown away then, and none may still be being drawn on.
+    for (const shot of await Promise.allSettled(shots)) if (shot.status === 'rejected') throw shot.reason
     const layers = (await Promise.all(films.map(film => film.readPixels()))).map(({ data }) => data)
     if (layers[0]![3] === 0) throw new Error('Nothing was drawn on the film.')
     spoilt = 0
