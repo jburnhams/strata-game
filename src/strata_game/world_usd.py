@@ -39,6 +39,7 @@ PANEL_M = 0.02  # how thick the boards of a cabinet, a drawer and a shelf are
 LINE_M = 0.05  # how thick flat ground is drawn
 NEAR_M = 0.001
 HOLDS = ("inside", "on", "partOf", "attachedTo")
+LEADS_TO = ("start", "end", "opensOnto")
 GROUND = ("ground-patch", "road", "bridge", "plot", "town")
 MARKINGS = ("plot", "town")  # areas that are not a surface of their own
 # The colours of the ground, as the web app draws it (`scene-builder.ts`): a town document says the surface, not a colour.
@@ -245,7 +246,7 @@ class _Writer:
             # A payload cannot point out of itself: what holds a room is the prim the payload is on.
             if holder and holder is not self.frame:
                 prim.CreateRelationship(f"strata:{word}").AddTarget(self.path(holder))
-        for word in ("start", "end", "opensOnto"):
+        for word in LEADS_TO:
             other = self.world.by_id.get(getattr(t, word) or "")
             if other and (self.frame is None or other.id in {x.id for x in self.world.within(self.frame.id)}):
                 prim.CreateRelationship(f"strata:{word}").AddTarget(self.path(other))
@@ -426,6 +427,13 @@ def problems(world: World, root: Path) -> list[str]:
             if above:
                 found.append(f"{prim.GetPath()} is a rigid body inside another, {above.GetPath()}")
     found += [f"{t.id} is not in the files" for t in world.things if t.id not in prims]
+    # The writer has no prim to point at, so the files cannot show these.
+    found += [
+        f"{t.id} is {word} {other}, which is not in the world"
+        for t in world.things
+        for word in (*HOLDS, *LEADS_TO)
+        if (other := getattr(t, word)) and other not in world.by_id and other != world.id
+    ]
     for t in world.things:
         if t.pose is None or t.id not in prims:
             continue

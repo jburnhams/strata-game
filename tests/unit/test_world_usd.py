@@ -126,6 +126,7 @@ def test_a_doorway_is_a_hole_in_its_wall(town: world_usd.UsdReport) -> None:
             _changed("drawer-4201", joint={"kind": "slide", "axis": {"x": 1, "z": 1}, "lower": 0, "upper": 1}),
             "only a whole",
         ),
+        (_changed("fork-7841", inside=THING + "nowhere"), "which is not in the world"),
         (_changed("table-4201", size={"width": 1, "depth": 1}), "has no height"),
     ],
 )

@@ -10,7 +10,7 @@ World once its JSON-LD was agreed.
 - **new** `src/strata_game/world_usd.py`: one prim per thing in its building's frame, what holds it as a relationship, each
   building's inside a payload, drawers and doors as UsdPhysics joints, items as rigid bodies, hollow holders made of boards.
   The files are read back: a thing missing or out of place, a relationship to nothing, one rigid body in another or an item
-  that sticks out of what holds it is reported.
+  that sticks out of what holds it is reported, and so is a holder the document names but does not have.
 - `src/strata_game/cli.py`: `game world-usd FOLDER [--document FILE]`; it exits 1 on a problem.
 - `src/strata_game/market_world.py`: `wall_boxes`, a building's walls with their holes left out.
 - `pyproject.toml`, `uv.lock`: the optional `usd` extra (usd-core), which the server does not need and the tests do.
