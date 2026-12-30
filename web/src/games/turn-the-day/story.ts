@@ -69,7 +69,7 @@ const moodOf = (kind: OutcomeKind): Mood => {
 const stageModeOf = (o: BellOutcome): StageMode => {
   if (o.kind === 'right') return 'on_time'
   if (o.kind === 'clash') return 'clash'
-  if (o.kind === 'wrong_half') return o.offBy < 0 ? 'too_early' : 'wrong_half'
+  if (o.kind === 'wrong_half') return o.placeId === 'square' || o.offBy >= 0 ? 'wrong_half' : 'too_early'
   return o.offBy < 0 ? 'too_early' : 'too_late'
 }
 
@@ -91,7 +91,7 @@ const lineFor = (o: BellOutcome): string => {
   if (o.placeId === 'square') {
     if (o.kind === 'right') return 'The street lamps come on: Wick lights all four lamps right on the chime!'
     if (o.kind === 'clash') return 'The street lamps come on: flickering wildly — one bell at a time!'
-    if (o.kind === 'wrong_half' && o.offBy > 0) return 'The street lamps come on: midday lamps? The moths are terribly confused!'
+    if (o.kind === 'wrong_half') return 'The street lamps come on: midday lamps? The moths are terribly confused!'
     if (o.offBy < 0) return 'The street lamps come on: the sun is still up, so Wick yawns and saves the oil!'
     return 'The street lamps come on: mind your toes in the dark — Wick lights them quick!'
   }
@@ -110,6 +110,7 @@ const lineFor = (o: BellOutcome): string => {
 }
 
 const cueFor = (o: BellOutcome): string => {
+  if (o.kind === 'clash') return 'miss'
   if (o.placeId === 'bakery') {
     if (o.kind === 'right') return 'bakeryBell'
     if (o.offBy < 0) return 'bakerGiggle'

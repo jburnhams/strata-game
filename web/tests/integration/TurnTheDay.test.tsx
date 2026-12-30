@@ -316,10 +316,18 @@ describe('Turn the Day', () => {
     expect(await screen.findByText('Free day')).toBeInTheDocument()
     expect(lastDay.bells.length).toBeGreaterThan(0)
 
-    // Watch a Free Day playback and return via "Plan another day".
+    // Watch a Free Day playback (verifying Market and Lamps are listed and play their stage headlines) and return via "Plan another day".
+    expect(screen.getByText('2. Market')).toBeInTheDocument()
+    expect(screen.getByText('6. Lamps')).toBeInTheDocument()
     for (const k of ['1', '2', '3', '4', '5', '6']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(28)
+    const daySlider = screen.getByRole('slider', { name: 'Day time' })
+    fireEvent.change(daySlider, { target: { value: '6' } })
+    expect(screen.getByRole('status')).toHaveTextContent('The market opens:')
+    fireEvent.change(daySlider, { target: { value: '20' } })
+    expect(screen.getByRole('status')).toHaveTextContent('The street lamps come on:')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
     // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
@@ -536,7 +544,7 @@ describe('Turn the Day', () => {
       const customSign = createHangingSign(room, { at: [0, 5, 0], openBg: '#2b547e', openText: 'ALL ABOARD', closedText: 'WAITING' })
       customSign.setOpen(true)
       const lampGlow = vi.fn()
-      const testLamps = TURN_THE_DAY_TOWN.lamps.map(pos => ({ pos, setGlow: lampGlow }))
+      const testLamps = TURN_THE_DAY_TOWN.lamps.map(pos => ({ pos, bulbPos: [pos[0], pos[1] + 3.35, pos[2]] as const, setGlow: lampGlow }))
       const squareStage = createSquareStage(
         room,
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'clock_tower')!,
@@ -547,6 +555,9 @@ describe('Turn the Day', () => {
       squareStage.update(1140, 'idle', 0, 3.0)
       for (const p of [0.05, 0.25, 0.5, 0.85]) squareStage.update(1140, 'on_time', p, 0.1)
       expect(lampGlow).toHaveBeenLastCalledWith(1)
+      // Rewinding within on_time resets ignition sparks and re-emits them as progress climbs again.
+      squareStage.update(1140, 'on_time', 0.1, 0.1)
+      squareStage.update(1140, 'on_time', 0.3, 0.1)
       squareStage.update(960, 'too_early', 0.2, 0.1)
       squareStage.update(960, 'too_early', 0.8, 0.1)
       squareStage.update(1260, 'too_late', 0.1, 0.1)
@@ -577,6 +588,19 @@ describe('Turn the Day', () => {
       stage.setView('bakery', 0)
       stage.setView('square', 0)
       stage.setView('market_stall', 0)
+      // Ensure unlocked level >= 6 registers the market stage and open-fronted fallback stall/crates/Gideon (level 1 leaves it empty).
+      const marketAddSpy = vi.spyOn(room, 'add')
+      const fullTown = openTown(room, TURN_THE_DAY_TOWN, 6)
+      fullTown.poseBeat({ minutes: 480, focus: 'market_stall', stage: { placeId: 'market_stall', mode: 'on_time', progress: 0.5 } }, true)
+      await vi.waitFor(() => {
+        fresh.step(0.1)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#f2e8d4')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#d97828')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'ball' && options.colour === '#ebd3aa')).toBe(true)
+      }, SLOW)
+      marketAddSpy.mockRestore()
+      fullTown.reset()
+      stage.reset()
       const presetLookSpy = vi.spyOn(room, 'look')
       stage.setView('potion_shop', 0)
       const potionPlace = TURN_THE_DAY_TOWN.places.potion_shop!

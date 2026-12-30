@@ -4,7 +4,17 @@
 import { etchModelUrl } from '../api'
 import { type ModelBlock, openPuffs, type Room } from '../engine'
 import type { PlacedBuilding } from './layout'
-import { clamp01, createHangingSign, createShopper, lerp, type PlaceStage, type ShopperSpec, shopperUrls, type StageMode } from './stage'
+import {
+  clamp01,
+  createHangingSign,
+  createShopper,
+  fallbackAnimal,
+  lerp,
+  type PlaceStage,
+  type ShopperSpec,
+  shopperUrls,
+  type StageMode,
+} from './stage'
 
 const CRATES = [
   { item: 'carrot', x: -1.2, colour: '#d97828' },
@@ -71,7 +81,7 @@ export function createMarketStage(room: Room, building: PlacedBuilding): PlaceSt
     room.model(etchModelUrl(item, 'crate'), {
       at: [mx + x, 0, mz + 1.32],
       scale: 0.5,
-      instead: on => room.add('box', { on, colour, at: [0, 0.45, 0], size: [1.4, 0.9, 1.4] }),
+      instead: on => room.add('box', { on, colour, at: [0, 0.22, 0], size: [0.68, 0.44, 0.68] }),
     }),
   )
 
@@ -80,10 +90,7 @@ export function createMarketStage(room: Room, building: PlacedBuilding): PlaceSt
     turn: 0,
     scale: 0.95,
     unique: true,
-    instead: on => {
-      room.add('post', { on, colour: '#7a3f1c', at: [0, 0.56, 0], size: [0.46, 0.78, 0.36] })
-      room.add('ball', { on, colour: '#ebd3aa', at: [0, 1.16, 0], size: [0.44, 0.44, 0.42] })
-    },
+    instead: on => fallbackAnimal(room, on, '#ebd3aa', '#7a3f1c'),
   })
 
   const regulars = REGULARS.map(spec => createShopper(room, spec, [mx + spec.queuePos[0], 0, mz + spec.queuePos[1]], 180))

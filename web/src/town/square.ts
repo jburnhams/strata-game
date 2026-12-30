@@ -2,9 +2,9 @@
 // carrying lantern, joined by Vesper (`owl:shopper`) and Clover (`cow:shopper`) across all 6 StageModes + idle.
 
 import { etchModelUrl } from '../api'
-import { type Block, openPuffs, type Room } from '../engine'
+import { openPuffs, type Room } from '../engine'
 import type { PlacedBuilding } from './layout'
-import { createShopper, lerp, type PlaceStage, type ShopperSpec, shopperUrls, type StageMode, type TownLamp } from './stage'
+import { createShopper, fallbackAnimal, lerp, type PlaceStage, type ShopperSpec, shopperUrls, type StageMode, type TownLamp } from './stage'
 
 const WICK_SPEC: ShopperSpec = {
   species: 'rabbit',
@@ -17,11 +17,6 @@ const WICK_SPEC: ShopperSpec = {
   buyStart: 0,
   leaveStart: 1,
   scale: 1.0,
-}
-
-const fallbackVisitor = (room: Room, on: Block, body: string, coat: string) => {
-  room.add('post', { on, colour: coat, at: [0, 0.56, 0], size: [0.46, 0.78, 0.36] })
-  room.add('ball', { on, colour: body, at: [0, 1.16, 0], size: [0.44, 0.44, 0.42] })
 }
 
 /** Extra actor & lantern URLs requested alongside the main town models. */
@@ -40,24 +35,25 @@ export function createSquareStage(room: Room, tower: PlacedBuilding, lamps: read
     turn: -20,
     scale: 0.95,
     unique: true,
-    instead: on => fallbackVisitor(room, on, '#8a5a30', '#5e3a20'),
+    instead: on => fallbackAnimal(room, on, '#8a5a30', '#5e3a20'),
   })
   const clover = room.model(etchModelUrl('cow', 'shopper'), {
     at: [tx - 2.5, 0, tz + 5.2],
     turn: 20,
     scale: 0.95,
     unique: true,
-    instead: on => fallbackVisitor(room, on, '#ede0c4', '#5d7a78'),
+    instead: on => fallbackAnimal(room, on, '#ede0c4', '#5d7a78'),
   })
 
   let idleT = 0
   let clock = 0
   let puffTimer = 0
   let litCount = 0
+  let lastProgress = -1
 
   const sparkAt = (lamp: TownLamp, colour = '#ffe28f', count = 2) => {
     puffs.burst({
-      at: [lamp.pos[0], 3.35, lamp.pos[2]],
+      at: [...lamp.bulbPos],
       colour,
       count,
       speed: 0.42,
@@ -76,6 +72,11 @@ export function createSquareStage(room: Room, tower: PlacedBuilding, lamps: read
       puffTimer += dt
 
       if (mode === 'on_time') {
+        if (progress < lastProgress) {
+          litCount = 0
+          puffs.step(10)
+        }
+        lastProgress = progress
         let wx = tx
         let wz = tz + 4.5
         let turn = 0
@@ -122,6 +123,7 @@ export function createSquareStage(room: Room, tower: PlacedBuilding, lamps: read
       }
 
       litCount = 0
+      lastProgress = -1
 
       if (mode === 'too_early') {
         for (const lamp of lamps) lamp.setGlow(0)

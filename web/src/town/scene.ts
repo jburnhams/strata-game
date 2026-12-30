@@ -78,6 +78,17 @@ const drawClockFace = (pen: CanvasRenderingContext2D) => {
 
 const buildFallbackBuilding = (room: Room, b: PlacedBuilding, on: Block) => {
   const [w, h, d] = b.size_m
+  if (b.building_type === 'market_stall') {
+    room.add('box', { colour: b.wallColour, at: [0, 0.42, 0], size: [w, 0.84, d * 0.78], on })
+    room.add('box', { colour: '#f2e8d4', at: [0, 0.86, 0], size: [w * 1.04, 0.08, d * 0.84], on })
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        room.add('post', { colour: '#5e3c24', at: [sx * (w * 0.46), 1.45, sz * (d * 0.36)], size: [0.14, 1.3, 0.14], on })
+      }
+    }
+    room.add('box', { colour: b.roofColour, at: [0, 2.15, 0], size: [w * 1.08, 0.24, d * 1.02], on })
+    return
+  }
   const bodyH = b.building_type === 'clock_tower' ? h * 0.8 : h * 0.68
   const roofH = h - bodyH
   room.add('box', { colour: b.wallColour, at: [0, bodyH * 0.5, 0], size: [w, bodyH, d], on })
@@ -277,6 +288,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     const light = room.lamp({ at: [lx, ly + 3.3, lz], colour: '#ffcf7a', strength: 0, reach: 14 })
     return {
       pos: [lx, ly, lz],
+      bulbPos: [lx, ly + 3.35, lz],
       post,
       light,
       bulb,
@@ -311,7 +323,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     ['bakery', createBakeryStage(room, bakeryBuilding)],
     ['potion_shop', createPotionShopStage(room, potionBuilding)],
     ['square', createSquareStage(room, clockTowerBuilding, lamps)],
-    ['market_stall', createMarketStage(room, marketBuilding)],
+    ...(marketBuilding.unlock_level <= unlockedLevel ? ([['market_stall', createMarketStage(room, marketBuilding)]] as const) : []),
   ])
 
   // The tower's clock is lit at night as well, so that the time can still be read.
@@ -399,7 +411,9 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       lookAtView(OVERVIEW, seconds)
       return
     }
-    lookAtView({ from: place.camera_spot, at: place.camera_look_at, fov: 40 }, seconds)
+    const halfTan = Math.max(Math.tan((40 * Math.PI) / 360), 7.5 / (13.0 * Math.max(0.4, room.aspect())))
+    const fov = placeId === 'square' ? Math.min(85, (Math.atan(halfTan) * 360) / Math.PI) : 40
+    lookAtView({ from: place.camera_spot, at: place.camera_look_at, fov }, seconds)
   }
 
   const setView = (preset: CameraPreset, seconds = 0.45) => {
@@ -482,6 +496,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     clearFor()
     storyFocus = 'overview'
     lookAtView(OVERVIEW, 0)
+    for (const lamp of lamps) lamp.setGlow(currentLight.lampGlow)
     updateStages(0)
   }
 

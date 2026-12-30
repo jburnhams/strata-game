@@ -14,6 +14,7 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 export type TownLamp = {
   readonly pos: readonly [number, number, number]
+  readonly bulbPos: readonly [number, number, number]
   readonly setGlow: (glow: number) => void
 }
 
@@ -37,7 +38,7 @@ const drawSign = (
   pen.font = openText.length > 6 || closedText.length > 6 ? 'bold 34px sans-serif' : 'bold 46px sans-serif'
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
-  pen.fillText(isOpen ? openText : closedText, 128, 52)
+  pen.fillText(isOpen ? openText : closedText, 128, 52, 220)
 }
 
 export type HangingSignOptions = {
@@ -140,7 +141,7 @@ export type Shopper = {
   readonly setCarrying: (shown: boolean) => void
 }
 
-const fallbackAnimal = (room: Room, on: Block, body: string, coat: string) => {
+export const fallbackAnimal = (room: Room, on: Block, body: string, coat: string) => {
   room.add('post', { on, colour: coat, at: [0, 0.56, 0], size: [0.46, 0.78, 0.36] })
   room.add('ball', { on, colour: body, at: [0, 1.16, 0], size: [0.44, 0.44, 0.42] })
 }
