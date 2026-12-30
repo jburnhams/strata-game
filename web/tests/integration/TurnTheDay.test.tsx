@@ -614,47 +614,97 @@ describe('Turn the Day', () => {
       marketStage.update(480, 'clash', 0.5, 0.05)
       marketStage.update(480, 'clash', 0.8, 0.35)
 
+      const puffVisByColour = new Map<string, boolean[]>()
+      const watchPuffs = (colours: readonly string[]) => {
+        for (const c of colours) puffVisByColour.set(c, [])
+        return {
+          ...room,
+          add: (shape: Parameters<typeof room.add>[0], opts: Parameters<typeof room.add>[1]) => {
+            const b = baseAdd(shape, opts)
+            const log = shape === 'ball' && opts.colour ? puffVisByColour.get(opts.colour) : undefined
+            if (log) {
+              const origVis = b.visible
+              return {
+                ...b,
+                visible: (v: boolean) => {
+                  log.push(v)
+                  origVis(v)
+                },
+              }
+            }
+            return b
+          },
+        }
+      }
       const bandstandStage = createBandstandStage(
-        room,
+        watchPuffs(['#ffe07a', '#f5e7c4']),
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'bandstand')!,
       )
       bandstandStage.update(600, 'idle', 0, 0.1)
       bandstandStage.update(1140, 'idle', 0, 0.1)
       for (const p of [0.05, 0.3, 0.55, 0.85]) bandstandStage.update(660, 'on_time', p, 0.4)
+      expect(puffVisByColour.get('#ffe07a')!).toContain(true)
+      puffVisByColour.get('#ffe07a')!.length = 0
       bandstandStage.update(660, 'on_time', 0.1, 0.1) // rewind clears puffs
+      expect(puffVisByColour.get('#ffe07a')!).toContain(false)
       bandstandStage.update(540, 'too_early', 0.2, 0.1)
       bandstandStage.update(540, 'too_early', 0.8, 0.1)
       bandstandStage.update(780, 'too_late', 0.5, 0.1)
       bandstandStage.update(1380, 'wrong_half', 0.2, 0.1)
       bandstandStage.update(1380, 'wrong_half', 0.8, 0.1)
+      const impactLog = puffVisByColour.get('#f5e7c4')!
+      impactLog.length = 0
       for (const p of [0.05, 0.18, 0.3, 0.55]) bandstandStage.update(690, 'clash', p, 0.1)
+      expect(impactLog.filter(Boolean).length).toBe(6)
+      impactLog.length = 0
       bandstandStage.update(690, 'clash', 0.55, 0.1) // second tick after hit skips duplicate burst
+      expect(impactLog.filter(Boolean).length).toBe(0)
+      impactLog.length = 0
       bandstandStage.update(690, 'clash', 0.1, 0.1) // rewind clears puffs and resets kicked
+      expect(impactLog).toContain(false)
+      impactLog.length = 0
+      bandstandStage.update(690, 'clash', 0.55, 0.1) // advancing again re-emits clash burst
+      expect(impactLog.filter(Boolean).length).toBe(6)
       bandstandStage.update(300, 'idle', 0, 0.1)
 
-      const trainStub = room.model(etchModelUrl('steam train'), { at: [20.8, 0.05, 9.4], turn: 90, scale: 0.8, instead: () => undefined })
+      const trainFixture = TURN_THE_DAY_TOWN.fixtures.find(f => f.etch_name === 'steam train')!
+      const trainStub = room.model(etchModelUrl('steam train'), {
+        at: [...trainFixture.at],
+        turn: trainFixture.turn,
+        scale: trainFixture.scale,
+        instead: () => undefined,
+      })
       const trainPlaceSpy = vi.spyOn(trainStub, 'place')
       const stationStage = createStationStage(
-        room,
+        watchPuffs(['#f0f0eb', '#d9d4cc']),
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'station')!,
         trainStub,
+        trainFixture,
       )
       stationStage.update(600, 'idle', 0, 0.1)
       stationStage.update(1140, 'idle', 0, 0.1)
       for (const p of [0.05, 0.2, 0.42, 0.55, 0.85]) stationStage.update(840, 'on_time', p, 0.3)
       stationStage.update(1140, 'on_time', 0.5, 0.3)
+      expect(puffVisByColour.get('#f0f0eb')!).toContain(true)
+      puffVisByColour.get('#f0f0eb')!.length = 0
       stationStage.update(840, 'on_time', 0.1, 0.1) // rewind clears puffs
+      expect(puffVisByColour.get('#f0f0eb')!).toContain(false)
       stationStage.update(600, 'too_early', 0.4, 0.1)
       stationStage.update(300, 'too_early', 0.4, 0.1)
       stationStage.update(960, 'too_late', 0.2, 0.45)
       stationStage.update(1140, 'too_late', 0.6, 0.1)
       stationStage.update(120, 'wrong_half', 0.2, 0.1)
       stationStage.update(120, 'wrong_half', 0.8, 0.1)
+      const clashSteamLog = puffVisByColour.get('#d9d4cc')!
+      clashSteamLog.length = 0
       stationStage.update(900, 'clash', 0.1, 0.25)
       stationStage.update(900, 'clash', 0.5, 0.1)
+      expect(clashSteamLog).toContain(true)
+      clashSteamLog.length = 0
       stationStage.update(900, 'clash', 0.05, 0.25) // rewind clears puffs
+      expect(clashSteamLog).toContain(false)
       stationStage.update(600, 'idle', 0, 0.1)
-      expect(trainPlaceSpy).toHaveBeenLastCalledWith(20.8, 0.05, 9.4)
+      expect(trainPlaceSpy).toHaveBeenLastCalledWith(...trainFixture.at)
       trainPlaceSpy.mockRestore()
 
       // Exercise setView presets and orbit clamping.

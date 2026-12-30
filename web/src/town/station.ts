@@ -3,7 +3,7 @@
 
 import { etchModelUrl } from '../api'
 import { type ModelBlock, openPuffs, type Room } from '../engine'
-import type { PlacedBuilding } from './layout'
+import type { PlacedBuilding, TownFixture } from './layout'
 import {
   clamp01,
   createHangingSign,
@@ -15,11 +15,6 @@ import {
   shopperUrls,
   type StageMode,
 } from './stage'
-
-const TRACK_Z = 9.4
-const TRAIN_HOME_X = 20.8
-const TRAIN_Y = 0.05
-const TRAIN_TURN = 90
 
 const PASSENGERS: readonly ShopperSpec[] = [
   {
@@ -51,9 +46,16 @@ const PASSENGERS: readonly ShopperSpec[] = [
 /** Extra actor, bench, and luggage URLs requested alongside the main town models (the train fixture is reused). */
 export const stationUrls = () => [etchModelUrl('dragon', 'shopper'), etchModelUrl('bench', 'town'), ...shopperUrls(PASSENGERS)]
 
-export function createStationStage(room: Room, building: PlacedBuilding, train: ModelBlock): PlaceStage {
+export function createStationStage(
+  room: Room,
+  building: PlacedBuilding,
+  train: ModelBlock,
+  trainFixture: Pick<TownFixture, 'at' | 'turn'>,
+): PlaceStage {
   const sx = building.x
   const sz = building.z
+  const [trainHomeX, trainY, trackZ] = trainFixture.at
+  const trainTurn = trainFixture.turn
   const puffs = openPuffs(room)
 
   const sign = createHangingSign(room, {
@@ -87,7 +89,7 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
 
   const steamAt = (trainX: number, count = 2, colour = '#f0f0eb') => {
     puffs.burst({
-      at: [trainX, TRAIN_Y + 1.06, TRACK_Z],
+      at: [trainX, trainY + 1.06, trackZ],
       colour,
       count,
       speed: 0.45,
@@ -114,9 +116,9 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
         sign.setOpen(true)
         lamp.shine(dusk ? 12 : 4)
         const departT = clamp01((progress - 0.48) / 0.52)
-        const trainX = lerp(TRAIN_HOME_X, 24.8, departT)
-        train.place(trainX, TRAIN_Y, TRACK_Z)
-        train.turn(TRAIN_TURN)
+        const trainX = lerp(trainHomeX, trainHomeX + 4.0, departT)
+        train.place(trainX, trainY, trackZ)
+        train.turn(trainTurn)
         if (puffTimer >= 0.25) {
           puffTimer = 0
           steamAt(trainX, departT > 0 ? 3 : 1)
@@ -132,7 +134,7 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
             p.root.place(
               lerp(sx + p.spec.queuePos[0], sx + p.spec.queuePos[0] + 2.6, walkT),
               0,
-              lerp(sz + p.spec.queuePos[1], TRACK_Z - 1.15, walkT),
+              lerp(sz + p.spec.queuePos[1], trackZ - 1.15, walkT),
             )
             p.root.turn(52)
             p.setCarrying(true)
@@ -145,8 +147,8 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
       if (mode === 'too_early') {
         sign.setOpen(false)
         lamp.shine(dusk ? 12 : 0)
-        train.place(24.5, TRAIN_Y, TRACK_Z)
-        train.turn(TRAIN_TURN)
+        train.place(trainHomeX + 3.7, trainY, trackZ)
+        train.turn(trainTurn)
         cinder.pose('yawn', (progress * 1.9) % 1)
         for (const p of passengers) {
           p.root.visible(false)
@@ -158,9 +160,9 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
       if (mode === 'too_late') {
         sign.setOpen(false)
         lamp.shine(dusk ? 12 : 4)
-        const trainX = lerp(21.2, 23.8, progress)
-        train.place(trainX, TRAIN_Y, TRACK_Z)
-        train.turn(TRAIN_TURN)
+        const trainX = lerp(trainHomeX + 0.4, trainHomeX + 3.0, progress)
+        train.place(trainX, trainY, trackZ)
+        train.turn(trainTurn)
         if (puffTimer >= 0.38) {
           puffTimer = 0
           steamAt(trainX, 1)
@@ -168,7 +170,7 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
         cinder.pose(progress < 0.4 ? 'startled' : 'impatient', (progress * 2.2) % 1)
         for (const [idx, p] of passengers.entries()) {
           p.root.visible(true)
-          p.root.place(sx + p.spec.queuePos[0] + 2.6, 0, TRACK_Z - 1.4)
+          p.root.place(sx + p.spec.queuePos[0] + 2.6, 0, trackZ - 1.4)
           p.root.turn(0)
           p.setCarrying(true)
           p.root.pose('impatient', (progress * 2.3 + idx * 0.3) % 1)
@@ -179,8 +181,8 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
       if (mode === 'wrong_half') {
         sign.setOpen(false)
         lamp.shine(14)
-        train.place(TRAIN_HOME_X, TRAIN_Y, TRACK_Z)
-        train.turn(TRAIN_TURN)
+        train.place(trainHomeX, trainY, trackZ)
+        train.turn(trainTurn)
         cinder.pose(progress < 0.5 ? 'yawn' : 'sleep', (progress * 1.8) % 1)
         for (const [idx, p] of passengers.entries()) {
           p.root.visible(true)
@@ -195,9 +197,9 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
       if (mode === 'clash') {
         sign.setOpen(Math.floor(progress * 10) % 2 === 0)
         lamp.shine(10)
-        const joltX = TRAIN_HOME_X + Math.sin(progress * Math.PI * 10) * 0.85
-        train.place(joltX, TRAIN_Y, TRACK_Z)
-        train.turn(TRAIN_TURN)
+        const joltX = trainHomeX + Math.sin(progress * Math.PI * 10) * 0.85
+        train.place(joltX, trainY, trackZ)
+        train.turn(trainTurn)
         if (puffTimer >= 0.18) {
           puffTimer = 0
           steamAt(joltX, 3, '#d9d4cc')
@@ -216,8 +218,8 @@ export function createStationStage(room: Room, building: PlacedBuilding, train: 
       idleT = (idleT + dt / 4.0) % 1
       sign.setOpen(false)
       lamp.shine(dusk ? 12 : 0)
-      train.place(TRAIN_HOME_X, TRAIN_Y, TRACK_Z)
-      train.turn(TRAIN_TURN)
+      train.place(trainHomeX, trainY, trackZ)
+      train.turn(trainTurn)
       cinder.pose('idle', idleT)
       for (const p of passengers) {
         p.root.visible(false)

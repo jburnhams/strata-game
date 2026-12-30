@@ -17,7 +17,7 @@ import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astron
 import { createBakeryStage, queueUrls } from './bakery'
 import { bandstandUrls, createBandstandStage } from './bandstand'
 import { dayAt, type DayLight } from './day'
-import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
+import { findPath, type PlacedBuilding, type TownDocument, type TownFixture, type Vec3 } from './layout'
 import { createMarketStage, marketUrls } from './market'
 import { createPotionShopStage, potionQueueUrls } from './potion-shop'
 import { createSkyRig } from './sky'
@@ -299,7 +299,9 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   let trainModel!: ModelBlock
-  for (const { etch_name, at, turn, scale, plain } of town.fixtures) {
+  let trainFixture!: TownFixture
+  for (const fixture of town.fixtures) {
+    const { etch_name, at, turn, scale, plain } = fixture
     const instead = (on: Block) => room.add(plain.shape, { colour: plain.colour, at: [0, plain.size[1] / 2, 0], size: plain.size, on })
     if (LOD_PROPS.has(etch_name)) {
       lod.add({
@@ -313,7 +315,10 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       })
     } else {
       const model = room.model(etchModelUrl(etch_name), { at, turn, scale, instead })
-      if (etch_name === 'steam train') trainModel = model
+      if (etch_name === 'steam train') {
+        trainModel = model
+        trainFixture = fixture
+      }
     }
   }
   // The owl sits on a post by its tree.
@@ -366,7 +371,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     ...(marketBuilding.unlock_level <= unlockedLevel ? ([['market_stall', createMarketStage(room, marketBuilding)]] as const) : []),
     ...(bandstandBuilding.unlock_level <= unlockedLevel ? ([['bandstand', createBandstandStage(room, bandstandBuilding)]] as const) : []),
     ...(stationBuilding.unlock_level <= unlockedLevel
-      ? ([['station', createStationStage(room, stationBuilding, trainModel)]] as const)
+      ? ([['station', createStationStage(room, stationBuilding, trainModel, trainFixture)]] as const)
       : []),
   ])
 
