@@ -154,6 +154,15 @@ describe('the depot with no models', () => {
       depot.leave(first!.id, packed[first!.id]!, 1, 1)
       depot.gone(first!.id)
       depot.shutter(1)
+      // Let go of where it cannot be: every weight of thing comes off and ends where it started.
+      for (const heft of ['light', 'medium', 'heavy'] as const)
+        for (const t of [0, 0.1, 0.4, 0.8, 1])
+          depot.fling(first!.id, { x: 0, z: 0, turn: 0 }, depot.homes()[first!.id]!, heft, heft === 'light' ? 'cab' : 'piece', t)
+      // It drives off with what is in it, and leaves the rest.
+      depot.drive({ [first!.id]: packed[first!.id]! }, 0.5)
+      // Marlow goes over to what was left, and comes back.
+      for (const t of [0.5, 1, 0]) depot.stride(depot.homes()[first!.id]!, t)
+      depot.show({ packed, held: { id: first!.id, pose: { x: 0, z: 0, turn: 0 }, turn: 0 }, marked: [] })
       depot.marlow('point')
       opened.step(0.5)
       expect(depot.spots().map(([name]) => name)).toEqual(expect.arrayContaining(['square-0-0', `piece-${first!.id}`, 'marlow']))

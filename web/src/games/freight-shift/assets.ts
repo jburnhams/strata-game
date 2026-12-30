@@ -66,7 +66,19 @@ export function freightUrls() {
   return [...new Set([MARLOW, ...vans, ...things, ...bases])]
 }
 
-const SOUNDS = { lift: 'tap', drop: 'thud', turn: 'ratchet', shutter: 'ratchet', bell: 'bell', bump: 'gasp' } as const
+const SOUNDS = {
+  lift: 'tap',
+  drop: 'thud',
+  turn: 'ratchet',
+  shutter: 'ratchet',
+  bell: 'bell',
+  bump: 'gasp',
+  bounce: 'bounce',
+  roll: 'roll',
+  crash: 'crash',
+  drive: 'rumble',
+  grumble: 'grunt',
+} as const
 export type SoundName = keyof typeof SOUNDS
 
 export const soundUrls = () =>

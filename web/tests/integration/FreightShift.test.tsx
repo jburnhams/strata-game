@@ -64,6 +64,9 @@ const press = (name: string | RegExp, times = 1) => {
   for (let i = 0; i < times; i += 1) fireEvent.click(button(name))
 }
 const key = (name: string) => fireEvent.keyDown(document.body, { key: name })
+const turns = (times: number) => {
+  for (let i = 0; i < times; i += 1) key('r')
+}
 const status = () => screen.getByRole('status').textContent
 const PAST = 20 // longer than any van takes, in seconds
 
@@ -81,7 +84,7 @@ function load(job: Job, packed: Packed) {
   for (const piece of job.pieces) {
     const pose = packed[piece.id]!
     press(`Pick up the ${CALLED[piece.cargo]}${tag(job, piece.stop)}`)
-    press(/^Turn$/, (pose.turn - piece.turn + 4) % 4)
+    turns((pose.turn - piece.turn + 4) % 4)
     press(square(pose.x, pose.z))
   }
 }
@@ -110,7 +113,7 @@ describe('Freight Shift', () => {
     const sheet = screen.getByTestId('picture')
     vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1280, 720))
     const names = job.pieces.map(piece => `Pick up the ${CALLED[piece.cargo]}`)
-    const at = (name: string) => {
+    const at = (name: string | RegExp) => {
       const { left, top, width, height } = button(name).style
       return {
         clientX: ((Number.parseFloat(left) + Number.parseFloat(width) / 2) / 100) * 1280,
@@ -172,10 +175,12 @@ describe('Freight Shift', () => {
     /** Puts a piece where a packing has it, however the presses above left it turned: one of the four fits. */
     const stow = (n: number) => {
       const pose = solve(job)![job.pieces[n]!.id]!
-      press(names[n]!)
-      for (let turns = 0; turns < 4 && !own(names[n]!).hidden; turns += 1) {
+      // A wrong one falls off and goes back, turned as it was before.
+      for (let more = 0; more < 4 && !own(names[n]!).hidden; more += 1) {
+        press(names[n]!)
+        turns(more)
         press(square(pose.x, pose.z))
-        if (!own(names[n]!).hidden) press(/^Turn$/)
+        if (!own(names[n]!).hidden) play(PAST)
       }
       expect(own(names[n]!).hidden).toBe(true)
     }
@@ -186,8 +191,34 @@ describe('Freight Shift', () => {
     touch({ clientX: apronAt.clientX + 200, clientY: apronAt.clientY })
     expect(held()).toEqual([])
     expect(own(names[0]!).hidden).toBe(false)
+    // Let go of over the cab, it comes off it and goes back to the apron.
+    const [one, two] = [at(square(0, 0)), at(square(1, 0))]
+    touch({ clientX: apronAt.clientX + 200, clientY: apronAt.clientY }) // whatever is in the hand is put by
+    touch(at(names[0]!))
+    const cab = { clientX: 2 * one.clientX - two.clientX, clientY: one.clientY }
+    fireEvent.pointerMove(sheet, cab)
+    touch(cab)
+    expect(status()).toContain('Not on the cab')
+    play(PAST)
+    expect(held()).toEqual([])
+    // Two quick presses where it will not go turn it, though the first had already let go.
+    touch(at(names[0]!))
+    const bad = at(square(0, 0))
+    const cab2 = { clientX: 2 * bad.clientX - at(square(1, 0)).clientX, clientY: bad.clientY }
+    fireEvent.click(sheet, { ...cab2, detail: 1 })
+    fireEvent.click(sheet, { ...cab2, detail: 2 })
+    play(0.6)
+    expect(held()).toEqual([names[0]])
+    press(names[0]!) // and its button turns it again, for keys
+    expect(held()).toEqual([names[0]])
+    key('Escape')
     // While the van is being tried, the picture does nothing.
     stow(0)
+    // On top of what is there, pointed at, it lands, comes off and goes back.
+    touch(at(names[1]!))
+    touch(at(square(pose.x, pose.z)))
+    expect(status()).toContain('It will not go there.')
+    play(PAST)
     stow(1)
     press('Dispatch')
     fireEvent.click(sheet, { ...apronAt, detail: 1 })
@@ -218,29 +249,28 @@ describe('Freight Shift', () => {
     play(3)
     const job = run.puzzles[0]!.puzzle as unknown as Job
     const [first, second] = job.pieces
-    press('Dispatch')
-    expect(status()).toBe(waiting(first!.cargo))
+    press('Dispatch') // with everything left behind, which Marlow has words about
+    expect(status()).toContain(waiting(first!.cargo))
+    press('Skip')
     const right = solve(job)!
     const name = `Pick up the ${CALLED[first!.cargo]}`
     press(name)
     key('r')
     key('Escape')
     press(name)
-    press('To the apron')
+    key('a')
     press(name)
-    press(/^Turn$/, (right[first!.id]!.turn - first!.turn + 4) % 4)
+    turns((right[first!.id]!.turn - first!.turn + 4) % 4)
     press(square(right[first!.id]!.x, right[first!.id]!.z))
     // The second on top of the first will not go.
     press(`Pick up the ${CALLED[second!.cargo]}`)
     press(square(right[first!.id]!.x, right[first!.id]!.z))
-    expect(status()).toBe('It will not go there.')
-    press(/^Turn$/) // the shadow of where it was tried turns with it
-    key('Escape')
+    expect(status()).toContain('It will not go there.') // it lands on the other, comes off and goes back
+    play(PAST)
     // Picked up out of the van, and put back on the apron.
     press(square(right[first!.id]!.x, right[first!.id]!.z))
-    press('To the apron')
-    press('Undo')
-    press('Undo')
+    key('r') // what was taken out of the van turns in the hand
+    key('a')
     press('Ask Marlow for help')
     press('Ask Marlow for help')
     key('h')
@@ -275,7 +305,6 @@ describe('Freight Shift', () => {
     play(PAST)
     expect(status()).toContain('cannot get out')
     expect(blocked(job, bad)).not.toBeNull()
-    expect(button('Undo')).toBeEnabled()
   })
 
   it('lets the pieces out stop by stop when the order is right', async () => {
@@ -324,11 +353,22 @@ describe('Freight Shift', () => {
     })!
     expect(inTheWay).toBeDefined()
     press(`Pick up the ${CALLED[second!.cargo]}`)
-    press(/^Turn$/, (inTheWay.turn - second!.turn + 4) % 4)
+    turns((inTheWay.turn - second!.turn + 4) % 4)
     press(square(inTheWay.x, inTheWay.z))
     press('Ask Marlow for help')
     press('Ask Marlow for help')
-    while (!button('Undo').hasAttribute('disabled')) press('Undo')
+    // Back to the apron with what is in the van, so that it can be loaded from the start.
+    for (const piece of job.pieces) {
+      const own = document.querySelector<HTMLElement>(`[aria-label^="Pick up the ${CALLED[piece.cargo]}"]`)!
+      if (!own.hidden) continue
+      for (let z = 0; z < job.rows; z += 1)
+        for (let x = 0; x < job.columns; x += 1) {
+          if (button(square(x, z)).getAttribute('aria-label')!.endsWith(CALLED[piece.cargo]!)) {
+            press(square(x, z))
+            key('a')
+          }
+        }
+    }
     load(job, right)
     press('Dispatch')
     // While it is being tried, a tap picks nothing up and Marlow moves nothing.
@@ -337,7 +377,6 @@ describe('Freight Shift', () => {
     press(square(0, 0))
     press('Ask Marlow for help')
     expect(names()).toEqual(before)
-    expect(button(/^Turn$/)).toBeDisabled()
     play(PAST)
   })
 
@@ -423,7 +462,7 @@ describe('Pip’s first van', () => {
       key('r')
       key('Escape')
       press(square(0, 0)) // a square that was not asked for, or with nothing held
-      for (const other of ['To the apron', 'Undo']) fireEvent.click(button(other))
+      key('a')
       if (!step.todo) {
         act(() => {
           vi.advanceTimersByTime(10_000) // long enough to read it
@@ -431,9 +470,9 @@ describe('Pip’s first van', () => {
         continue
       }
       play(1)
-      if (step.at === 'turn') {
+      if (step.at.startsWith('turn')) {
         const piece = job.pieces.find(one => screen.queryByRole('button', { name: `Pick up the ${CALLED[one.cargo]}`, pressed: true }))!
-        press(/^Turn$/, (plan[piece.id]!.turn - piece.turn + 4) % 4)
+        turns((plan[piece.id]!.turn - piece.turn + 4) % 4)
       } else if (step.at.startsWith('square')) {
         const [, x, z] = step.at.split('-').map(Number)
         press(square(x!, z!))

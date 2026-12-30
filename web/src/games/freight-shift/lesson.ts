@@ -6,7 +6,7 @@ import type { Scene } from './depot'
 export const LESSON = {
   hello: 'Hello! I am Pip, the helpful glove. Let us load a van!',
   lift: 'Tap this to pick it up.',
-  turn: 'Now tap Turn, and watch it swing round.',
+  turn: 'Now tap it twice, and watch it swing round.',
   put: 'Tap this square to put it down.',
   next: 'Good. Now pick up the other one.',
   stuck: 'If you are ever stuck, tap Marlow. Marlow likes to help.',
@@ -53,7 +53,7 @@ export function lesson(job: Job, plan: Packed, van: Scene, asks: string): readon
     return [
       ask(n ? LESSON.next : LESSON.lift, `piece-${piece.id}`, held || down),
       // One step, however many taps it takes.
-      ...(pose.turn === piece.turn ? [] : [ask(LESSON.turn, 'turn', down || (held && van.held!.turn === pose.turn))]),
+      ...(pose.turn === piece.turn ? [] : [ask(LESSON.turn, `turn-${piece.id}`, down || (held && van.held!.turn === pose.turn))]),
       ask(LESSON.put, `square-${pose.x}-${pose.z}`, down),
     ]
   })

@@ -3094,7 +3094,7 @@
     "I am Pip, the helpful glove.",
     "Let us load a van!",
     "Tap this to pick it up.",
-    "Now tap Turn, and watch it swing round.",
+    "Now tap it twice, and watch it swing round.",
     "Tap this square to put it down.",
     "Good.",
     "Now pick up the other one.",
@@ -3109,7 +3109,16 @@
     "Off it goes!",
     "A neat load.",
     "Lovely.",
-    "That is how to pack a van!"
+    "That is how to pack a van!",
+    "Oi!",
+    "You forgot something!",
+    "I am not driving off without that!",
+    "Hey!",
+    "What about this one?",
+    "Ouch!",
+    "Mind the furniture!",
+    "Whoops!",
+    "Not on the cab!"
    ],
    "parts": [
     "First stop, the theatre.",
@@ -3267,7 +3276,12 @@
     "/api/etch/v1/sounds/best.wav?name=potion+shop&action=thud",
     "/api/etch/v1/sounds/best.wav?name=potion+shop&action=ratchet",
     "/api/etch/v1/sounds/best.wav?name=potion+shop&action=bell",
-    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=gasp"
+    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=gasp",
+    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=bounce",
+    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=roll",
+    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=crash",
+    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=rumble",
+    "/api/etch/v1/sounds/best.wav?name=potion+shop&action=grunt"
    ],
    "wants": [
     "/api/etch/v1/models/pangolin/model.glb",
