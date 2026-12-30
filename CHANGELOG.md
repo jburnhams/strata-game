@@ -11,9 +11,12 @@ OpenUSD form, with Etch supplying what is seen.
   under `models/` and referenced. A picture on a model becomes its average colour, as strata-python's `glb_to_usd` writes no
   pictures. Etch being away stops the command; a model it does not have leaves the thing its boxes, and is listed.
 - `src/strata_game/world_usd.py`: the model is the thing's `render` shape and its boxes the `proxy`, still what is bumped
-  into. A model is fitted as the web app fits it, and one that is not within 15% (or 5 cm) of the size published is listed.
+  into. A model is fitted as the web app fits it, and one that is not within 15% (or 5 cm) of the size published is listed. A
+  building is published to the top of its walls, so a roof above them is no difference.
   A cabinet with a drawer keeps its boards, as in the web app.
 - `src/strata_game/cli.py`: `--models`. **new** `tests/unit/test_world_models.py`. `AGENTS.md`, `docs/world-plan.md`.
+- Tried against the real Etch: 98 things drawn as 67 models in 25 seconds, none missing, 10 MB. Three models have pictures.
+  Trees, loaves and some buildings are not the size published: House 42's model is 5.3 m wide and the house 6.4 m.
 
 ## 2026-12-30 (Market World as OpenUSD)
 

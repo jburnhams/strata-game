@@ -67,7 +67,7 @@ def etch(http_server: ScriptedServer, world: World) -> ScriptedServer:
     has = {
         "bench": _glb(1.8, 0.85, 0.6, picture=True),
         "deciduous tree": _glb(2, 5 / 1.22, 2),
-        "townhouse": _glb(8, 9, 10),
+        "townhouse": _glb(6.4 / 0.78, 12, 7.6 / 0.78),
         "table": _glb(4, 1, 1),
     }
     for path in {urllib.parse.urlsplit(a).path for t in world.things if (a := address(t))}:
@@ -78,10 +78,11 @@ def etch(http_server: ScriptedServer, world: World) -> ScriptedServer:
 
 
 def test_a_thing_is_drawn_as_its_model_and_bumped_into_as_its_boxes(
-    etch: ScriptedServer, world: World, tmp_path: Path
+    etch: ScriptedServer, world: World, tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
     made = world_usd.write(world, tmp_path, Models(tmp_path, etch.url))
     assert made.problems == []
+    assert "Could not open asset" not in capfd.readouterr().err
     # Five benches, seven trees, the house and its table. Each model is fetched once.
     assert made.models == 14
     assert len([r for r in etch.requests if "/bench/" in r.path]) == 1
@@ -117,7 +118,8 @@ def test_going_in_takes_the_model_of_the_outside_away(etch: ScriptedServer, worl
 def test_a_model_that_is_not_the_size_published_is_named(etch: ScriptedServer, world: World, tmp_path: Path) -> None:
     said = world_usd.write(world, tmp_path, Models(tmp_path, etch.url)).misfits
     assert f"{THING}table-4201 is 1.40 by 0.76 by 0.90 m and its model 3.00 by 0.75 by 0.75 m" in said
-    assert not any("bench" in m or "house-42" in m for m in said)
+    # The house's model is taller than its walls, as a roof is, and as wide and deep as published.
+    assert not any("bench" in m or "bldg-house-42" in m for m in said)
 
 
 def test_what_is_asked_for_is_what_the_web_app_asks_for(world: World) -> None:

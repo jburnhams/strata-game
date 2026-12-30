@@ -193,6 +193,7 @@ class _Writer:
         self.u, self.world, self.stage, self.scope, self.frame, self.models = u, world, stage, scope, frame, models
         self.bodies = self.joints = self.modelled = 0
         self.misfits: list[str] = []
+        self.references: dict[str, str] = {}
 
     def path(self, thing: Thing) -> str:
         return f"{self.scope}/{_name(thing)}"
@@ -278,10 +279,19 @@ class _Writer:
             xform.AddRotateYOp().Set(hint.yaw_deg)
         xform.AddScaleOp().Set(self.u.Gf.Vec3f(scale, scale, scale))
         xform.CreatePurposeAttr(self.u.Geom.Tokens.render)
-        xform.GetPrim().GetReferences().AddReference(f"{'../' if self.frame else './'}models/{name}")
+        self.references[str(xform.GetPath())] = f"{'../' if self.frame else './'}models/{name}"
         self.modelled += 1
         self._measure(t, self.models.folder / name, scale, hint.yaw_deg)
         return True
+
+    def export(self, file: Path) -> None:
+        """The layer as a file. The models are referred to only now: a stage in memory has no folder to look for them in,
+        and warns of each."""
+        layer = self.u.Sdf.Layer.CreateAnonymous(".usda")
+        layer.TransferContent(self.stage.GetRootLayer())
+        for path, model in self.references.items():
+            layer.GetPrimAtPath(path).referenceList.prependedItems.append(self.u.Sdf.Reference(model))
+        layer.Export(str(file))
 
     def _measure(self, t: Thing, file: Path, scale: float, yaw: float) -> None:
         if t.size is None:
@@ -293,6 +303,8 @@ class _Writer:
         if round(yaw / 90) % 2:
             x, z = z, x
         said = (t.size.width, t.size.height, t.size.depth)
+        if t.kind == "building" and y >= t.size.height - MISFIT_M:
+            y = t.size.height  # a building's height is that of its walls, and its roof is above them
         if any(abs(a - b) > max(MISFIT_M, MISFIT * b) for a, b in zip((x, y, z), said, strict=True)):
             wrote = " by ".join(f"{n:.2f}" for n in said)
             self.misfits.append(f"{t.id} is {wrote} m and its model {x:.2f} by {y:.2f} by {z:.2f} m")
@@ -373,7 +385,7 @@ def _stage(u: _Usd, root: str) -> Any:
     return stage
 
 
-def _inside(u: _Usd, world: World, building: Thing, models: Models | None) -> tuple[Any, _Writer]:
+def _inside(u: _Usd, world: World, building: Thing, models: Models | None) -> _Writer:
     """The layer of one building's inside, in the building's frame."""
     stage = _stage(u, "/Inside")
     w = _Writer(u, world, stage, "/Inside", building, models)
@@ -386,7 +398,7 @@ def _inside(u: _Usd, world: World, building: Thing, models: Models | None) -> tu
             floor = ColliderBox(id="floor", center=(0, -LINE_M / 2, 0), size=(t.box().width, LINE_M, t.box().depth))
             w.box(f"{prim.GetPath()}/floor", floor, t.colours.get("floor", ""))
     w.walls(wall_boxes(world, building))
-    return stage, w
+    return w
 
 
 def write(world: World, folder: Path, models: Models | None = None) -> UsdReport:
@@ -403,8 +415,7 @@ def write(world: World, folder: Path, models: Models | None = None) -> UsdReport
     town = _Writer(u, world, stage, "/World", None, models)
     entered = [b for b in world.of_kind("building") if b.enterable]
     indoors = {t.id for b in entered for t in world.within(b.id)}
-    layers: dict[str, Any] = {}
-    writers = [town]
+    layers: dict[str, _Writer] = {}
     for t in world.things:
         if t.id in indoors:
             continue
@@ -423,8 +434,7 @@ def write(world: World, folder: Path, models: Models | None = None) -> UsdReport
                 made.CreatePurposeAttr(u.Geom.Tokens.proxy)
         if t not in entered:
             continue
-        layers[f"buildings/{t.slug}.usda"], inside = _inside(u, world, t, models)
-        writers.append(inside)
+        layers[f"buildings/{t.slug}.usda"] = _inside(u, world, t, models)
         within = u.Geom.Xform.Define(stage, f"{prim.GetPath()}/Inside").GetPrim()
         within.GetPayloads().AddPayload(f"./buildings/{t.slug}.usda")
         view = prim.GetVariantSets().AddVariantSet("view")
@@ -439,9 +449,10 @@ def write(world: World, folder: Path, models: Models | None = None) -> UsdReport
                 u.Geom.Imageable(within).CreateVisibilityAttr(shown)
         view.SetVariantSelection("outside")
     (folder / "buildings").mkdir(parents=True, exist_ok=True)
-    layers[f"{slug}.usda"] = stage
+    layers[f"{slug}.usda"] = town
     for name, layer in layers.items():
-        layer.GetRootLayer().Export(str(folder / name))
+        layer.export(folder / name)
+    writers = [town, *(w for w in layers.values() if w is not town)]
     root = folder / f"{slug}.usda"
     return UsdReport(
         root=str(root),

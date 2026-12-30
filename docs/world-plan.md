@@ -137,5 +137,6 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 - [x] A thing's prim sits beside its holder, not in it, and says what holds it by relationship. A fork keeps its path when it moves, and no rigid body is inside another, which UsdPhysics does not allow.
 - [x] Each building's inside is a payload; its `view` variant takes the outside away. A hollow holder is made of boards, so what is in it has room.
 - [x] Etch's models: `--models` writes each under `models/` and references it as what is seen; the boxes stay as what is bumped into. The report lists models Etch lacks and models that are not the size published.
+- [ ] Buildings made to the published width and depth: Etch's are scaled whole, so some are narrower than their insides.
 - [ ] Pictures on those models: only their average colour is written, until strata-python's `glb_to_usd` writes pictures.
 - [ ] Draw Market World from this form, or from a slice of it, and compare the picture with today's.
