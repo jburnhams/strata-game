@@ -15,7 +15,7 @@ import {
   type TextureAsset,
 } from '@ignifx/core'
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
-import { blurred } from './blur'
+import { bent, graded } from './blur'
 import { type Block, type BlockScene, openBlockScene } from './block-scene'
 import duskUrl from './dusk.post.wgsl?url&no-inline'
 import icingUrl from './icing.post.wgsl?url&no-inline'
@@ -90,6 +90,9 @@ export type Room = BlockScene & {
   ) => Board
   /** An inward-facing equirectangular sky sphere: `u = az / 2π` (0 = North -Z, 0.25 = East -X, 0.5 = South +Z, 0.75 = West +X), `v = 0.5 - alt / π` (0 = Zenith, 1 = Nadir). */
   readonly skyDome: (radius: number, pixels: readonly [number, number], draw: (on: CanvasRenderingContext2D) => void) => Board
+  /** A pane of thick glass, `wide` and `tall`, the middle of its foot at `at`, facing the viewer. What is out of focus behind it
+   * is bent as seen through it. Calling what comes back takes it away. */
+  readonly pane: (at: Place, wide: number, tall: number) => () => void
   /** The loose thing seen at a point of the picture, given in shares of its width and height. */
   readonly under: (left: number, top: number) => Loose | null
   /** The line into the room from a point of the picture, given the same way. */
@@ -166,10 +169,17 @@ export const roomRendering = (room: Pick<RoomOptions, 'finish'>) => rendering(RO
 const CLEAR = 1
 const REACHED = LayerMask.everything().without(CLEAR)
 
-/** A photo of what is out of focus is this many pixels wide and tall, and blurred this far. It comes in over as many photos, this
- * many seconds apart, and more are taken only while something is changing. A device that has failed at as many tries is left with
- * a sharp picture. */
-const PHOTO = { wide: 384, tall: 216, blur: 4, again: 0.12, over: 4, tries: 5 }
+/** A photo of what is out of focus is this many pixels wide and tall. It comes in over as many photos, this many seconds apart,
+ * and more are taken only while something is changing. A device that has failed at as many tries is left with a sharp picture. */
+const PHOTO = { wide: 480, tall: 270, again: 0.12, over: 4, tries: 5 }
+
+/** Each photo is taken this many metres further back than where things stop being sharp, and what lies between it and the next is
+ * blurred this far, in pixels of the photo: barely at first, and more the further off, as through a lens. */
+const BANDS = [
+  { behind: 0, blur: 0 },
+  { behind: 0.5, blur: 1 },
+  { behind: 1.4, blur: 2 },
+] as const
 
 /** How far the camera sees when nothing is in the way, and how fast a thing has to go to spoil a photo. */
 const FURTHEST = 200
@@ -305,10 +315,13 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   // camera and one film for as long as the room is there, as the engine draws everything anew when things come and go, and one
   // made or thrown away in the middle of that spoils the frame.
   const second = app.world.createEntity('second eye', { parent: eye })
-  const lens = second.addComponent(Camera, { priority: -1 })
+  const lenses = BANDS.map((_, n) =>
+    (n === 0 ? second : app.world.createEntity(`further eye ${n}`, { parent: eye })).addComponent(Camera, { priority: -1 }),
+  )
+  const panes = new Set<{ readonly at: Place; readonly wide: number; readonly tall: number }>()
   const hang = app.world.createEntity('backdrop', { parent: second })
   const putAway = () => hang.transform.localPosition.set(0, 0, -1) // behind the camera, as to hide it would be a coming and going
-  let film: RenderTexture | null = null
+  let films: RenderTexture[] = []
   let shown: TextureAsset | null = null
   let looks = 0 // how many views there have been, to know a photo of one that is gone
   let photos = 0 // how many there are of this one
@@ -349,20 +362,41 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     for (const mesh of hidden) setSubtreeVisible(mesh, true)
     hidden.clear()
   }
+  /** Where a pane falls on the photo, in its pixels. `half` is the tangent of half the angle the photo takes in from top to bottom. */
+  const inPhoto = ({ at: [x, y, z], wide, tall }: { at: Place; wide: number; tall: number }, half: number) => {
+    const { position: from, forward: f, right: r, up: u } = eye.transform
+    const on = (px: number, py: number): [number, number] => {
+      const [dx, dy, dz] = [px - from.x, py - from.y, z - from.z]
+      const away = 2 * half * (dx * f.x + dy * f.y + dz * f.z)
+      return [
+        (0.5 + (dx * r.x + dy * r.y + dz * r.z) / away / (PHOTO.wide / PHOTO.tall)) * PHOTO.wide,
+        (0.5 - (dx * u.x + dy * u.y + dz * u.z) / away) * PHOTO.tall,
+      ]
+    }
+    const [a, b] = [on(x - wide / 2, y + tall), on(x + wide / 2, y)]
+    return [Math.min(a[0], b[0]), a[1], Math.max(a[0], b[0]), b[1]] as const
+  }
   const photograph = async (canvas: { readonly width: number; readonly height: number }, far: number, look: number) => {
     // The film is always the same size, so on a wider picture the lens takes in more above and below to reach the sides.
     const shape = Math.max(1, (canvas.width * PHOTO.tall) / (canvas.height * PHOTO.wide))
     const half = Math.tan((to.fov * Math.PI) / 360) * shape
-    lens.fov = (Math.atan(half) * 360) / Math.PI
-    lens.near = far + 0.02
-    film ??= app.renderer.createRenderTexture(PHOTO.wide, PHOTO.tall)
-    await app.renderer.renderToTexture(lens, film)
-    const { data } = await film.readPixels()
-    if (data[3] === 0) throw new Error('Nothing was drawn on the film.')
+    while (films.length < lenses.length) films.push(app.renderer.createRenderTexture(PHOTO.wide, PHOTO.tall))
+    // All are asked for at once, so that they are of one moment: a thing that moved between them would be taken for depth.
+    const shots = lenses.map((lens, n) => {
+      lens.fov = (Math.atan(half) * 360) / Math.PI
+      lens.near = far + 0.02 + BANDS[n]!.behind
+      return app.renderer.renderToTexture(lens, films[n]!)
+    })
+    // All are waited for even when one fails, as the films are thrown away then, and none may still be being drawn on.
+    for (const shot of await Promise.allSettled(shots)) if (shot.status === 'rejected') throw shot.reason
+    const layers = (await Promise.all(films.map(film => film.readPixels()))).map(({ data }) => data)
+    if (layers[0]![3] === 0) throw new Error('Nothing was drawn on the film.')
     spoilt = 0
     if (look !== looks) return
     photos += 1
-    const pixels = blurred(data, PHOTO.wide, PHOTO.tall, PHOTO.blur, Math.min(1, photos / PHOTO.over))
+    const radii = BANDS.map(({ blur }) => blur)
+    const pixels = graded(layers, PHOTO.wide, PHOTO.tall, radii, Math.min(1, photos / PHOTO.over))
+    for (const pane of panes) bent(pixels, PHOTO.wide, PHOTO.tall, inPhoto(pane, half))
     const tall = 2 * far * half
     const size = [(tall * PHOTO.wide) / PHOTO.tall, tall] as const
     if (shown) shown.update(pixels)
@@ -387,8 +421,8 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       .catch(() => {
         // This device cannot, or the film was made at a bad moment and spoils the whole frame: another is tried next time.
         spoilt += 1
-        film?.dispose()
-        film = null
+        for (const film of films) film.dispose()
+        films = []
       })
       .finally(() => {
         photographing = false
@@ -487,6 +521,15 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     skyDome: scenery.skyDome,
     finishLight: next => {
       light = next
+    },
+    pane: (at, wide, tall) => {
+      const pane = { at, wide, tall }
+      panes.add(pane)
+      arrived()
+      return () => {
+        panes.delete(pane)
+        arrived()
+      }
     },
     sight: (left, top) => {
       const canvas = app.renderer.surface

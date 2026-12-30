@@ -124,6 +124,9 @@ const ASK = 0.32
 
 type Sounds = (name: 'thud' | 'clink' | 'tap', loud: number) => void
 
+/** How thick the sides of the jug are. */
+const THICK = 0.055
+
 /** A jug with flat glass at the front, so the top of what is in it meets the marks on the glass whoever is looking. */
 type JugView = {
   readonly wide: number
@@ -709,11 +712,26 @@ function buildJug(room: Room, order: Order): JugView {
   const inner = tall - 0.05
   const glass = { on: root, colour: '#cfe8ee', solid: 0.22 }
   room.add('box', { ...glass, at: [0, tall / 2, deep / 2], size: [wide, tall, 0.02] })
-  for (const x of [-1, 1]) room.add('box', { ...glass, solid: 0.35, at: [(x * wide) / 2, tall / 2, 0], size: [0.022, tall, deep] })
-  room.add('box', { on: root, colour: '#b9862f', at: [0, 0.012, 0], size: [wide + 0.05, 0.025, deep + 0.05] })
+  // Thick walls: they grow outwards, so what is inside is as wide as ever, with a bright line down each face and a lip on top.
+  const edge = wide / 2 + THICK - 0.011
+  for (const x of [-1, 1]) {
+    room.add('box', { ...glass, solid: 0.35, at: [x * (wide / 2 + THICK / 2 - 0.011), tall / 2, 0], size: [THICK, tall, deep] })
+    for (const at of [wide / 2 - 0.011, edge])
+      room.add('box', {
+        on: root,
+        colour: '#ffffff',
+        solid: 0.5,
+        glow: 0.25,
+        at: [x * at, tall / 2, deep / 2 + 0.012],
+        size: [0.007, tall, 0.004],
+      })
+  }
+  for (const z of [-1, 1]) room.add('box', { ...glass, solid: 0.5, at: [0, tall + 0.012, (z * deep) / 2], size: [2 * edge, 0.028, 0.035] })
+  const unpane = room.pane([JUG_AT[0], JUG_AT[1], JUG_AT[2] + deep / 2], 2 * edge, tall)
+  room.add('box', { on: root, colour: '#b9862f', at: [0, 0.012, 0], size: [2 * edge + 0.05, 0.025, deep + 0.05] })
   for (const x of [-1, 1])
     for (const z of [-1, 1])
-      room.add('box', { on: root, colour: '#b9862f', at: [(x * wide) / 2, tall / 2, (z * deep) / 2], size: [0.026, tall, 0.026] })
+      room.add('box', { on: root, colour: '#b9862f', at: [x * edge, tall / 2, (z * deep) / 2], size: [0.026, tall, 0.026] })
 
   // The marks, on the front glass. Each is drawn at its own height, and so is the liquid.
   const [w, h] = [Math.round(wide * 900), Math.round(tall * 900)]
@@ -845,7 +863,10 @@ function buildJug(room: Room, order: Order): JugView {
       helper?.visible(!!last)
       helper?.place(0, from, -deep / 2 - 0.02)
     },
-    remove: () => root.entity.destroy(),
+    remove: () => {
+      unpane()
+      root.entity.destroy()
+    },
   }
 }
 
