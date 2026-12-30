@@ -4,11 +4,12 @@
 import { etchModelUrl } from '../api'
 import { type Block, createLodController, type DetailLevel, type FinishLight, type Lamp, lowSpec, type Room, type View } from '../engine'
 import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astronomy'
-import { type BakeryMode, createBakeryStage, queueUrls } from './bakery'
+import { createBakeryStage, queueUrls } from './bakery'
 import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
 import { createPotionShopStage, potionQueueUrls } from './potion-shop'
 import { createSkyRig } from './sky'
+import type { PlaceStage, StageMode } from './stage'
 
 export type Mood = 'idle' | 'walk' | 'pleased' | 'startled' | 'yawn' | 'grumpy'
 export type CameraPreset = 'overview' | 'bakery' | 'potion_shop' | 'east' | 'west' | 'sky'
@@ -18,7 +19,7 @@ export type TownBeat = {
   readonly focus: string
   readonly walker?: { readonly fromNode: string; readonly toNode: string; readonly progress: number; readonly mood: Mood }
   readonly badge?: { readonly placeId: string; readonly colour: string }
-  readonly bakery?: { readonly mode: BakeryMode; readonly progress: number }
+  readonly stage?: { readonly placeId: string; readonly mode: StageMode; readonly progress: number }
 }
 
 export type TownStage = {
@@ -164,7 +165,7 @@ function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Ve
   )
 }
 
-const WALKER = () => etchModelUrl('fox shopper', 'standing')
+const WALKER = () => etchModelUrl('fox', 'shopper')
 
 /** Plain Etch fixtures in Turn the Day that support distance-based LOD copies (`full`..`speck`). */
 const LOD_PROPS = new Set(['duck', 'oak', 'owl', 'ferry'])
@@ -265,25 +266,35 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   // The owl sits on a post by its tree.
   room.add('post', { colour: '#6b4d33', at: [-25, 0.9, 8.2], size: [0.4, 1.8, 0.4] })
 
-  /** Takes away what is in front of a place while the camera is there, and puts it back. */
+  // Street lamps that turn on smoothly at dusk and stay lit overnight.
+  const lamps: { pos: Vec3; post: Block; light: Lamp; bulb: Block }[] = town.lamps.map(([lx, ly, lz]) => {
+    const post = room.add('post', { colour: '#2c3038', at: [lx, ly + 1.6, lz], size: [0.16, 3.2, 0.16] })
+    const bulb = room.add('ball', { colour: '#ffdf8e', at: [lx, ly + 3.35, lz], size: [0.46, 0.46, 0.46], glow: 0.4 })
+    const light = room.lamp({ at: [lx, ly + 3.3, lz], colour: '#ffcf7a', strength: 0, reach: 14 })
+    return { pos: [lx, ly, lz], post, light, bulb }
+  })
+
+  const lampInTheWay = ([lx, , lz]: Vec3, from: Vec3, to: Vec3): boolean =>
+    [0, 0.2, 0.4, 0.6, 0.8, 1].some(t => Math.hypot(from[0] + (to[0] - from[0]) * t - lx, from[2] + (to[2] - from[2]) * t - lz) < 1.9)
+
+  /** Takes away buildings and street lamps in front of a place while the camera is there, and puts them back. */
   const clearFor = (place?: TownDocument['places'][string]) => {
     for (const { b, model } of standing)
       model.visible(!place || b.id === place.target_id || !inTheWay(b, place.camera_spot, place.camera_look_at))
+    for (const lamp of lamps) {
+      const shown = !place || !lampInTheWay(lamp.pos, place.camera_spot, place.camera_look_at)
+      lamp.post.visible(shown)
+      lamp.bulb.visible(shown)
+    }
   }
 
   const skyRig = createSkyRig(room)
   const bakeryBuilding = town.buildings.find(b => b.building_type === 'bakery')!
-  const bakeryStage = createBakeryStage(room, bakeryBuilding)
   const potionBuilding = town.buildings.find(b => b.building_type === 'potion_shop')!
-  const potionShopStage = createPotionShopStage(room, potionBuilding)
-
-  // Street lamps that turn on smoothly at dusk and stay lit overnight.
-  const lamps: { light: Lamp; bulb: Block }[] = town.lamps.map(([lx, ly, lz]) => {
-    room.add('post', { colour: '#2c3038', at: [lx, ly + 1.6, lz], size: [0.16, 3.2, 0.16] })
-    const bulb = room.add('ball', { colour: '#ffdf8e', at: [lx, ly + 3.35, lz], size: [0.46, 0.46, 0.46], glow: 0.4 })
-    const light = room.lamp({ at: [lx, ly + 3.3, lz], colour: '#ffcf7a', strength: 0, reach: 14 })
-    return { light, bulb }
-  })
+  const placeStages = new Map<string, PlaceStage>([
+    ['bakery', createBakeryStage(room, bakeryBuilding)],
+    ['potion_shop', createPotionShopStage(room, potionBuilding)],
+  ])
 
   // The tower's clock is lit at night as well, so that the time can still be read.
   const clockLights = [-1, 1].map(side => room.lamp({ at: [0, 12.8, side * 5.5], colour: '#ffe2b0', strength: 0, reach: 9 }))
@@ -304,8 +315,15 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   let storyFocus = 'overview'
   let currentLocation: SkyLocation = SKY_PRESETS.spring
   let currentView: View = OVERVIEW
-  let bakeryState: { mode: BakeryMode; progress: number } = { mode: 'idle', progress: 0 }
+  let activeStage: { placeId: string; mode: StageMode; progress: number } | null = null
   let currentLight: DayLight = dayAt(currentMinutes, currentLocation)
+
+  const updateStages = (dt: number) => {
+    for (const [placeId, stage] of placeStages) {
+      if (activeStage?.placeId === placeId) stage.update(currentMinutes, activeStage.mode, activeStage.progress, dt)
+      else stage.update(currentMinutes, 'idle', 0, dt)
+    }
+  }
 
   const cameraEye = (): Vec3 => {
     const p = room.camera.transform.localPosition
@@ -338,8 +356,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const applyDay = (minutes: number): DayLight => {
     currentMinutes = minutes
     const light = refreshSkyAndLight()
-    bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, 0)
-    potionShopStage.update(currentMinutes, 0)
+    updateStages(0)
     return light
   }
 
@@ -405,18 +422,17 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     skyRig.update(currentLight, eye)
     room.finishLight(finishLightOf(currentLight))
     lod.update(eye)
-    bakeryStage.update(currentMinutes, bakeryState.mode, bakeryState.progress, dt)
-    potionShopStage.update(currentMinutes, dt)
+    updateStages(dt)
   }
 
   const poseBeat = (beat: TownBeat, snap = false) => {
-    bakeryState = beat.bakery ?? { mode: 'idle', progress: 0 }
+    activeStage = beat.stage ?? null
     applyDay(beat.minutes)
     if (snap || beat.focus !== storyFocus) {
       storyFocus = beat.focus
       focusPlace(beat.focus, snap ? 0 : 0.35)
     }
-    walker.visible(!beat.bakery)
+    walker.visible(!beat.stage)
     if (beat.walker) {
       const [wx, wy, wz] = interpolatePath(town, beat.walker.fromNode, beat.walker.toNode, beat.walker.progress)
       const bounce = beat.walker.mood === 'pleased' ? 0.35 : 0
@@ -430,7 +446,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       walker.pose('idle', 0)
     }
     hideBeacons()
-    if (beat.badge && !beat.bakery) {
+    if (beat.badge && !beat.stage) {
       const place = town.places[beat.badge.placeId]!
       let sphere = beacons.get(beat.badge.colour)
       if (!sphere) {
@@ -443,7 +459,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   const reset = () => {
-    bakeryState = { mode: 'idle', progress: 0 }
+    activeStage = null
     walker.visible(true)
     walker.place(0, 0, 4.5)
     walker.turn(0, 0)
@@ -452,7 +468,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     clearFor()
     storyFocus = 'overview'
     lookAtView(OVERVIEW, 0)
-    bakeryStage.update(currentMinutes, 'idle', 0, 0)
+    updateStages(0)
   }
 
   applyDay(480)

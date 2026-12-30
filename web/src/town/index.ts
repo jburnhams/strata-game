@@ -11,7 +11,7 @@ export {
   sunriseSunset,
   type VisibleStar,
 } from './astronomy'
-export { type BakeryMode, type BakeryStage, createBakeryStage } from './bakery'
+export { createBakeryStage, queueUrls } from './bakery'
 export { dayAt, type DayLight, type DayPhase, mixHex } from './day'
 export {
   type AssetRef,
@@ -33,7 +33,7 @@ export {
   type Vec3,
   type ZoneKind,
 } from './layout'
-export { createPotionShopStage, potionQueueUrls, type PotionShopStage } from './potion-shop'
+export { createPotionShopStage, potionQueueUrls } from './potion-shop'
 export {
   CAMERA_PRESETS,
   type CameraPreset,
@@ -46,3 +46,4 @@ export {
   townUrls,
 } from './scene'
 export { createSkyRig, type SkyRig } from './sky'
+export { type PlaceStage, type StageMode } from './stage'

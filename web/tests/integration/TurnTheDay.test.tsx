@@ -317,9 +317,9 @@ describe('Turn the Day', () => {
     expect(lastDay.bells.length).toBeGreaterThan(0)
 
     // Watch a Free Day playback and return via "Plan another day".
-    for (const k of ['1', '2', '3', '4', '5']) fireEvent.keyDown(document.body, { key: k })
+    for (const k of ['1', '2', '3', '4', '5', '6']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(16)
+    stepSeconds(22)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
     // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
@@ -427,13 +427,18 @@ describe('Turn the Day', () => {
       stage.step(0.7)
       stage.applyDay(1050) // both open at dusk
       stage.step(0.1)
-      stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.2 } }, true)
-      stage.poseBeat({ minutes: 300, focus: 'bakery', bakery: { mode: 'too_early', progress: 0.8 } }, true)
-      stage.poseBeat({ minutes: 540, focus: 'bakery', bakery: { mode: 'too_late', progress: 0.5 } }, true)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', stage: { placeId: 'bakery', mode: 'too_early', progress: 0.2 } }, true)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', stage: { placeId: 'bakery', mode: 'too_early', progress: 0.55 } }, true)
+      stage.poseBeat({ minutes: 300, focus: 'bakery', stage: { placeId: 'bakery', mode: 'too_early', progress: 0.85 } }, true)
+      stage.poseBeat({ minutes: 540, focus: 'bakery', stage: { placeId: 'bakery', mode: 'too_late', progress: 0.5 } }, true)
+      stage.poseBeat({ minutes: 1260, focus: 'bakery', stage: { placeId: 'bakery', mode: 'wrong_half', progress: 0.2 } }, true)
+      stage.poseBeat({ minutes: 1260, focus: 'bakery', stage: { placeId: 'bakery', mode: 'wrong_half', progress: 0.8 } }, true)
+      stage.poseBeat({ minutes: 540, focus: 'bakery', stage: { placeId: 'bakery', mode: 'clash', progress: 0.2 } }, true)
+      stage.poseBeat({ minutes: 540, focus: 'bakery', stage: { placeId: 'bakery', mode: 'clash', progress: 0.8 } }, true)
       for (const p of [0.02, 0.1, 0.25, 0.5, 0.95]) {
-        stage.poseBeat({ minutes: 420, focus: 'bakery', bakery: { mode: 'on_time', progress: p } }, true)
+        stage.poseBeat({ minutes: 420, focus: 'bakery', stage: { placeId: 'bakery', mode: 'on_time', progress: p } }, true)
       }
-      // Verify Potion Shop stage sign redraws, lamp glow, visitor visibility, and camera preset framing.
+      // Verify Potion Shop stage sign redraws, lamp glow, visitor visibility, all 6 StageModes, and camera preset framing.
       const { createPotionShopStage } = await import('../../src/town')
       const lampShine = vi.fn()
       const boardRedraw = vi.fn()
@@ -490,25 +495,41 @@ describe('Turn the Day', () => {
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'potion_shop')!,
       )
       expect(drawnBoards).toEqual([['CLOSED'], ['CLOSED']])
-      potionStage.update(300, 0.1) // closed at night -> glow 4
+      potionStage.update(300, 'idle', 0, 0.1) // closed at night -> glow 4
       expect(lampShine).toHaveBeenLastCalledWith(4)
       expect(boardRedraw).toHaveBeenCalledTimes(0)
       expect(toadPose).toHaveBeenLastCalledWith('sleep', expect.any(Number))
       expect(visitorVisible).toHaveBeenLastCalledWith(false)
-      potionStage.update(480, 0.1) // closed in daytime -> glow 0
+      potionStage.update(480, 'idle', 0, 0.1) // closed in daytime -> glow 0
       expect(lampShine).toHaveBeenLastCalledWith(0)
-      potionStage.update(600, 0.7) // open in daytime -> glow 5, signs flip OPEN
-      expect(lampShine).toHaveBeenLastCalledWith(5)
+      potionStage.update(600, 'idle', 0, 0.7) // open in daytime -> glow 6, signs flip OPEN
+      expect(lampShine).toHaveBeenLastCalledWith(6)
       expect(boardRedraw).toHaveBeenCalledTimes(2)
       expect(drawnBoards.map(b => b.at(-1))).toEqual(['OPEN', 'OPEN'])
       expect(toadPose).toHaveBeenLastCalledWith('idle', expect.any(Number))
       expect(visitorVisible).toHaveBeenLastCalledWith(true)
-      potionStage.update(1050, 0.1) // open at dusk -> glow 12
-      expect(lampShine).toHaveBeenLastCalledWith(12)
-      potionStage.update(1140, 0.1) // closed again at night -> signs flip CLOSED
+      potionStage.update(1050, 'idle', 0, 0.1) // open at dusk -> glow 14
+      expect(lampShine).toHaveBeenLastCalledWith(14)
+      potionStage.update(1140, 'idle', 0, 0.1) // dusk brewing -> stir, signs flip CLOSED
       expect(boardRedraw).toHaveBeenCalledTimes(4)
       expect(drawnBoards.map(b => b.at(-1))).toEqual(['CLOSED', 'CLOSED'])
+      expect(toadPose).toHaveBeenLastCalledWith('stir', expect.any(Number))
       expect(visitorVisible).toHaveBeenLastCalledWith(false)
+      potionStage.update(360, 'too_early', 0.4, 0.4)
+      expect(toadPose).toHaveBeenLastCalledWith('startled', expect.any(Number))
+      potionStage.update(660, 'too_late', 0.5, 0.1)
+      expect(toadPose).toHaveBeenLastCalledWith('doze', expect.any(Number))
+      potionStage.update(1260, 'wrong_half', 0.2, 0.7)
+      expect(toadPose).toHaveBeenLastCalledWith('float', expect.any(Number))
+      potionStage.update(1260, 'wrong_half', 0.8, 0.1)
+      potionStage.update(540, 'clash', 0.2, 0.3)
+      expect(toadPose).toHaveBeenLastCalledWith('startled', expect.any(Number))
+      potionStage.update(540, 'clash', 0.8, 0.1)
+      expect(toadPose).toHaveBeenLastCalledWith('nudge', expect.any(Number))
+      for (const p of [0.02, 0.1, 0.21, 0.3, 0.5, 0.85]) potionStage.update(540, 'on_time', p, 0.1)
+      expect(toadPose).toHaveBeenLastCalledWith('pleased', expect.any(Number))
+      stage.poseBeat({ minutes: 540, focus: 'potion_shop', stage: { placeId: 'potion_shop', mode: 'on_time', progress: 0.4 } }, true)
+      stage.step(0.1)
 
       // Exercise setView presets and orbit clamping.
       stage.setView('bakery', 0)

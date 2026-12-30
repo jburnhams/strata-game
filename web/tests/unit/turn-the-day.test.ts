@@ -106,7 +106,7 @@ describe('Turn the Day rules parity with Python', () => {
     expect(rightOutcomes.every(o => o.kind === 'right')).toBe(true)
     const rightStory = tellDay(d, [420, 540, 660, 1140, 900], TURN_THE_DAY_TOWN)
     expect(rightStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
-    expect(rightStory.sample(0).beat.bakery?.mode).toBe('on_time')
+    expect(rightStory.sample(0).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'on_time' })
     expect(rightStory.sample(4.8).beat.walker?.mood).toBe('walk')
     expect(rightStory.sample(6.8).beat.walker?.mood).toBe('pleased')
     expect(rightStory.sample(rightStory.duration).headline).toBe('Every bell rang right on time!')
@@ -147,29 +147,54 @@ describe('Turn the Day rules parity with Python', () => {
     const wrongStory = tellDay(d, [420, 560, 480, 300, 900], TURN_THE_DAY_TOWN)
     expect(wrongStory.sample(wrongStory.duration).headline).toBe('Fix the loose bells and pull again.')
     expect(wrongStory.sample(2.0).beat.walker?.mood).toBe('startled')
-    expect(wrongStory.sample(4.2).beat.bakery?.mode).toBe('on_time')
+    expect(wrongStory.sample(4.2).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'on_time' })
     expect(wrongStory.sample(9.0).beat.walker?.mood).toBe('yawn')
     expect(wrongStory.sample(11.2).beat.walker?.mood).toBe('grumpy')
     expect(wrongStory.sample(wrongStory.duration).beat.walker?.mood).toBe('grumpy')
 
     const earlyBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [300], TURN_THE_DAY_TOWN)
-    expect(earlyBakery.sample(0).beat.bakery?.mode).toBe('too_early')
-    expect(earlyBakery.sample(0).headline).toBe('The bakery opens: too dark and empty — the baker is cross!')
+    expect(earlyBakery.sample(0).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'too_early' })
+    expect(earlyBakery.sample(0).headline).toBe('The bakery opens: nobody is awake yet, so Batch waves and eats a bun!')
 
     const lateBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [540], TURN_THE_DAY_TOWN)
-    expect(lateBakery.sample(0).beat.bakery?.mode).toBe('too_late')
-    expect(lateBakery.sample(0).headline).toBe('The bakery opens: hungry customers queuing outside — it’s still shut!')
+    expect(lateBakery.sample(0).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'too_late' })
+    expect(lateBakery.sample(0).headline).toBe('The bakery opens: hungry customers queuing outside — Batch is dozing!')
+
+    const wrongHalfBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [1140], TURN_THE_DAY_TOWN)
+    expect(wrongHalfBakery.sample(0).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'wrong_half' })
+    expect(wrongHalfBakery.sample(0).headline).toBe('The bakery opens: wrong half of the day — everyone is yawning!')
 
     // Midnight (rung=0) on the 7am bakery puzzle is wrong_half AND early (offBy=-420), so feedback stays too_early.
     const earlyWrongHalfBakery = tellDay({ ...d, bells: [d.bells[0]!] }, [0], TURN_THE_DAY_TOWN)
     expect(earlyWrongHalfBakery.sample(0).outcomes[0]!.kind).toBe('wrong_half')
-    expect(earlyWrongHalfBakery.sample(0).beat.bakery?.mode).toBe('too_early')
-    expect(earlyWrongHalfBakery.sample(0).headline).toBe('The bakery opens: too dark and empty — the baker is cross!')
+    expect(earlyWrongHalfBakery.sample(0).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'too_early' })
+    expect(earlyWrongHalfBakery.sample(0).headline).toBe('The bakery opens: nobody is awake yet, so Batch waves and eats a bun!')
+
+    const clashBakery = tellDay({ ...d, bells: [d.bells[0]!, d.bells[1]!] }, [540, 540], TURN_THE_DAY_TOWN)
+    expect(clashBakery.sample(0).beat.stage).toMatchObject({ placeId: 'bakery', mode: 'clash' })
+    expect(clashBakery.sample(0).headline).toBe('The bakery opens: buns everywhere — one thing at a time!')
+
+    const potionBell: Day = {
+      ...d,
+      bells: [{ job: 'The potion shop opens', says: 'p', answer: 540, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(potionBell, [540], TURN_THE_DAY_TOWN).sample(0).headline).toBe('The potion shop opens: glowing brews for everyone!')
+    expect(tellDay(potionBell, [300], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The potion shop opens: puff! That potion wasn’t quite settled yet!',
+    )
+    expect(tellDay(potionBell, [660], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The potion shop opens: the shutters are down and Bramble is dozing!',
+    )
+    expect(tellDay(potionBell, [1260], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The potion shop opens: moonlight brews are floating outside the jar!',
+    )
+    const clashPotion = tellDay({ ...d, bells: [potionBell.bells[0]!, d.bells[1]!] }, [545, 545], TURN_THE_DAY_TOWN)
+    expect(clashPotion.sample(0).headline).toBe('The potion shop opens: too many sparkles at once!')
 
     const freeStory = tellDay(d, [420, 420, 420, 420, 420], TURN_THE_DAY_TOWN, true)
     expect(freeStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
     expect(freeStory.sample(5.0).headline).toContain('ding dong!')
-    expect(freeStory.sample(0).outcomes.every(o => o.kind === 'right')).toBe(true)
+    expect(freeStory.sample(0).outcomes.some(o => o.kind === 'clash')).toBe(true)
     expect(freeStory.sample(freeStory.duration).headline).toBe('What a lovely day!')
     expect(freeStory.sample(freeStory.duration).beat.walker?.mood).toBe('pleased')
   })
