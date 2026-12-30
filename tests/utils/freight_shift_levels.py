@@ -20,16 +20,34 @@ def job(name: str, floor: tuple[int, int], *pieces: tuple[str, int] | tuple[str,
 # Each chapter: its levels in order, the last one a bonus.
 CHAPTERS: dict[str, tuple[Job, ...]] = {
     "both_in": (
-        job("The piano and the bench", (3, 2), ("piano", 1), ("bench", 0)),
-        job("The bench comes off sideways", (3, 2), ("piano", 1), ("bench", 1)),
+        job("The crate and the sofa", (3, 2), ("crate", 0), ("sofa", 0)),
+        job("The piano and the bench", (4, 2), ("piano", 0), ("bench", 0)),
+        job("Room to spare", (4, 2), ("long-bench", 0), ("wardrobe", 0)),
+        job("The big piano", (4, 2), ("piano", 0), ("sofa", 0)),
+    ),
+    "fuller": (
         job("A sofa too", (3, 2), ("sofa", 0), ("long-bench", 0), ("crate", 0)),
         job("Around the piano", (3, 2), ("piano", 1), ("crate", 0), ("tea-chest", 0)),
+        job("Rug and sofa", (4, 2), ("rolled-rug", 0), ("sofa", 0), ("bench", 0)),
+        job("The full van", (3, 2), ("sofa", 0), ("bench", 0), ("wardrobe", 1)),
     ),
     "turn": (
-        job("The long bench", (3, 2), ("long-bench", 1), ("bench", 1), ("crate", 0)),
-        job("Rug and sofa", (4, 2), ("rolled-rug", 1), ("sofa", 1), ("wardrobe", 0), ("crate", 0)),
-        job("Three wide", (3, 3), ("long-bench", 0), ("bench", 0), ("sofa", 1), ("harp", 0)),
-        job("The canoe", (4, 2), ("canoe", 1), ("long-bench", 1), ("harp", 0)),
+        job("The long bench", (3, 2), ("long-bench", 1), ("bench", 0)),
+        job("The sofa goes the other way", (3, 2), ("long-bench", 0), ("sofa", 1)),
+        job("The canoe", (4, 2), ("canoe", 1), ("long-bench", 0)),
+        job("Rug and sofa end to end", (4, 2), ("rolled-rug", 1), ("sofa", 0)),
+    ),
+    "busy": (
+        job("Bench and crate", (3, 2), ("long-bench", 1), ("bench", 0), ("crate", 0)),
+        job("Four to load", (4, 2), ("rolled-rug", 1), ("sofa", 0), ("wardrobe", 0), ("crate", 0)),
+        job("Three long things", (4, 2), ("long-bench", 1), ("wardrobe", 0), ("bench", 0)),
+        job("The canoe and the harp", (4, 2), ("canoe", 1), ("long-bench", 0), ("harp", 0)),
+    ),
+    "spins": (
+        job("Both benches", (3, 2), ("long-bench", 1), ("bench", 1), ("crate", 0)),
+        job("Rug, sofa and wardrobe", (4, 2), ("rolled-rug", 1), ("sofa", 1), ("wardrobe", 1), ("crate", 0)),
+        job("Both of them", (3, 2), ("long-bench", 1), ("sofa", 1)),
+        job("The canoe the wrong way", (4, 2), ("canoe", 1), ("long-bench", 1), ("harp", 0)),
     ),
     "corners": (
         job("Two corner seats", (3, 2), ("corner-seat", 0), ("corner-seat-b", 2)),
@@ -76,12 +94,16 @@ CHAPTERS: dict[str, tuple[Job, ...]] = {
 }
 
 
+# Chapters whose levels were made again. Their ids are new, so that what a player had done does not count for these.
+REMADE = ("both_in", "turn")
+
+
 def levels() -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     for chapter, jobs in CHAPTERS.items():
         for at, one in enumerate(jobs):
             bonus = at == len(jobs) - 1
-            key = f"{chapter}-{'bonus' if bonus else at + 1}"
+            key = f"{chapter}-{'bonus' if bonus else at + 1}{'-v2' if chapter in REMADE else ''}"
             out.append(
                 {
                     **one.model_dump(mode="json"),

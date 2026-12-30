@@ -156,37 +156,117 @@ def solve(job: Job) -> dict[str, Pose] | None:
     return next((packed for packed in layouts(job) if blocked(job, packed) is None), None)
 
 
+def lie(one: Piece, turn: int) -> frozenset[Cell]:
+    """The shape a piece makes turned by this much, wherever it is: a bench half round lies as it did."""
+    cells = [turned(cell, turn) for cell in one.cells]
+    left, top = min(x for x, _ in cells), min(z for _, z in cells)
+    return frozenset((x - left, z - top) for x, z in cells)
+
+
+def turns_needed(job: Job) -> int | None:
+    """The fewest pieces that must be turned from how they start to do the job; None when it cannot be done."""
+    start = {one.id: lie(one, one.turn) for one in job.pieces}
+    fewest: int | None = None
+    for packed in layouts(job):
+        turns = sum(lie(one, packed[one.id].turn) != start[one.id] for one in job.pieces)
+        if (fewest is None or turns < fewest) and blocked(job, packed) is None:
+            fewest = turns
+            if not fewest:
+                break
+    return fewest
+
+
 @dataclass(frozen=True)
 class Recipe:
     name: str
     floors: tuple[tuple[int, int], ...]  # (columns, rows) it can ask for
     loads: tuple[tuple[str, ...], ...]  # and what it can put on the apron
     stops: int = 0
+    turns: tuple[int, int] = (0, 9)  # the fewest and most pieces that may have to be turned
 
+
+NO_TURN, ONE_TURN, TURNS = (0, 0), (1, 1), (2, 9)
 
 CHAPTERS: dict[str, tuple[Recipe, ...]] = {
-    "both_in": (
-        Recipe("Two things", ((3, 2),), (("piano", "bench"), ("piano", "sofa"), ("piano", "wardrobe"))),
+    "both_in": (  # two things, squares to spare, nothing to turn
+        Recipe("Two things", ((3, 2),), (("sofa", "crate"), ("piano", "crate"), ("sofa", "bench")), turns=NO_TURN),
+        Recipe(
+            "Two big things",
+            ((4, 2),),
+            (("piano", "bench"), ("piano", "sofa"), ("long-bench", "wardrobe")),
+            turns=NO_TURN,
+        ),
+    ),
+    "fuller": (  # three things, a fuller van, still nothing to turn
         Recipe(
             "Three things",
             ((3, 2),),
             (("piano", "crate", "tea-chest"), ("long-bench", "bench", "crate"), ("sofa", "bench", "wardrobe")),
+            turns=NO_TURN,
+        ),
+        Recipe(
+            "A fuller van",
+            ((4, 2),),
+            (("piano", "long-bench", "crate"), ("rolled-rug", "sofa", "bench"), ("piano", "wardrobe", "bench")),
+            turns=NO_TURN,
         ),
     ),
-    "turn": (
+    "turn": (  # two things, one of which must be turned
         Recipe(
             "Turn it round",
+            ((3, 2),),
+            (("long-bench", "bench"), ("long-bench", "sofa"), ("long-bench", "wardrobe")),
+            turns=ONE_TURN,
+        ),
+        Recipe(
+            "Turn to fit",
+            ((4, 2),),
+            (("canoe", "long-bench"), ("canoe", "bench"), ("rolled-rug", "sofa")),
+            turns=ONE_TURN,
+        ),
+    ),
+    "busy": (  # more things, still only one to turn
+        Recipe(
+            "One to turn",
             ((3, 2), (4, 2)),
-            (("long-bench", "bench", "sofa"), ("rolled-rug", "sofa", "crate"), ("piano", "bench", "harp")),
+            (
+                ("long-bench", "bench", "crate"),
+                ("rolled-rug", "sofa", "crate"),
+                ("long-bench", "sofa", "harp"),
+            ),
+            turns=ONE_TURN,
         ),
         Recipe(
             "A tight load",
-            ((4, 2), (3, 3)),
+            ((4, 2),),
             (
                 ("long-bench", "bench", "sofa", "crate"),
                 ("rolled-rug", "wardrobe", "bench", "harp"),
                 ("canoe", "long-bench", "crate"),
             ),
+            turns=ONE_TURN,
+        ),
+    ),
+    "spins": (  # several to turn
+        Recipe(
+            "Turn and turn again",
+            ((3, 2),),
+            (
+                ("long-bench", "sofa"),
+                ("long-bench", "sofa", "crate"),
+                ("long-bench", "wardrobe", "crate"),
+            ),
+            turns=TURNS,
+        ),
+        Recipe(
+            "All turned about",
+            ((4, 2),),
+            (
+                ("canoe", "sofa", "bench"),
+                ("long-bench", "rolled-rug", "bench"),
+                ("canoe", "wardrobe", "sofa"),
+            ),
+            turns=TURNS,
         ),
     ),
     "corners": (
@@ -272,7 +352,8 @@ def make(level: int, seed: int) -> Job:
             ],
             stops=stops,
         )
-        if solve(job) is None:
+        needed = turns_needed(job)
+        if needed is None or not recipe.turns[0] <= needed <= recipe.turns[1]:
             continue
         if not recipe.stops or any(blocked(job, packed) for packed in layouts(job)):
             return job
