@@ -67,6 +67,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
 
   const welcome = useEffectEvent((into: Depot, next: Job) => {
     acts.cut()
+    flown.current = null
     into.welcome(next)
     into.show(EMPTY)
     setVan(EMPTY)
@@ -99,6 +100,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   const editable = playing && !testing && !sent
   /** As it was before the last press of the picture, so that a second press can turn a piece instead of putting it down. */
   const before = useRef<Scene | null>(null)
+  /** The load as it was before a press that sent a piece flying, for as long as it flies. */
+  const flown = useRef<Scene | null>(null)
   const edit = (packed: Packed, waiting = van.waiting) => setVan({ packed, held: null, marked: [], waiting })
   const endLesson = () => {
     setPlan(null)
@@ -158,6 +161,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
         },
       ],
       () => {
+        flown.current = null
         flung(1)
         depot!.mend()
         depot!.marlow('idle')
@@ -207,6 +211,19 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   /** A press anywhere on the picture: picks up what is under it, puts down what is in the hand, and a second press straight
    * after turns it. */
   const press = (event: MouseEvent) => {
+    // The first of two quick presses may have let go where it cannot be: the second calls it back and turns it.
+    const back = event.detail === 2 ? flown.current : null
+    if (back && may('turn')) {
+      flown.current = null
+      acts.play([], () => {}) // without seeing the fall through
+      depot!.mend()
+      depot!.marlow('idle')
+      setTesting(false)
+      say('')
+      sound('turn', 0.6)
+      before.current = turnOf(back)
+      return setVan(before.current)
+    }
     if (!job || !depot || !editable) return
     const sight = sightAt(event)
     const at = sight && floorUnder(sight)
@@ -229,10 +246,17 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       return
     }
     const held = aim(van.held, at)
-    if (!plan && onCab(job, at)) return crash(heldPiece, held.pose!, 'cab')
+    if (!plan && onCab(job, at)) {
+      crash(heldPiece, held.pose!, 'cab')
+      flown.current = van
+      return
+    }
     // While Pip guides, only the square asked for takes it, wherever the press is.
     if (plan || onVan(job, at)) {
-      if (may(`square-${held.pose!.x}-${held.pose!.z}`)) put(held.pose!)
+      if (may(`square-${held.pose!.x}-${held.pose!.z}`)) {
+        if (clashes(job, heldPiece, held.pose!, van.packed).length) flown.current = van
+        put(held.pose!)
+      }
       return
     }
     // On the apron it finds room.
@@ -356,6 +380,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       // A miss is mended from the load as it was, not packed again from nothing.
       if (fault) return setVan({ packed, held: null, marked: [], waiting: van.waiting, wrong: squares(by(fault[2]), packed[fault[2]]!) })
       setSent(true)
+      // It has driven off with its load, and there is nothing left to draw of either.
+      setVan({ packed, held: null, marked: [], gone: true })
       if (play.next()) setSent(false)
     })
   }
@@ -475,7 +501,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                   aria-label={`Pick up the ${CALLED[piece.cargo]}${tag(piece)}`}
                   aria-pressed={van.held?.id === piece.id}
                   className={`${SPOT} pointer-events-none`}
-                  onClick={() => editable && may(`piece-${piece.id}`) && lift(piece)}
+                  // Pressed again in the hand it turns, so that keys have a way that is on the screen.
+                  onClick={() => (van.held?.id === piece.id ? turn() : editable && may(`piece-${piece.id}`) && lift(piece))}
                 />
               ))}
               {job.stops.length > 0 && (

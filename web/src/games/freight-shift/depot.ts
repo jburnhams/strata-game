@@ -100,6 +100,8 @@ export type Scene = {
     /** The point of the floor the pointer is over, which what is in the hand follows. */
     readonly over?: Cell
   } | null
+  /** The van has driven off with what was packed. */
+  readonly gone?: boolean
   /** Where pieces that have been put down on the apron wait, if not where they started. */
   readonly waiting?: Packed
   /** Squares to point out, such as where a hint would have a piece go. */
@@ -382,8 +384,10 @@ export function openDepot(room: Room): Depot {
           const off = (cell: Cell) => cell[1] < job!.rows && (!inside(job!, cell) || others.has(cell.join()))
           lit.push(...squares(piece, held.pose).map(cell => ({ cell, bad: off(cell) })))
         }
-      } else if (placed) stand(piece, placed, 0)
-      else stand(piece, home, 0)
+      } else if (placed) {
+        stand(piece, placed, 0)
+        if (scene.gone) pieces.get(piece.id)!.all.visible(false)
+      } else stand(piece, home, 0)
     }
     squaresLit.forEach(({ good, bad }, n) => {
       const one = lit[n]

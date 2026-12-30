@@ -201,8 +201,24 @@ describe('Freight Shift', () => {
     expect(status()).toContain('Not on the cab')
     play(PAST)
     expect(held()).toEqual([])
+    // Two quick presses where it will not go turn it, though the first had already let go.
+    touch(at(names[0]!))
+    const bad = at(square(0, 0))
+    const cab2 = { clientX: 2 * bad.clientX - at(square(1, 0)).clientX, clientY: bad.clientY }
+    fireEvent.click(sheet, { ...cab2, detail: 1 })
+    fireEvent.click(sheet, { ...cab2, detail: 2 })
+    play(0.6)
+    expect(held()).toEqual([names[0]])
+    press(names[0]!) // and its button turns it again, for keys
+    expect(held()).toEqual([names[0]])
+    key('Escape')
     // While the van is being tried, the picture does nothing.
     stow(0)
+    // On top of what is there, pointed at, it lands, comes off and goes back.
+    touch(at(names[1]!))
+    touch(at(square(pose.x, pose.z)))
+    expect(status()).toContain('It will not go there.')
+    play(PAST)
     stow(1)
     press('Dispatch')
     fireEvent.click(sheet, { ...apronAt, detail: 1 })
