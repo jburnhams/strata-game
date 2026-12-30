@@ -146,6 +146,9 @@ def fetch_upstream(
         )
 
 
+_CANOPY_BOOL_VALUES = frozenset({"true", "false", "1", "0", "yes", "no"})
+
+
 def _validate_canopy_query(query: str) -> None:
     """Enforce the same allowlist on `/api/v1/canopy.png` query parameters as `proxy_etch_canopy`."""
     leaves: list[str] = []
@@ -155,7 +158,7 @@ def _validate_canopy_query(query: str) -> None:
         if key == "leaf":
             leaves.append(validate_segment(value, "leaf name"))
         elif key == "normals":
-            if seen_normals or value.lower() not in {"true", "false"}:
+            if seen_normals or value.lower() not in _CANOPY_BOOL_VALUES:
                 raise ValueError(f"Invalid canopy normals parameter: {value!r}")
             seen_normals = True
         elif key == "light":

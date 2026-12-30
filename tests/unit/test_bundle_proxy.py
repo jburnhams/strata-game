@@ -31,6 +31,10 @@ def test_validate_bundle_paths_enforces_allowlist() -> None:
         "/api/v1/picture?name=cat&format=png",
         "/api/v1/canopy.png?leaf=oak",
         "/api/v1/canopy.png?leaf=oak&leaf=birch&normals=true&light=1.5",
+        "/api/v1/canopy.png?leaf=oak&normals=1",
+        "/api/v1/canopy.png?leaf=oak&normals=0",
+        "/api/v1/canopy.png?leaf=oak&normals=yes",
+        "/api/v1/canopy.png?leaf=oak&normals=no",
     ]
     assert etch_proxy.validate_bundle_paths(good) == good
 
@@ -47,7 +51,7 @@ def test_validate_bundle_paths_enforces_allowlist() -> None:
         "/api/v1/canopy.png?leaf=oak&seed=7",
         "/api/v1/canopy.png?leaf=../secret",
         "/api/v1/canopy.png?" + "&".join(f"leaf=l{i}" for i in range(9)),
-        "/api/v1/canopy.png?leaf=oak&normals=yes",
+        "/api/v1/canopy.png?leaf=oak&normals=maybe",
         "/api/v1/canopy.png?leaf=oak&normals=true&normals=false",
         "/api/v1/canopy.png?leaf=oak&light=0.1",
         "/api/v1/canopy.png?leaf=oak&light=99",
