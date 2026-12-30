@@ -5,6 +5,7 @@ under `models/`. OpenUSD files hold no pictures here yet, so a material with a p
 the report says which models that was done to. A model Etch does not have leaves the thing its plain boxes."""
 
 import hashlib
+import http.client
 import json
 import re
 import urllib.error
@@ -41,7 +42,7 @@ def _get(url: str) -> bytes | None:
             if e.code == 404:
                 return None
             raise ValueError(f"Etch answered {e.code} for {url}") from e
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:  # the second when an answer is cut short
         raise ValueError(f"Etch is not reachable for {url}: {e}") from e
 
 

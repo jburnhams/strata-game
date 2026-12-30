@@ -30,7 +30,7 @@ from strata_python.contracts import ApiModel
 from strata_python.model3d.floorplan import WallBox
 from strata_python.model3d.usd import ColliderBox, hollow_drawer_boxes, validate_stage
 
-from strata_game.market_world import wall_boxes
+from strata_game.market_world import fixture_type, wall_boxes
 from strata_game.world_models import Models
 from strata_game.world_things import Pose, Thing, World, turned
 
@@ -273,7 +273,7 @@ class _Writer:
         if name is None:
             return False
         xform, hint = self.u.Geom.Xform.Define(self.stage, f"{under.GetPath()}/Model"), t.model.hint
-        made_high = MADE_HIGH_M.get(t.concept.rsplit(":", 1)[-1])
+        made_high = MADE_HIGH_M.get(fixture_type(t)) if t.kind == "fixture" else None
         scale = hint.model_scale * (t.box().height / made_high if made_high else 1.0)
         if hint.yaw_deg % 360:
             xform.AddRotateYOp().Set(hint.yaw_deg)
@@ -298,10 +298,9 @@ class _Writer:
             return
         made = self.u.Usd.Stage.Open(str(file))
         cache = self.u.Geom.BBoxCache(self.u.Usd.TimeCode.Default(), [self.u.Geom.Tokens.default_])
-        size = cache.ComputeWorldBound(made.GetDefaultPrim()).ComputeAlignedRange().GetSize()
-        x, y, z = (float(n) * scale for n in size)
-        if round(yaw / 90) % 2:
-            x, z = z, x
+        bound = cache.ComputeWorldBound(made.GetDefaultPrim())
+        bound.Transform(self.u.Gf.Matrix4d().SetRotate(self.u.Gf.Rotation(self.u.Gf.Vec3d(0, 1, 0), yaw)))
+        x, y, z = (float(n) * scale for n in bound.ComputeAlignedRange().GetSize())
         said = (t.size.width, t.size.height, t.size.depth)
         if t.kind == "building" and y >= t.size.height - MISFIT_M:
             y = t.size.height  # a building's height is that of its walls, and its roof is above them

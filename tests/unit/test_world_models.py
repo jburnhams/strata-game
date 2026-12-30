@@ -118,6 +118,12 @@ def test_going_in_takes_the_model_of_the_outside_away(etch: ScriptedServer, worl
 def test_a_model_that_is_not_the_size_published_is_named(etch: ScriptedServer, world: World, tmp_path: Path) -> None:
     said = world_usd.write(world, tmp_path, Models(tmp_path, etch.url)).misfits
     assert f"{THING}table-4201 is 1.40 by 0.76 by 0.90 m and its model 3.00 by 0.75 by 0.75 m" in said
+    # One turned part of the way takes up more room.
+    doc = json.loads(TOWN.read_text(encoding="utf-8"))
+    bench = next(t for t in doc["things"] if t["id"] == f"{THING}bench-sq-e")
+    bench["model"]["hint"]["yaw_deg"] = 45
+    turned = world_usd.write(World(doc), tmp_path / "turned", Models(tmp_path / "turned", etch.url)).misfits
+    assert f"{THING}bench-sq-e is 1.80 by 0.85 by 0.60 m and its model 1.70 by 0.85 by 1.70 m" in turned
     # The house's model is taller than its walls, as a roof is, and as wide and deep as published.
     assert not any("bench" in m or "bldg-house-42" in m for m in said)
 
@@ -151,6 +157,10 @@ def test_etch_being_away_stops_it(http_server: ScriptedServer, world: World, tmp
     http_server.route("GET", "/api/v1/models/bench/model.glb", b"not a model", once=True)
     with pytest.raises(ValueError, match="Etch answered 503"):
         Models(tmp_path, http_server.url).file(bench)
+    http_server.route("GET", "/api/v1/models/table/model.glb", b"cut", headers={"Content-Length": "9"}, once=True)
+    table = next(t for t in world.things if t.slug == "table_4201")
+    with pytest.raises(ValueError, match="not reachable"):
+        Models(tmp_path, http_server.url).file(table)
     with pytest.raises(ValueError, match="cannot be written as OpenUSD"):
         Models(tmp_path, http_server.url).file(bench)
     with pytest.raises(ValueError, match="not reachable"):
