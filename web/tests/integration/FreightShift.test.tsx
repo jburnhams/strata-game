@@ -94,6 +94,34 @@ const dispatch = () => {
 }
 const chapter = (at: number) => LEVELS.filter(level => level.chapter === CHAPTERS[at]!.id && !level.bonus)
 
+/** A run whose first job is tight: a piano and a bench, with one square to spare. */
+const TIGHT = (() => {
+  const run = made.runs[0] as unknown as RunOut
+  const [first, ...rest] = run.puzzles
+  const piano: Job['pieces'][number] = {
+    id: 'p0',
+    cargo: 'piano',
+    cells: [
+      [0, 1],
+      [0, 0],
+      [1, 1],
+    ],
+    turn: 1,
+    stop: 0,
+  }
+  const bench: Job['pieces'][number] = {
+    id: 'p1',
+    cargo: 'bench',
+    cells: [
+      [0, 0],
+      [1, 0],
+    ],
+    turn: 0,
+    stop: 0,
+  }
+  const puzzle = { ...(first!.puzzle as unknown as Job), columns: 3, rows: 2, pieces: [piano, bench] }
+  return { ...run, puzzles: [{ ...first!, puzzle }, ...rest] } as unknown as RunOut
+})()
 /** A packing that all goes in but cannot all come out in order. */
 function wrong(job: Job): Packed | undefined {
   return made.packed.find(one => one.job.id === job.id && one.blocked)?.poses as Packed | undefined
@@ -101,7 +129,7 @@ function wrong(job: Job): Packed | undefined {
 
 describe('Freight Shift', () => {
   it('is handled on the picture: a press takes a piece, the pointer carries it, a press puts it down and two turn it', async () => {
-    mock.runs.set(9, { ...(made.runs[0] as unknown as RunOut), id: 9 })
+    mock.runs.set(9, { ...TIGHT, id: 9 })
     openApp('/games/freight-shift?run=9')
     const region = await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)
     await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
@@ -109,7 +137,7 @@ describe('Freight Shift', () => {
     if (go) fireEvent.click(go)
     picture(app!, 1280, 720)
     play(3)
-    const job = (made.runs[0] as unknown as RunOut).puzzles[0]!.puzzle as unknown as Job
+    const job = TIGHT.puzzles[0]!.puzzle as unknown as Job
     const sheet = screen.getByTestId('picture')
     vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1280, 720))
     const names = job.pieces.map(piece => `Pick up the ${CALLED[piece.cargo]}`)
@@ -287,7 +315,7 @@ describe('Freight Shift', () => {
   it.each([true, false])('stops at a piece in the way, and keeps the load to be mended (weights known: %s)', async known => {
     clearWorldCatalogCache()
     if (!known) server.use(taxonomyConceptsError)
-    const run = made.runs[8] as unknown as RunOut
+    const run = made.runs[14] as unknown as RunOut
     const at = run.puzzles.findIndex(one => wrong(one.puzzle as unknown as Job))
     const puzzles = run.puzzles.map(one => ({ ...one, done: one.position < at }))
     mock.runs.set(9, { ...run, id: 9, puzzles })
@@ -308,7 +336,7 @@ describe('Freight Shift', () => {
   })
 
   it('lets the pieces out stop by stop when the order is right', async () => {
-    const run = made.runs[9] as unknown as RunOut
+    const run = made.runs[15] as unknown as RunOut
     mock.runs.set(9, { ...run, id: 9 })
     openApp('/games/freight-shift?run=9')
     const region = await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)
@@ -325,7 +353,7 @@ describe('Freight Shift', () => {
   })
 
   it('takes nothing while the van is being tried, and Marlow clears the way for a piece', async () => {
-    const run = made.runs[0] as unknown as RunOut
+    const run = TIGHT
     mock.runs.set(9, { ...run, id: 9 })
     openApp('/games/freight-shift?run=9')
     const region = await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)
@@ -436,7 +464,7 @@ describe('Freight Shift', () => {
 describe('Pip’s first van', () => {
   const start = async () => {
     localStorage.removeItem('taught:freight-shift:guest')
-    const run = made.runs[0] as unknown as RunOut
+    const run = TIGHT
     mock.runs.set(9, { ...run, id: 9 })
     vi.useFakeTimers({ shouldAdvanceTime: true })
     openApp('/games/freight-shift?run=9')
@@ -515,13 +543,13 @@ describe('Pip’s first van', () => {
     expect(button(name)).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('has the second piece turned where the job allows it', () => {
-    const job = LEVELS.find(level => planFor(level))!
+  it('has the second piece turned where the job allows it, even in a first van with squares to spare', () => {
+    const job = LEVELS[0]!
     expect(planFor(job)![job.pieces[1]!.id]!.turn).not.toBe(job.pieces[1]!.turn)
   })
 
   it('asks for no turn where none is needed, and teaches nothing where the load cannot go in', () => {
-    const job = LEVELS.find(level => planFor(level))!
+    const job = LEVELS[0]!
     const empty = { packed: {}, held: null, marked: [] }
     const facing = { ...planFor(job)! }
     for (const piece of job.pieces) facing[piece.id] = { ...facing[piece.id]!, turn: piece.turn }
@@ -530,7 +558,7 @@ describe('Pip’s first van', () => {
   })
 
   it('has turning done once the piece in the hand faces the right way, or is down', () => {
-    const job = LEVELS.find(level => planFor(level))!
+    const job = LEVELS[0]!
     const plan = planFor(job)!
     const piece = job.pieces[1]!
     const turned = (van: Partial<Parameters<typeof lesson>[2]>) =>

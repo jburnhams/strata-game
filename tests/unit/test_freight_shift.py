@@ -5,7 +5,20 @@ import freight_shift_runs
 import pytest
 
 from strata_game import freight_shift
-from strata_game.freight_shift import LADDER, Job, Pose, blocked, fits, layouts, make, piece, solve, squares
+from strata_game.freight_shift import (
+    CHAPTERS,
+    LADDER,
+    Job,
+    Pose,
+    blocked,
+    fits,
+    layouts,
+    make,
+    piece,
+    solve,
+    squares,
+    turns_needed,
+)
 
 SEEDS = range(20)
 
@@ -17,6 +30,8 @@ def test_every_job_can_be_done_and_its_order_matters(level: int):
         job = make(level, seed)
         assert job == make(level, seed)
         assert solve(job), job
+        needed = turns_needed(job)
+        assert needed in range(recipe.turns[0], recipe.turns[1] + 1), job
         assert len(job.stops) == recipe.stops
         if recipe.stops:
             assert any(blocked(job, packed) for packed in layouts(job))
@@ -58,6 +73,26 @@ def test_the_levels_made_by_hand_can_all_be_done_and_are_the_ones_the_game_has()
         assert solve(job), level
     assert json.loads(freight_shift_levels.LEVELS.read_text()) == levels
     assert list(freight_shift_levels.CHAPTERS) == list(freight_shift.CHAPTERS)
+
+
+# The first five chapters: the most things on the apron, and the fewest and most to be turned.
+GENTLE = {"both_in": (2, 0, 0), "fuller": (3, 0, 0), "turn": (2, 1, 1), "busy": (4, 1, 1), "spins": (4, 2, 4)}
+
+
+def test_the_first_chapters_get_harder_a_step_at_a_time():
+    assert list(CHAPTERS)[: len(GENTLE)] == list(GENTLE)
+    for chapter, (things, fewest, most) in GENTLE.items():
+        made = [make(LADDER.index(recipe) + 1, seed) for recipe in CHAPTERS[chapter] for seed in SEEDS]
+        for job in [*freight_shift_levels.CHAPTERS[chapter], *made]:
+            assert len(job.pieces) <= things, job
+            assert fewest <= (turns_needed(job) or 0) <= most, job
+            if chapter == "both_in":  # always room to spare
+                assert sum(len(one.cells) for one in job.pieces) < job.columns * job.rows, job
+
+
+def test_a_load_that_cannot_be_done_needs_no_count_of_turns():
+    job = Job(id="", name="", columns=2, rows=1, pieces=[piece("p", "long-bench")], stops=[])
+    assert turns_needed(job) is None
 
 
 def test_the_game_is_held_to_these_answers():

@@ -1,6 +1,9 @@
 [
   {"id": "both_in", "title": "Can you get it in?", "hint": "Every piece needs its own squares."},
-  {"id": "turn", "title": "Turn it round", "hint": "A new arrow. What does it do?"},
+  {"id": "fuller", "title": "A fuller van", "hint": "Where will the big one go?"},
+  {"id": "turn", "title": "Turn it round", "hint": "Tap a piece twice to turn it."},
+  {"id": "busy", "title": "Busy morning", "hint": "Only one needs turning. Which?"},
+  {"id": "spins", "title": "Round and round", "hint": "More than one needs turning."},
   {"id": "corners", "title": "Corner seats", "hint": "Two awkward shapes, one van."},
   {"id": "shapes", "title": "Funny shapes", "hint": "Look at the shape of the gap."},
   {"id": "stops", "title": "Who comes first?", "hint": "Think about the doors."}

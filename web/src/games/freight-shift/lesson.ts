@@ -1,6 +1,6 @@
 // What Pip the glove says while the player loads a first van: two things, picked up, turned as needed and put down.
 import type { Step } from '../../tutorial'
-import { blocked, clashes, type Job, type Packed, type Piece, type Pose } from './rules'
+import { blocked, clashes, type Job, type Packed, type Piece, type Pose, squares } from './rules'
 import type { Scene } from './depot'
 
 export const LESSON = {
@@ -25,9 +25,20 @@ function poses(job: Job, piece: Piece, plan: Packed) {
   return all
 }
 
+/** The squares a piece covers lying this way, wherever it is put: a bench half round lies as it did. */
+function lie(piece: Piece, turn: number) {
+  const cells = squares(piece, { x: 0, z: 0, turn })
+  const [left, top] = [Math.min(...cells.map(([x]) => x)), Math.min(...cells.map(([, z]) => z))]
+  return cells
+    .map(([x, z]) => `${x - left},${z - top}`)
+    .sort()
+    .join(' ')
+}
+
 /**
  * Where Pip has each piece go, or null for a job that Pip does not teach. The first is turned as little as will do, and
- * the second has to be turned if any such place for the first makes it so, so that turning is taught.
+ * the second is turned if any such place for the first leaves room to, so that turning is taught even in a van with
+ * squares to spare.
  */
 export function planFor(job: Job): Packed | null {
   const [first, second] = job.pieces
@@ -37,8 +48,9 @@ export function planFor(job: Job): Packed | null {
     const one = { [first!.id]: a.pose }
     const rest = poses(job, second!, one).filter(b => !blocked(job, { ...one, [second!.id]: b.pose }))
     if (!rest.length) continue
-    const score = a.turns * 2 + (rest[0]!.turns ? 0 : 1)
-    if (!best || score < best.score) best = { score, plan: { ...one, [second!.id]: rest[0]!.pose } }
+    const turned = rest.find(b => lie(second!, b.pose.turn) !== lie(second!, second!.turn))
+    const score = a.turns * 2 + (turned ? 0 : 1)
+    if (!best || score < best.score) best = { score, plan: { ...one, [second!.id]: (turned ?? rest[0]!).pose } }
   }
   return best?.plan ?? null
 }

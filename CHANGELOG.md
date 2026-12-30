@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Freight Shift starts much more gently)
+
+**Freight Shift now has eight chapters that get harder a step at a time.** Asked: the first chapter always has spare room
+and at most two things; the second is fuller with about three; the third is two things with one to turn; the fourth has
+more things and still only one to turn; the fifth has several.
+
+- `freight_shift.py`: `turns_needed` counts the fewest things that must be turned, and each recipe says how many it allows,
+  so surprise jobs keep to their chapter. New chapters `fuller`, `busy` and `spins`; `both_in` and `turn` are new.
+- `levels.json`, `chapters.json`: levels by hand to match. Corners, funny shapes and stops follow as before.
+- `lesson.ts`: Pip still shows turning in a first van with room to spare.
+- `ladders.py`: freight-shift ladder version 4.
+
 ## 2026-12-30 (Freight Shift reacts)
 
 **One big green Dispatch; bad drops bounce, roll or crash; the van drives off or Marlow complains.** Asked: only the one button, an animation for success or failure, funny physics by weight for what is dropped on another thing or the cab, and Marlow always in view to react and help.
