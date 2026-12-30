@@ -3,7 +3,7 @@
 // bone-attached props, thrown tomatoes on wrong requests, rain, and spotlight accents.
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { etchModelUrl } from '../../api'
-import { type Block, type BlockScene, type BlockSceneOptions, EngineStage, type Lens, openLens } from '../../engine'
+import { type Block, type BlockScene, type BlockSceneOptions, EngineStage } from '../../engine'
 import { type ModelMetaSummary, modelVariantOf } from './assets'
 import type { StageActor, StagePose } from './director'
 
@@ -186,9 +186,6 @@ export function TheatreStage3D({ label, pose, onFrame, webgpuAvailable }: Theatr
   poseRef.current = pose
   const sig = useMemo(() => castSignature(pose.actors), [pose.actors])
   const builtSigRef = useRef<string>('')
-  const lensRef = useRef<Lens | null>(null)
-  /** Sharp where the curtain hangs until it is up, and then where the actors stand. */
-  const focusAt = (curtain: number) => stageCamera(curtain).position[2] - (curtain < 1 ? FALLBACK_CURTAIN_Z : 0)
 
   const rebuild = (scene: BlockScene, currentPose: StagePose, nextSig: string) => {
     scene.clear()
@@ -288,16 +285,13 @@ export function TheatreStage3D({ label, pose, onFrame, webgpuAvailable }: Theatr
         sceneOptions={THEATRE_SCENE_OPTIONS}
         webgpuAvailable={webgpuAvailable}
         className="absolute inset-0 size-full min-h-0 rounded-none border-0"
-        postProcessing
-        onOpen={(scene, app) => {
+        onOpen={scene => {
           sceneRef.current = scene
-          lensRef.current = openLens(app, focusAt(poseRef.current.curtain))
           scene.setSky(poseRef.current.sepia ? '#6e5c45' : STAGE_SKY)
           rebuild(scene, poseRef.current, sig)
         }}
         onFrame={dt => {
           applyPose(sceneRef.current!, handlesRef.current!, poseRef.current)
-          lensRef.current!.focus(focusAt(poseRef.current.curtain))
           onFrame?.(dt)
         }}
       />
