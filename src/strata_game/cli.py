@@ -1,4 +1,4 @@
-"""Command line for `strata-game`: `doctor`, `profiles`, `scores`, `set`, `serve`, `openapi` and `export`."""
+"""Command line for `strata-game`: `doctor`, `profiles`, `scores`, `set`, `serve`, `openapi`, `export` and `world-usd`."""
 
 import argparse
 import json
@@ -72,6 +72,25 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_world_usd(args: argparse.Namespace) -> int:
+    from strata_game import market_world, world_things, world_usd
+
+    if args.document:
+        world = world_things.World(json.loads(Path(args.document).read_text(encoding="utf-8")))
+    else:
+        world = market_world.SOURCE.current()
+    try:
+        made = world_usd.write(world, Path(args.folder))
+    except ValueError as e:
+        print(e)
+        return 1
+    print(f"{made.root}: revision {world.revision}, {made.things} things in {len(made.files)} files,", end=" ")
+    print(f"{made.bodies} that move, {made.joints} joints")
+    for problem in made.problems:
+        print(f"  {problem}")
+    return 1 if made.problems else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="game")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -97,6 +116,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ex.add_argument("--release", action="store_true", help="upload it as a GitHub release and pin it")
     ex.add_argument("--pin", default="deploy/pages.json")
     ex.set_defaults(fn=cmd_export)
+    wu = sub.add_parser("world-usd", help="write Market World as OpenUSD and check it (needs the usd extra)")
+    wu.add_argument("folder", help="where the files go, such as out/market-town")
+    wu.add_argument("--document", default="", help="a world document to build, instead of the published town")
+    wu.set_defaults(fn=cmd_world_usd)
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=8381)
     shared.add_openapi(sub, create_app)

@@ -2,6 +2,21 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Market World as OpenUSD)
+
+**The published town can be written as OpenUSD, and is checked when it is.** Asked: start on the OpenUSD form of Market
+World once its JSON-LD was agreed.
+
+- **new** `src/strata_game/world_usd.py`: one prim per thing in its building's frame, what holds it as a relationship, each
+  building's inside a payload, drawers and doors as UsdPhysics joints, items as rigid bodies, hollow holders made of boards.
+  The files are read back: a thing missing or out of place, a relationship to nothing, one rigid body in another or an item
+  that sticks out of what holds it is reported, and so is a holder the document names but does not have.
+- `src/strata_game/cli.py`: `game world-usd FOLDER [--document FILE]`; it exits 1 on a problem.
+- `src/strata_game/market_world.py`: `wall_boxes`, a building's walls with their holes left out.
+- `pyproject.toml`, `uv.lock`: the optional `usd` extra (usd-core), which the server does not need and the tests do.
+- **new** `tests/unit/test_world_usd.py`. `AGENTS.md`, `docs/world-plan.md` follow.
+- Not done: nothing is drawn from it yet, and Etch's models are named on their prims, not referenced.
+
 ## 2026-12-30 (Market World is read from strata-taxonomy)
 
 **The town is no longer written down here.** The owner decided on 2026-12-29 that a made-up world's layout and exact sizes

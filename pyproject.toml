@@ -13,12 +13,16 @@ dependencies = [
     "tzdata; sys_platform == 'win32'",
 ]
 
+[project.optional-dependencies]
+# `game world-usd` writes OpenUSD; the server never does, so a deployment does without the 100 MB library.
+usd = ["strata-python[usd]"]
+
 [project.scripts]
 game = "strata_game.cli:main"
 
 [dependency-groups]
 dev = [
-    "strata-python[dev]",
+    "strata-python[dev,usd]",
     "hypothesis>=6",
     "diff-cover>=9",
 ]
