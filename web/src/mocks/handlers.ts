@@ -346,21 +346,17 @@ export const handlers = [
   http.get(at(paths.worldTown), ({ request }) => {
     const asked = new URL(request.url).searchParams
     const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
-    const seed = parseMockSeed(asked)
-    if (typeof seed !== 'number') return seed
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
     const towns = worldFixtures.towns as Record<string, Record<string, unknown> & { town: Record<string, unknown> }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
     const town = towns[key]!
-    const seeded = { ...town, seed, town: { ...town.town, seed } }
     const chunksRaw = asked.get('chunks')
     if (chunksRaw !== null) {
       const parsed = parseMockChunks(chunksRaw)
       if (!parsed) return refused(`Invalid chunks '${chunksRaw}'; expected 'cx,cz' pairs separated by ';'.`, 400)
-      return HttpResponse.json(sliceMockTown(seeded, parsed))
+      return HttpResponse.json(sliceMockTown(town, parsed))
     }
-    // The seed is told back, though the town drawn is always the one made with 0.
-    return HttpResponse.json(seeded)
+    return HttpResponse.json(town)
   }),
   http.get(at(paths.worldChunk), ({ params, request }) => {
     const cx = Number(params.cx)
@@ -368,13 +364,11 @@ export const handlers = [
     if (!Number.isInteger(cx) || !Number.isInteger(cz)) return refused('Chunk coordinates must be integers.', 422)
     const asked = new URL(request.url).searchParams
     const raw = (asked.get('complexity') ?? '3').trim().toLowerCase()
-    const seed = parseMockSeed(asked)
-    if (typeof seed !== 'number') return seed
     const key = COMPLEXITY_BY_NAME[raw] ?? raw
     const towns = worldFixtures.towns as Record<string, Record<string, unknown> & { town: Record<string, unknown> }>
     if (!(key in towns)) return refused(`Unknown complexity '${raw}'; expected 1..5 or simple..showcase.`, 400)
     const town = towns[key]!
-    return HttpResponse.json(sliceMockTown({ ...town, seed, town: { ...town.town, seed } }, [[cx, cz]]))
+    return HttpResponse.json(sliceMockTown(town, [[cx, cz]]))
   }),
   http.get(at(paths.worldInterior), ({ params }) => {
     const id = String(params.buildingId)
@@ -393,13 +387,6 @@ const COMPLEXITY_BY_NAME: Readonly<Record<string, string>> = {
   detailed: '3',
   ornate: '4',
   showcase: '5',
-}
-
-function parseMockSeed(asked: URLSearchParams): number | Response {
-  const said = asked.get('seed') ?? '0'
-  const seed = Number(said)
-  if (!/^\d+$/.test(said) || seed >= 2 ** 31) return refused(`A seed is a whole number from 0 to ${2 ** 31 - 1}.`, 422)
-  return seed
 }
 
 function parseMockChunks(raw: string): [number, number][] | null {

@@ -1,9 +1,8 @@
 {
   "town": {
     "world_id": "market-town",
-    "world_revision": "v1",
+    "world_revision": "v2",
     "name": "Market Town",
-    "seed": 0,
     "complexity": 3,
     "complexity_name": "detailed",
     "frame": {
@@ -58,7 +57,7 @@
             "width_m": 22.0,
             "depth_m": 13.0,
             "y": 0.0,
-            "zone": "civic",
+            "zone": "none",
             "tags": []
           },
           {
@@ -69,7 +68,7 @@
             "width_m": 24.0,
             "depth_m": 13.0,
             "y": 0.0,
-            "zone": "commercial",
+            "zone": "none",
             "tags": []
           },
           {
@@ -126,7 +125,7 @@
             "width_m": 106.0,
             "depth_m": 17.5,
             "y": 0.0,
-            "zone": "park",
+            "zone": "none",
             "tags": []
           }
         ]
@@ -954,7 +953,7 @@
           "camera_spot": [
             -16.0,
             8.0,
-            1.8000000000000007
+            1.8
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1003,7 +1002,7 @@
           "camera_spot": [
             -9.6,
             8.0,
-            1.8000000000000007
+            1.8
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1049,7 +1048,7 @@
           "camera_spot": [
             2.0,
             8.0,
-            -2.8000000000000007
+            -2.8
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1233,7 +1232,7 @@
           "camera_spot": [
             -12.0,
             8.0,
-            -0.40000000000000036
+            -0.4
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1376,7 +1375,7 @@
           "camera_spot": [
             34.0,
             8.0,
-            1.1999999999999993
+            1.2
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1425,7 +1424,7 @@
           "camera_spot": [
             43.5,
             8.0,
-            1.3000000000000007
+            1.3
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1476,7 +1475,7 @@
           "camera_spot": [
             49.0,
             8.0,
-            1.3000000000000007
+            1.3
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1522,7 +1521,7 @@
           "camera_spot": [
             40.0,
             8.0,
-            -0.40000000000000036
+            -0.4
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1568,7 +1567,7 @@
           "camera_spot": [
             30.5,
             8.0,
-            11.899999999999999
+            11.9
           ],
           "smoke_spots": [],
           "clock_spot": null,
@@ -1750,9 +1749,9 @@
           "z": -10.0,
           "yaw_deg": 0.0,
           "size_m": [
-            2.8600000000000003,
+            2.86,
             5.5,
-            2.8600000000000003
+            2.86
           ],
           "asset": {
             "etch_name": "deciduous tree",
@@ -1779,9 +1778,9 @@
           "z": -10.5,
           "yaw_deg": 0.0,
           "size_m": [
-            2.9899999999999998,
+            2.99,
             5.75,
-            2.9899999999999998
+            2.99
           ],
           "asset": {
             "etch_name": "deciduous tree",
@@ -2040,9 +2039,9 @@
           "z": 12.0,
           "yaw_deg": 0.0,
           "size_m": [
-            2.9899999999999998,
+            2.99,
             5.75,
-            2.9899999999999998
+            2.99
           ],
           "asset": {
             "etch_name": "deciduous tree",
@@ -2069,9 +2068,9 @@
           "z": 12.5,
           "yaw_deg": 0.0,
           "size_m": [
-            2.9899999999999998,
+            2.99,
             5.75,
-            2.9899999999999998
+            2.99
           ],
           "asset": {
             "etch_name": "evergreen tree",
@@ -2330,9 +2329,9 @@
           "z": 25.5,
           "yaw_deg": 0.0,
           "size_m": [
-            2.9899999999999998,
+            2.99,
             5.75,
-            2.9899999999999998
+            2.99
           ],
           "asset": {
             "etch_name": "deciduous tree",
@@ -2359,9 +2358,9 @@
           "z": 25.0,
           "yaw_deg": 0.0,
           "size_m": [
-            2.7300000000000004,
+            2.73,
             5.25,
-            2.7300000000000004
+            2.73
           ],
           "asset": {
             "etch_name": "deciduous tree",
@@ -2388,9 +2387,9 @@
           "z": -14.5,
           "yaw_deg": 0.0,
           "size_m": [
-            2.8600000000000003,
+            2.86,
             5.5,
-            2.8600000000000003
+            2.86
           ],
           "asset": {
             "etch_name": "deciduous tree",
@@ -2509,7 +2508,7 @@
           "camera_spot": [
             -16.0,
             8.0,
-            1.8000000000000007
+            1.8
           ],
           "camera_look_at": [
             -16.0,
@@ -2536,7 +2535,7 @@
           "camera_spot": [
             -9.6,
             8.0,
-            1.8000000000000007
+            1.8
           ],
           "camera_look_at": [
             -9.6,
@@ -2563,7 +2562,7 @@
           "camera_spot": [
             2.0,
             8.0,
-            -2.8000000000000007
+            -2.8
           ],
           "camera_look_at": [
             2.0,
@@ -2671,7 +2670,7 @@
           "camera_spot": [
             -12.0,
             8.0,
-            -0.40000000000000036
+            -0.4
           ],
           "camera_look_at": [
             -12.0,
@@ -2752,7 +2751,7 @@
           "camera_spot": [
             34.0,
             8.0,
-            1.1999999999999993
+            1.2
           ],
           "camera_look_at": [
             34.0,
@@ -2779,7 +2778,7 @@
           "camera_spot": [
             43.5,
             8.0,
-            1.3000000000000007
+            1.3
           ],
           "camera_look_at": [
             43.5,
@@ -2806,7 +2805,7 @@
           "camera_spot": [
             49.0,
             8.0,
-            1.3000000000000007
+            1.3
           ],
           "camera_look_at": [
             49.0,
@@ -2833,7 +2832,7 @@
           "camera_spot": [
             40.0,
             8.0,
-            -0.40000000000000036
+            -0.4
           ],
           "camera_look_at": [
             40.0,
@@ -2860,7 +2859,7 @@
           "camera_spot": [
             30.5,
             8.0,
-            11.899999999999999
+            11.9
           ],
           "camera_look_at": [
             30.5,
@@ -2923,7 +2922,6 @@
       "clock_tower": {
         "instance_id": "urn:strata:instance:bldg-clock-tower",
         "concept_id": "urn:strata:concept:clock_tower",
-        "kind": "landmark",
         "district": "market_square",
         "wall_colour": "#d7cbb8",
         "roof_colour": "#46515c",
@@ -2945,7 +2943,6 @@
       "house_42": {
         "instance_id": "urn:strata:instance:bldg-house-42",
         "concept_id": "urn:strata:concept:terraced_house",
-        "kind": "terraced_house",
         "district": "market_square",
         "wall_colour": "#d9b29a",
         "roof_colour": "#7f4332",
@@ -2967,7 +2964,6 @@
       "house_43": {
         "instance_id": "urn:strata:instance:bldg-house-43",
         "concept_id": "urn:strata:concept:terraced_house",
-        "kind": "terraced_house",
         "district": "market_square",
         "wall_colour": "#c8d0be",
         "roof_colour": "#5f4a3f",
@@ -2989,7 +2985,6 @@
       "school": {
         "instance_id": "urn:strata:instance:bldg-school",
         "concept_id": "urn:strata:concept:school",
-        "kind": "civic",
         "district": "market_square",
         "wall_colour": "#c68f6f",
         "roof_colour": "#484f59",
@@ -3011,7 +3006,6 @@
       "post_office": {
         "instance_id": "urn:strata:instance:bldg-post-office",
         "concept_id": "urn:strata:concept:post_office",
-        "kind": "civic",
         "district": "market_square",
         "wall_colour": "#d7cab4",
         "roof_colour": "#6f3f34",
@@ -3033,7 +3027,6 @@
       "bakery": {
         "instance_id": "urn:strata:instance:bldg-bakery",
         "concept_id": "urn:strata:concept:bakery",
-        "kind": "shop",
         "district": "market_square",
         "wall_colour": "#e4cda8",
         "roof_colour": "#8d5536",
@@ -3055,7 +3048,6 @@
       "library": {
         "instance_id": "urn:strata:instance:bldg-library",
         "concept_id": "urn:strata:concept:library",
-        "kind": "civic",
         "district": "market_square",
         "wall_colour": "#c5cbd4",
         "roof_colour": "#46515c",
@@ -3077,7 +3069,6 @@
       "potion_shop": {
         "instance_id": "urn:strata:instance:bldg-potion-shop",
         "concept_id": "urn:strata:concept:shop",
-        "kind": "shop",
         "district": "market_square",
         "wall_colour": "#6f5a7e",
         "roof_colour": "#3e3552",
@@ -3099,7 +3090,6 @@
       "cottage_1": {
         "instance_id": "urn:strata:instance:bldg-cottage-1",
         "concept_id": "urn:strata:concept:cottage",
-        "kind": "cottage",
         "district": "riverside_park",
         "wall_colour": "#ebe1cd",
         "roof_colour": "#9a7d4c",
@@ -3121,7 +3111,6 @@
       "market_stall": {
         "instance_id": "urn:strata:instance:bldg-market-stall",
         "concept_id": "urn:strata:concept:market_stall",
-        "kind": "shop",
         "district": "market_square",
         "wall_colour": "#c79d6c",
         "roof_colour": "#c95b3c",
@@ -3143,7 +3132,6 @@
       "theatre": {
         "instance_id": "urn:strata:instance:bldg-theatre",
         "concept_id": "urn:strata:concept:theatre",
-        "kind": "civic",
         "district": "east_quarter",
         "wall_colour": "#9c3b34",
         "roof_colour": "#3e3f4b",
@@ -3165,7 +3153,6 @@
       "house_44": {
         "instance_id": "urn:strata:instance:bldg-house-44",
         "concept_id": "urn:strata:concept:terraced_house",
-        "kind": "terraced_house",
         "district": "east_quarter",
         "wall_colour": "#ded6c4",
         "roof_colour": "#b45f3f",
@@ -3187,7 +3174,6 @@
       "house_45": {
         "instance_id": "urn:strata:instance:bldg-house-45",
         "concept_id": "urn:strata:concept:terraced_house",
-        "kind": "terraced_house",
         "district": "east_quarter",
         "wall_colour": "#d9b29a",
         "roof_colour": "#4a5159",
@@ -3209,7 +3195,6 @@
       "freight_depot": {
         "instance_id": "urn:strata:instance:bldg-freight-depot",
         "concept_id": "urn:strata:concept:station",
-        "kind": "civic",
         "district": "east_quarter",
         "wall_colour": "#a45335",
         "roof_colour": "#767b80",
@@ -3231,7 +3216,6 @@
       "boathouse": {
         "instance_id": "urn:strata:instance:bldg-boathouse",
         "concept_id": "urn:strata:concept:boathouse",
-        "kind": "civic",
         "district": "riverside_park",
         "wall_colour": "#6d8898",
         "roof_colour": "#4d5962",
@@ -3253,7 +3237,6 @@
       "bandstand": {
         "instance_id": "urn:strata:instance:bldg-bandstand",
         "concept_id": "urn:strata:concept:bandstand",
-        "kind": "civic",
         "district": "riverside_park",
         "wall_colour": "#e6e0d2",
         "roof_colour": "#4c685e",
@@ -3302,20 +3285,6 @@
         "colour": "",
         "material": ""
       },
-      "fountain": {
-        "model_scale": 0.6,
-        "yaw_deg": 0.0,
-        "supports_lod": true,
-        "colour": "",
-        "material": ""
-      },
-      "postbox": {
-        "model_scale": 1.0,
-        "yaw_deg": 0.0,
-        "supports_lod": true,
-        "colour": "",
-        "material": ""
-      },
       "bollard": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
@@ -3327,6 +3296,20 @@
         "model_scale": 1.0,
         "yaw_deg": 0.0,
         "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "postbox": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "fountain": {
+        "model_scale": 0.6,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
         "colour": "",
         "material": ""
       }
@@ -3698,9 +3681,8 @@
   "towns": {
     "1": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "name": "Market Town",
-      "seed": 0,
       "complexity": 1,
       "complexity_name": "simple",
       "frame": {
@@ -3755,7 +3737,7 @@
               "width_m": 22.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "civic",
+              "zone": "none",
               "tags": []
             },
             {
@@ -3766,7 +3748,7 @@
               "width_m": 24.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "commercial",
+              "zone": "none",
               "tags": []
             },
             {
@@ -3823,7 +3805,7 @@
               "width_m": 106.0,
               "depth_m": 17.5,
               "y": 0.0,
-              "zone": "park",
+              "zone": "none",
               "tags": []
             }
           ]
@@ -4651,7 +4633,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -4700,7 +4682,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -4746,7 +4728,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -4930,7 +4912,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -5073,7 +5055,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -5122,7 +5104,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -5173,7 +5155,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -5219,7 +5201,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -5265,7 +5247,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -5447,9 +5429,9 @@
             "z": -10.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -5476,9 +5458,9 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -5597,7 +5579,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -16.0,
@@ -5624,7 +5606,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -9.6,
@@ -5651,7 +5633,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "camera_look_at": [
               2.0,
@@ -5759,7 +5741,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               -12.0,
@@ -5840,7 +5822,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "camera_look_at": [
               34.0,
@@ -5867,7 +5849,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               43.5,
@@ -5894,7 +5876,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               49.0,
@@ -5921,7 +5903,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               40.0,
@@ -5948,7 +5930,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "camera_look_at": [
               30.5,
@@ -6011,7 +5993,6 @@
         "clock_tower": {
           "instance_id": "urn:strata:instance:bldg-clock-tower",
           "concept_id": "urn:strata:concept:clock_tower",
-          "kind": "landmark",
           "district": "market_square",
           "wall_colour": "#d7cbb8",
           "roof_colour": "#46515c",
@@ -6033,7 +6014,6 @@
         "house_42": {
           "instance_id": "urn:strata:instance:bldg-house-42",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#d9b29a",
           "roof_colour": "#7f4332",
@@ -6055,7 +6035,6 @@
         "house_43": {
           "instance_id": "urn:strata:instance:bldg-house-43",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#c8d0be",
           "roof_colour": "#5f4a3f",
@@ -6077,7 +6056,6 @@
         "school": {
           "instance_id": "urn:strata:instance:bldg-school",
           "concept_id": "urn:strata:concept:school",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c68f6f",
           "roof_colour": "#484f59",
@@ -6099,7 +6077,6 @@
         "post_office": {
           "instance_id": "urn:strata:instance:bldg-post-office",
           "concept_id": "urn:strata:concept:post_office",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#d7cab4",
           "roof_colour": "#6f3f34",
@@ -6121,7 +6098,6 @@
         "bakery": {
           "instance_id": "urn:strata:instance:bldg-bakery",
           "concept_id": "urn:strata:concept:bakery",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#e4cda8",
           "roof_colour": "#8d5536",
@@ -6143,7 +6119,6 @@
         "library": {
           "instance_id": "urn:strata:instance:bldg-library",
           "concept_id": "urn:strata:concept:library",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c5cbd4",
           "roof_colour": "#46515c",
@@ -6165,7 +6140,6 @@
         "potion_shop": {
           "instance_id": "urn:strata:instance:bldg-potion-shop",
           "concept_id": "urn:strata:concept:shop",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#6f5a7e",
           "roof_colour": "#3e3552",
@@ -6187,7 +6161,6 @@
         "cottage_1": {
           "instance_id": "urn:strata:instance:bldg-cottage-1",
           "concept_id": "urn:strata:concept:cottage",
-          "kind": "cottage",
           "district": "riverside_park",
           "wall_colour": "#ebe1cd",
           "roof_colour": "#9a7d4c",
@@ -6209,7 +6182,6 @@
         "market_stall": {
           "instance_id": "urn:strata:instance:bldg-market-stall",
           "concept_id": "urn:strata:concept:market_stall",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#c79d6c",
           "roof_colour": "#c95b3c",
@@ -6231,7 +6203,6 @@
         "theatre": {
           "instance_id": "urn:strata:instance:bldg-theatre",
           "concept_id": "urn:strata:concept:theatre",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#9c3b34",
           "roof_colour": "#3e3f4b",
@@ -6253,7 +6224,6 @@
         "house_44": {
           "instance_id": "urn:strata:instance:bldg-house-44",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#ded6c4",
           "roof_colour": "#b45f3f",
@@ -6275,7 +6245,6 @@
         "house_45": {
           "instance_id": "urn:strata:instance:bldg-house-45",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#d9b29a",
           "roof_colour": "#4a5159",
@@ -6297,7 +6266,6 @@
         "freight_depot": {
           "instance_id": "urn:strata:instance:bldg-freight-depot",
           "concept_id": "urn:strata:concept:station",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#a45335",
           "roof_colour": "#767b80",
@@ -6319,7 +6287,6 @@
         "boathouse": {
           "instance_id": "urn:strata:instance:bldg-boathouse",
           "concept_id": "urn:strata:concept:boathouse",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#6d8898",
           "roof_colour": "#4d5962",
@@ -6341,7 +6308,6 @@
         "bandstand": {
           "instance_id": "urn:strata:instance:bldg-bandstand",
           "concept_id": "urn:strata:concept:bandstand",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#e6e0d2",
           "roof_colour": "#4c685e",
@@ -6390,20 +6356,6 @@
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "postbox": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
@@ -6415,6 +6367,20 @@
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "postbox": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "fountain": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
           "colour": "",
           "material": ""
         }
@@ -6761,9 +6727,8 @@
     },
     "2": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "name": "Market Town",
-      "seed": 0,
       "complexity": 2,
       "complexity_name": "standard",
       "frame": {
@@ -6818,7 +6783,7 @@
               "width_m": 22.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "civic",
+              "zone": "none",
               "tags": []
             },
             {
@@ -6829,7 +6794,7 @@
               "width_m": 24.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "commercial",
+              "zone": "none",
               "tags": []
             },
             {
@@ -6886,7 +6851,7 @@
               "width_m": 106.0,
               "depth_m": 17.5,
               "y": 0.0,
-              "zone": "park",
+              "zone": "none",
               "tags": []
             }
           ]
@@ -7714,7 +7679,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -7763,7 +7728,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -7809,7 +7774,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -7993,7 +7958,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -8136,7 +8101,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -8185,7 +8150,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -8236,7 +8201,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -8282,7 +8247,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -8328,7 +8293,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -8510,9 +8475,9 @@
             "z": -10.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -8539,9 +8504,9 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -8800,9 +8765,9 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -8829,9 +8794,9 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "evergreen tree",
@@ -9008,7 +8973,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -16.0,
@@ -9035,7 +9000,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -9.6,
@@ -9062,7 +9027,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "camera_look_at": [
               2.0,
@@ -9170,7 +9135,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               -12.0,
@@ -9251,7 +9216,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "camera_look_at": [
               34.0,
@@ -9278,7 +9243,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               43.5,
@@ -9305,7 +9270,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               49.0,
@@ -9332,7 +9297,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               40.0,
@@ -9359,7 +9324,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "camera_look_at": [
               30.5,
@@ -9422,7 +9387,6 @@
         "clock_tower": {
           "instance_id": "urn:strata:instance:bldg-clock-tower",
           "concept_id": "urn:strata:concept:clock_tower",
-          "kind": "landmark",
           "district": "market_square",
           "wall_colour": "#d7cbb8",
           "roof_colour": "#46515c",
@@ -9444,7 +9408,6 @@
         "house_42": {
           "instance_id": "urn:strata:instance:bldg-house-42",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#d9b29a",
           "roof_colour": "#7f4332",
@@ -9466,7 +9429,6 @@
         "house_43": {
           "instance_id": "urn:strata:instance:bldg-house-43",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#c8d0be",
           "roof_colour": "#5f4a3f",
@@ -9488,7 +9450,6 @@
         "school": {
           "instance_id": "urn:strata:instance:bldg-school",
           "concept_id": "urn:strata:concept:school",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c68f6f",
           "roof_colour": "#484f59",
@@ -9510,7 +9471,6 @@
         "post_office": {
           "instance_id": "urn:strata:instance:bldg-post-office",
           "concept_id": "urn:strata:concept:post_office",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#d7cab4",
           "roof_colour": "#6f3f34",
@@ -9532,7 +9492,6 @@
         "bakery": {
           "instance_id": "urn:strata:instance:bldg-bakery",
           "concept_id": "urn:strata:concept:bakery",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#e4cda8",
           "roof_colour": "#8d5536",
@@ -9554,7 +9513,6 @@
         "library": {
           "instance_id": "urn:strata:instance:bldg-library",
           "concept_id": "urn:strata:concept:library",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c5cbd4",
           "roof_colour": "#46515c",
@@ -9576,7 +9534,6 @@
         "potion_shop": {
           "instance_id": "urn:strata:instance:bldg-potion-shop",
           "concept_id": "urn:strata:concept:shop",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#6f5a7e",
           "roof_colour": "#3e3552",
@@ -9598,7 +9555,6 @@
         "cottage_1": {
           "instance_id": "urn:strata:instance:bldg-cottage-1",
           "concept_id": "urn:strata:concept:cottage",
-          "kind": "cottage",
           "district": "riverside_park",
           "wall_colour": "#ebe1cd",
           "roof_colour": "#9a7d4c",
@@ -9620,7 +9576,6 @@
         "market_stall": {
           "instance_id": "urn:strata:instance:bldg-market-stall",
           "concept_id": "urn:strata:concept:market_stall",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#c79d6c",
           "roof_colour": "#c95b3c",
@@ -9642,7 +9597,6 @@
         "theatre": {
           "instance_id": "urn:strata:instance:bldg-theatre",
           "concept_id": "urn:strata:concept:theatre",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#9c3b34",
           "roof_colour": "#3e3f4b",
@@ -9664,7 +9618,6 @@
         "house_44": {
           "instance_id": "urn:strata:instance:bldg-house-44",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#ded6c4",
           "roof_colour": "#b45f3f",
@@ -9686,7 +9639,6 @@
         "house_45": {
           "instance_id": "urn:strata:instance:bldg-house-45",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#d9b29a",
           "roof_colour": "#4a5159",
@@ -9708,7 +9660,6 @@
         "freight_depot": {
           "instance_id": "urn:strata:instance:bldg-freight-depot",
           "concept_id": "urn:strata:concept:station",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#a45335",
           "roof_colour": "#767b80",
@@ -9730,7 +9681,6 @@
         "boathouse": {
           "instance_id": "urn:strata:instance:bldg-boathouse",
           "concept_id": "urn:strata:concept:boathouse",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#6d8898",
           "roof_colour": "#4d5962",
@@ -9752,7 +9702,6 @@
         "bandstand": {
           "instance_id": "urn:strata:instance:bldg-bandstand",
           "concept_id": "urn:strata:concept:bandstand",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#e6e0d2",
           "roof_colour": "#4c685e",
@@ -9801,20 +9750,6 @@
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "postbox": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
@@ -9826,6 +9761,20 @@
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "postbox": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "fountain": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
           "colour": "",
           "material": ""
         }
@@ -10187,9 +10136,8 @@
     },
     "3": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "name": "Market Town",
-      "seed": 0,
       "complexity": 3,
       "complexity_name": "detailed",
       "frame": {
@@ -10244,7 +10192,7 @@
               "width_m": 22.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "civic",
+              "zone": "none",
               "tags": []
             },
             {
@@ -10255,7 +10203,7 @@
               "width_m": 24.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "commercial",
+              "zone": "none",
               "tags": []
             },
             {
@@ -10312,7 +10260,7 @@
               "width_m": 106.0,
               "depth_m": 17.5,
               "y": 0.0,
-              "zone": "park",
+              "zone": "none",
               "tags": []
             }
           ]
@@ -11140,7 +11088,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11189,7 +11137,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11235,7 +11183,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11419,7 +11367,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11562,7 +11510,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11611,7 +11559,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11662,7 +11610,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11708,7 +11656,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11754,7 +11702,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -11936,9 +11884,9 @@
             "z": -10.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -11965,9 +11913,9 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -12226,9 +12174,9 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -12255,9 +12203,9 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "evergreen tree",
@@ -12516,9 +12464,9 @@
             "z": 25.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -12545,9 +12493,9 @@
             "z": 25.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
+              2.73,
               5.25,
-              2.7300000000000004
+              2.73
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -12574,9 +12522,9 @@
             "z": -14.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -12695,7 +12643,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -16.0,
@@ -12722,7 +12670,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -9.6,
@@ -12749,7 +12697,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "camera_look_at": [
               2.0,
@@ -12857,7 +12805,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               -12.0,
@@ -12938,7 +12886,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "camera_look_at": [
               34.0,
@@ -12965,7 +12913,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               43.5,
@@ -12992,7 +12940,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               49.0,
@@ -13019,7 +12967,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               40.0,
@@ -13046,7 +12994,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "camera_look_at": [
               30.5,
@@ -13109,7 +13057,6 @@
         "clock_tower": {
           "instance_id": "urn:strata:instance:bldg-clock-tower",
           "concept_id": "urn:strata:concept:clock_tower",
-          "kind": "landmark",
           "district": "market_square",
           "wall_colour": "#d7cbb8",
           "roof_colour": "#46515c",
@@ -13131,7 +13078,6 @@
         "house_42": {
           "instance_id": "urn:strata:instance:bldg-house-42",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#d9b29a",
           "roof_colour": "#7f4332",
@@ -13153,7 +13099,6 @@
         "house_43": {
           "instance_id": "urn:strata:instance:bldg-house-43",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#c8d0be",
           "roof_colour": "#5f4a3f",
@@ -13175,7 +13120,6 @@
         "school": {
           "instance_id": "urn:strata:instance:bldg-school",
           "concept_id": "urn:strata:concept:school",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c68f6f",
           "roof_colour": "#484f59",
@@ -13197,7 +13141,6 @@
         "post_office": {
           "instance_id": "urn:strata:instance:bldg-post-office",
           "concept_id": "urn:strata:concept:post_office",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#d7cab4",
           "roof_colour": "#6f3f34",
@@ -13219,7 +13162,6 @@
         "bakery": {
           "instance_id": "urn:strata:instance:bldg-bakery",
           "concept_id": "urn:strata:concept:bakery",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#e4cda8",
           "roof_colour": "#8d5536",
@@ -13241,7 +13183,6 @@
         "library": {
           "instance_id": "urn:strata:instance:bldg-library",
           "concept_id": "urn:strata:concept:library",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c5cbd4",
           "roof_colour": "#46515c",
@@ -13263,7 +13204,6 @@
         "potion_shop": {
           "instance_id": "urn:strata:instance:bldg-potion-shop",
           "concept_id": "urn:strata:concept:shop",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#6f5a7e",
           "roof_colour": "#3e3552",
@@ -13285,7 +13225,6 @@
         "cottage_1": {
           "instance_id": "urn:strata:instance:bldg-cottage-1",
           "concept_id": "urn:strata:concept:cottage",
-          "kind": "cottage",
           "district": "riverside_park",
           "wall_colour": "#ebe1cd",
           "roof_colour": "#9a7d4c",
@@ -13307,7 +13246,6 @@
         "market_stall": {
           "instance_id": "urn:strata:instance:bldg-market-stall",
           "concept_id": "urn:strata:concept:market_stall",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#c79d6c",
           "roof_colour": "#c95b3c",
@@ -13329,7 +13267,6 @@
         "theatre": {
           "instance_id": "urn:strata:instance:bldg-theatre",
           "concept_id": "urn:strata:concept:theatre",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#9c3b34",
           "roof_colour": "#3e3f4b",
@@ -13351,7 +13288,6 @@
         "house_44": {
           "instance_id": "urn:strata:instance:bldg-house-44",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#ded6c4",
           "roof_colour": "#b45f3f",
@@ -13373,7 +13309,6 @@
         "house_45": {
           "instance_id": "urn:strata:instance:bldg-house-45",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#d9b29a",
           "roof_colour": "#4a5159",
@@ -13395,7 +13330,6 @@
         "freight_depot": {
           "instance_id": "urn:strata:instance:bldg-freight-depot",
           "concept_id": "urn:strata:concept:station",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#a45335",
           "roof_colour": "#767b80",
@@ -13417,7 +13351,6 @@
         "boathouse": {
           "instance_id": "urn:strata:instance:bldg-boathouse",
           "concept_id": "urn:strata:concept:boathouse",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#6d8898",
           "roof_colour": "#4d5962",
@@ -13439,7 +13372,6 @@
         "bandstand": {
           "instance_id": "urn:strata:instance:bldg-bandstand",
           "concept_id": "urn:strata:concept:bandstand",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#e6e0d2",
           "roof_colour": "#4c685e",
@@ -13488,20 +13420,6 @@
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "postbox": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
@@ -13513,6 +13431,20 @@
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "postbox": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "fountain": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
           "colour": "",
           "material": ""
         }
@@ -13883,9 +13815,8 @@
     },
     "4": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "name": "Market Town",
-      "seed": 0,
       "complexity": 4,
       "complexity_name": "ornate",
       "frame": {
@@ -13940,7 +13871,7 @@
               "width_m": 22.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "civic",
+              "zone": "none",
               "tags": []
             },
             {
@@ -13951,7 +13882,7 @@
               "width_m": 24.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "commercial",
+              "zone": "none",
               "tags": []
             },
             {
@@ -14008,7 +13939,7 @@
               "width_m": 106.0,
               "depth_m": 17.5,
               "y": 0.0,
-              "zone": "park",
+              "zone": "none",
               "tags": []
             }
           ]
@@ -14836,7 +14767,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -14885,7 +14816,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -14931,7 +14862,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15115,7 +15046,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15258,7 +15189,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15307,7 +15238,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15358,7 +15289,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15404,7 +15335,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15450,7 +15381,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -15632,9 +15563,9 @@
             "z": -10.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -15661,9 +15592,9 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -15922,9 +15853,9 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -15951,9 +15882,9 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "evergreen tree",
@@ -16212,9 +16143,9 @@
             "z": 25.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -16241,9 +16172,9 @@
             "z": 25.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
+              2.73,
               5.25,
-              2.7300000000000004
+              2.73
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -16270,9 +16201,9 @@
             "z": -14.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -16565,7 +16496,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -16.0,
@@ -16592,7 +16523,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -9.6,
@@ -16619,7 +16550,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "camera_look_at": [
               2.0,
@@ -16727,7 +16658,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               -12.0,
@@ -16808,7 +16739,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "camera_look_at": [
               34.0,
@@ -16835,7 +16766,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               43.5,
@@ -16862,7 +16793,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               49.0,
@@ -16889,7 +16820,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               40.0,
@@ -16916,7 +16847,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "camera_look_at": [
               30.5,
@@ -16979,7 +16910,6 @@
         "clock_tower": {
           "instance_id": "urn:strata:instance:bldg-clock-tower",
           "concept_id": "urn:strata:concept:clock_tower",
-          "kind": "landmark",
           "district": "market_square",
           "wall_colour": "#d7cbb8",
           "roof_colour": "#46515c",
@@ -17001,7 +16931,6 @@
         "house_42": {
           "instance_id": "urn:strata:instance:bldg-house-42",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#d9b29a",
           "roof_colour": "#7f4332",
@@ -17023,7 +16952,6 @@
         "house_43": {
           "instance_id": "urn:strata:instance:bldg-house-43",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#c8d0be",
           "roof_colour": "#5f4a3f",
@@ -17045,7 +16973,6 @@
         "school": {
           "instance_id": "urn:strata:instance:bldg-school",
           "concept_id": "urn:strata:concept:school",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c68f6f",
           "roof_colour": "#484f59",
@@ -17067,7 +16994,6 @@
         "post_office": {
           "instance_id": "urn:strata:instance:bldg-post-office",
           "concept_id": "urn:strata:concept:post_office",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#d7cab4",
           "roof_colour": "#6f3f34",
@@ -17089,7 +17015,6 @@
         "bakery": {
           "instance_id": "urn:strata:instance:bldg-bakery",
           "concept_id": "urn:strata:concept:bakery",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#e4cda8",
           "roof_colour": "#8d5536",
@@ -17111,7 +17036,6 @@
         "library": {
           "instance_id": "urn:strata:instance:bldg-library",
           "concept_id": "urn:strata:concept:library",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c5cbd4",
           "roof_colour": "#46515c",
@@ -17133,7 +17057,6 @@
         "potion_shop": {
           "instance_id": "urn:strata:instance:bldg-potion-shop",
           "concept_id": "urn:strata:concept:shop",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#6f5a7e",
           "roof_colour": "#3e3552",
@@ -17155,7 +17078,6 @@
         "cottage_1": {
           "instance_id": "urn:strata:instance:bldg-cottage-1",
           "concept_id": "urn:strata:concept:cottage",
-          "kind": "cottage",
           "district": "riverside_park",
           "wall_colour": "#ebe1cd",
           "roof_colour": "#9a7d4c",
@@ -17177,7 +17099,6 @@
         "market_stall": {
           "instance_id": "urn:strata:instance:bldg-market-stall",
           "concept_id": "urn:strata:concept:market_stall",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#c79d6c",
           "roof_colour": "#c95b3c",
@@ -17199,7 +17120,6 @@
         "theatre": {
           "instance_id": "urn:strata:instance:bldg-theatre",
           "concept_id": "urn:strata:concept:theatre",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#9c3b34",
           "roof_colour": "#3e3f4b",
@@ -17221,7 +17141,6 @@
         "house_44": {
           "instance_id": "urn:strata:instance:bldg-house-44",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#ded6c4",
           "roof_colour": "#b45f3f",
@@ -17243,7 +17162,6 @@
         "house_45": {
           "instance_id": "urn:strata:instance:bldg-house-45",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#d9b29a",
           "roof_colour": "#4a5159",
@@ -17265,7 +17183,6 @@
         "freight_depot": {
           "instance_id": "urn:strata:instance:bldg-freight-depot",
           "concept_id": "urn:strata:concept:station",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#a45335",
           "roof_colour": "#767b80",
@@ -17287,7 +17204,6 @@
         "boathouse": {
           "instance_id": "urn:strata:instance:bldg-boathouse",
           "concept_id": "urn:strata:concept:boathouse",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#6d8898",
           "roof_colour": "#4d5962",
@@ -17309,7 +17225,6 @@
         "bandstand": {
           "instance_id": "urn:strata:instance:bldg-bandstand",
           "concept_id": "urn:strata:concept:bandstand",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#e6e0d2",
           "roof_colour": "#4c685e",
@@ -17358,20 +17273,6 @@
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "postbox": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
@@ -17383,6 +17284,20 @@
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "postbox": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "fountain": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
           "colour": "",
           "material": ""
         }
@@ -17759,9 +17674,8 @@
     },
     "5": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "name": "Market Town",
-      "seed": 0,
       "complexity": 5,
       "complexity_name": "showcase",
       "frame": {
@@ -17816,7 +17730,7 @@
               "width_m": 22.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "civic",
+              "zone": "none",
               "tags": []
             },
             {
@@ -17827,7 +17741,7 @@
               "width_m": 24.0,
               "depth_m": 13.0,
               "y": 0.0,
-              "zone": "commercial",
+              "zone": "none",
               "tags": []
             },
             {
@@ -17884,7 +17798,7 @@
               "width_m": 106.0,
               "depth_m": 17.5,
               "y": 0.0,
-              "zone": "park",
+              "zone": "none",
               "tags": []
             }
           ]
@@ -18712,7 +18626,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -18761,7 +18675,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -18807,7 +18721,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -18991,7 +18905,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -19134,7 +19048,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -19183,7 +19097,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -19234,7 +19148,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -19280,7 +19194,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -19326,7 +19240,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "smoke_spots": [],
             "clock_spot": null,
@@ -19508,9 +19422,9 @@
             "z": -10.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -19537,9 +19451,9 @@
             "z": -10.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -19798,9 +19712,9 @@
             "z": 12.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -19827,9 +19741,9 @@
             "z": 12.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "evergreen tree",
@@ -20088,9 +20002,9 @@
             "z": 25.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.9899999999999998,
+              2.99,
               5.75,
-              2.9899999999999998
+              2.99
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -20117,9 +20031,9 @@
             "z": 25.0,
             "yaw_deg": 0.0,
             "size_m": [
-              2.7300000000000004,
+              2.73,
               5.25,
-              2.7300000000000004
+              2.73
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -20146,9 +20060,9 @@
             "z": -14.5,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -20407,9 +20321,9 @@
             "z": 24.59,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "deciduous tree",
@@ -20436,9 +20350,9 @@
             "z": 24.29,
             "yaw_deg": 0.0,
             "size_m": [
-              2.8600000000000003,
+              2.86,
               5.5,
-              2.8600000000000003
+              2.86
             ],
             "asset": {
               "etch_name": "evergreen tree",
@@ -20557,7 +20471,7 @@
             "camera_spot": [
               -16.0,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -16.0,
@@ -20584,7 +20498,7 @@
             "camera_spot": [
               -9.6,
               8.0,
-              1.8000000000000007
+              1.8
             ],
             "camera_look_at": [
               -9.6,
@@ -20611,7 +20525,7 @@
             "camera_spot": [
               2.0,
               8.0,
-              -2.8000000000000007
+              -2.8
             ],
             "camera_look_at": [
               2.0,
@@ -20719,7 +20633,7 @@
             "camera_spot": [
               -12.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               -12.0,
@@ -20800,7 +20714,7 @@
             "camera_spot": [
               34.0,
               8.0,
-              1.1999999999999993
+              1.2
             ],
             "camera_look_at": [
               34.0,
@@ -20827,7 +20741,7 @@
             "camera_spot": [
               43.5,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               43.5,
@@ -20854,7 +20768,7 @@
             "camera_spot": [
               49.0,
               8.0,
-              1.3000000000000007
+              1.3
             ],
             "camera_look_at": [
               49.0,
@@ -20881,7 +20795,7 @@
             "camera_spot": [
               40.0,
               8.0,
-              -0.40000000000000036
+              -0.4
             ],
             "camera_look_at": [
               40.0,
@@ -20908,7 +20822,7 @@
             "camera_spot": [
               30.5,
               8.0,
-              11.899999999999999
+              11.9
             ],
             "camera_look_at": [
               30.5,
@@ -20971,7 +20885,6 @@
         "clock_tower": {
           "instance_id": "urn:strata:instance:bldg-clock-tower",
           "concept_id": "urn:strata:concept:clock_tower",
-          "kind": "landmark",
           "district": "market_square",
           "wall_colour": "#d7cbb8",
           "roof_colour": "#46515c",
@@ -20993,7 +20906,6 @@
         "house_42": {
           "instance_id": "urn:strata:instance:bldg-house-42",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#d9b29a",
           "roof_colour": "#7f4332",
@@ -21015,7 +20927,6 @@
         "house_43": {
           "instance_id": "urn:strata:instance:bldg-house-43",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "market_square",
           "wall_colour": "#c8d0be",
           "roof_colour": "#5f4a3f",
@@ -21037,7 +20948,6 @@
         "school": {
           "instance_id": "urn:strata:instance:bldg-school",
           "concept_id": "urn:strata:concept:school",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c68f6f",
           "roof_colour": "#484f59",
@@ -21059,7 +20969,6 @@
         "post_office": {
           "instance_id": "urn:strata:instance:bldg-post-office",
           "concept_id": "urn:strata:concept:post_office",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#d7cab4",
           "roof_colour": "#6f3f34",
@@ -21081,7 +20990,6 @@
         "bakery": {
           "instance_id": "urn:strata:instance:bldg-bakery",
           "concept_id": "urn:strata:concept:bakery",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#e4cda8",
           "roof_colour": "#8d5536",
@@ -21103,7 +21011,6 @@
         "library": {
           "instance_id": "urn:strata:instance:bldg-library",
           "concept_id": "urn:strata:concept:library",
-          "kind": "civic",
           "district": "market_square",
           "wall_colour": "#c5cbd4",
           "roof_colour": "#46515c",
@@ -21125,7 +21032,6 @@
         "potion_shop": {
           "instance_id": "urn:strata:instance:bldg-potion-shop",
           "concept_id": "urn:strata:concept:shop",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#6f5a7e",
           "roof_colour": "#3e3552",
@@ -21147,7 +21053,6 @@
         "cottage_1": {
           "instance_id": "urn:strata:instance:bldg-cottage-1",
           "concept_id": "urn:strata:concept:cottage",
-          "kind": "cottage",
           "district": "riverside_park",
           "wall_colour": "#ebe1cd",
           "roof_colour": "#9a7d4c",
@@ -21169,7 +21074,6 @@
         "market_stall": {
           "instance_id": "urn:strata:instance:bldg-market-stall",
           "concept_id": "urn:strata:concept:market_stall",
-          "kind": "shop",
           "district": "market_square",
           "wall_colour": "#c79d6c",
           "roof_colour": "#c95b3c",
@@ -21191,7 +21095,6 @@
         "theatre": {
           "instance_id": "urn:strata:instance:bldg-theatre",
           "concept_id": "urn:strata:concept:theatre",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#9c3b34",
           "roof_colour": "#3e3f4b",
@@ -21213,7 +21116,6 @@
         "house_44": {
           "instance_id": "urn:strata:instance:bldg-house-44",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#ded6c4",
           "roof_colour": "#b45f3f",
@@ -21235,7 +21137,6 @@
         "house_45": {
           "instance_id": "urn:strata:instance:bldg-house-45",
           "concept_id": "urn:strata:concept:terraced_house",
-          "kind": "terraced_house",
           "district": "east_quarter",
           "wall_colour": "#d9b29a",
           "roof_colour": "#4a5159",
@@ -21257,7 +21158,6 @@
         "freight_depot": {
           "instance_id": "urn:strata:instance:bldg-freight-depot",
           "concept_id": "urn:strata:concept:station",
-          "kind": "civic",
           "district": "east_quarter",
           "wall_colour": "#a45335",
           "roof_colour": "#767b80",
@@ -21279,7 +21179,6 @@
         "boathouse": {
           "instance_id": "urn:strata:instance:bldg-boathouse",
           "concept_id": "urn:strata:concept:boathouse",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#6d8898",
           "roof_colour": "#4d5962",
@@ -21301,7 +21200,6 @@
         "bandstand": {
           "instance_id": "urn:strata:instance:bldg-bandstand",
           "concept_id": "urn:strata:concept:bandstand",
-          "kind": "civic",
           "district": "riverside_park",
           "wall_colour": "#e6e0d2",
           "roof_colour": "#4c685e",
@@ -21350,20 +21248,6 @@
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "postbox": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
         "bollard": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
@@ -21375,6 +21259,20 @@
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "postbox": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "fountain": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
           "colour": "",
           "material": ""
         }
@@ -21757,7 +21655,7 @@
   "interiors": {
     "house_42": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "building_id": "house_42",
       "building_instance_id": "urn:strata:instance:bldg-house-42",
       "name": "42 Market Row",
@@ -22356,7 +22254,7 @@
           "parent_instance_id": "urn:strata:instance:drawer-4201",
           "relation": "inside",
           "local_pos": [
-            -0.04999999999999999,
+            -0.05,
             0.22,
             0.0
           ],
@@ -22384,7 +22282,7 @@
           "parent_instance_id": "urn:strata:instance:drawer-4201",
           "relation": "inside",
           "local_pos": [
-            0.050000000000000044,
+            0.05,
             0.22,
             0.0
           ],
@@ -22412,7 +22310,7 @@
           "parent_instance_id": "urn:strata:instance:drawer-4201",
           "relation": "inside",
           "local_pos": [
-            0.15000000000000002,
+            0.15,
             0.22,
             0.0
           ],
@@ -22913,7 +22811,7 @@
     },
     "house_43": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "building_id": "house_43",
       "building_instance_id": "urn:strata:instance:bldg-house-43",
       "name": "43 Market Row",
@@ -23794,7 +23692,7 @@
     },
     "potion_shop": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "building_id": "potion_shop",
       "building_instance_id": "urn:strata:instance:bldg-potion-shop",
       "name": "Bramble's Potion Shop",
@@ -23804,7 +23702,7 @@
         "meters_per_unit": 1.0,
         "front_axis": "+Z"
       },
-      "width_m": 7.4,
+      "width_m": 7.0,
       "depth_m": 6.0,
       "height_m": 3.32,
       "contents_known": true,
@@ -23816,7 +23714,7 @@
       "spawn_pos": [
         0.0,
         1.55,
-        2.0
+        1.9
       ],
       "spawn_yaw_deg": 0.0,
       "rooms": [
@@ -23826,7 +23724,7 @@
           "name": "Shop Floor",
           "x": 0.0,
           "z": 0.0,
-          "width_m": 7.4,
+          "width_m": 7.0,
           "depth_m": 6.0,
           "floor_colour": "#4a2d19",
           "wall_colour": "#3d2415"
@@ -23838,7 +23736,7 @@
           "x": 0.0,
           "y": 1.66,
           "z": -3.0,
-          "width_m": 7.4,
+          "width_m": 7.0,
           "height_m": 3.32,
           "depth_m": 0.16,
           "colour": "#3d2415",
@@ -23847,10 +23745,10 @@
         },
         {
           "id": "wall_south_pier_0",
-          "x": -3.175,
+          "x": -3.075,
           "y": 1.66,
           "z": 3.0,
-          "width_m": 1.05,
+          "width_m": 0.85,
           "height_m": 3.32,
           "depth_m": 0.16,
           "colour": "#3d2415",
@@ -23943,10 +23841,10 @@
         },
         {
           "id": "wall_south_pier_3",
-          "x": 3.175,
+          "x": 3.075,
           "y": 1.66,
           "z": 3.0,
-          "width_m": 1.05,
+          "width_m": 0.85,
           "height_m": 3.32,
           "depth_m": 0.16,
           "colour": "#3d2415",
@@ -23955,7 +23853,7 @@
         },
         {
           "id": "wall_west_pier_0",
-          "x": -3.7,
+          "x": -3.5,
           "y": 1.66,
           "z": -1.775,
           "width_m": 0.16,
@@ -23967,7 +23865,7 @@
         },
         {
           "id": "wall_west_west_win_0_sill",
-          "x": -3.7,
+          "x": -3.5,
           "y": 0.475,
           "z": 0.0,
           "width_m": 0.16,
@@ -23979,7 +23877,7 @@
         },
         {
           "id": "wall_west_west_win_0_lintel",
-          "x": -3.7,
+          "x": -3.5,
           "y": 2.71,
           "z": 0.0,
           "width_m": 0.16,
@@ -23991,7 +23889,7 @@
         },
         {
           "id": "wall_west_pier_1",
-          "x": -3.7,
+          "x": -3.5,
           "y": 1.66,
           "z": 1.775,
           "width_m": 0.16,
@@ -24003,7 +23901,7 @@
         },
         {
           "id": "wall_east_pier_0",
-          "x": 3.7,
+          "x": 3.5,
           "y": 1.66,
           "z": -1.775,
           "width_m": 0.16,
@@ -24015,7 +23913,7 @@
         },
         {
           "id": "wall_east_east_win_0_sill",
-          "x": 3.7,
+          "x": 3.5,
           "y": 0.475,
           "z": 0.0,
           "width_m": 0.16,
@@ -24027,7 +23925,7 @@
         },
         {
           "id": "wall_east_east_win_0_lintel",
-          "x": 3.7,
+          "x": 3.5,
           "y": 2.71,
           "z": 0.0,
           "width_m": 0.16,
@@ -24039,7 +23937,7 @@
         },
         {
           "id": "wall_east_pier_1",
-          "x": 3.7,
+          "x": 3.5,
           "y": 1.66,
           "z": 1.775,
           "width_m": 0.16,
@@ -24052,7 +23950,7 @@
       ],
       "fixtures": [
         {
-          "id": "potion_counter",
+          "id": "counter_potion_1",
           "instance_id": "urn:strata:instance:counter-potion-1",
           "concept_id": "urn:strata:concept:counter",
           "name": "Potion Counter",
@@ -24091,7 +23989,7 @@
           }
         },
         {
-          "id": "potion_shelves",
+          "id": "shelf_potion_1",
           "instance_id": "urn:strata:instance:shelf-potion-1",
           "concept_id": "urn:strata:concept:shelf",
           "name": "Apothecary Shelves",
@@ -24126,6 +24024,191 @@
         }
       ],
       "items": [
+        {
+          "instance_id": "urn:strata:instance:book-9011",
+          "concept_id": "urn:strata:concept:book",
+          "name": "Spellbook #11",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.8,
+            0.65,
+            -0.32
+          ],
+          "size": [
+            0.14,
+            0.3,
+            0.26
+          ],
+          "colour": "#509769",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "book-fat",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.1,
+            "yaw_deg": -90.0,
+            "supports_lod": false,
+            "colour": "#509769",
+            "material": "leather material"
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:potion-9010",
+          "concept_id": "urn:strata:concept:bottle",
+          "name": "Potion Bottle #10",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -1.27,
+            0.75,
+            -0.3
+          ],
+          "size": [
+            0.26,
+            0.5,
+            0.26
+          ],
+          "colour": "#ad7ce7",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "bottle-gourd",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 0.85,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "#ad7ce7",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:cactus-9004",
+          "concept_id": "urn:strata:concept:plant",
+          "name": "Potted Cactus #4",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            1.65,
+            0.75,
+            -0.3
+          ],
+          "size": [
+            0.27,
+            0.5,
+            0.27
+          ],
+          "colour": "",
+          "shape": "box",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "cactus",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:jar-9006",
+          "concept_id": "urn:strata:concept:jar",
+          "name": "Brewing Jar",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            0.17,
+            0.72,
+            -0.02
+          ],
+          "size": [
+            0.48,
+            0.46,
+            0.48
+          ],
+          "colour": "",
+          "shape": "bottle",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "jar",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
+          "instance_id": "urn:strata:instance:ladle-9007",
+          "concept_id": "urn:strata:concept:ladle",
+          "name": "Brass Ladle",
+          "room_id": "shop_floor",
+          "parent_instance_id": "urn:strata:instance:counter-potion-1",
+          "relation": "ontop",
+          "local_pos": [
+            -0.45,
+            0.74,
+            -0.15
+          ],
+          "size": [
+            0.21,
+            0.5,
+            0.21
+          ],
+          "colour": "",
+          "shape": "fork",
+          "asset": {
+            "etch_name": "potion shop",
+            "variant": "ladle",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.0,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
         {
           "instance_id": "urn:strata:instance:potion-9001",
           "concept_id": "urn:strata:concept:bottle",
@@ -24941,80 +25024,6 @@
           }
         },
         {
-          "instance_id": "urn:strata:instance:book-9011",
-          "concept_id": "urn:strata:concept:book",
-          "name": "Spellbook #11",
-          "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:counter-potion-1",
-          "relation": "ontop",
-          "local_pos": [
-            0.8,
-            0.65,
-            -0.32
-          ],
-          "size": [
-            0.14,
-            0.3,
-            0.26
-          ],
-          "colour": "#509769",
-          "shape": "box",
-          "asset": {
-            "etch_name": "potion shop",
-            "variant": "book-fat",
-            "generator_kind": null,
-            "generator_type": null,
-            "seed": 0,
-            "params": {},
-            "part_colours": {},
-            "part_materials": {}
-          },
-          "asset_hint": {
-            "model_scale": 1.1,
-            "yaw_deg": -90.0,
-            "supports_lod": false,
-            "colour": "#509769",
-            "material": "leather material"
-          }
-        },
-        {
-          "instance_id": "urn:strata:instance:potion-9010",
-          "concept_id": "urn:strata:concept:bottle",
-          "name": "Potion Bottle #10",
-          "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:counter-potion-1",
-          "relation": "ontop",
-          "local_pos": [
-            -1.27,
-            0.75,
-            -0.3
-          ],
-          "size": [
-            0.26,
-            0.5,
-            0.26
-          ],
-          "colour": "#ad7ce7",
-          "shape": "bottle",
-          "asset": {
-            "etch_name": "potion shop",
-            "variant": "bottle-gourd",
-            "generator_kind": null,
-            "generator_type": null,
-            "seed": 0,
-            "params": {},
-            "part_colours": {},
-            "part_materials": {}
-          },
-          "asset_hint": {
-            "model_scale": 0.85,
-            "yaw_deg": 0.0,
-            "supports_lod": false,
-            "colour": "#ad7ce7",
-            "material": ""
-          }
-        },
-        {
           "instance_id": "urn:strata:instance:potion-9011",
           "concept_id": "urn:strata:concept:bottle",
           "name": "Potion Bottle #11",
@@ -25049,43 +25058,6 @@
             "supports_lod": false,
             "colour": "#f9ad50",
             "material": "porcelain"
-          }
-        },
-        {
-          "instance_id": "urn:strata:instance:cactus-9004",
-          "concept_id": "urn:strata:concept:plant",
-          "name": "Potted Cactus #4",
-          "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:counter-potion-1",
-          "relation": "ontop",
-          "local_pos": [
-            1.65,
-            0.75,
-            -0.3
-          ],
-          "size": [
-            0.27,
-            0.5,
-            0.27
-          ],
-          "colour": "",
-          "shape": "box",
-          "asset": {
-            "etch_name": "potion shop",
-            "variant": "cactus",
-            "generator_kind": null,
-            "generator_type": null,
-            "seed": 0,
-            "params": {},
-            "part_colours": {},
-            "part_materials": {}
-          },
-          "asset_hint": {
-            "model_scale": 1.0,
-            "yaw_deg": 0.0,
-            "supports_lod": false,
-            "colour": "",
-            "material": ""
           }
         },
         {
@@ -25124,87 +25096,13 @@
             "colour": "",
             "material": ""
           }
-        },
-        {
-          "instance_id": "urn:strata:instance:jar-9006",
-          "concept_id": "urn:strata:concept:jar",
-          "name": "Brewing Jar",
-          "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:counter-potion-1",
-          "relation": "ontop",
-          "local_pos": [
-            0.17,
-            0.72,
-            -0.02
-          ],
-          "size": [
-            0.48,
-            0.46,
-            0.48
-          ],
-          "colour": "",
-          "shape": "bottle",
-          "asset": {
-            "etch_name": "potion shop",
-            "variant": "jar",
-            "generator_kind": null,
-            "generator_type": null,
-            "seed": 0,
-            "params": {},
-            "part_colours": {},
-            "part_materials": {}
-          },
-          "asset_hint": {
-            "model_scale": 1.0,
-            "yaw_deg": 0.0,
-            "supports_lod": false,
-            "colour": "",
-            "material": ""
-          }
-        },
-        {
-          "instance_id": "urn:strata:instance:ladle-9007",
-          "concept_id": "urn:strata:concept:ladle",
-          "name": "Brass Ladle",
-          "room_id": "shop_floor",
-          "parent_instance_id": "urn:strata:instance:counter-potion-1",
-          "relation": "ontop",
-          "local_pos": [
-            -0.45,
-            0.74,
-            -0.15
-          ],
-          "size": [
-            0.21,
-            0.5,
-            0.21
-          ],
-          "colour": "",
-          "shape": "fork",
-          "asset": {
-            "etch_name": "potion shop",
-            "variant": "ladle",
-            "generator_kind": null,
-            "generator_type": null,
-            "seed": 0,
-            "params": {},
-            "part_colours": {},
-            "part_materials": {}
-          },
-          "asset_hint": {
-            "model_scale": 1.0,
-            "yaw_deg": 0.0,
-            "supports_lod": false,
-            "colour": "",
-            "material": ""
-          }
         }
       ],
       "floorplan": {
         "schema_version": 1,
         "id": "potion_shop",
         "name": "Bramble's Potion Shop",
-        "width_m": 7.4,
+        "width_m": 7.0,
         "depth_m": 6.0,
         "height_m": 3.32,
         "rooms": [
@@ -25214,7 +25112,7 @@
             "name": "Shop Floor",
             "x": 0.0,
             "z": 0.0,
-            "width_m": 7.4,
+            "width_m": 7.0,
             "depth_m": 6.0,
             "floor_colour": "#4a2d19",
             "wall_colour": "#3d2415"
@@ -25224,11 +25122,11 @@
           {
             "id": "wall_north",
             "start": [
-              -3.7,
+              -3.5,
               -3.0
             ],
             "end": [
-              3.7,
+              3.5,
               -3.0
             ],
             "thickness_m": 0.16,
@@ -25244,11 +25142,11 @@
           {
             "id": "wall_south",
             "start": [
-              -3.7,
+              -3.5,
               3.0
             ],
             "end": [
-              3.7,
+              3.5,
               3.0
             ],
             "thickness_m": 0.16,
@@ -25292,11 +25190,11 @@
           {
             "id": "wall_west",
             "start": [
-              -3.7,
+              -3.5,
               -3.0
             ],
             "end": [
-              -3.7,
+              -3.5,
               3.0
             ],
             "thickness_m": 0.16,
@@ -25322,11 +25220,11 @@
           {
             "id": "wall_east",
             "start": [
-              3.7,
+              3.5,
               -3.0
             ],
             "end": [
-              3.7,
+              3.5,
               3.0
             ],
             "thickness_m": 0.16,
@@ -25358,7 +25256,7 @@
         "spawn_pos": [
           0.0,
           1.55,
-          2.0
+          1.9
         ],
         "spawn_yaw_deg": 0.0
       },
@@ -25410,7 +25308,7 @@
           "wall_id": "wall_west",
           "opening_id": "west_win_0",
           "kind": "window",
-          "x": -3.7,
+          "x": -3.5,
           "y": 1.525,
           "z": 0.0,
           "width_m": 0.16,
@@ -25424,7 +25322,7 @@
           "wall_id": "wall_east",
           "opening_id": "east_win_0",
           "kind": "window",
-          "x": 3.7,
+          "x": 3.5,
           "y": 1.525,
           "z": 0.0,
           "width_m": 0.16,
@@ -25458,11 +25356,11 @@
         }
       ],
       "game_slug": "potion-shop",
-      "notes": "Shared Potion Shop interior from potion_shop.json; launch Potion Shop for the full game."
+      "notes": "Step inside, or launch Potion Shop for the full game."
     },
     "bakery": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "building_id": "bakery",
       "building_instance_id": "urn:strata:instance:bldg-bakery",
       "name": "Corner Bakery",
@@ -25720,7 +25618,7 @@
       ],
       "fixtures": [
         {
-          "id": "bakery_counter",
+          "id": "counter_bakery_1",
           "instance_id": "urn:strata:instance:counter-bakery-1",
           "concept_id": "urn:strata:concept:counter",
           "name": "Display Counter",
@@ -25759,7 +25657,7 @@
           }
         },
         {
-          "id": "bakery_shelf",
+          "id": "shelf_bakery_1",
           "instance_id": "urn:strata:instance:shelf-bakery-1",
           "concept_id": "urn:strata:concept:shelf",
           "name": "Bread Shelf",
@@ -25802,7 +25700,7 @@
           }
         },
         {
-          "id": "brick_oven",
+          "id": "oven_bakery_1",
           "instance_id": "urn:strata:instance:oven-bakery-1",
           "concept_id": "urn:strata:concept:oven",
           "name": "Brick Oven",
@@ -25917,6 +25815,43 @@
           }
         },
         {
+          "instance_id": "urn:strata:instance:bell-8106",
+          "concept_id": "urn:strata:concept:bell",
+          "name": "Counter Bell",
+          "room_id": "bakery_floor",
+          "parent_instance_id": "urn:strata:instance:counter-bakery-1",
+          "relation": "ontop",
+          "local_pos": [
+            1.35,
+            0.53,
+            0.28
+          ],
+          "size": [
+            0.14,
+            0.08,
+            0.14
+          ],
+          "colour": "#d9b04a",
+          "shape": "box",
+          "asset": {
+            "etch_name": "cube cakes",
+            "variant": "bell",
+            "generator_kind": null,
+            "generator_type": null,
+            "seed": 0,
+            "params": {},
+            "part_colours": {},
+            "part_materials": {}
+          },
+          "asset_hint": {
+            "model_scale": 1.35,
+            "yaw_deg": 0.0,
+            "supports_lod": false,
+            "colour": "",
+            "material": ""
+          }
+        },
+        {
           "instance_id": "urn:strata:instance:loaf-8103",
           "concept_id": "urn:strata:concept:bread",
           "name": "Tiered Loaf",
@@ -26021,43 +25956,6 @@
           },
           "asset_hint": {
             "model_scale": 0.55,
-            "yaw_deg": 0.0,
-            "supports_lod": false,
-            "colour": "",
-            "material": ""
-          }
-        },
-        {
-          "instance_id": "urn:strata:instance:bell-8106",
-          "concept_id": "urn:strata:concept:bell",
-          "name": "Counter Bell",
-          "room_id": "bakery_floor",
-          "parent_instance_id": "urn:strata:instance:counter-bakery-1",
-          "relation": "ontop",
-          "local_pos": [
-            1.35,
-            0.53,
-            0.28
-          ],
-          "size": [
-            0.14,
-            0.08,
-            0.14
-          ],
-          "colour": "#d9b04a",
-          "shape": "box",
-          "asset": {
-            "etch_name": "cube cakes",
-            "variant": "bell",
-            "generator_kind": null,
-            "generator_type": null,
-            "seed": 0,
-            "params": {},
-            "part_colours": {},
-            "part_materials": {}
-          },
-          "asset_hint": {
-            "model_scale": 1.35,
             "yaw_deg": 0.0,
             "supports_lod": false,
             "colour": "",
@@ -26401,7 +26299,7 @@
     },
     "cottage_1": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "building_id": "cottage_1",
       "building_instance_id": "urn:strata:instance:bldg-cottage-1",
       "name": "Meadow Cottage",
@@ -26423,7 +26321,7 @@
       "spawn_pos": [
         0.0,
         1.55,
-        2.0
+        1.9
       ],
       "spawn_yaw_deg": 0.0,
       "rooms": [
@@ -26864,7 +26762,7 @@
         "spawn_pos": [
           0.0,
           1.55,
-          2.0
+          1.9
         ],
         "spawn_yaw_deg": 0.0
       },
@@ -26991,7 +26889,7 @@
     },
     "theatre": {
       "world_id": "market-town",
-      "world_revision": "v1",
+      "world_revision": "v2",
       "building_id": "theatre",
       "building_instance_id": "urn:strata:instance:bldg-theatre",
       "name": "Market Theatre",
@@ -27368,19 +27266,19 @@
       ],
       "fixtures": [
         {
-          "id": "theatre_stage",
-          "instance_id": "urn:strata:instance:stage-theatre-1",
-          "concept_id": "urn:strata:concept:stage",
-          "name": "Puppet Stage",
-          "room_id": "auditorium",
-          "kind": "table",
-          "x": 0.0,
-          "y": 0.35,
-          "z": -2.7,
-          "width_m": 4.6,
-          "height_m": 0.7,
-          "depth_m": 1.6,
-          "colour": "#8d5e3a",
+          "id": "counter_theatre_1",
+          "instance_id": "urn:strata:instance:counter-theatre-1",
+          "concept_id": "urn:strata:concept:counter",
+          "name": "Ticket Desk",
+          "room_id": "foyer",
+          "kind": "counter",
+          "x": -2.5,
+          "y": 0.45,
+          "z": 1.5,
+          "width_m": 1.6,
+          "height_m": 0.9,
+          "depth_m": 0.6,
+          "colour": "#6f4331",
           "trim_colour": "#e2c98d",
           "drawer_instance_id": null,
           "drawer_concept_id": null,
@@ -27398,19 +27296,19 @@
           }
         },
         {
-          "id": "ticket_counter",
-          "instance_id": "urn:strata:instance:counter-theatre-1",
-          "concept_id": "urn:strata:concept:counter",
-          "name": "Ticket Desk",
-          "room_id": "foyer",
-          "kind": "counter",
-          "x": -2.5,
-          "y": 0.45,
-          "z": 1.5,
-          "width_m": 1.6,
-          "height_m": 0.9,
-          "depth_m": 0.6,
-          "colour": "#6f4331",
+          "id": "stage_theatre_1",
+          "instance_id": "urn:strata:instance:stage-theatre-1",
+          "concept_id": "urn:strata:concept:stage",
+          "name": "Puppet Stage",
+          "room_id": "auditorium",
+          "kind": "table",
+          "x": 0.0,
+          "y": 0.35,
+          "z": -2.7,
+          "width_m": 4.6,
+          "height_m": 0.7,
+          "depth_m": 1.6,
+          "colour": "#8d5e3a",
           "trim_colour": "#e2c98d",
           "drawer_instance_id": null,
           "drawer_concept_id": null,

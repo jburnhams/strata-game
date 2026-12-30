@@ -910,7 +910,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "strata-python", extras = ["db"], specifier = ">=1.11.2,<2" },
+    { name = "strata-python", extras = ["db"], specifier = ">=1.11.3,<2" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
@@ -923,7 +923,7 @@ dev = [
 
 [[package]]
 name = "strata-python"
-version = "1.11.2"
+version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -932,9 +932,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/57/61/4d277982091009108ec70f1493d169ca1c8639c8937d6088cac7f648c920/strata_python-1.11.2.tar.gz", hash = "sha256:fed20cb1e469392c08aa6913f371a51c7f8f7ed8dcd789445a55ba0f9b645235", size = 2150073, upload-time = "2026-12-30T00:17:59.643Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/df/24/ec88e23ac3dba518f01c61dd215e02baef59b7a612885ff1180b5ab9de30/strata_python-1.12.0.tar.gz", hash = "sha256:e6111649192d1d7549237456c816b4c1eed31e7b0e0beaec828c34f7005efeb2", size = 2196183, upload-time = "2026-12-30T02:06:50.763Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/08/22/c04e1d652658b42b90151f9921d967a680afaa0c5040770a0c58196c976e/strata_python-1.11.2-py3-none-any.whl", hash = "sha256:578a1c529c3134d3284963225d143b6de22d9d2c10a247dbd12f0a6d319aad97", size = 1664080, upload-time = "2026-12-30T00:17:57.932Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/7f/4c2f4b162561d35423de8a5a137fb858568e908d2e2e76d89919fb16fdf5/strata_python-1.12.0-py3-none-any.whl", hash = "sha256:c5d082219644b6111868e86bcd65d365c5dea838fb87203088ad0ade6a1f61d5", size = 1697279, upload-time = "2026-12-30T02:06:48.769Z" },
 ]
 
 [package.optional-dependencies]

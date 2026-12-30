@@ -15,7 +15,20 @@ from strata_python import web
 from strata_python.db.web import DbSession, add_database
 from strata_python.svg import strip_svg_background
 
-from strata_game import __version__, db, etch_proxy, profiles, runs, scores, settings, speech, storage, system, world
+from strata_game import (
+    __version__,
+    db,
+    etch_proxy,
+    market_world,
+    profiles,
+    runs,
+    scores,
+    settings,
+    speech,
+    storage,
+    system,
+    world,
+)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "server", "static") if os.path.basename(HERE) != "server" else os.path.join(HERE, "static")
@@ -521,24 +534,22 @@ def create_app() -> FastAPI:
     @app.get("/api/world/town")
     def get_world_town(
         complexity: str = "3",
-        seed: Annotated[int, Query(ge=0, lt=2**31)] = 0,
         chunks: str | None = None,
     ) -> world.WorldDistrictSlice:
         parsed = world.parse_chunk_coords(chunks) if chunks is not None else None
-        return world.get_district_slice(complexity=complexity, seed=seed, chunks=parsed)
+        return market_world.get_district_slice(complexity=complexity, chunks=parsed)
 
     @app.get("/api/world/chunks/{chunk_x}/{chunk_z}")
     def get_world_chunk(
         chunk_x: int,
         chunk_z: int,
         complexity: str = "3",
-        seed: Annotated[int, Query(ge=0, lt=2**31)] = 0,
     ) -> world.WorldDistrictSlice:
-        return world.get_district_slice(complexity=complexity, seed=seed, chunks=[(chunk_x, chunk_z)])
+        return market_world.get_district_slice(complexity=complexity, chunks=[(chunk_x, chunk_z)])
 
     @app.get("/api/world/buildings/{building_id}/interior")
     def get_world_interior(building_id: str) -> world.WorldInteriorPayload:
-        return world.get_building_interior(building_id)
+        return market_world.get_building_interior(building_id)
 
     @app.get("/api/world/slices/turn-the-day")
     def get_world_turn_the_day_slice() -> world.WorldTurnTheDaySlice:
