@@ -73,19 +73,29 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def cmd_world_usd(args: argparse.Namespace) -> int:
-    from strata_game import market_world, world_things, world_usd
+    from strata_game import market_world, world_models, world_things, world_usd
 
     if args.document:
         world = world_things.World(json.loads(Path(args.document).read_text(encoding="utf-8")))
     else:
         world = market_world.SOURCE.current()
     try:
-        made = world_usd.write(world, Path(args.folder))
+        models = world_models.Models(Path(args.folder)) if args.models else None
+        made = world_usd.write(world, Path(args.folder), models)
     except ValueError as e:
         print(e)
         return 1
     print(f"{made.root}: revision {world.revision}, {made.things} things in {len(made.files)} files,", end=" ")
     print(f"{made.bodies} that move, {made.joints} joints")
+    if args.models:
+        print(f"{made.models} drawn as strata-etch's models")
+        for said, which in (
+            ("Etch does not have", made.missing),
+            ("painted the average of its pictures:", made.averaged),
+            ("not the size published:", made.misfits),
+        ):
+            for one in which:
+                print(f"  {said} {one}")
     for problem in made.problems:
         print(f"  {problem}")
     return 1 if made.problems else 0
@@ -119,6 +129,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     wu = sub.add_parser("world-usd", help="write Market World as OpenUSD and check it (needs the usd extra)")
     wu.add_argument("folder", help="where the files go, such as out/market-town")
     wu.add_argument("--document", default="", help="a world document to build, instead of the published town")
+    wu.add_argument("--models", action="store_true", help="fetch strata-etch's models and draw things as them")
     wu.set_defaults(fn=cmd_world_usd)
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=8381)

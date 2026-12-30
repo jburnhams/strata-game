@@ -9,8 +9,10 @@ What is written, and why it is so:
   rigid body under another. What holds a thing is a relationship (`strata:inside`, `on`, `partOf`, `attachedTo`).
 - **A building's inside is a payload**, so the town opens without any, and each is loaded when somebody goes in. Its
   `view` variant says which is seen: `outside`, or `inside` with the outside taken away.
-- **Shapes are plain boxes of the exact sizes published**, hollow where something can be inside. The model strata-etch has
-  for a thing is named on its prim (`strata:asset`), not copied in: Etch serves it, in whatever detail is asked for.
+- **Shapes are plain boxes of the exact sizes published**, hollow where something can be inside. They are what is bumped
+  into. With `--models`, what is seen is strata-etch's model of the thing, referenced from `models/`, and the boxes are its
+  `proxy`; `strata:asset` names the model either way. The model is fitted as the web app fits it, and where it is not the
+  size published the report says so: the published size is the one that is right.
 - Frame and units are the world's own: right-handed, Y up, +Z to the front, metres. A prim's origin is the middle of its
   thing's base.
 
@@ -29,6 +31,7 @@ from strata_python.model3d.floorplan import WallBox
 from strata_python.model3d.usd import ColliderBox, hollow_drawer_boxes, validate_stage
 
 from strata_game.market_world import wall_boxes
+from strata_game.world_models import Models
 from strata_game.world_things import Pose, Thing, World, turned
 
 # pxr has no complete type stubs.
@@ -38,6 +41,9 @@ from strata_game.world_things import Pose, Thing, World, turned
 PANEL_M = 0.02  # how thick the boards of a cabinet, a drawer and a shelf are
 LINE_M = 0.05  # how thick flat ground is drawn
 NEAR_M = 0.001
+# Etch makes these at one height, and the web app draws each at its own (`scene-builder.ts`).
+MADE_HIGH_M = {"tree": 5.0, "bush": 1.1}
+MISFIT, MISFIT_M = 0.15, 0.05  # how far a model may be from the size published, as a share and at the least
 HOLDS = ("inside", "on", "partOf", "attachedTo")
 LEADS_TO = ("start", "end", "opensOnto")
 GROUND = ("ground-patch", "road", "bridge", "plot", "town")
@@ -63,6 +69,10 @@ class UsdReport(ApiModel):
     things: int
     bodies: int
     joints: int
+    models: int = 0  # how many things are drawn as strata-etch's model of them
+    missing: list[str] = Field(default_factory=list[str], description="Models the world names and Etch does not have.")
+    averaged: list[str] = Field(default_factory=list[str], description="Models painted the average of their pictures.")
+    misfits: list[str] = Field(default_factory=list[str], description="Models that are not the size published.")
     problems: list[str] = Field(default_factory=list[str])
 
 
@@ -177,9 +187,12 @@ def _solid(world: World, t: Thing) -> list[ColliderBox]:
 class _Writer:
     """One layer being written. `scope` is the prim its things are put under, whose frame is `frame`'s."""
 
-    def __init__(self, u: _Usd, world: World, stage: Any, scope: str, frame: Thing | None) -> None:
-        self.u, self.world, self.stage, self.scope, self.frame = u, world, stage, scope, frame
-        self.bodies = self.joints = 0
+    def __init__(
+        self, u: _Usd, world: World, stage: Any, scope: str, frame: Thing | None, models: Models | None
+    ) -> None:
+        self.u, self.world, self.stage, self.scope, self.frame, self.models = u, world, stage, scope, frame, models
+        self.bodies = self.joints = self.modelled = 0
+        self.misfits: list[str] = []
 
     def path(self, thing: Thing) -> str:
         return f"{self.scope}/{_name(thing)}"
@@ -251,13 +264,49 @@ class _Writer:
             if other and (self.frame is None or other.id in {x.id for x in self.world.within(self.frame.id)}):
                 prim.CreateRelationship(f"strata:{word}").AddTarget(self.path(other))
 
+    def model(self, t: Thing, under: Any) -> bool:
+        """strata-etch's model of a thing, if there is one to use."""
+        if self.models is None or any(p.joint for p in self.world.held(t.id, "part")):
+            return False  # a model in one piece would hide a drawer and whatever is in it
+        name = self.models.file(t)
+        if name is None:
+            return False
+        xform, hint = self.u.Geom.Xform.Define(self.stage, f"{under.GetPath()}/Model"), t.model.hint
+        made_high = MADE_HIGH_M.get(t.concept.rsplit(":", 1)[-1])
+        scale = hint.model_scale * (t.box().height / made_high if made_high else 1.0)
+        if hint.yaw_deg % 360:
+            xform.AddRotateYOp().Set(hint.yaw_deg)
+        xform.AddScaleOp().Set(self.u.Gf.Vec3f(scale, scale, scale))
+        xform.CreatePurposeAttr(self.u.Geom.Tokens.render)
+        xform.GetPrim().GetReferences().AddReference(f"{'../' if self.frame else './'}models/{name}")
+        self.modelled += 1
+        self._measure(t, self.models.folder / name, scale, hint.yaw_deg)
+        return True
+
+    def _measure(self, t: Thing, file: Path, scale: float, yaw: float) -> None:
+        if t.size is None:
+            return
+        made = self.u.Usd.Stage.Open(str(file))
+        cache = self.u.Geom.BBoxCache(self.u.Usd.TimeCode.Default(), [self.u.Geom.Tokens.default_])
+        size = cache.ComputeWorldBound(made.GetDefaultPrim()).ComputeAlignedRange().GetSize()
+        x, y, z = (float(n) * scale for n in size)
+        if round(yaw / 90) % 2:
+            x, z = z, x
+        said = (t.size.width, t.size.height, t.size.depth)
+        if any(abs(a - b) > max(MISFIT_M, MISFIT * b) for a, b in zip((x, y, z), said, strict=True)):
+            wrote = " by ".join(f"{n:.2f}" for n in said)
+            self.misfits.append(f"{t.id} is {wrote} m and its model {x:.2f} by {y:.2f} by {z:.2f} m")
+
     def solid(self, t: Thing, prim: Any) -> None:
+        stand_in = self.model(t, prim)
         colour = t.colours.get("body") or t.colours.get("walls") or SURFACES.get(t.surface, "")
         for box in _solid(self.world, t):
             # A town's edge and a plot are where something is, not something to stand on.
             made = self.box(f"{prim.GetPath()}/{box.id}", box, colour, solid=t.kind not in MARKINGS)
             if t.kind in MARKINGS:
                 made.CreatePurposeAttr(self.u.Geom.Tokens.guide)
+            elif stand_in:
+                made.CreatePurposeAttr(self.u.Geom.Tokens.proxy)
         if t.kind == "item" or t.joint:
             self.u.Physics.RigidBodyAPI.Apply(prim)
             self.bodies += 1
@@ -324,10 +373,10 @@ def _stage(u: _Usd, root: str) -> Any:
     return stage
 
 
-def _inside(u: _Usd, world: World, building: Thing) -> tuple[Any, _Writer]:
+def _inside(u: _Usd, world: World, building: Thing, models: Models | None) -> tuple[Any, _Writer]:
     """The layer of one building's inside, in the building's frame."""
     stage = _stage(u, "/Inside")
-    w = _Writer(u, world, stage, "/Inside", building)
+    w = _Writer(u, world, stage, "/Inside", building, models)
     for t in world.within(building.id):
         prim = w.thing(t)
         if t.kind == "wall":
@@ -340,8 +389,9 @@ def _inside(u: _Usd, world: World, building: Thing) -> tuple[Any, _Writer]:
     return stage, w
 
 
-def write(world: World, folder: Path) -> UsdReport:
-    """Write `world` into `folder`, then read the files back and say what is wrong with them."""
+def write(world: World, folder: Path, models: Models | None = None) -> UsdReport:
+    """Write `world` into `folder`, then read the files back and say what is wrong with them. `models` gives what is seen
+    strata-etch's shapes; without it everything is plain boxes."""
     u = _usd()
     slug = world.id.rsplit(":", 1)[-1]
     stage = _stage(u, "/World")
@@ -350,7 +400,7 @@ def write(world: World, folder: Path) -> UsdReport:
     top.CreateAttribute("strata:worldId", u.Sdf.ValueTypeNames.String).Set(world.id)
     top.CreateAttribute("strata:revision", u.Sdf.ValueTypeNames.Int).Set(world.revision)
     u.Physics.Scene.Define(stage, "/World/physics").CreateGravityDirectionAttr(u.Gf.Vec3f(0, -1, 0))
-    town = _Writer(u, world, stage, "/World", None)
+    town = _Writer(u, world, stage, "/World", None, models)
     entered = [b for b in world.of_kind("building") if b.enterable]
     indoors = {t.id for b in entered for t in world.within(b.id)}
     layers: dict[str, Any] = {}
@@ -366,11 +416,14 @@ def write(world: World, folder: Path) -> UsdReport:
             continue
         u.Usd.ModelAPI(prim).SetKind("component")
         shell = u.Geom.Xform.Define(stage, f"{prim.GetPath()}/Outside").GetPrim()
+        stand_in = town.model(t, shell)
         for box in _solid(world, t):
-            town.box(f"{shell.GetPath()}/{box.id}", box, t.colours.get("walls", ""))
+            made = town.box(f"{shell.GetPath()}/{box.id}", box, t.colours.get("walls", ""))
+            if stand_in:
+                made.CreatePurposeAttr(u.Geom.Tokens.proxy)
         if t not in entered:
             continue
-        layers[f"buildings/{t.slug}.usda"], inside = _inside(u, world, t)
+        layers[f"buildings/{t.slug}.usda"], inside = _inside(u, world, t, models)
         writers.append(inside)
         within = u.Geom.Xform.Define(stage, f"{prim.GetPath()}/Inside").GetPrim()
         within.GetPayloads().AddPayload(f"./buildings/{t.slug}.usda")
@@ -396,6 +449,10 @@ def write(world: World, folder: Path) -> UsdReport:
         things=len(world.things),
         bodies=sum(w.bodies for w in writers),
         joints=sum(w.joints for w in writers),
+        models=sum(w.modelled for w in writers),
+        missing=models.missing if models else [],
+        averaged=sorted(models.pictures) if models else [],
+        misfits=[m for w in writers for m in w.misfits],
         problems=problems(world, root),
     )
 
