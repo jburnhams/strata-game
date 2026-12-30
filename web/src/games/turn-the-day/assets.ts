@@ -2,19 +2,23 @@
 
 import { etchBestSoundUrl } from '../../api'
 
-const SOUNDS = {
-  tap: 'tap',
-  lever: 'ratchet',
-  bell: 'bell',
-  miss: 'boing',
-  cheer: 'chime',
-  retry: 'grunt',
-} as const
+const SOUNDS: Readonly<Record<string, readonly [concept: string, action: string]>> = {
+  tap: ['potion shop', 'tap'],
+  lever: ['potion shop', 'ratchet'],
+  bell: ['potion shop', 'bell'],
+  miss: ['potion shop', 'bounce'],
+  cheer: ['potion shop', 'chime'],
+  retry: ['potion shop', 'grunt'],
+  bakeryBell: ['bakery', 'bell'],
+  bakerGiggle: ['badger', 'giggle'],
+  potionStir: ['potion shop', 'stir'],
+  potionPop: ['potion shop', 'pop'],
+}
 
-export type SoundName = keyof typeof SOUNDS
+export type SoundName = 'tap' | 'lever' | 'bell' | 'miss' | 'cheer' | 'retry' | 'bakeryBell' | 'bakerGiggle' | 'potionStir' | 'potionPop'
 
 export const soundUrls = () =>
-  Object.fromEntries(Object.entries(SOUNDS).map(([name, action]) => [name, etchBestSoundUrl('potion shop', action)])) as Record<
+  Object.fromEntries(Object.entries(SOUNDS).map(([name, [concept, action]]) => [name, etchBestSoundUrl(concept, action)])) as Record<
     SoundName,
     string
   >

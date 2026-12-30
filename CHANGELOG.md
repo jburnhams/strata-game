@@ -2,6 +2,26 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Turn the Day reusable PlaceStage kit and polished Bakery & Potion Shop stages)
+
+**Added the reusable `PlaceStage` kit and brought Turn the Day's Corner Bakery and Bramble's Potion Shop stages up to the
+same polish bar.** Both places now act out all six clock modes plus idle states with hanging two-sided `OPEN`/`CLOSED` signs,
+shutters, warm pre-dawn lighting, swaying lanterns, sparkles, and upgraded `variant=shopper` cast members.
+
+- `src/strata_game/world.py`, `web/src/town/turn-the-day-slice.json`: add `"The potion shop opens"` to
+  `places.potion_shop.jobs` and regenerate the slice.
+- **new** `web/src/town/stage.ts`: shared `StageMode`, `PlaceStage`, `createHangingSign`, `createShutter` (with optional
+  partial-open `amount`), `createShopper`, `clamp01`, and `lerp`.
+- `web/src/town/{bakery,potion-shop,scene,index}.ts`: convert Bakery (`baker.md`) and Potion Shop (`bramble.md`) to
+  `PlaceStage`, raise the Bakery `OPEN`/`CLOSED` sign clear of the awning and lower its pre-dawn shutter to `0.42`, switch
+  the town walker to `etchModelUrl('fox', 'shopper')`, generalize `TownBeat.stage` over a `placeStages` map, and hide
+  camera-blocking street lamps in `clearFor`.
+- `web/src/games/turn-the-day/{story,words,assets,TurnTheDayView}.*`: support generic `STAGED_PLACES`, add friendly
+  `too_early` Batch cues and Potion Shop headlines/sounds, include `"The potion shop opens"` in Free Day, and fix keyboard
+  digit `6` handling (`/^[1-5]$/` → `/^[1-6]$/`).
+- `web/tests/unit/turn-the-day.test.ts`, `web/tests/integration/TurnTheDay.test.tsx`, `web/publish.json`: cover all
+  `PlaceStage` modes and Free Day bell `6`, and regenerate `publish.json`.
+
 ## 2026-12-30 (Polished shared Corner Bakery and Bramble's Potion Shop)
 
 **Upgraded shared animal rigs, props, and sound cues across Corner Bakery and Bramble's Potion Shop.** Every game sharing

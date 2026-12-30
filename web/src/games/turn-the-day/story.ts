@@ -1,7 +1,7 @@
 // Pure timeline builder turning a planned day into a rewindable `Sequence<DayFrame>`.
 
 import { type Sequence, sequence, type SequenceClip } from '../../engine'
-import { type BakeryMode, type Mood, placeForJob, type TownBeat, type TownDocument } from '../../town'
+import { type Mood, placeForJob, type StageMode, type TownBeat, type TownDocument } from '../../town'
 import { type Day, late, resolveBellTime } from './rules'
 
 export type OutcomeKind = 'right' | 'late' | 'early' | 'wrong_half' | 'clash'
@@ -30,6 +30,8 @@ const BADGE_COLOUR: Readonly<Record<OutcomeKind, string>> = {
   wrong_half: '#7a58b8',
   clash: '#d64040',
 }
+
+const STAGED_PLACES = new Set(['bakery', 'potion_shop'])
 
 /** Classify every bell's outcome as pure data (right, late, early, wrong half, or clashing with another bell). */
 export function planOutcome(day: Day, plan: readonly number[], town: TownDocument): BellOutcome[] {
@@ -64,17 +66,27 @@ const moodOf = (kind: OutcomeKind): Mood => {
   return 'grumpy'
 }
 
-const bakeryModeOf = (o: BellOutcome): BakeryMode => {
+const stageModeOf = (o: BellOutcome): StageMode => {
   if (o.kind === 'right') return 'on_time'
-  if (o.offBy < 0) return 'too_early'
-  return 'too_late'
+  if (o.kind === 'clash') return 'clash'
+  if (o.kind === 'wrong_half') return o.offBy < 0 ? 'too_early' : 'wrong_half'
+  return o.offBy < 0 ? 'too_early' : 'too_late'
 }
 
 const lineFor = (o: BellOutcome): string => {
   if (o.placeId === 'bakery') {
     if (o.kind === 'right') return 'The bakery opens: warm bread for everyone!'
-    if (o.offBy < 0) return 'The bakery opens: too dark and empty — the baker is cross!'
-    return 'The bakery opens: hungry customers queuing outside — it’s still shut!'
+    if (o.kind === 'clash') return 'The bakery opens: buns everywhere — one thing at a time!'
+    if (o.kind === 'wrong_half' && o.offBy > 0) return 'The bakery opens: wrong half of the day — everyone is yawning!'
+    if (o.offBy < 0) return 'The bakery opens: nobody is awake yet, so Batch waves and eats a bun!'
+    return 'The bakery opens: hungry customers queuing outside — Batch is dozing!'
+  }
+  if (o.placeId === 'potion_shop') {
+    if (o.kind === 'right') return 'The potion shop opens: glowing brews for everyone!'
+    if (o.kind === 'clash') return 'The potion shop opens: too many sparkles at once!'
+    if (o.kind === 'wrong_half' && o.offBy > 0) return 'The potion shop opens: moonlight brews are floating outside the jar!'
+    if (o.offBy < 0) return 'The potion shop opens: puff! That potion wasn’t quite settled yet!'
+    return 'The potion shop opens: the shutters are down and Bramble is dozing!'
   }
   if (o.kind === 'right') return `${o.job}: right on time!`
   if (o.kind === 'late') return `${o.job}: running late!`
@@ -83,22 +95,21 @@ const lineFor = (o: BellOutcome): string => {
   return `${o.job}: everything at once!`
 }
 
+const cueFor = (o: BellOutcome): string => {
+  if (o.placeId === 'bakery') {
+    if (o.kind === 'right') return 'bakeryBell'
+    if (o.offBy < 0) return 'bakerGiggle'
+  }
+  if (o.placeId === 'potion_shop') {
+    if (o.kind === 'right') return 'potionStir'
+    if (o.offBy < 0) return 'potionPop'
+  }
+  return o.kind === 'right' ? `bell:${o.note}` : 'miss'
+}
+
 /** Build a pure, rewindable sequence running the town through every bell in chronological order. */
 export function tellDay(day: Day, plan: readonly number[], town: TownDocument, free = false): Sequence<DayFrame> {
-  const outcomes: BellOutcome[] = free
-    ? day.bells.map((bell, index) => {
-        const place = placeForJob(town, bell.job)
-        return {
-          index,
-          job: bell.job,
-          rung: resolveBellTime(day, bell, plan[index]!),
-          offBy: 0,
-          kind: 'right',
-          placeId: place.id,
-          note: place.bell_note,
-        }
-      })
-    : planOutcome(day, plan, town)
+  const outcomes: BellOutcome[] = planOutcome(day, plan, town)
   const order = [...outcomes].sort((a, b) => a.rung - b.rung)
   const clips: SequenceClip<DayFrame>[] = []
   let prevNode = 'sq_center'
@@ -106,22 +117,22 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument, f
 
   for (const item of order) {
     const place = town.places[item.placeId]!
-    const isBakery = place.id === 'bakery'
+    const staged = STAGED_PLACES.has(place.id)
     const startMin = prevMinutes
     const endMin = item.rung
     const fromNode = prevNode
     clips.push({
-      seconds: isBakery ? 4.8 : 2.2,
-      cues: [{ at: 0.45, name: item.kind === 'right' ? `bell:${item.note}` : 'miss' }],
+      seconds: staged ? 4.8 : 2.2,
+      cues: [{ at: 0.45, name: cueFor(item) }],
       pose: progress => ({
         activeIndex: item.index,
-        headline: isBakery ? lineFor(item) : free ? `${item.job}: ding dong!` : lineFor(item),
+        headline: staged ? lineFor(item) : free ? `${item.job}: ding dong!` : lineFor(item),
         outcomes,
         beat: {
-          minutes: startMin + (endMin - startMin) * Math.min(1, progress * (isBakery ? 2.2 : 1.4)),
+          minutes: startMin + (endMin - startMin) * Math.min(1, progress * (staged ? 2.2 : 1.4)),
           focus: place.id,
-          ...(isBakery
-            ? { bakery: { mode: bakeryModeOf(item), progress } }
+          ...(staged
+            ? { stage: { placeId: place.id, mode: stageModeOf(item), progress } }
             : {
                 walker: {
                   fromNode,
@@ -141,7 +152,7 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument, f
   const allRight = outcomes.every(o => o.kind === 'right')
   clips.push({
     seconds: 1.4,
-    cues: [{ at: 0.1, name: allRight ? 'cheer' : 'retry' }],
+    cues: [{ at: 0.1, name: free || allRight ? 'cheer' : 'retry' }],
     pose: () => ({
       activeIndex: null,
       headline: free ? 'What a lovely day!' : allRight ? 'Every bell rang right on time!' : 'Fix the loose bells and pull again.',
@@ -153,7 +164,7 @@ export function tellDay(day: Day, plan: readonly number[], town: TownDocument, f
           fromNode: prevNode,
           toNode: prevNode,
           progress: 1,
-          mood: allRight ? 'pleased' : 'grumpy',
+          mood: free || allRight ? 'pleased' : 'grumpy',
         },
       },
     }),

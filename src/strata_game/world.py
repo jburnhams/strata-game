@@ -2244,7 +2244,7 @@ def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
                 (-15.5, 3.6, -1.8),
                 (-18.5, 1.5, -10.5),
                 "C5",
-                (),
+                ("The potion shop opens",),
             ),
             _place(
                 "market_stall",

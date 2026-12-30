@@ -37,6 +37,7 @@ const FREE_DAY: Day = {
   name: 'Free day',
   bells: [
     { job: 'The bakery opens', says: 'Ring the bakery whenever you like.', answer: 420, ask: 'at', ticket: '', to: null, gap: 0 },
+    { job: 'The potion shop opens', says: 'Ring the potion shop whenever you like.', answer: 540, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The band practises', says: 'Ring the band whenever you like.', answer: 660, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The ferry sails', says: 'Ring the ferry whenever you like.', answer: 900, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The show starts', says: 'Ring the show whenever you like.', answer: 1080, ask: 'at', ticket: '', to: null, gap: 0 },
@@ -235,7 +236,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
         town?.step(dt)
         if (demo.head.tick(dt)) demo.head.play() // over and over, without a sound
         const { beat } = demo.story.sample(demo.head.time)
-        town?.poseBeat(beat.bakery ? beat : { ...beat, focus: 'overview' }) // the whole town, where there is no scene to see
+        town?.poseBeat(beat.stage ? beat : { ...beat, focus: 'overview' }) // the whole town, where there is no scene to see
         return
       }
       const head = headRef.current
@@ -248,7 +249,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
       const after = head.time
       for (const cue of story.cuesIn(lastCueTime.current, after)) {
         if (cue.startsWith('bell:')) playBellNote(cue.slice(5), muted)
-        else heard(cue as 'miss' | 'cheer' | 'retry')
+        else heard(cue as 'miss' | 'cheer' | 'retry' | 'bakeryBell' | 'bakerGiggle' | 'potionStir' | 'potionPop')
       }
       lastCueTime.current = after
       const frame = story.sample(after)
@@ -301,7 +302,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
       askDot()
     } else if (ev.key === 'Enter') {
       pullLever()
-    } else if (/^[1-5]$/.test(ev.key)) {
+    } else if (/^[1-6]$/.test(ev.key)) {
       const idx = Number(ev.key) - 1
       if (idx < day.bells.length) toggleBell(idx)
     }
