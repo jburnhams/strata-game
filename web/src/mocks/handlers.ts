@@ -1,4 +1,5 @@
 import { delay, HttpResponse, http, type PathParams } from 'msw'
+import type { BundleEntry } from 'strata-react/game'
 import cubeCakes from './cube-cakes-runs.json'
 import freightShift from './freight-shift-runs.json'
 import mazeLevels from '../games/treasure-maze/levels.json'
@@ -75,6 +76,7 @@ export const paths = {
   etchSounds: '/api/etch/v1/sounds',
   etchSound: '/api/etch/v1/sounds/:id',
   etchInstanceGlb: '/api/etch/v1/instances/:id/model.glb',
+  etchBundle: '/api/etch/v1/bundle',
   taxonomyConcepts: '/api/taxonomy/v1/concepts',
   taxonomyConceptsVersion: '/api/taxonomy/v1/concepts/version',
   taxonomyColouring: '/api/taxonomy/v1/colouring',
@@ -322,6 +324,12 @@ export const handlers = [
   http.get(at(paths.etchSound), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
   // No models here, so stories and tests show the stand-in shapes and never depend on another service's files.
   http.get(at(paths.etchInstanceGlb), () => HttpResponse.json({ detail: 'No model has this number.' }, { status: 404 })),
+  http.post(at(paths.etchBundle), async ({ request }) => {
+    const { paths: requested = [] } = (await request.json()) as { paths?: string[] }
+    const entries = requested.map(mockBundleEntry)
+    const { BUNDLE_MEDIA_TYPE, packBundle } = await import('strata-react/game')
+    return new HttpResponse(packBundle(entries), { headers: { 'Content-Type': BUNDLE_MEDIA_TYPE } })
+  }),
   http.get(at(paths.taxonomyConceptsVersion), () => HttpResponse.json({ version: 1 })),
   http.get(at(paths.taxonomyConcepts), () => HttpResponse.json({ version: 1, concepts: TAXONOMY_CONCEPT_FIXTURES, called: {} })),
   http.get(at(paths.taxonomyColouring), ({ request }) => {
@@ -380,6 +388,34 @@ export const handlers = [
   }),
   http.get(at(paths.worldTurnTheDaySlice), () => HttpResponse.json(turnTheDaySlice)),
 ]
+
+const textEncoder = new TextEncoder()
+const MOCK_GLB = new Uint8Array([0x67, 0x6c, 0x54, 0x46])
+const MOCK_SVG = textEncoder.encode(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#e58c5a"/></svg>',
+)
+
+export function mockBundleEntry(path: string): BundleEntry {
+  const url = new URL(path, 'http://localhost')
+  const pathname = url.pathname
+  if (/^\/api\/v1\/models\/[^/]+\/model\.glb$/.test(pathname) || /^\/api\/v1\/concepts\/\d+\/model\.glb$/.test(pathname)) {
+    return { path, status: 200, contentType: 'model/gltf-binary', body: MOCK_GLB }
+  }
+  if (/^\/api\/v1\/instances\/\d+\/model\.glb$/.test(pathname)) {
+    return { path, status: 404, contentType: 'application/json', body: textEncoder.encode('{"detail":"No model has this number."}') }
+  }
+  if (pathname.endsWith('/still.png') || pathname === '/api/v1/canopy.png') {
+    return { path, status: 200, contentType: 'image/png', body: PIXEL_PNG }
+  }
+  if (pathname === '/api/v1/sounds/best.wav' || /^\/api\/v1\/sounds\/\d+\.wav$/.test(pathname)) {
+    return { path, status: 200, contentType: 'audio/wav', body: makeSilentWav() }
+  }
+  if (pathname.startsWith('/api/v1/pictures/') || pathname === '/api/v1/picture') {
+    const isSvg = url.searchParams.get('format') === 'svg'
+    return { path, status: 200, contentType: isSvg ? 'image/svg+xml' : 'image/png', body: isSvg ? MOCK_SVG : PIXEL_PNG }
+  }
+  return { path, status: 404, contentType: 'application/json', body: textEncoder.encode('{"detail":"Not found."}') }
+}
 
 const COMPLEXITY_BY_NAME: Readonly<Record<string, string>> = {
   simple: '1',

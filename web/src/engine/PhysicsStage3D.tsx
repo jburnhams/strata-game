@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { createEtchFetch, IgnifxStage } from 'strata-react/game'
+import { STATIC } from '../publish'
 import { createPhysics3DExtensions, havokWasmUrl, openPhysicsScene3D, type PhysicsScene3D } from './physics-3d'
 import { rendering } from './quality'
 
@@ -53,7 +54,7 @@ export function PhysicsStage3D({
       }),
     [etchBaseUrl, defaultLook, wasmBinary],
   )
-  const etchFetch = useMemo(() => createEtchFetch({ baseUrl: etchBaseUrl }), [etchBaseUrl])
+  const etchFetch = useMemo(() => createEtchFetch({ baseUrl: etchBaseUrl, bulk: !STATIC }), [etchBaseUrl])
   const settings = useMemo(
     () => ({
       rendering: rendering({ shadows: true }),

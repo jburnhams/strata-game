@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useRef } from 'react'
 import { IgnifxStage } from 'strata-react/game'
+import { etchFetch } from './etch-fetch'
 import { rendering } from './quality'
 import { openWorldScene, type WorldPickHit, type WorldScene, type WorldSceneOptions } from './world-stage'
 
@@ -88,6 +89,7 @@ export function WorldStage({
         label={label}
         extensions={extensions}
         settings={settings}
+        fetch={etchFetch}
         webgpuAvailable={webgpuAvailable}
         className="size-full rounded-none border-0"
         overlay={overlay}
