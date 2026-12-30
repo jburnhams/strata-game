@@ -90,7 +90,7 @@ describe('Turn the Day', () => {
       expect(screen.getByText(`${name} (${at + 1}/4)`)).toBeInTheDocument()
       for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      stepSeconds(9)
+      stepSeconds(12)
       fireEvent.click(await screen.findByRole('button', { name: 'Next day' }, SLOW))
     }
     // Straight on to the next chapter's splash screen; this one's days are still under Chapters.
@@ -268,7 +268,7 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: '1' })
     fireEvent.keyDown(document.body, { key: '2' })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(7)
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mend loose bells' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Mend loose bells' }))
 
@@ -307,7 +307,7 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(7)
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
     expect(screen.getByRole('status')).toHaveTextContent('Pick a chapter')
@@ -316,10 +316,18 @@ describe('Turn the Day', () => {
     expect(await screen.findByText('Free day')).toBeInTheDocument()
     expect(lastDay.bells.length).toBeGreaterThan(0)
 
-    // Watch a Free Day playback and return via "Plan another day".
+    // Watch a Free Day playback (verifying Market and Lamps are listed and play their stage headlines) and return via "Plan another day".
+    expect(screen.getByText('2. Market')).toBeInTheDocument()
+    expect(screen.getByText('6. Lamps')).toBeInTheDocument()
     for (const k of ['1', '2', '3', '4', '5', '6']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(22)
+    const daySlider = screen.getByRole('slider', { name: 'Day time' })
+    fireEvent.change(daySlider, { target: { value: '6' } })
+    expect(screen.getByRole('status')).toHaveTextContent('The market opens:')
+    fireEvent.change(daySlider, { target: { value: '20' } })
+    expect(screen.getByRole('status')).toHaveTextContent('The street lamps come on:')
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
     // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
@@ -531,8 +539,109 @@ describe('Turn the Day', () => {
       stage.poseBeat({ minutes: 540, focus: 'potion_shop', stage: { placeId: 'potion_shop', mode: 'on_time', progress: 0.4 } }, true)
       stage.step(0.1)
 
+      // Exercise Clock Tower Square (Wick) and Market Stall (Gideon) stages across all 6 modes + idle states.
+      const { createHangingSign, createMarketStage, createSquareStage } = await import('../../src/town')
+      const customSign = createHangingSign(room, { at: [0, 5, 0], openBg: '#2b547e', openText: 'ALL ABOARD', closedText: 'WAITING' })
+      customSign.setOpen(true)
+      const lampGlow = vi.fn()
+      const testLamps = TURN_THE_DAY_TOWN.lamps.map(pos => ({ pos, bulbPos: [pos[0], pos[1] + 3.35, pos[2]] as const, setGlow: lampGlow }))
+      const sparkVisCalls: boolean[] = []
+      const baseAdd = room.add.bind(room)
+      const squareStage = createSquareStage(
+        {
+          ...room,
+          add: (shape, opts) => {
+            const b = baseAdd(shape, opts)
+            if (shape === 'ball' && opts.colour === '#ffe28f') {
+              const origVis = b.visible
+              return {
+                ...b,
+                visible: v => {
+                  sparkVisCalls.push(v)
+                  origVis(v)
+                },
+              }
+            }
+            return b
+          },
+        },
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'clock_tower')!,
+        testLamps,
+      )
+      squareStage.update(600, 'idle', 0, 0.1)
+      squareStage.update(1140, 'idle', 0, 0.1)
+      squareStage.update(1140, 'idle', 0, 3.0)
+      for (const p of [0.05, 0.25, 0.5, 0.85]) squareStage.update(1140, 'on_time', p, 0.1)
+      expect(lampGlow).toHaveBeenLastCalledWith(1)
+      expect(sparkVisCalls.filter(Boolean).length).toBeGreaterThan(0)
+      // Rewinding within on_time expires active sparks (visible(false)) and re-emits them (visible(true)) as lamps relight.
+      sparkVisCalls.length = 0
+      squareStage.update(1140, 'on_time', 0.1, 0.1)
+      expect(sparkVisCalls).toContain(false)
+      sparkVisCalls.length = 0
+      squareStage.update(1140, 'on_time', 0.3, 0.1)
+      expect(sparkVisCalls).toContain(true)
+      squareStage.update(960, 'too_early', 0.2, 0.1)
+      squareStage.update(960, 'too_early', 0.8, 0.1)
+      squareStage.update(1260, 'too_late', 0.1, 0.1)
+      squareStage.update(1260, 'too_late', 0.35, 0.1)
+      squareStage.update(1260, 'too_late', 0.7, 0.5)
+      squareStage.update(420, 'wrong_half', 0.2, 0.1)
+      squareStage.update(420, 'wrong_half', 0.8, 0.5)
+      squareStage.update(1140, 'clash', 0.2, 0.1)
+      squareStage.update(1140, 'clash', 0.8, 0.3)
+
+      const marketStage = createMarketStage(
+        room,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'market_stall')!,
+      )
+      marketStage.update(300, 'idle', 0, 0.1)
+      marketStage.update(600, 'idle', 0, 0.1)
+      for (const p of [0.02, 0.1, 0.21, 0.3, 0.5, 0.85]) marketStage.update(480, 'on_time', p, 0.1)
+      marketStage.update(1140, 'on_time', 0.5, 0.1)
+      marketStage.update(300, 'too_early', 0.4, 0.1)
+      marketStage.update(600, 'too_late', 0.4, 0.1)
+      marketStage.update(1200, 'wrong_half', 0.2, 0.1)
+      marketStage.update(1200, 'wrong_half', 0.8, 0.1)
+      marketStage.update(480, 'clash', 0.2, 0.1)
+      marketStage.update(480, 'clash', 0.5, 0.05)
+      marketStage.update(480, 'clash', 0.8, 0.35)
+
       // Exercise setView presets and orbit clamping.
       stage.setView('bakery', 0)
+      stage.setView('square', 0)
+      stage.setView('market_stall', 0)
+      // Ensure unlocked level 1 omits Market stage props, while level >= 6 registers the market stage and open-fronted fallback stall/crates/Gideon.
+      const lockedModelSpy = vi.spyOn(room, 'model')
+      openTown(room, TURN_THE_DAY_TOWN, 1)
+      expect(lockedModelSpy.mock.calls.some(([url]) => url.includes('/carrot/'))).toBe(false)
+      lockedModelSpy.mockRestore()
+      const aspectSpy = vi.spyOn(room, 'aspect').mockReturnValue(0.6)
+      stage.poseBeat({ minutes: 1140, focus: 'square', stage: { placeId: 'square', mode: 'on_time', progress: 0.4 } }, true)
+      aspectSpy.mockReturnValue(1.8)
+      const fovLookSpy = vi.spyOn(room, 'look')
+      stage.step(0.1)
+      expect(fovLookSpy).toHaveBeenCalledWith(expect.objectContaining({ fov: 40 }), 0)
+      stage.step(0.1)
+      fovLookSpy.mockClear()
+      stage.setView('sky', 0.45)
+      stage.step(0.1)
+      expect(fovLookSpy).toHaveBeenCalledTimes(1)
+      expect(fovLookSpy).toHaveBeenCalledWith(expect.objectContaining({ fov: 62 }), 0.45)
+      fovLookSpy.mockRestore()
+      aspectSpy.mockRestore()
+      const marketAddSpy = vi.spyOn(room, 'add')
+      const fullTown = openTown(room, TURN_THE_DAY_TOWN, 6)
+      fullTown.poseBeat({ minutes: 480, focus: 'market_stall', stage: { placeId: 'market_stall', mode: 'on_time', progress: 0.5 } }, true)
+      await vi.waitFor(() => {
+        fresh.step(0.1)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#f2e8d4')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#d97828')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'ball' && options.colour === '#ebd3aa')).toBe(true)
+      }, SLOW)
+      marketAddSpy.mockRestore()
+      fullTown.reset()
+      stage.reset()
       const presetLookSpy = vi.spyOn(room, 'look')
       stage.setView('potion_shop', 0)
       const potionPlace = TURN_THE_DAY_TOWN.places.potion_shop!
@@ -734,7 +843,7 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     fireEvent.keyDown(document.body, { key: '2' })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(7)
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mend loose bells' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('button', { name: /Bell 1 locked/ })).toBeDisabled()
     linkedView.unmount()
@@ -788,7 +897,7 @@ describe('Turn the Day', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      for (let i = 0; i < 80 && rafQueue.size > 0; i += 1) {
+      for (let i = 0; i < 160 && rafQueue.size > 0; i += 1) {
         const pending = [...rafQueue.values()]
         rafQueue.clear()
         fakeNow += 100
@@ -815,7 +924,7 @@ describe('Turn the Day', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      for (let i = 0; i < 80 && rafQueue.size > 0; i += 1) {
+      for (let i = 0; i < 160 && rafQueue.size > 0; i += 1) {
         const pending = [...rafQueue.values()]
         rafQueue.clear()
         fakeNow += 100

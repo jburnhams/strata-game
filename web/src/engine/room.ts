@@ -17,9 +17,11 @@ import {
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
 import { bent, graded } from './blur'
 import { type Block, type BlockScene, openBlockScene } from './block-scene'
+import duskUrl from './dusk.post.wgsl?url&no-inline'
 import icingUrl from './icing.post.wgsl?url&no-inline'
 import luminousUrl from './luminous.post.wgsl?url&no-inline'
 import paintUrl from './paint.post.wgsl?url&no-inline'
+import { rendering } from './quality'
 import { type Board, createScenery, type Lamp, type LampOptions } from './scenery'
 
 export type { Board, Lamp, LampOptions }
@@ -134,16 +136,17 @@ class Landing extends Script.define({}) implements ScriptCallbacks {
 }
 
 /** The finishes a room can be given: each game's own look over the same models. */
-export const FINISHES = ['painted', 'icing', 'luminous'] as const
+export const FINISHES = ['painted', 'icing', 'luminous', 'dusk'] as const
 export type Finish = (typeof FINISHES)[number]
 
-const FINISH_URL: Record<Finish, string> = { painted: paintUrl, icing: icingUrl, luminous: luminousUrl }
+const FINISH_URL: Record<Finish, string> = { painted: paintUrl, icing: icingUrl, luminous: luminousUrl, dusk: duskUrl }
 
 /** How much glow each finish wants round what is bright: a luminous picture blooms, a painted one barely. */
 const FINISH_GLOW: Record<Finish, { readonly threshold: number; readonly weight: number; readonly kernel?: number }> = {
   painted: { threshold: 0.72, weight: 0.3 },
   icing: { threshold: 0.72, weight: 0.3 },
   luminous: { threshold: 0.7, weight: 0.36, kernel: 88 },
+  dusk: { threshold: 0.78, weight: 0.45, kernel: 64 }, // the lamps have a halo
 }
 
 /** The light a finish is told of: where the sun is, how golden the hour, how dark the night. Finishes that do not care ignore it. */
@@ -158,6 +161,9 @@ export type FinishLight = {
 
 /** What the canvas has to be opened with, since it cannot be changed after. */
 export const ROOM_FEATURES = { shadows: true, postProcessing: true }
+
+/** How a room is drawn on this device. One at dusk keeps every dot, so it is drawn finer. */
+export const roomRendering = (room: Pick<RoomOptions, 'finish'>) => rendering(ROOM_FEATURES, room.finish === 'dusk')
 
 /** Which of the engine's layers holds what is there to stop things but not a finger. */
 const CLEAR = 1

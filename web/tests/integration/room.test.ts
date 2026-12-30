@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Camera, MeshRenderer, PostProcessStack, type RenderTexture, TextureAsset } from '@ignifx/core'
+import { Camera, Light, MeshRenderer, PostProcessStack, type RenderTexture, TextureAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { http, HttpResponse } from 'msw'
 import { openPuffs, openRoom, type Room, type View } from '../../src/engine'
+import { roomRendering } from '../../src/engine/room'
 import { fakePen, openPhysicsApp, picture } from '../utils/room'
 import { server } from '../utils/server'
 
@@ -343,6 +344,11 @@ describe('the picture', () => {
     lamp.place(1, 2, 0)
     expect(app.app.world.findByName('lamp')!.transform.position.x).toBe(1)
     room.lamp({ at: [0, 2, 0], colour: '#ff0000', strength: 1 })
+    // A cone casts shadows unless told not to.
+    const spot = { at: [0, 2, 0] as const, colour: '#00ff00', strength: 1 }
+    room.lamp({ ...spot, cone: { degrees: 60, towards: [0, 0, 0], shadows: false } })
+    const cast = app.app.world.findAllByName('lamp').map(one => one.getComponent(Light)!.shadows.enabled)
+    expect(cast).toEqual([true, false, false]) // the first cone, the one that shines everywhere, the one told not to
     let says = 'one'
     const board = room.board([1, 1], [8, 8], on => on.fillText(says, 0, 0))
     says = 'two'
@@ -369,6 +375,22 @@ describe('the picture', () => {
     server.use(http.get('*/paint.post.wgsl', () => HttpResponse.text(paint)))
     const room = await open()
     await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.enabled).toBe(true))
+  })
+
+  it('has its evening look at dusk, and is drawn finer for it unless the device is weak', async () => {
+    const dusk = readFileSync(join(import.meta.dirname, '../../src/engine/dusk.post.wgsl'), 'utf8')
+    server.use(http.get('*/dusk.post.wgsl', () => HttpResponse.text(dusk)))
+    app = await openPhysicsApp()
+    const room = openRoom(app.app, () => undefined, { view: NEAR, finish: 'dusk' })
+    await app.app.start()
+    await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.kernel).toBe(64))
+    expect(room.camera.getComponent(PostProcessStack)!.custom).toHaveLength(1)
+    vi.stubGlobal('navigator', { hardwareConcurrency: 8 })
+    expect(roomRendering({ finish: 'dusk' }).maxDevicePixelRatio).toBe(2)
+    expect(roomRendering({}).maxDevicePixelRatio).toBe(1.5)
+    vi.stubGlobal('navigator', { hardwareConcurrency: 2 })
+    expect(roomRendering({ finish: 'dusk' }).maxDevicePixelRatio).toBe(1.5)
+    vi.unstubAllGlobals()
   })
 
   it('passes sun direction, warmth, and night uniforms to the luminous finish', async () => {

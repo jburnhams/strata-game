@@ -12,7 +12,20 @@ export type PlaceStage = {
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
-const drawSign = (pen: CanvasRenderingContext2D, isOpen: boolean, openBg: string, closedBg: string) => {
+export type TownLamp = {
+  readonly pos: readonly [number, number, number]
+  readonly bulbPos: readonly [number, number, number]
+  readonly setGlow: (glow: number) => void
+}
+
+const drawSign = (
+  pen: CanvasRenderingContext2D,
+  isOpen: boolean,
+  openBg: string,
+  closedBg: string,
+  openText: string,
+  closedText: string,
+) => {
   pen.clearRect(0, 0, 256, 102)
   pen.fillStyle = isOpen ? openBg : closedBg
   pen.beginPath()
@@ -22,16 +35,18 @@ const drawSign = (pen: CanvasRenderingContext2D, isOpen: boolean, openBg: string
   pen.lineWidth = 6
   pen.stroke()
   pen.fillStyle = '#fff8e8'
-  pen.font = 'bold 46px sans-serif'
+  pen.font = openText.length > 6 || closedText.length > 6 ? 'bold 34px sans-serif' : 'bold 46px sans-serif'
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
-  pen.fillText(isOpen ? 'OPEN' : 'CLOSED', 128, 52)
+  pen.fillText(isOpen ? openText : closedText, 128, 52, 220)
 }
 
 export type HangingSignOptions = {
   readonly at: readonly [number, number, number]
   readonly openBg: string
   readonly closedBg?: string
+  readonly openText?: string
+  readonly closedText?: string
   readonly on?: Block
 }
 
@@ -41,15 +56,18 @@ export type HangingSign = {
 }
 
 /** Two-sided wooden OPEN / CLOSED signboard readable from both close-up (+Z) and Overview (-Z). */
-export function createHangingSign(room: Room, { at, openBg, closedBg = '#7b2626', on }: HangingSignOptions): HangingSign {
+export function createHangingSign(
+  room: Room,
+  { at, openBg, closedBg = '#7b2626', openText = 'OPEN', closedText = 'CLOSED', on }: HangingSignOptions,
+): HangingSign {
   let signOpen = false
   const root = room.group(on)
   root.place(...at)
   room.add('box', { on: root, colour: '#4b311e', at: [0, 0, 0], size: [1.44, 0.6, 0.06] })
-  const front = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen, openBg, closedBg), root)
+  const front = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen, openBg, closedBg, openText, closedText), root)
   front.block.place(0, 0, 0.036)
   front.block.turn(180)
-  const back = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen, openBg, closedBg), root)
+  const back = room.board([1.4, 0.56], [256, 102], pen => drawSign(pen, signOpen, openBg, closedBg, openText, closedText), root)
   back.block.place(0, 0, -0.036)
   return {
     root,
@@ -123,7 +141,7 @@ export type Shopper = {
   readonly setCarrying: (shown: boolean) => void
 }
 
-const fallbackAnimal = (room: Room, on: Block, body: string, coat: string) => {
+export const fallbackAnimal = (room: Room, on: Block, body: string, coat: string) => {
   room.add('post', { on, colour: coat, at: [0, 0.56, 0], size: [0.46, 0.78, 0.36] })
   room.add('ball', { on, colour: body, at: [0, 1.16, 0], size: [0.44, 0.44, 0.42] })
 }

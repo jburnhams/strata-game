@@ -33,6 +33,7 @@ export {
   type Vec3,
   type ZoneKind,
 } from './layout'
+export { createMarketStage, marketUrls } from './market'
 export { createPotionShopStage, potionQueueUrls } from './potion-shop'
 export {
   CAMERA_PRESETS,
@@ -46,4 +47,5 @@ export {
   townUrls,
 } from './scene'
 export { createSkyRig, type SkyRig } from './sky'
-export { type PlaceStage, type StageMode } from './stage'
+export { createSquareStage, squareUrls } from './square'
+export { createHangingSign, type PlaceStage, type StageMode, type TownLamp } from './stage'
