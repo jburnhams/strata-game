@@ -176,7 +176,10 @@ export function openDepot(room: Room): Depot {
     },
   })
   let move = { clip: 'idle', t: 0 }
+  const warehouses = new Map<Van, ReturnType<typeof openWarehouse>>()
   let warehouse: ReturnType<typeof openWarehouse> | null = null
+  /** Daylight spilling in at the doorway. */
+  const spill = room.lamp({ at: [0, 2.2, 0], colour: '#dfeaff', strength: 14, reach: 7 })
   /** How near the viewer the load on the apron comes. */
   const reach = (job: Job) => Math.max(...job.pieces.flatMap(piece => squares(piece, waitingAt[piece.id]!).map(([, z]) => z + 1)))
   const look = (job: Job) => {
@@ -241,7 +244,7 @@ export function openDepot(room: Room): Depot {
       body(truck, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
-    warehouse ??= openWarehouse(room, all, columns, rows)
+    const hall = openWarehouse(room, all, columns, rows)
     for (const [dx, y, dz] of [
       [0, 0, 0],
       [0.92, 0, 0.1],
@@ -257,7 +260,9 @@ export function openDepot(room: Room): Depot {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
       }),
     )
-    return { all, truck, shutter }
+    const made = { all, truck, shutter }
+    warehouses.set(made, hall)
+    return made
   }
 
   const build = (next: Job) => {
@@ -268,6 +273,10 @@ export function openDepot(room: Room): Depot {
     van = vans.get(key) ?? make(next, deep)
     vans.set(key, van)
     van.all.visible(true)
+    warehouse?.visible(false)
+    warehouse = warehouses.get(van)!
+    warehouse.visible(true)
+    spill.place(next.columns / 2 + 3.8, 2.2, 0.8)
     van.truck.place(0, 0, 0)
     home()
   }

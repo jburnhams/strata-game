@@ -50,7 +50,6 @@ export function freightUrls() {
     'van-wall',
     'van-wall-arch',
     'van-wheel',
-    'depot-wall',
     'van-wall-far',
     'van-wall-far-arch',
     'van-wall-far-blanket',

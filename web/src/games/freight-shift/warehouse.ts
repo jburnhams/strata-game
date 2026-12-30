@@ -1,6 +1,10 @@
 // The depot as a brick warehouse by day: tall windows along the back with the sun coming through them, a great door open to
 // the yard on the side the van drives off to, and dust hanging in the light. World coordinates: +x is the screen's left.
-import type { Block, MeshData, Room } from '../../engine'
+import { type Block, type MeshData, type Picture, readPicture, type Room, type Skin, type SurfaceBlock } from '../../engine'
+import brickNormalUrl from './textures/brick-normal.jpg?url'
+import brickUrl from './textures/brick.jpg?url'
+import floorNormalUrl from './textures/floor-normal.jpg?url'
+import floorUrl from './textures/floor.jpg?url'
 
 type Place = [x: number, y: number, z: number]
 
@@ -14,46 +18,58 @@ const SILL = 0.35
 const HEAD = 3.5
 const MOTES = 90
 
-/** A box of one, about its middle, all one colour (in linear light). */
-function brick(colour: readonly [number, number, number]): MeshData {
+type Slab = readonly [at: Place, size: Place]
+
+/** Boxes as one mesh, a picture laid flat over each face: `tile` metres of the world to once across it. */
+function masonry(slabs: readonly Slab[], tile: number, colour: readonly [number, number, number]): MeshData {
   const positions: number[] = []
   const normals: number[] = []
+  const uvs: number[] = []
   const indices: number[] = []
-  for (const axis of [0, 1, 2])
-    for (const side of [-1, 1]) {
-      const from = positions.length / 3
-      const [u, v] = [(axis + 1) % 3, (axis + 2) % 3]
-      for (const [a, b] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ]) {
-        const at = [0, 0, 0]
-        const out = [0, 0, 0]
-        at[axis] = side / 2
-        at[u] = a! / 2
-        at[v] = b! / 2
-        out[axis] = side
-        positions.push(...at)
-        normals.push(...out)
+  for (const [middle, size] of slabs)
+    for (const axis of [0, 1, 2])
+      for (const side of [-1, 1]) {
+        const from = positions.length / 3
+        const [u, v] = [(axis + 1) % 3, (axis + 2) % 3]
+        for (const [a, b] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          const at: Place = [...middle]
+          const out = [0, 0, 0]
+          at[axis]! += (side * size[axis]!) / 2
+          at[u]! += (a! * size[u]!) / 2
+          at[v]! += (b! * size[v]!) / 2
+          out[axis] = side
+          positions.push(...at)
+          normals.push(...out)
+          // Courses lie level on every upright face, and a floor's picture lies north up.
+          const [across, down] = axis === 0 ? [at[2], -at[1]] : axis === 1 ? [at[0], at[2]] : [at[0], -at[1]]
+          uvs.push(across / tile, down / tile)
+        }
+        indices.push(...(side > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map(n => from + n))
       }
-      indices.push(...(side > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map(n => from + n))
-    }
   return {
     positions: new Float32Array(positions),
     normals: new Float32Array(normals),
-    colours: new Float32Array(Array.from({ length: 24 }, () => [...colour, 1]).flat()),
+    colours: new Float32Array(Array.from({ length: positions.length / 3 }, () => [...colour, 1]).flat()),
+    uvs: new Float32Array(uvs),
     indices: new Uint32Array(indices),
   }
 }
 
-const SHADES = [
-  [0.3, 0.085, 0.045],
-  [0.23, 0.062, 0.035],
-  [0.36, 0.13, 0.065],
-  [0.17, 0.05, 0.035],
-] as const
+async function picture(url: string): Promise<Picture> {
+  const found = await fetch(new URL(url, document.baseURI))
+  if (!found.ok) throw new Error(`No picture at ${url}.`)
+  return readPicture(await found.blob())
+}
+
+const skin = async (colour: string, relief: string): Promise<Skin> => ({
+  colour: await picture(colour),
+  relief: await picture(relief),
+})
 
 export function openWarehouse(room: Room, on: Block, columns: number, rows: number) {
   const box = (colour: string, at: Place, size: Place, more: Partial<Parameters<Room['add']>[1]> = {}) =>
@@ -63,39 +79,48 @@ export function openWarehouse(room: Room, on: Block, columns: number, rows: numb
   const far = -(columns / 2 + 4.4)
   const [open, shut] = [back + 0.5, rows / 2 + 2.4] // the doorway, from the back to the front
 
-  // Bricks, course by course, each drawn from one of a few shades.
-  const laid: number[][] = SHADES.map(() => [])
-  let n = 0
-  /** A run of brickwork along x or z, but for the openings in it. */
-  const wall = (along: 0 | 2, off: number, from: number, to: number, holes: (a: number, y: number) => boolean) => {
-    const [long, tall] = [0.46, 0.17]
-    for (let course = 0; FLOOR + course * tall < HIGH; course += 1)
-      for (let a = from - (course % 2) * (long / 2); a < to; a += long) {
-        const [lo, hi] = [Math.max(from, a), Math.min(to, a + long - 0.025)]
-        const y = FLOOR + course * tall + tall / 2
-        if (hi - lo < 0.08) continue
-        // Cut to the sides of an opening, a brick at a time.
-        for (let s = lo; s < hi - 0.02; s += 0.1) {
-          if (holes(s + 0.05, y)) continue
-          let e = s
-          while (e < hi - 0.02 && !holes(e + 0.05, y)) e += 0.1
-          const [mid, size] = [(s + Math.min(e, hi)) / 2, Math.min(e, hi) - s]
-          n += 1
-          const shade = (n * 7 + course * 3 + ((n * n) % 5)) % SHADES.length
-          const sx = along === 0 ? size : 0.3
-          const sz = along === 0 ? 0.3 : size
-          const x = along === 0 ? mid : off
-          const z = along === 0 ? off : mid
-          laid[shade]!.push(sx, 0, 0, 0, 0, tall - 0.025, 0, 0, 0, 0, sz, 0, x, y, z, 1)
-          s = e
-        }
-      }
+  const [tall, mid] = [HIGH - FLOOR, (FLOOR + HIGH) / 2]
+  const along = (from: number, to: number, low: number, high: number, z: number): Slab => [
+    [(from + to) / 2, (low + high) / 2, z],
+    [to - from, high - low, 0.3],
+  ]
+  const across = (from: number, to: number, low: number, high: number, x: number): Slab => [
+    [x, (low + high) / 2, (from + to) / 2],
+    [0.3, high - low, to - from],
+  ]
+  const near = rows / 2 + 7
+  // The back wall is what is left round the windows, and the door's side what is left round the doorway.
+  const edges = [far, ...WINDOWS.flatMap(c => [c - WIDE / 2, c + WIDE / 2]), door]
+  const walls: Slab[] = [
+    along(far, door, FLOOR, SILL, back - 0.15),
+    along(far, door, HEAD, HIGH, back - 0.15),
+    ...edges.flatMap((from, n): Slab[] => (n % 2 ? [] : [along(from, Math.max(from, edges[n + 1]!), SILL, HEAD, back - 0.15)])),
+    [
+      [far - 0.15, mid, (back + near) / 2],
+      [0.3, tall, near - back],
+    ],
+    across(back, open, FLOOR, HIGH, door + 0.15),
+    across(shut, near, FLOOR, HIGH, door + 0.15),
+    across(open, shut, 2.9, HIGH, door + 0.15),
+  ]
+  const floor: Slab[] = [
+    [
+      [(far + door) / 2, FLOOR - 0.05, 3],
+      [door - far, 0.1, 30],
+    ],
+  ]
+  const surfaces: SurfaceBlock[] = []
+  const lay = (slabs: Slab[], tile: number, plain: readonly [number, number, number], pictures: Promise<Skin>) => {
+    const surface = room.surface(masonry(slabs, tile, plain))
+    surfaces.push(surface)
+    // Without its pictures it stays the plain colour of them.
+    pictures.then(
+      skin => !surface.entity.isDestroyed && surface.dress(masonry(slabs, tile, [1, 1, 1]), skin),
+      () => undefined,
+    )
   }
-  const inWindow = (x: number, y: number) => y > SILL && y < HEAD && WINDOWS.some(c => Math.abs(x - c) < WIDE / 2)
-  wall(0, back - 0.15, far, door, inWindow)
-  wall(2, far - 0.15, back, rows / 2 + 7, () => false)
-  wall(2, door + 0.15, back, rows / 2 + 7, (z, y) => z > open && z < shut && y < 2.9)
-  SHADES.forEach((shade, i) => room.scatter(brick(shade), new Float32Array(laid[i]!), { castShadows: true }))
+  lay(walls, 2.4, [0.26, 0.09, 0.05], skin(brickUrl, brickNormalUrl))
+  lay(floor, 5, [0.25, 0.22, 0.19], skin(floorUrl, floorNormalUrl))
 
   for (const c of WINDOWS) {
     // The sky outside, then the frame: its bars throw their shadows on the floor.
@@ -121,10 +146,8 @@ export function openWarehouse(room: Room, on: Block, columns: number, rows: numb
   for (let z = -5; z <= 10; z += 1.6) box('#ffffff', [door + 3.6, FLOOR + 0.03, z], [0.12, 0.01, 0.8], { glow: 0.5 })
   for (const z of [open - 0.3, shut + 0.3])
     room.add('post', { on, colour: '#e0a92c', at: [door + 0.6, FLOOR + 0.35, z], size: [0.22, 0.7, 0.22] })
-  room.lamp({ at: [door + 0.6, 2.2, (open + shut) / 2], colour: '#dfeaff', strength: 14, reach: 7 })
 
-  // The floor: worn concrete, lines painted for the van.
-  box('#8b857a', [-0.3, FLOOR - 0.05, 3], [door - far + 0.6, 0.1, 30])
+  // Lines painted on the floor for the van.
   for (const z of [-rows / 2 - 0.45, rows / 2 + 0.45]) box('#c99b2e', [columns / 2 + 2.2, FLOOR + 0.008, z], [2, 0.012, 0.09])
 
   // Shafts of light: sheets of thin brightness leaning from each window the way the sun shines.
@@ -189,5 +212,9 @@ export function openWarehouse(room: Room, on: Block, columns: number, rows: numb
       )
   }
   drift(0)
-  return { drift }
+  return {
+    drift,
+    /** The walls and floor are not on `on`, so are shown and hidden with it. */
+    visible: (shown: boolean) => surfaces.forEach(surface => surface.visible(shown)),
+  }
 }
