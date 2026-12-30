@@ -191,12 +191,12 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       return
     }
     const held = aim(van.held, at)
-    if (onVan(job, at)) {
+    // While Pip guides, only the square asked for takes it, wherever the press is.
+    if (plan || onVan(job, at)) {
       if (may(`square-${held.pose!.x}-${held.pose!.z}`)) put(held.pose!)
       return
     }
     // On the apron it finds room.
-    if (!may('apron')) return
     const waiting = { ...van.waiting, [heldPiece.id]: held.pose! }
     depot.happen(heldPiece.id, 'dropped', () => sound('drop'))
     if (van.packed[heldPiece.id]) edit(without(van.packed, heldPiece.id), waiting)
