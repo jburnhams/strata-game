@@ -7,12 +7,14 @@ import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astron
 import { createBakeryStage, queueUrls } from './bakery'
 import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
+import { createMarketStage, marketUrls } from './market'
 import { createPotionShopStage, potionQueueUrls } from './potion-shop'
 import { createSkyRig } from './sky'
-import type { PlaceStage, StageMode } from './stage'
+import { createSquareStage, squareUrls } from './square'
+import type { PlaceStage, StageMode, TownLamp } from './stage'
 
 export type Mood = 'idle' | 'walk' | 'pleased' | 'startled' | 'yawn' | 'grumpy'
-export type CameraPreset = 'overview' | 'bakery' | 'potion_shop' | 'east' | 'west' | 'sky'
+export type CameraPreset = 'overview' | 'bakery' | 'potion_shop' | 'square' | 'market_stall' | 'east' | 'west' | 'sky'
 
 export type TownBeat = {
   readonly minutes: number
@@ -35,7 +37,7 @@ export type TownStage = {
 
 export const OVERVIEW: View = { from: [0, 12.5, -42], at: [0, 7.5, 4], fov: 46 }
 
-export const CAMERA_PRESETS: Readonly<Record<Exclude<CameraPreset, 'bakery' | 'potion_shop'>, View>> = {
+export const CAMERA_PRESETS: Readonly<Record<Exclude<CameraPreset, 'bakery' | 'potion_shop' | 'square' | 'market_stall'>, View>> = {
   overview: OVERVIEW,
   east: { from: [6, 5.5, -16], at: [-50, 18, -10], fov: 54 }, // Sunrise horizon (East = -X)
   west: { from: [-6, 5.5, -16], at: [50, 18, -10], fov: 54 }, // Sunset horizon (West = +X)
@@ -181,6 +183,8 @@ export const townUrls = (town: TownDocument) => [
   ),
   ...queueUrls(),
   ...potionQueueUrls(),
+  ...squareUrls(),
+  ...marketUrls(),
   WALKER(),
 ]
 
@@ -267,11 +271,21 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   room.add('post', { colour: '#6b4d33', at: [-25, 0.9, 8.2], size: [0.4, 1.8, 0.4] })
 
   // Street lamps that turn on smoothly at dusk and stay lit overnight.
-  const lamps: { pos: Vec3; post: Block; light: Lamp; bulb: Block }[] = town.lamps.map(([lx, ly, lz]) => {
+  const lamps: (TownLamp & { pos: Vec3; post: Block; light: Lamp; bulb: Block })[] = town.lamps.map(([lx, ly, lz]) => {
     const post = room.add('post', { colour: '#2c3038', at: [lx, ly + 1.6, lz], size: [0.16, 3.2, 0.16] })
     const bulb = room.add('ball', { colour: '#ffdf8e', at: [lx, ly + 3.35, lz], size: [0.46, 0.46, 0.46], glow: 0.4 })
     const light = room.lamp({ at: [lx, ly + 3.3, lz], colour: '#ffcf7a', strength: 0, reach: 14 })
-    return { pos: [lx, ly, lz], post, light, bulb }
+    return {
+      pos: [lx, ly, lz],
+      post,
+      light,
+      bulb,
+      setGlow: glow => {
+        light.shine(glow * 18)
+        const s = 0.85 + glow * 0.35
+        bulb.scale(s, s, s)
+      },
+    }
   })
 
   const lampInTheWay = ([lx, , lz]: Vec3, from: Vec3, to: Vec3): boolean =>
@@ -291,9 +305,13 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const skyRig = createSkyRig(room)
   const bakeryBuilding = town.buildings.find(b => b.building_type === 'bakery')!
   const potionBuilding = town.buildings.find(b => b.building_type === 'potion_shop')!
+  const clockTowerBuilding = town.buildings.find(b => b.building_type === 'clock_tower')!
+  const marketBuilding = town.buildings.find(b => b.building_type === 'market_stall')!
   const placeStages = new Map<string, PlaceStage>([
     ['bakery', createBakeryStage(room, bakeryBuilding)],
     ['potion_shop', createPotionShopStage(room, potionBuilding)],
+    ['square', createSquareStage(room, clockTowerBuilding, lamps)],
+    ['market_stall', createMarketStage(room, marketBuilding)],
   ])
 
   // The tower's clock is lit at night as well, so that the time can still be read.
@@ -343,11 +361,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     })
     skyRig.update(currentLight, cameraEye())
     room.finishLight(finishLightOf(currentLight))
-    for (const lamp of lamps) {
-      lamp.light.shine(currentLight.lampGlow * 18)
-      const s = 0.85 + currentLight.lampGlow * 0.35
-      lamp.bulb.scale(s, s, s)
-    }
+    for (const lamp of lamps) lamp.setGlow(currentLight.lampGlow)
     for (const light of clockLights) light.shine(currentLight.lampGlow * 40)
     turnHands(currentLight.minutes)
     return currentLight
@@ -389,7 +403,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   const setView = (preset: CameraPreset, seconds = 0.45) => {
-    if (preset === 'bakery' || preset === 'potion_shop') {
+    if (preset === 'bakery' || preset === 'potion_shop' || preset === 'square' || preset === 'market_stall') {
       focusPlace(preset, seconds)
       return
     }

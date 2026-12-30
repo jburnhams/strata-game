@@ -2,6 +2,27 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Turn the Day Clock Tower Square and Market Stall stages)
+
+**Rolled out the `PlaceStage` kit to Clock Tower Square (Wick) and Market Stall (Gideon).** Both places now act out all
+six clock modes plus idle states with their signature `variant=shopper` animals, props, and sound cues.
+
+- `src/strata_game/world.py`, `web/src/town/turn-the-day-slice.json`: frame Clock Tower Square
+  (`(0, 5.2, 20.5)` looking at `(0, 2.2, 2.5)`) and Market Stall (`(-5.2, 3.0, 6.6)` looking at `(-5.2, 1.4, -2.0)`) so Wick,
+  Gideon, the crates, and the street lamps read cleanly above the playback bar.
+- `web/src/town/stage.ts`: add optional `openText`/`closedText` to `HangingSignOptions` and export `TownLamp`.
+- **new** `web/src/town/square.ts`: Wick (`rabbit:shopper`) with a lit carrying `lantern`, Vesper (`owl:shopper`), and
+  Clover (`cow:shopper`); sequential dusk ignition, golden sparks, daytime/night idle, wrong-half midday glare, and
+  strobing clash lamps.
+- **new** `web/src/town/market.ts`: Gideon (`goat:shopper`), two-sided `OPEN`/`CLOSED` sign, stall lamp, four Etch
+  produce crates (`carrot`, `tomato`, `cheese`, `potato`), and three returning shoppers (`cow`, `bear`, `duck`) carrying
+  baskets and produce on `carry.two`.
+- `web/src/town/{scene,index}.ts`, `web/src/games/turn-the-day/{assets,story,words,TurnTheDayView}.*`: wire `square` and
+  `market_stall` into `placeStages`, `STAGED_PLACES`, `townUrls`, `soundUrls` (`rabbitCheer`, `rabbitYawn`, `goatCheer`,
+  `goatYawn`), and Free Day.
+- `web/tests/unit/turn-the-day.test.ts`, `web/tests/integration/TurnTheDay.test.tsx`, `web/publish.json`: cover all
+  modes and Free Day playback, and regenerate `publish.json`.
+
 ## 2026-12-30 (Freight Shift starts much more gently)
 
 **Freight Shift now has eight chapters that get harder a step at a time.** Asked: the first chapter always has spare room

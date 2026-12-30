@@ -90,7 +90,7 @@ describe('Turn the Day', () => {
       expect(screen.getByText(`${name} (${at + 1}/4)`)).toBeInTheDocument()
       for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      stepSeconds(9)
+      stepSeconds(12)
       fireEvent.click(await screen.findByRole('button', { name: 'Next day' }, SLOW))
     }
     // Straight on to the next chapter's splash screen; this one's days are still under Chapters.
@@ -268,7 +268,7 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: '1' })
     fireEvent.keyDown(document.body, { key: '2' })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(7)
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mend loose bells' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Mend loose bells' }))
 
@@ -307,7 +307,7 @@ describe('Turn the Day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(7)
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
     expect(screen.getByRole('status')).toHaveTextContent('Pick a chapter')
@@ -319,7 +319,7 @@ describe('Turn the Day', () => {
     // Watch a Free Day playback and return via "Plan another day".
     for (const k of ['1', '2', '3', '4', '5', '6']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(22)
+    stepSeconds(28)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Plan another day' })).toBeInTheDocument(), SLOW)
     fireEvent.click(screen.getByRole('button', { name: 'Plan another day' }))
     // Pressing arrows/Enter on the Season select keeps the key instead of moving the clock or pulling the lever.
@@ -531,8 +531,52 @@ describe('Turn the Day', () => {
       stage.poseBeat({ minutes: 540, focus: 'potion_shop', stage: { placeId: 'potion_shop', mode: 'on_time', progress: 0.4 } }, true)
       stage.step(0.1)
 
+      // Exercise Clock Tower Square (Wick) and Market Stall (Gideon) stages across all 6 modes + idle states.
+      const { createHangingSign, createMarketStage, createSquareStage } = await import('../../src/town')
+      const customSign = createHangingSign(room, { at: [0, 5, 0], openBg: '#2b547e', openText: 'ALL ABOARD', closedText: 'WAITING' })
+      customSign.setOpen(true)
+      const lampGlow = vi.fn()
+      const testLamps = TURN_THE_DAY_TOWN.lamps.map(pos => ({ pos, setGlow: lampGlow }))
+      const squareStage = createSquareStage(
+        room,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'clock_tower')!,
+        testLamps,
+      )
+      squareStage.update(600, 'idle', 0, 0.1)
+      squareStage.update(1140, 'idle', 0, 0.1)
+      squareStage.update(1140, 'idle', 0, 3.0)
+      for (const p of [0.05, 0.25, 0.5, 0.85]) squareStage.update(1140, 'on_time', p, 0.1)
+      expect(lampGlow).toHaveBeenLastCalledWith(1)
+      squareStage.update(960, 'too_early', 0.2, 0.1)
+      squareStage.update(960, 'too_early', 0.8, 0.1)
+      squareStage.update(1260, 'too_late', 0.1, 0.1)
+      squareStage.update(1260, 'too_late', 0.35, 0.1)
+      squareStage.update(1260, 'too_late', 0.7, 0.5)
+      squareStage.update(420, 'wrong_half', 0.2, 0.1)
+      squareStage.update(420, 'wrong_half', 0.8, 0.5)
+      squareStage.update(1140, 'clash', 0.2, 0.1)
+      squareStage.update(1140, 'clash', 0.8, 0.3)
+
+      const marketStage = createMarketStage(
+        room,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'market_stall')!,
+      )
+      marketStage.update(300, 'idle', 0, 0.1)
+      marketStage.update(600, 'idle', 0, 0.1)
+      for (const p of [0.02, 0.1, 0.21, 0.3, 0.5, 0.85]) marketStage.update(480, 'on_time', p, 0.1)
+      marketStage.update(1140, 'on_time', 0.5, 0.1)
+      marketStage.update(300, 'too_early', 0.4, 0.1)
+      marketStage.update(600, 'too_late', 0.4, 0.1)
+      marketStage.update(1200, 'wrong_half', 0.2, 0.1)
+      marketStage.update(1200, 'wrong_half', 0.8, 0.1)
+      marketStage.update(480, 'clash', 0.2, 0.1)
+      marketStage.update(480, 'clash', 0.5, 0.05)
+      marketStage.update(480, 'clash', 0.8, 0.35)
+
       // Exercise setView presets and orbit clamping.
       stage.setView('bakery', 0)
+      stage.setView('square', 0)
+      stage.setView('market_stall', 0)
       const presetLookSpy = vi.spyOn(room, 'look')
       stage.setView('potion_shop', 0)
       const potionPlace = TURN_THE_DAY_TOWN.places.potion_shop!
@@ -734,7 +778,7 @@ describe('Turn the Day', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     fireEvent.keyDown(document.body, { key: '2' })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-    stepSeconds(7)
+    stepSeconds(12)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mend loose bells' })).toBeInTheDocument(), SLOW)
     expect(screen.getByRole('button', { name: /Bell 1 locked/ })).toBeDisabled()
     linkedView.unmount()
@@ -788,7 +832,7 @@ describe('Turn the Day', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      for (let i = 0; i < 80 && rafQueue.size > 0; i += 1) {
+      for (let i = 0; i < 160 && rafQueue.size > 0; i += 1) {
         const pending = [...rafQueue.values()]
         rafQueue.clear()
         fakeNow += 100
@@ -815,7 +859,7 @@ describe('Turn the Day', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      for (let i = 0; i < 80 && rafQueue.size > 0; i += 1) {
+      for (let i = 0; i < 160 && rafQueue.size > 0; i += 1) {
         const pending = [...rafQueue.values()]
         rafQueue.clear()
         fakeNow += 100

@@ -31,7 +31,7 @@ const BADGE_COLOUR: Readonly<Record<OutcomeKind, string>> = {
   clash: '#d64040',
 }
 
-const STAGED_PLACES = new Set(['bakery', 'potion_shop'])
+const STAGED_PLACES = new Set(['bakery', 'potion_shop', 'square', 'market_stall'])
 
 /** Classify every bell's outcome as pure data (right, late, early, wrong half, or clashing with another bell). */
 export function planOutcome(day: Day, plan: readonly number[], town: TownDocument): BellOutcome[] {
@@ -88,6 +88,20 @@ const lineFor = (o: BellOutcome): string => {
     if (o.offBy < 0) return 'The potion shop opens: puff! That potion wasn’t quite settled yet!'
     return 'The potion shop opens: the shutters are down and Bramble is dozing!'
   }
+  if (o.placeId === 'square') {
+    if (o.kind === 'right') return 'The street lamps come on: Wick lights all four lamps right on the chime!'
+    if (o.kind === 'clash') return 'The street lamps come on: flickering wildly — one bell at a time!'
+    if (o.kind === 'wrong_half' && o.offBy > 0) return 'The street lamps come on: midday lamps? The moths are terribly confused!'
+    if (o.offBy < 0) return 'The street lamps come on: the sun is still up, so Wick yawns and saves the oil!'
+    return 'The street lamps come on: mind your toes in the dark — Wick lights them quick!'
+  }
+  if (o.placeId === 'market_stall') {
+    if (o.kind === 'right') return 'The market opens: fresh crates and happy shoppers for Gideon!'
+    if (o.kind === 'clash') return 'The market opens: tumbling carrots everywhere!'
+    if (o.kind === 'wrong_half' && o.offBy > 0) return 'The market opens: late-night carrots under the stall lamp!'
+    if (o.offBy < 0) return 'The market opens: empty crates and a big yawn from Gideon!'
+    return 'The market opens: shoppers tapping their feet while Gideon dozes!'
+  }
   if (o.kind === 'right') return `${o.job}: right on time!`
   if (o.kind === 'late') return `${o.job}: running late!`
   if (o.kind === 'early') return `${o.job}: way too early!`
@@ -103,6 +117,14 @@ const cueFor = (o: BellOutcome): string => {
   if (o.placeId === 'potion_shop') {
     if (o.kind === 'right') return 'potionStir'
     if (o.offBy < 0) return 'potionPop'
+  }
+  if (o.placeId === 'square') {
+    if (o.kind === 'right') return 'rabbitCheer'
+    if (o.offBy < 0) return 'rabbitYawn'
+  }
+  if (o.placeId === 'market_stall') {
+    if (o.kind === 'right') return 'goatCheer'
+    if (o.offBy < 0) return 'goatYawn'
   }
   return o.kind === 'right' ? `bell:${o.note}` : 'miss'
 }
