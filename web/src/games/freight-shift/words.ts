@@ -38,6 +38,8 @@ export const inTheWay = (cargo: string) => `The ${CALLED[cargo]} is in the way.`
 export const stuck = (cargo: string, place: string) => `The ${CALLED[cargo]} cannot get out at the ${PLACES[place]}.`
 export const goes = (cargo: string) => `Try the ${CALLED[cargo]} here.`
 export const NO_ROOM = 'It will not go there.'
+export const GRUMBLES = ['Oi! You forgot something!', 'I am not driving off without that!', 'Hey! What about this one?'] as const
+export const MISHAPS = ['Ouch! Mind the furniture!', 'Whoops! Not on the cab!'] as const
 export const LOOK = 'Look at the space that is left.'
 
 export const RIGHT = ['All aboard. Off it goes!', 'A neat load. Lovely.', 'That is how to pack a van!'] as const

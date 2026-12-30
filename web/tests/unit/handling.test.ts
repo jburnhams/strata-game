@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { aimed, floorUnder, onVan, parked, pieceAt, type Sight } from '../../src/games/freight-shift/handling'
+import { aimed, floorUnder, marlowsSquare, onCab, onVan, parked, pieceAt, type Sight } from '../../src/games/freight-shift/handling'
+import { heftOf } from '../../src/games/freight-shift/weights'
 import { type Job, squares } from '../../src/games/freight-shift/rules'
 
 const bench = {
@@ -34,6 +35,8 @@ describe('handling the cargo', () => {
     expect(floorUnder({ from: [0, 1, 0], way: [0, 1, 0] })).toBeNull()
     expect(onVan(job, [1, 1])).toBe(true)
     expect(onVan(job, [1, 2])).toBe(false)
+    expect([onCab(job, [-1.2, 0]), onCab(job, [-0.5, 0]), onCab(job, [-1.2, 3])]).toEqual([true, false, false])
+    expect(marlowsSquare(job)[1]).toBeGreaterThan(job.rows)
   })
 
   it('aims a piece by its middle and keeps it on the floor', () => {
@@ -50,5 +53,13 @@ describe('handling the cargo', () => {
     // Never on the van, nor off the sides.
     const edge = parked(job, long!, 0, [9, 0], [])
     expect(squares(long!, edge).every(([x, z]) => x <= 3 && z >= 2.4)).toBe(true)
+  })
+})
+
+describe('how a piece takes a fall', () => {
+  it('goes by its weight, or by its size where nobody knows the weight', () => {
+    const known = (mass_kg: number) => [{ name: 'grand piano', world: { mass_kg } }] as unknown as Parameters<typeof heftOf>[0]
+    expect([20, 50, 300].map(mass => heftOf(known(mass), 'piano', 1))).toEqual(['light', 'medium', 'heavy'])
+    expect([1, 2, 3].map(squares => heftOf([], 'piano', squares))).toEqual(['light', 'medium', 'heavy'])
   })
 })
