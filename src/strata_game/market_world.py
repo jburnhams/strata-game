@@ -288,6 +288,7 @@ def build_town(world: World, tier: ComplexityTier) -> WorldDistrictSlice:
         ),
     )
     meta = {placed.id: m for _, placed, _, m in entries}
+    drawn = {f.id for f in town.fixtures}  # at this level of detail
     return WorldDistrictSlice(
         world_id=WORLD_ID,
         world_revision=f"v{world.revision}",
@@ -300,7 +301,7 @@ def build_town(world: World, tier: ComplexityTier) -> WorldDistrictSlice:
         start_node_id=START if START in nodes else network.nodes[0].id,
         town=town,
         buildings_meta=meta,
-        fixture_hints={_fixture_type(t): _hint(t.model.hint) for t in reversed(outside)},
+        fixture_hints={t.slug: _hint(t.model.hint) for t in outside if t.slug in drawn},
         chunks=town.chunks(DEFAULT_CHUNK_SIZE_M),
         districts=_districts(world, town, meta),
     )
@@ -423,6 +424,7 @@ def _fixture(world: World, b: Thing, t: Thing, room: str) -> WorldFixture:
         x=at.x,
         y=round(at.y + size.height / 2, 4),
         z=at.z,
+        yaw_deg=at.yaw,
         width_m=size.width,
         height_m=size.height,
         depth_m=size.depth,
@@ -431,7 +433,7 @@ def _fixture(world: World, b: Thing, t: Thing, room: str) -> WorldFixture:
         contents_known=t.contents != "unknown",
         tiers=t.shelves,
         asset=t.model.asset,
-        asset_hint=_hint(t.model.hint, at.yaw),
+        asset_hint=_hint(t.model.hint),
         **moving,
     )
 

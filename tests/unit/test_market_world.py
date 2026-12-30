@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
 from strata_game import market_world, world
+from strata_game.world_source import SHIPPED
+from strata_game.world_things import World
 
 
 def test_district_slice_structure_and_refs() -> None:
@@ -82,7 +87,7 @@ def test_district_slice_structure_and_refs() -> None:
     for fixture in town.fixtures:
         assert fixture.asset is not None
         assert fixture.asset.etch_name
-        assert fixture.fixture_type in district.fixture_hints
+        assert fixture.id in district.fixture_hints
 
     by_id = {p.id: p for p in town.fixtures}
     assert by_id["tree_nw"].asset is not None
@@ -93,10 +98,10 @@ def test_district_slice_structure_and_refs() -> None:
     assert (by_id["bush_sq_w"].asset.etch_name, by_id["bush_sq_w"].asset.variant) == ("bush", "flowering")
     assert by_id["bench_sq_w"].asset is not None
     assert (by_id["bench_sq_w"].asset.etch_name, by_id["bench_sq_w"].asset.variant) == ("bench", "detailed")
-    for ptype in ("tree", "bush", "bench", "fountain", "postbox"):
-        assert district.fixture_hints[ptype].supports_lod is True
-    for ptype in ("lamp", "bollard", "hedgerow"):
-        assert district.fixture_hints[ptype].supports_lod is False
+    lods = {"tree", "bush", "bench", "fountain", "postbox"}
+    for p in town.fixtures:
+        if p.fixture_type in lods | {"lamp", "bollard", "hedgerow"}:
+            assert district.fixture_hints[p.id].supports_lod is (p.fixture_type in lods)
 
     river = next(p for p in town.grid.patches if p.name == "river")
     assert "unwalkable" in river.tags
@@ -269,3 +274,33 @@ def test_chunk_slicing_and_http_routes(client: TestClient) -> None:
 
     res_exterior_only = client.get("/api/world/buildings/clock_tower/interior")
     assert res_exterior_only.status_code == 400
+
+
+def _document() -> dict[str, Any]:
+    return json.loads((SHIPPED / "market-town.json").read_text(encoding="utf-8"))
+
+
+def _changed(id: str, **facts: Any) -> World:
+    doc = _document()
+    next(t for t in doc["things"] if t["id"] == f"urn:strata:instance:{id}").update(facts)
+    return World(doc)
+
+
+def test_each_fixture_outside_keeps_its_own_hint() -> None:
+    town = market_world.build_town(_changed("tree-ne", model={"hint": {"model_scale": 2.0}}), 3)
+    assert town.fixture_hints["tree_ne"].model_scale == 2.0
+    assert town.fixture_hints["tree_nw"].model_scale == pytest.approx(1.22)
+
+
+def test_what_is_on_a_turned_table_is_told_in_the_tables_frame() -> None:
+    straight = market_world.build_interiors(World(_document()))["house_42"]
+    table = next(t for t in World(_document()).things if t.id == "urn:strata:instance:table-4201")
+    assert table.pose is not None
+    turned = market_world.build_interiors(_changed("table-4201", pose=table.pose.model_dump() | {"yaw": 90.0}))[
+        "house_42"
+    ]
+    was, now = (next(f for f in p.fixtures if f.instance_id == table.id) for p in (straight, turned))
+    assert (was.yaw_deg, now.yaw_deg) == (0.0, 90.0)
+    assert now.asset_hint == was.asset_hint
+    on = [[i.local_pos for i in p.items if i.parent_instance_id == table.id] for p in (straight, turned)]
+    assert on[0] == on[1] != []

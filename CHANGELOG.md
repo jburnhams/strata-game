@@ -28,6 +28,11 @@ published there; the 1,650 lines that held the town, its rooms and what is in th
 - `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/{handlers.ts,worldFixtures.json}`,
   `web/tests/integration/WorldExplorer.test.tsx`: follow. `README.md`, `AGENTS.md`, `docs/{overview,world-plan}.md` say
   where the town is kept.
+- After review: whoever asks when a look is due waits for it and nobody else does; an answer that makes no sense, an older
+  revision, or a copy that cannot be saved never stops the town being served. `fixture_hints` is by the fixture's id, so two
+  things of a type can differ. A `WorldFixture` has its own `yaw_deg` and the browser turns it with what it holds
+  (`scene-builder.ts`); nothing indoors is turned yet, so nothing moved. `tests/conftest.py` gives every test the shipped town.
+- Eight Market World baselines change by the label "v1" becoming "v2" (4 to 7 pixels each).
 
 ## 2026-12-30 (Turn the Day reusable PlaceStage kit and polished Bakery & Potion Shop stages)
 

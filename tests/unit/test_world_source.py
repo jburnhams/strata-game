@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -93,6 +94,84 @@ def test_a_kept_copy_that_is_broken_gives_way_to_the_shipped_one(taxonomy: Scrip
     kept.write_text("{", encoding="utf-8")
     taxonomy.route("GET", "/api/v1/game-worlds", "busy", status=503)
     assert WorldSource(SLUG, lambda _: None).current().revision == _shipped()["revision"]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["<html>", {"detail": "moved"}, [{"slug": SLUG}], [{"slug": SLUG, "revision": "seven"}], [None]],
+)
+def test_an_answer_that_makes_no_sense_leaves_the_town_as_it_was(taxonomy: ScriptedServer, answer: object) -> None:
+    taxonomy.route("GET", "/api/v1/game-worlds", answer)
+    assert WorldSource(SLUG, lambda _: None).current().revision == _shipped()["revision"]
+
+
+def test_a_document_that_makes_no_sense_is_asked_for_again(taxonomy: ScriptedServer) -> None:
+    newer = _shipped() | {"revision": 7}
+    taxonomy.route(
+        "GET", "/api/v1/game-worlds", [{"slug": SLUG, "id": newer["id"], "name": "", "things": 1, "revision": 7}]
+    )
+    taxonomy.route("GET", f"/api/v1/game-worlds/{SLUG}/document", "<html>")
+    clock = Clock()
+    source = WorldSource(SLUG, lambda _: None, clock=clock)
+    assert source.current().revision == _shipped()["revision"]
+    taxonomy.routes.clear()
+    _publish(taxonomy, newer)
+    clock.now += LOOK_AGAIN_S
+    assert source.current().revision == 7
+
+
+def test_an_older_revision_does_not_replace_a_later_one(taxonomy: ScriptedServer) -> None:
+    _publish(taxonomy, _shipped() | {"revision": 7})
+    clock = Clock()
+    source = WorldSource(SLUG, lambda _: None, clock=clock)
+    assert source.current().revision == 7
+    taxonomy.routes.clear()
+    _publish(taxonomy, _shipped() | {"revision": 5})
+    clock.now += LOOK_AGAIN_S
+    assert source.current().revision == 7
+    assert WorldSource(SLUG, lambda _: None).current().revision == 7
+
+
+def test_a_copy_that_cannot_be_kept_is_played_and_kept_later(taxonomy: ScriptedServer) -> None:
+    folder = Path(settings.SETTINGS.home()) / "worlds"
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    folder.write_text("a file where the folder should be", encoding="utf-8")
+    _publish(taxonomy, _shipped() | {"revision": 7})
+    clock = Clock()
+    source = WorldSource(SLUG, lambda _: None, clock=clock)
+    assert source.current().revision == 7
+    folder.unlink()
+    clock.now += LOOK_AGAIN_S
+    assert source.current().revision == 7
+    assert json.loads((folder / f"{SLUG}.json").read_text(encoding="utf-8"))["revision"] == 7
+
+
+def test_nobody_else_waits_while_one_looks(taxonomy: ScriptedServer) -> None:
+    looking, done = threading.Event(), threading.Event()
+    waits = False
+
+    def check(_: World) -> None:
+        if waits:
+            looking.set()
+            assert done.wait(10)
+
+    taxonomy.route("GET", "/api/v1/game-worlds", [])
+    clock = Clock()
+    source = WorldSource(SLUG, check, clock=clock)
+    source.current()
+    waits = True
+    taxonomy.routes.clear()
+    _publish(taxonomy, _shipped() | {"revision": 7})
+    clock.now += LOOK_AGAIN_S
+    found: list[int] = []
+    one = threading.Thread(target=lambda: found.append(source.current().revision))
+    one.start()
+    assert looking.wait(10)
+    assert source.current().revision == _shipped()["revision"]
+    done.set()
+    one.join(10)
+    assert found == [7]
+    assert source.current().revision == 7
 
 
 def test_places_are_told_in_the_frame_asked_for() -> None:

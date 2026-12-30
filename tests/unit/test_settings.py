@@ -4,6 +4,7 @@ from strata_game import settings
 
 
 def test_defaults_and_env_overrides(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("GAME_TAXONOMY_URL")  # set for every test, in conftest.py
     assert settings.etch_url() == "http://127.0.0.1:8376"
     assert settings.taxonomy_url() == "http://127.0.0.1:8378"
     assert settings.default_look() == "child-vivid"

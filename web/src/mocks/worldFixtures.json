@@ -3257,57 +3257,204 @@
       }
     },
     "fixture_hints": {
-      "lamp": {
+      "lamp_sq_w": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
         "supports_lod": false,
         "colour": "",
         "material": ""
       },
-      "tree": {
+      "lamp_sq_e": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "fountain_sq": {
+        "model_scale": 0.6,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "postbox_1": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "tree_nw": {
         "model_scale": 1.22,
         "yaw_deg": 0.0,
         "supports_lod": true,
         "colour": "",
         "material": ""
       },
-      "bush": {
-        "model_scale": 1.0,
+      "tree_ne": {
+        "model_scale": 1.22,
         "yaw_deg": 0.0,
         "supports_lod": true,
         "colour": "",
         "material": ""
       },
-      "bench": {
-        "model_scale": 1.0,
-        "yaw_deg": 0.0,
-        "supports_lod": true,
-        "colour": "",
-        "material": ""
-      },
-      "bollard": {
+      "hedgerow_band_w": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
         "supports_lod": false,
         "colour": "",
         "material": ""
       },
-      "hedgerow": {
+      "hedgerow_band_e": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
         "supports_lod": false,
         "colour": "",
         "material": ""
       },
-      "postbox": {
+      "lamp_h42": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "lamp_road_w": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "lamp_bridge": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "lamp_park": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "lamp_east_plaza": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "lamp_depot": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "tree_sw": {
+        "model_scale": 1.22,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "tree_se": {
+        "model_scale": 1.22,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "bush_sq_w": {
         "model_scale": 1.0,
         "yaw_deg": 0.0,
         "supports_lod": true,
         "colour": "",
         "material": ""
       },
-      "fountain": {
-        "model_scale": 0.6,
+      "bush_sq_e": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "hedgerow_band_sw": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "hedgerow_band_se": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": false,
+        "colour": "",
+        "material": ""
+      },
+      "bench_sq_w": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "bench_sq_e": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "bench_park": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "bench_east": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "tree_park_w": {
+        "model_scale": 1.22,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "tree_park_e": {
+        "model_scale": 1.22,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "tree_east_n": {
+        "model_scale": 1.22,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "bush_cottage": {
+        "model_scale": 1.0,
+        "yaw_deg": 0.0,
+        "supports_lod": true,
+        "colour": "",
+        "material": ""
+      },
+      "bush_park": {
+        "model_scale": 1.0,
         "yaw_deg": 0.0,
         "supports_lod": true,
         "colour": "",
@@ -6328,59 +6475,59 @@
         }
       },
       "fixture_hints": {
-        "lamp": {
+        "lamp_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "tree": {
+        "lamp_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "fountain_sq": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "postbox_1": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_nw": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bush": {
-          "model_scale": 1.0,
+        "tree_ne": {
+          "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bench": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "bollard": {
+        "hedgerow_band_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "hedgerow": {
+        "hedgerow_band_e": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
-          "colour": "",
-          "material": ""
-        },
-        "postbox": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "fountain": {
-          "model_scale": 0.6,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
           "colour": "",
           "material": ""
         }
@@ -9722,59 +9869,143 @@
         }
       },
       "fixture_hints": {
-        "lamp": {
+        "lamp_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "tree": {
+        "lamp_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "fountain_sq": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "postbox_1": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_nw": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bush": {
-          "model_scale": 1.0,
+        "tree_ne": {
+          "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bench": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "bollard": {
+        "hedgerow_band_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "hedgerow": {
+        "hedgerow_band_e": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "postbox": {
+        "lamp_h42": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_road_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_bridge": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_east_plaza": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_depot": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "tree_sw": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_se": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
+        "bush_sq_e": {
+          "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_sw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_se": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
           "colour": "",
           "material": ""
         }
@@ -13392,57 +13623,204 @@
         }
       },
       "fixture_hints": {
-        "lamp": {
+        "lamp_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "tree": {
+        "lamp_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "fountain_sq": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "postbox_1": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_nw": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bush": {
-          "model_scale": 1.0,
+        "tree_ne": {
+          "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bench": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "bollard": {
+        "hedgerow_band_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "hedgerow": {
+        "hedgerow_band_e": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "postbox": {
+        "lamp_h42": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_road_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_bridge": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_east_plaza": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_depot": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "tree_sw": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_se": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
+        "bush_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_sw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_se": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bench_sq_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_east": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_park_w": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_park_e": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_east_n": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_cottage": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_park": {
+          "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
@@ -17245,57 +17623,246 @@
         }
       },
       "fixture_hints": {
-        "lamp": {
+        "lamp_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "tree": {
+        "lamp_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "fountain_sq": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "postbox_1": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_nw": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bush": {
-          "model_scale": 1.0,
+        "tree_ne": {
+          "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bench": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "bollard": {
+        "hedgerow_band_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "hedgerow": {
+        "hedgerow_band_e": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "postbox": {
+        "lamp_h42": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_road_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_bridge": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_east_plaza": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_depot": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "tree_sw": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_se": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
+        "bush_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_sw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_se": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bench_sq_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_east": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_park_w": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_park_e": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_east_n": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_cottage": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_sq_nw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_sq_ne": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_bridge_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_bridge_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bench_park_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_school_w": {
+          "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
@@ -21220,59 +21787,276 @@
         }
       },
       "fixture_hints": {
-        "lamp": {
+        "lamp_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "tree": {
+        "lamp_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "fountain_sq": {
+          "model_scale": 0.6,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "postbox_1": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_nw": {
           "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bush": {
-          "model_scale": 1.0,
+        "tree_ne": {
+          "model_scale": 1.22,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "bench": {
-          "model_scale": 1.0,
-          "yaw_deg": 0.0,
-          "supports_lod": true,
-          "colour": "",
-          "material": ""
-        },
-        "bollard": {
+        "hedgerow_band_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "hedgerow": {
+        "hedgerow_band_e": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": false,
           "colour": "",
           "material": ""
         },
-        "postbox": {
+        "lamp_h42": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_road_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_bridge": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_east_plaza": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_depot": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "tree_sw": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_se": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_sq_w": {
           "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
           "colour": "",
           "material": ""
         },
-        "fountain": {
-          "model_scale": 0.6,
+        "bush_sq_e": {
+          "model_scale": 1.0,
           "yaw_deg": 0.0,
           "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_sw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "hedgerow_band_se": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bench_sq_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_sq_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bench_east": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_park_w": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_park_e": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_east_n": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_cottage": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_park": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_sq_nw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_sq_ne": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_bridge_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bollard_bridge_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "bench_park_e": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "bush_school_w": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_edge_w": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "tree_edge_e": {
+          "model_scale": 1.22,
+          "yaw_deg": 0.0,
+          "supports_lod": true,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_corner_nw": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
+          "colour": "",
+          "material": ""
+        },
+        "lamp_corner_ne": {
+          "model_scale": 1.0,
+          "yaw_deg": 0.0,
+          "supports_lod": false,
           "colour": "",
           "material": ""
         }
@@ -22077,6 +22861,7 @@
           "x": 0.0,
           "y": 0.45,
           "z": -3.25,
+          "yaw_deg": 0.0,
           "width_m": 0.9,
           "height_m": 0.9,
           "depth_m": 0.6,
@@ -22129,6 +22914,7 @@
           "x": 1.55,
           "y": 0.45,
           "z": -3.25,
+          "yaw_deg": 0.0,
           "width_m": 2.0,
           "height_m": 0.9,
           "depth_m": 0.6,
@@ -22159,6 +22945,7 @@
           "x": -1.65,
           "y": 0.38,
           "z": -1.6,
+          "yaw_deg": 0.0,
           "width_m": 1.4,
           "height_m": 0.76,
           "depth_m": 0.9,
@@ -23233,6 +24020,7 @@
           "x": 0.0,
           "y": 0.45,
           "z": -3.25,
+          "yaw_deg": 0.0,
           "width_m": 0.8,
           "height_m": 0.9,
           "depth_m": 0.56,
@@ -23959,6 +24747,7 @@
           "x": 1.55,
           "y": 0.48,
           "z": 0.0,
+          "yaw_deg": 0.0,
           "width_m": 3.6,
           "height_m": 0.96,
           "depth_m": 0.9,
@@ -23998,6 +24787,7 @@
           "x": 1.35,
           "y": 1.43,
           "z": -2.2,
+          "yaw_deg": 0.0,
           "width_m": 3.9,
           "height_m": 2.85,
           "depth_m": 0.42,
@@ -25627,6 +26417,7 @@
           "x": 0.0,
           "y": 0.48,
           "z": -0.8,
+          "yaw_deg": 0.0,
           "width_m": 3.0,
           "height_m": 0.96,
           "depth_m": 0.85,
@@ -25666,6 +26457,7 @@
           "x": -1.9,
           "y": 0.9,
           "z": -2.8,
+          "yaw_deg": 0.0,
           "width_m": 2.0,
           "height_m": 1.8,
           "depth_m": 0.5,
@@ -25709,6 +26501,7 @@
           "x": 1.8,
           "y": 0.95,
           "z": -2.65,
+          "yaw_deg": 0.0,
           "width_m": 1.8,
           "height_m": 1.9,
           "depth_m": 1.2,
@@ -27275,6 +28068,7 @@
           "x": -2.5,
           "y": 0.45,
           "z": 1.5,
+          "yaw_deg": 0.0,
           "width_m": 1.6,
           "height_m": 0.9,
           "depth_m": 0.6,
@@ -27305,6 +28099,7 @@
           "x": 0.0,
           "y": 0.35,
           "z": -2.7,
+          "yaw_deg": 0.0,
           "width_m": 4.6,
           "height_m": 0.7,
           "depth_m": 1.6,

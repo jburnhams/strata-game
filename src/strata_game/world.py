@@ -104,7 +104,7 @@ class WorldDistrictSlice(ApiModel):
     start_node_id: str = "n_sq_south"
     town: TownDocument
     buildings_meta: dict[str, WorldBuildingMeta]
-    fixture_hints: dict[str, WorldAssetHint]
+    fixture_hints: dict[str, WorldAssetHint]  # by the fixture's id
     chunks: list[DistrictChunk] = Field(default_factory=list[DistrictChunk])
     districts: list[WorldDistrictSummary] = Field(default_factory=list[WorldDistrictSummary])
 
@@ -185,6 +185,8 @@ class WorldFixture(ApiModel):
     x: float
     y: float
     z: float
+    # Which way it faces. What it holds and how its drawer slides are told in its own frame, so they turn with it.
+    yaw_deg: float = 0.0
     width_m: float = Field(gt=0.0)
     height_m: float = Field(gt=0.0)
     depth_m: float = Field(gt=0.0)

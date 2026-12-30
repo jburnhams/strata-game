@@ -4040,6 +4040,11 @@
       "title": "Y",
       "type": "number"
      },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
      "z": {
       "title": "Z",
       "type": "number"
@@ -4055,6 +4060,7 @@
      "x",
      "y",
      "z",
+     "yaw_deg",
      "width_m",
      "height_m",
      "depth_m",

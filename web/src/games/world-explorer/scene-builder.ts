@@ -283,7 +283,7 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   registerTargets(0, 0)
 
   for (const fixture of slice.town.fixtures) {
-    const hint = slice.fixture_hints[fixture.fixture_type]!
+    const hint = slice.fixture_hints[fixture.id]!
     const sizeScale =
       fixture.fixture_type === 'tree' ? fixture.size_m[1] / 5.0 : fixture.fixture_type === 'bush' ? fixture.size_m[1] / 1.1 : 1
     const base = canonicalToEnginePos([fixture.x, fixture.y, fixture.z])
@@ -425,6 +425,13 @@ function addFallbackFixture(scene: WorldScene, f: WorldFixture, group: Block): v
   })
 }
 
+/** The upright box round something turned about the vertical: what a pick target is. */
+function turnedSize(width: number, height: number, depth: number, yawDeg: number): Vec3Tuple {
+  const rad = (yawDeg * Math.PI) / 180
+  const [across, along] = [Math.abs(Math.cos(rad)), Math.abs(Math.sin(rad))]
+  return [width * across + depth * along, height, width * along + depth * across]
+}
+
 function buildArticulatedCabinet(
   scene: WorldScene,
   f: WorldFixture,
@@ -435,6 +442,7 @@ function buildArticulatedCabinet(
   const root = scene.group()
   const basePos = canonicalToEnginePos([f.x, f.y, f.z])
   root.place(...basePos)
+  root.turn(canonicalYawToEngineDeg(f.yaw_deg))
 
   const { width_m: w, height_m: h, depth_m: d } = f
   // Hollow outer carcass leaving the upper drawer bay visually clear.
@@ -469,7 +477,7 @@ function buildArticulatedCabinet(
     id: f.id,
     kind: 'fixture',
     center: basePos,
-    size: [w, h, d + joint.upper_limit],
+    size: turnedSize(w, h, d + joint.upper_limit, f.yaw_deg),
   })
   return applyOpenness
 }
@@ -550,6 +558,7 @@ export function buildBuildingInterior(
     const group = scene.group()
     const pos = canonicalToEnginePos([f.x, f.y, f.z])
     group.place(...pos)
+    group.turn(canonicalYawToEngineDeg(f.yaw_deg))
     const etchName = f.asset?.etch_name
     if (etchName) {
       scene.model(
@@ -576,7 +585,7 @@ export function buildBuildingInterior(
     }
     const onTopItems = payload.items.filter(item => item.parent_instance_id === f.instance_id)
     for (const item of onTopItems) addItemShape(scene, item, group, glbBudget)
-    scene.registerPickTarget({ id: f.id, kind: 'fixture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })
+    scene.registerPickTarget({ id: f.id, kind: 'fixture', center: pos, size: turnedSize(f.width_m, f.height_m, f.depth_m, f.yaw_deg) })
   }
 
   // Unparented items rest directly on the room floor.

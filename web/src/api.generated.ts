@@ -2442,6 +2442,11 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
             /** Z */
             z: number;
         };
