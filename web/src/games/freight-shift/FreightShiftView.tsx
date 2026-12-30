@@ -121,14 +121,13 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     put({ x, z, turn: van.held.turn })
   }
   const put = (pose: Pose) => {
-    if (!job || !heldPiece) return
-    if (clashes(job, heldPiece, pose, van.packed).length) {
+    if (clashes(job!, heldPiece!, pose, van.packed).length) {
       // It stays in the hand, over the square that was tried, so that what clashes can be seen.
       say(NO_ROOM)
-      return setVan({ ...van, held: { id: heldPiece.id, turn: pose.turn, pose } })
+      return setVan({ ...van, held: { id: heldPiece!.id, turn: pose.turn, pose } })
     }
-    depot!.happen(heldPiece.id, 'dropped', () => sound('drop'))
-    edit({ ...van.packed, [heldPiece.id]: pose })
+    depot!.happen(heldPiece!.id, 'dropped', () => sound('drop'))
+    edit({ ...van.packed, [heldPiece!.id]: pose })
   }
   /** Where each piece waits on the apron: where it started, unless it has been put down elsewhere there. */
   const homes = () => depot!.homes()

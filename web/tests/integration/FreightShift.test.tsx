@@ -124,7 +124,12 @@ describe('Freight Shift', () => {
     const held = () => names.filter(name => document.querySelector(`[aria-label="${name}"]`)!.getAttribute('aria-pressed') === 'true')
     const sky = { clientX: 5, clientY: 5 }
 
+    const gone = vi.spyOn(app!.renderer, 'surface', 'get').mockReturnValue(null as never)
+    fireEvent.click(sheet, { ...sky, detail: 1 }) // no picture to point at
+    gone.mockRestore()
+    picture(app!, 1280, 720)
     fireEvent.pointerMove(sheet, at(names[0]!)) // nothing in the hand to follow
+    fireEvent.click(sheet, { ...sky, detail: 2 }) // a run of presses with nothing before it
     touch(sky)
     touch(at(names[0]!))
     expect(held()).toEqual([names[0]])
@@ -159,6 +164,25 @@ describe('Freight Shift', () => {
     fireEvent.pointerMove(sheet, apronAt)
     touch(apronAt)
     expect(held()).toEqual([])
+    // Two presses on nothing turn nothing, and one that is in the van can be set down on the apron again.
+    touch(sky)
+    touch(sky, 2)
+    expect(held()).toEqual([])
+    const [first] = job.pieces
+    const pose = solve(job)![first!.id]!
+    press(names[0]!)
+    press(/^Turn$/, (pose.turn - first!.turn + 4) % 4)
+    press(square(pose.x, pose.z))
+    press(square(pose.x, pose.z))
+    expect(held()).toEqual([names[0]])
+    touch({ clientX: apronAt.clientX + 200, clientY: apronAt.clientY })
+    expect(held()).toEqual([])
+    expect(button(names[0]!)).toBeVisible()
+    // While the van is being tried, the picture does nothing.
+    press('Dispatch')
+    load(job, solve(job)!)
+    press('Dispatch')
+    fireEvent.click(sheet, { ...apronAt, detail: 1 })
   })
 
   it('packs a chapter of vans and goes on to the next', async () => {
@@ -414,6 +438,44 @@ describe('Pip’s first van', () => {
     expect(screen.queryByTestId('pip')).toBeNull()
     // Pip chose every move, so the pass counts as helped.
     await waitFor(() => expect(mock.runs.get(9)!.puzzles[0]).toMatchObject({ done: true, helped: true }))
+  })
+
+  it('lets the pointer do only what Pip asks, on the square Pip means', async () => {
+    const job = await start()
+    const plan = planFor(job)!
+    picture(app!, 1280, 720)
+    play(1)
+    const sheet = screen.getByTestId('picture')
+    vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1280, 720))
+    const at = (name: string | RegExp) => {
+      const { left, top, width, height } = screen.getByRole('button', { name }).style
+      return {
+        clientX: ((Number.parseFloat(left) + Number.parseFloat(width) / 2) / 100) * 1280,
+        clientY: ((Number.parseFloat(top) + Number.parseFloat(height) / 2) / 100) * 720,
+      }
+    }
+    const touch = (where: { clientX: number; clientY: number }, detail = 1) => {
+      fireEvent.click(sheet, { ...where, detail })
+      play(0.6)
+    }
+    const [first, second] = job.pieces
+    const name = `Pick up the ${CALLED[first!.cargo]}`
+    const where = at(name)
+    for (const step of lesson(job, plan, { packed: {}, held: null, marked: [] }, asks(job))) {
+      await waitFor(() => expect(screen.getByText(step.say)).toBeVisible(), SLOW)
+      if (step.todo) break
+      touch(where) // not asked for yet
+      act(() => {
+        vi.advanceTimersByTime(10_000)
+      })
+    }
+    touch(at(`Pick up the ${CALLED[second!.cargo]}`))
+    touch(where)
+    expect(button(name)).toHaveAttribute('aria-pressed', 'true')
+    touch({ clientX: where.clientX, clientY: where.clientY + 150 }) // nor does the apron take it back
+    touch(where, 2) // no turn until it is asked for, or as asked
+    touch(at(square(0, 0))) // nor the apron or another square
+    touch(where)
   })
 
   it('has the second piece turned where the job allows it', () => {
