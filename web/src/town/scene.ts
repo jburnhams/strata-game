@@ -2,9 +2,20 @@
 // Loads Etch models when approved and always supplies charming plain-shape fallbacks so games run offline.
 
 import { etchModelUrl } from '../api'
-import { type Block, createLodController, type DetailLevel, type FinishLight, type Lamp, lowSpec, type Room, type View } from '../engine'
+import {
+  type Block,
+  createLodController,
+  type DetailLevel,
+  type FinishLight,
+  type Lamp,
+  lowSpec,
+  type ModelBlock,
+  type Room,
+  type View,
+} from '../engine'
 import { altAzToUnit, SKY_PRESETS, type SkyLocation, smoothstep } from './astronomy'
 import { createBakeryStage, queueUrls } from './bakery'
+import { bandstandUrls, createBandstandStage } from './bandstand'
 import { dayAt, type DayLight } from './day'
 import { findPath, type PlacedBuilding, type TownDocument, type Vec3 } from './layout'
 import { createMarketStage, marketUrls } from './market'
@@ -12,9 +23,20 @@ import { createPotionShopStage, potionQueueUrls } from './potion-shop'
 import { createSkyRig } from './sky'
 import { createSquareStage, squareUrls } from './square'
 import type { PlaceStage, StageMode, TownLamp } from './stage'
+import { createStationStage, stationUrls } from './station'
 
 export type Mood = 'idle' | 'walk' | 'pleased' | 'startled' | 'yawn' | 'grumpy'
-export type CameraPreset = 'overview' | 'bakery' | 'potion_shop' | 'square' | 'market_stall' | 'east' | 'west' | 'sky'
+export type CameraPreset =
+  | 'overview'
+  | 'bakery'
+  | 'potion_shop'
+  | 'square'
+  | 'market_stall'
+  | 'bandstand'
+  | 'station'
+  | 'east'
+  | 'west'
+  | 'sky'
 
 export type TownBeat = {
   readonly minutes: number
@@ -37,7 +59,9 @@ export type TownStage = {
 
 export const OVERVIEW: View = { from: [0, 12.5, -42], at: [0, 7.5, 4], fov: 46 }
 
-export const CAMERA_PRESETS: Readonly<Record<Exclude<CameraPreset, 'bakery' | 'potion_shop' | 'square' | 'market_stall'>, View>> = {
+export const CAMERA_PRESETS: Readonly<
+  Record<Exclude<CameraPreset, 'bakery' | 'potion_shop' | 'square' | 'market_stall' | 'bandstand' | 'station'>, View>
+> = {
   overview: OVERVIEW,
   east: { from: [6, 5.5, -16], at: [-50, 18, -10], fov: 54 }, // Sunrise horizon (East = -X)
   west: { from: [-6, 5.5, -16], at: [50, 18, -10], fov: 54 }, // Sunset horizon (West = +X)
@@ -87,6 +111,16 @@ const buildFallbackBuilding = (room: Room, b: PlacedBuilding, on: Block) => {
       }
     }
     room.add('box', { colour: b.roofColour, at: [0, 2.15, 0], size: [w * 1.08, 0.24, d * 1.02], on })
+    return
+  }
+  if (b.building_type === 'bandstand') {
+    room.add('box', { colour: b.wallColour, at: [0, 0.28, 0], size: [w, 0.56, d], on })
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        room.add('post', { colour: '#5e3c24', at: [sx * (w * 0.4), 1.48, sz * (d * 0.4)], size: [0.16, 1.84, 0.16], on })
+      }
+    }
+    room.add('cone', { colour: b.roofColour, at: [0, 2.9, 0], size: [Math.max(w, d) * 1.06, 1.1, Math.max(w, d) * 1.06], on })
     return
   }
   const bodyH = b.building_type === 'clock_tower' ? h * 0.8 : h * 0.68
@@ -196,6 +230,8 @@ export const townUrls = (town: TownDocument) => [
   ...potionQueueUrls(),
   ...squareUrls(),
   ...marketUrls(),
+  ...bandstandUrls(),
+  ...stationUrls(),
   WALKER(),
 ]
 
@@ -262,6 +298,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     }
   }
 
+  let trainModel!: ModelBlock
   for (const { etch_name, at, turn, scale, plain } of town.fixtures) {
     const instead = (on: Block) => room.add(plain.shape, { colour: plain.colour, at: [0, plain.size[1] / 2, 0], size: plain.size, on })
     if (LOD_PROPS.has(etch_name)) {
@@ -275,7 +312,8 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
         instead,
       })
     } else {
-      room.model(etchModelUrl(etch_name), { at, turn, scale, instead })
+      const model = room.model(etchModelUrl(etch_name), { at, turn, scale, instead })
+      if (etch_name === 'steam train') trainModel = model
     }
   }
   // The owl sits on a post by its tree.
@@ -319,11 +357,17 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   const potionBuilding = town.buildings.find(b => b.building_type === 'potion_shop')!
   const clockTowerBuilding = town.buildings.find(b => b.building_type === 'clock_tower')!
   const marketBuilding = town.buildings.find(b => b.building_type === 'market_stall')!
+  const bandstandBuilding = town.buildings.find(b => b.building_type === 'bandstand')!
+  const stationBuilding = town.buildings.find(b => b.building_type === 'station')!
   const placeStages = new Map<string, PlaceStage>([
     ['bakery', createBakeryStage(room, bakeryBuilding)],
     ['potion_shop', createPotionShopStage(room, potionBuilding)],
     ['square', createSquareStage(room, clockTowerBuilding, lamps)],
     ...(marketBuilding.unlock_level <= unlockedLevel ? ([['market_stall', createMarketStage(room, marketBuilding)]] as const) : []),
+    ...(bandstandBuilding.unlock_level <= unlockedLevel ? ([['bandstand', createBandstandStage(room, bandstandBuilding)]] as const) : []),
+    ...(stationBuilding.unlock_level <= unlockedLevel
+      ? ([['station', createStationStage(room, stationBuilding, trainModel)]] as const)
+      : []),
   ])
 
   // The tower's clock is lit at night as well, so that the time can still be read.
@@ -423,7 +467,14 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   const setView = (preset: CameraPreset, seconds = 0.45) => {
-    if (preset === 'bakery' || preset === 'potion_shop' || preset === 'square' || preset === 'market_stall') {
+    if (
+      preset === 'bakery' ||
+      preset === 'potion_shop' ||
+      preset === 'square' ||
+      preset === 'market_stall' ||
+      preset === 'bandstand' ||
+      preset === 'station'
+    ) {
       focusPlace(preset, seconds)
       return
     }

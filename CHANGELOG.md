@@ -2,6 +2,24 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Turn the Day Bandstand and Station stages)
+
+**Rolled out the `PlaceStage` kit to Bandstand (Percy & Kip) and Station (Cinder).** Both places now act out all six
+clock modes plus idle states with their signature `variant=shopper` animals, props, live train motion, and sound cues.
+
+- **new** `web/src/town/bandstand.ts`: Percy (`penguin:shopper`) conducting Barnaby (`bear:shopper` + `drum`) and Velvet
+  (`cat:shopper` + `trumpet`) on the raised deck for Duck and Hedgehog, with Kip (`frog:shopper`) kicking a spinning
+  `soccer ball` through the brass band on `clash`.
+- **new** `web/src/town/station.ts`: Cinder (`dragon:shopper`), two-sided `ALL ABOARD`/`WAITING` hanging sign, platform
+  `bench:town`, Rusty (`fox:shopper` + `suitcase`), Captain Edd (`otter:shopper` + `luggage`), and the live puffing
+  `steam train` gliding along the track (`idle` restores it home).
+- `web/src/town/{scene,index}.ts`, `web/src/games/turn-the-day/{assets,story,words,TurnTheDayView}.*`: add open-sided
+  bandstand fallback geometry, unlock-gated registration (`bandstand` level 7, `station` level 5), `penguinCheer`,
+  `frogGiggle`, `dragonCheer`, `dragonYawn`, sign-independent `wrong_half` handling, and swap Free Day bell 5 to
+  `The train goes` at `840`.
+- `web/tests/unit/turn-the-day.test.ts`, `web/tests/integration/TurnTheDay.test.tsx`, `web/publish.json`: cover all
+  modes, rewind puff clearing, unlock gating, and Free Day playback, and regenerate `publish.json`.
+
 ## 2026-12-30 (Turn the Day Clock Tower Square and Market Stall stages)
 
 **Rolled out the `PlaceStage` kit to Clock Tower Square (Wick) and Market Stall (Gideon).** Both places now act out all

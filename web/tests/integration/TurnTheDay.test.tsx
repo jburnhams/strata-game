@@ -3,7 +3,7 @@ import { HttpResponse, http } from 'msw'
 import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import '../../src/games/turn-the-day/TurnTheDayView'
-import type { RunOut } from '../../src/api'
+import { etchModelUrl, type RunOut } from '../../src/api'
 import { CHAPTERS, LEVELS } from '../../src/games/turn-the-day/chapters'
 import { ClockDial } from '../../src/games/turn-the-day/ClockDial'
 import { type Day, formatClock } from '../../src/games/turn-the-day/rules'
@@ -90,7 +90,7 @@ describe('Turn the Day', () => {
       expect(screen.getByText(`${name} (${at + 1}/4)`)).toBeInTheDocument()
       for (let i = 0; i < 4; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Ask Dot' }))
       fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
-      stepSeconds(12)
+      stepSeconds(18)
       fireEvent.click(await screen.findByRole('button', { name: 'Next day' }, SLOW))
     }
     // Straight on to the next chapter's splash screen; this one's days are still under Chapters.
@@ -316,15 +316,21 @@ describe('Turn the Day', () => {
     expect(await screen.findByText('Free day')).toBeInTheDocument()
     expect(lastDay.bells.length).toBeGreaterThan(0)
 
-    // Watch a Free Day playback (verifying Market and Lamps are listed and play their stage headlines) and return via "Plan another day".
+    // Watch a Free Day playback (verifying Market, Band, Train, and Lamps are listed and play their stage headlines) and return via "Plan another day".
     expect(screen.getByText('2. Market')).toBeInTheDocument()
+    expect(screen.getByText('4. Band')).toBeInTheDocument()
+    expect(screen.getByText('5. Train')).toBeInTheDocument()
     expect(screen.getByText('6. Lamps')).toBeInTheDocument()
     for (const k of ['1', '2', '3', '4', '5', '6']) fireEvent.keyDown(document.body, { key: k })
     fireEvent.click(screen.getByRole('button', { name: 'Pull the lever' }))
     const daySlider = screen.getByRole('slider', { name: 'Day time' })
     fireEvent.change(daySlider, { target: { value: '6' } })
     expect(screen.getByRole('status')).toHaveTextContent('The market opens:')
+    fireEvent.change(daySlider, { target: { value: '15' } })
+    expect(screen.getByRole('status')).toHaveTextContent('The band practises:')
     fireEvent.change(daySlider, { target: { value: '20' } })
+    expect(screen.getByRole('status')).toHaveTextContent('The train goes:')
+    fireEvent.change(daySlider, { target: { value: '25' } })
     expect(screen.getByRole('status')).toHaveTextContent('The street lamps come on:')
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     stepSeconds(12)
@@ -539,8 +545,9 @@ describe('Turn the Day', () => {
       stage.poseBeat({ minutes: 540, focus: 'potion_shop', stage: { placeId: 'potion_shop', mode: 'on_time', progress: 0.4 } }, true)
       stage.step(0.1)
 
-      // Exercise Clock Tower Square (Wick) and Market Stall (Gideon) stages across all 6 modes + idle states.
-      const { createHangingSign, createMarketStage, createSquareStage } = await import('../../src/town')
+      // Exercise Clock Tower Square (Wick), Market Stall (Gideon), Bandstand (Percy & Kip), and Station (Cinder) stages across all 6 modes + idle states.
+      const { createBandstandStage, createHangingSign, createMarketStage, createSquareStage, createStationStage } =
+        await import('../../src/town')
       const customSign = createHangingSign(room, { at: [0, 5, 0], openBg: '#2b547e', openText: 'ALL ABOARD', closedText: 'WAITING' })
       customSign.setOpen(true)
       const lampGlow = vi.fn()
@@ -607,14 +614,61 @@ describe('Turn the Day', () => {
       marketStage.update(480, 'clash', 0.5, 0.05)
       marketStage.update(480, 'clash', 0.8, 0.35)
 
+      const bandstandStage = createBandstandStage(
+        room,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'bandstand')!,
+      )
+      bandstandStage.update(600, 'idle', 0, 0.1)
+      bandstandStage.update(1140, 'idle', 0, 0.1)
+      for (const p of [0.05, 0.3, 0.55, 0.85]) bandstandStage.update(660, 'on_time', p, 0.4)
+      bandstandStage.update(660, 'on_time', 0.1, 0.1) // rewind clears puffs
+      bandstandStage.update(540, 'too_early', 0.2, 0.1)
+      bandstandStage.update(540, 'too_early', 0.8, 0.1)
+      bandstandStage.update(780, 'too_late', 0.5, 0.1)
+      bandstandStage.update(1380, 'wrong_half', 0.2, 0.1)
+      bandstandStage.update(1380, 'wrong_half', 0.8, 0.1)
+      for (const p of [0.05, 0.18, 0.3, 0.55]) bandstandStage.update(690, 'clash', p, 0.1)
+      bandstandStage.update(690, 'clash', 0.55, 0.1) // second tick after hit skips duplicate burst
+      bandstandStage.update(690, 'clash', 0.1, 0.1) // rewind clears puffs and resets kicked
+      bandstandStage.update(300, 'idle', 0, 0.1)
+
+      const trainStub = room.model(etchModelUrl('steam train'), { at: [20.8, 0.05, 9.4], turn: 90, scale: 0.8, instead: () => undefined })
+      const trainPlaceSpy = vi.spyOn(trainStub, 'place')
+      const stationStage = createStationStage(
+        room,
+        TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'station')!,
+        trainStub,
+      )
+      stationStage.update(600, 'idle', 0, 0.1)
+      stationStage.update(1140, 'idle', 0, 0.1)
+      for (const p of [0.05, 0.2, 0.42, 0.55, 0.85]) stationStage.update(840, 'on_time', p, 0.3)
+      stationStage.update(1140, 'on_time', 0.5, 0.3)
+      stationStage.update(840, 'on_time', 0.1, 0.1) // rewind clears puffs
+      stationStage.update(600, 'too_early', 0.4, 0.1)
+      stationStage.update(300, 'too_early', 0.4, 0.1)
+      stationStage.update(960, 'too_late', 0.2, 0.45)
+      stationStage.update(1140, 'too_late', 0.6, 0.1)
+      stationStage.update(120, 'wrong_half', 0.2, 0.1)
+      stationStage.update(120, 'wrong_half', 0.8, 0.1)
+      stationStage.update(900, 'clash', 0.1, 0.25)
+      stationStage.update(900, 'clash', 0.5, 0.1)
+      stationStage.update(900, 'clash', 0.05, 0.25) // rewind clears puffs
+      stationStage.update(600, 'idle', 0, 0.1)
+      expect(trainPlaceSpy).toHaveBeenLastCalledWith(20.8, 0.05, 9.4)
+      trainPlaceSpy.mockRestore()
+
       // Exercise setView presets and orbit clamping.
       stage.setView('bakery', 0)
       stage.setView('square', 0)
       stage.setView('market_stall', 0)
-      // Ensure unlocked level 1 omits Market stage props, while level >= 6 registers the market stage and open-fronted fallback stall/crates/Gideon.
+      stage.setView('bandstand', 0)
+      stage.setView('station', 0)
+      // Ensure unlocked level 1 omits Market, Bandstand, and Station stage props, while level >= 7 registers all of them and their fallbacks.
       const lockedModelSpy = vi.spyOn(room, 'model')
       openTown(room, TURN_THE_DAY_TOWN, 1)
       expect(lockedModelSpy.mock.calls.some(([url]) => url.includes('/carrot/'))).toBe(false)
+      expect(lockedModelSpy.mock.calls.some(([url]) => url.includes('/drum/'))).toBe(false)
+      expect(lockedModelSpy.mock.calls.some(([url]) => url.includes('/suitcase/'))).toBe(false)
       lockedModelSpy.mockRestore()
       const aspectSpy = vi.spyOn(room, 'aspect').mockReturnValue(0.6)
       stage.poseBeat({ minutes: 1140, focus: 'square', stage: { placeId: 'square', mode: 'on_time', progress: 0.4 } }, true)
@@ -631,13 +685,18 @@ describe('Turn the Day', () => {
       fovLookSpy.mockRestore()
       aspectSpy.mockRestore()
       const marketAddSpy = vi.spyOn(room, 'add')
-      const fullTown = openTown(room, TURN_THE_DAY_TOWN, 6)
+      const fullTown = openTown(room, TURN_THE_DAY_TOWN, 7)
       fullTown.poseBeat({ minutes: 480, focus: 'market_stall', stage: { placeId: 'market_stall', mode: 'on_time', progress: 0.5 } }, true)
+      fullTown.poseBeat({ minutes: 660, focus: 'bandstand', stage: { placeId: 'bandstand', mode: 'clash', progress: 0.5 } }, true)
+      fullTown.poseBeat({ minutes: 840, focus: 'station', stage: { placeId: 'station', mode: 'on_time', progress: 0.3 } }, true)
       await vi.waitFor(() => {
         fresh.step(0.1)
         expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#f2e8d4')).toBe(true)
         expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#d97828')).toBe(true)
         expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'ball' && options.colour === '#ebd3aa')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'cone' && options.colour === '#8f4f3c')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'post' && options.colour === '#c44536')).toBe(true)
+        expect(marketAddSpy.mock.calls.some(([shape, options]) => shape === 'box' && options.colour === '#6e4d32')).toBe(true)
       }, SLOW)
       marketAddSpy.mockRestore()
       fullTown.reset()

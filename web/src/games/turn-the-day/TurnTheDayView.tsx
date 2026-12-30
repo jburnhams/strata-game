@@ -40,7 +40,7 @@ const FREE_DAY: Day = {
     { job: 'The market opens', says: 'Ring the market whenever you like.', answer: 480, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The potion shop opens', says: 'Ring the potion shop whenever you like.', answer: 540, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The band practises', says: 'Ring the band whenever you like.', answer: 660, ask: 'at', ticket: '', to: null, gap: 0 },
-    { job: 'The show starts', says: 'Ring the show whenever you like.', answer: 1080, ask: 'at', ticket: '', to: null, gap: 0 },
+    { job: 'The train goes', says: 'Ring the train whenever you like.', answer: 840, ask: 'at', ticket: '', to: null, gap: 0 },
     {
       job: 'The street lamps come on',
       says: 'Ring the street lamps whenever you like.',
