@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Freight Shift is handled by pointing)
+
+**A thing is picked up by pressing anywhere on it, follows the pointer and is put down with a press.** Asked: a lot easier to click, carried higher with where it would land lit, a drop animation, anywhere on the apron, double click to turn.
+
+- **new** `web/src/games/freight-shift/handling.ts`: what is under the pointer, where a held piece would land, and where it finds room on the apron.
+- `FreightShiftView.tsx`: the picture takes the pointer; the buttons over cargo and floor stay for keys and screen readers.
+- `depot.ts`: held higher, follows the pointer, falls all the way when let go of, and waits where it was put down.
+- `engine/room.ts`: `sight`, the line into the room from a point of the picture.
+
 ## 2026-12-30 (Buildings at their published size)
 
 **The town's buildings are as wide, deep and high in the OpenUSD files as the world says.** A trial with the real models found

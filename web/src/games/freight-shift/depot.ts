@@ -13,7 +13,9 @@ type Place = [x: number, y: number, z: number]
 
 const ROAD = -0.6
 /** How high a piece in the hand hangs. */
-const HELD = 0.55
+const HELD = 0.95
+/** How far up the models' own `dropped` move starts. */
+const FALL = 0.55
 /** The top of the tag over a piece with somewhere to go. */
 const TAG = 1.05
 /** The moves strata-etch's `makers/freight_damage.py` gives every piece of cargo, and the seconds each is played in. The first
@@ -24,7 +26,7 @@ const GRAVITY = 9.8
 /** How high a base's boards are, in metres: what stands on one starts there. */
 const DECK = 0.045
 /** Seconds into `dropped` that the piece meets the floor. */
-const LANDS = Math.sqrt((2 * HELD) / GRAVITY)
+const LANDS = Math.sqrt((2 * FALL) / GRAVITY)
 const MENDING = 0.7
 /** The colour of a plain stand-in for each piece, so they can be told apart without the models. */
 const PLAIN: Record<string, string> = {
@@ -90,7 +92,15 @@ export const ROOM: RoomOptions = {
 export type Scene = {
   readonly packed: Packed
   /** The piece in the hand, and where it hangs over the floor, if a square has been tried. */
-  readonly held: { readonly id: string; readonly pose: Pose | null; readonly turn: number } | null
+  readonly held: {
+    readonly id: string
+    readonly pose: Pose | null
+    readonly turn: number
+    /** The point of the floor the pointer is over, which what is in the hand follows. */
+    readonly over?: Cell
+  } | null
+  /** Where pieces that have been put down on the apron wait, if not where they started. */
+  readonly waiting?: Packed
   /** Squares to point out, such as where a hint would have a piece go. */
   readonly marked: readonly Cell[]
   /** Squares of what is in the way, struck through over the top of it. */
@@ -112,11 +122,13 @@ export type Depot = {
   readonly marlow: (move: string) => void
   readonly step: (dt: number) => void
   readonly spots: () => readonly Spot[]
+  /** Where each piece on the apron waits. */
+  readonly homes: () => Packed
 }
 
 /** A piece: all of it, its model, and the tag that floats over it with how high that is. */
 type Cargo = { readonly all: Block; readonly body: Pick<ReturnType<Room['model']>, 'pose'>; readonly lift: (y: number) => void }
-type Moving = { readonly move: Move; t: number; back: boolean; landed: (() => void) | undefined }
+type Moving = { readonly id: string; readonly move: Move; t: number; back: boolean; landed: (() => void) | undefined }
 
 export function openDepot(room: Room): Depot {
   let job: Job | null = null
@@ -130,6 +142,8 @@ export function openDepot(room: Room): Depot {
   let van: { readonly all: Block; readonly shutter: ReturnType<Room['model']> } | null = null
   const cargo = new Map<string, Cargo>()
   const pieces = new Map<string, Cargo>()
+  /** Where each waits as things are now. */
+  let homesNow: Packed = {}
   const moving = new Map<Cargo, Moving>()
   const squaresLit = Array.from({ length: 12 }, () => ({
     good: room.add('box', { colour: '#63c66f', at: [0, 0.012, 0], size: [0.9, 0.012, 0.9], glow: 0.5, solid: 0.65 }),
@@ -242,6 +256,7 @@ export function openDepot(room: Room): Depot {
     if (!now) return
     // A clip keys only what it moves, so it has to be left at rest, which a drop is at its end and the rest at their start.
     one.body.pose(now.move, now.move === 'dropped' ? 1 : 0)
+    if (now.move === 'dropped') one.all.entity.transform.localPosition.y = 0
     one.lift(0)
     moving.delete(one)
   }
@@ -319,6 +334,7 @@ export function openDepot(room: Room): Depot {
 
   const show = (scene: Scene) => {
     if (!job) return
+    homesNow = { ...waitingAt, ...scene.waiting }
     const lit: { cell: Cell; bad: boolean }[] = [
       ...scene.marked.map(cell => ({ cell, bad: false })),
       ...(scene.wrong ?? []).map(cell => ({ cell, bad: true })),
@@ -327,12 +343,15 @@ export function openDepot(room: Room): Depot {
     for (const piece of job.pieces) {
       const held = scene.held?.id === piece.id ? scene.held : null
       const placed = scene.packed[piece.id]
-      const home = waitingAt[piece.id]!
+      const home = homesNow[piece.id]!
       if (held) {
         const pose = held.pose ?? { ...home, turn: held.turn }
         still(pieces.get(piece.id)!)
         stand(piece, pose, HELD)
-        const [dx, dz] = middle(job, [pose.x, pose.z])
+        const [cx, cz] = stance(piece, pose).at
+        const [dx, dz] = middle(job, held.over ?? [cx, cz])
+        // It hangs under the pointer, between the squares it would land on.
+        if (held.over) pieces.get(piece.id)!.all.place(dx, HELD, dz)
         dot.place(dx, HELD + 1.15, dz)
         dot.visible(true)
         if (held.pose) {
@@ -342,7 +361,9 @@ export function openDepot(room: Room): Depot {
               return pose ? squares(one, pose).map(c => c.join()) : []
             }),
           )
-          lit.push(...squares(piece, held.pose).map(cell => ({ cell, bad: !inside(job!, cell) || others.has(cell.join()) })))
+          // On the apron there is always room.
+          const off = (cell: Cell) => cell[1] < job!.rows && (!inside(job!, cell) || others.has(cell.join()))
+          lit.push(...squares(piece, held.pose).map(cell => ({ cell, bad: off(cell) })))
         }
       } else if (placed) stand(piece, placed, 0)
       else stand(piece, home, 0)
@@ -355,7 +376,7 @@ export function openDepot(room: Room): Depot {
       const [x, z] = middle(job!, one.cell)
       good.place(x, 0.012, z)
       // Over the top of the cargo, or what it clashes with would hide the mark.
-      bad.place(x, HELD + 1.05, z)
+      bad.place(x, HELD + 0.4, z)
       bad.turn(45)
     })
   }
@@ -364,6 +385,7 @@ export function openDepot(room: Room): Depot {
     welcome: next => {
       job = next
       waitingAt = apron(next)
+      homesNow = waitingAt
       build(next)
       load(next)
       van!.shutter.pose('roll', 0)
@@ -382,7 +404,7 @@ export function openDepot(room: Room): Depot {
     happen: (id, move, landed) => {
       const one = pieces.get(id)!
       still(one)
-      moving.set(one, { move, t: 0, back: false, landed })
+      moving.set(one, { move, t: 0, back: false, landed, id })
     },
     mend: () =>
       moving.forEach(now => {
@@ -403,7 +425,12 @@ export function openDepot(room: Room): Depot {
       for (const [one, now] of moving) {
         now.t = Math.min(1, now.t + (now.back ? -dt / MENDING : dt / MOVES[now.move]))
         const seconds = now.t * MOVES[now.move]
-        if (now.move === 'dropped') one.lift(Math.max(0, HELD - (GRAVITY / 2) * seconds ** 2))
+        if (now.move === 'dropped') {
+          // The model falls the last of the way by itself; the rest is made up by lowering all of it as it goes.
+          const share = Math.max(0, 1 - (seconds / LANDS) ** 2)
+          one.all.entity.transform.localPosition.y = (HELD - FALL) * share
+          one.lift(FALL * share)
+        }
         if (now.landed && seconds >= LANDS) {
           now.landed()
           now.landed = undefined
@@ -422,7 +449,7 @@ export function openDepot(room: Room): Depot {
         }
       for (const piece of job.pieces) {
         // All of the box round it, so that a long piece can be picked up by its end: no two boxes on the apron meet.
-        const pose = waitingAt[piece.id]!
+        const pose = homesNow[piece.id]!
         const [x, z] = middle(job, stance(piece, pose).at)
         const across = new Set(squares(piece, pose).map(c => c[0])).size
         const deep = new Set(squares(piece, pose).map(c => c[1])).size
@@ -432,5 +459,6 @@ export function openDepot(room: Room): Depot {
       out.push(['marlow', [mx, 0.3, mz], [0.7, 1.2]])
       return out
     },
+    homes: () => homesNow,
   }
 }

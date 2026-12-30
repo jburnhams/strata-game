@@ -97,6 +97,70 @@ function wrong(job: Job): Packed | undefined {
 }
 
 describe('Freight Shift', () => {
+  it('is handled on the picture: a press takes a piece, the pointer carries it, a press puts it down and two turn it', async () => {
+    mock.runs.set(9, { ...(made.runs[0] as unknown as RunOut), id: 9 })
+    openApp('/games/freight-shift?run=9')
+    const region = await screen.findByRole('region', { name: 'Freight Shift' }, SLOW)
+    await waitFor(() => expect(region).toHaveAttribute('data-ready', 'true'), SLOW)
+    const go = screen.queryByRole('button', { name: 'Let’s go!' })
+    if (go) fireEvent.click(go)
+    picture(app!, 1280, 720)
+    play(3)
+    const job = (made.runs[0] as unknown as RunOut).puzzles[0]!.puzzle as unknown as Job
+    const sheet = screen.getByTestId('picture')
+    vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1280, 720))
+    const names = job.pieces.map(piece => `Pick up the ${CALLED[piece.cargo]}`)
+    const at = (name: string) => {
+      const { left, top, width, height } = button(name).style
+      return {
+        clientX: ((Number.parseFloat(left) + Number.parseFloat(width) / 2) / 100) * 1280,
+        clientY: ((Number.parseFloat(top) + Number.parseFloat(height) / 2) / 100) * 720,
+      }
+    }
+    const touch = (where: { clientX: number; clientY: number }, detail = 1) => {
+      fireEvent.click(sheet, { ...where, detail })
+      play(0.6)
+    }
+    const held = () => names.filter(name => document.querySelector(`[aria-label="${name}"]`)!.getAttribute('aria-pressed') === 'true')
+    const sky = { clientX: 5, clientY: 5 }
+
+    fireEvent.pointerMove(sheet, at(names[0]!)) // nothing in the hand to follow
+    touch(sky)
+    touch(at(names[0]!))
+    expect(held()).toEqual([names[0]])
+    const apronAt = at(names[0]!)
+    // Over the van it shows where it would land, and put down there it goes in.
+    const van = at('Square 2 from the cab, 1 across')
+    fireEvent.pointerMove(sheet, van)
+    fireEvent.pointerMove(sheet, sky)
+    fireEvent.keyDown(document.body, { key: 'r' })
+    fireEvent.keyDown(document.body, { key: 'r' })
+    fireEvent.keyDown(document.body, { key: 'r' })
+    fireEvent.keyDown(document.body, { key: 'r' })
+    touch(van)
+    expect(held()).toEqual([])
+    // A second press straight after turns it, still in the hand; a third does nothing and a fourth turns again.
+    touch(van, 2)
+    expect(held()).toEqual([names[0]])
+    touch(van, 3)
+    touch(van, 4)
+    expect(held()).toEqual([names[0]])
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    // On the apron it finds room, and can be taken up again from there.
+    touch(van)
+    touch({ clientX: apronAt.clientX + 200, clientY: apronAt.clientY })
+    expect(held()).toEqual([])
+    touch(at(names[0]!))
+    expect(held()).toEqual([names[0]])
+    touch(at(names[0]!), 2)
+    expect(held()).toEqual([names[0]])
+    touch(apronAt)
+    touch(at(names[1]!))
+    fireEvent.pointerMove(sheet, apronAt)
+    touch(apronAt)
+    expect(held()).toEqual([])
+  })
+
   it('packs a chapter of vans and goes on to the next', async () => {
     const { user } = await open()
     picture(app!, 390, 844) // a phone upright
