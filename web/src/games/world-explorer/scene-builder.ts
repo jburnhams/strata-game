@@ -3,11 +3,11 @@ import {
   etchModelUrl,
   type WorldBuildingMeta,
   type WorldDistrictSlice,
-  type WorldFurniture,
+  type WorldFixture,
   type WorldInteriorPayload,
   type WorldItemInstance,
   type WorldPlacedBuilding,
-  type WorldPlacedProp,
+  type WorldPlacedFixture,
 } from '../../api'
 import {
   type Block,
@@ -40,7 +40,7 @@ export type ExteriorSceneController = {
 }
 
 export type InteriorSceneController = {
-  readonly setOpenness: (furnitureId: string, openness01: number) => void
+  readonly setOpenness: (fixtureId: string, openness01: number) => void
 }
 
 const SURFACE_COLOURS: Readonly<Record<string, string>> = {
@@ -86,28 +86,28 @@ function addBuildingStandIn(scene: WorldScene, b: WorldPlacedBuilding, meta: Wor
   }
 }
 
-function addPropStandIn(scene: WorldScene, prop: WorldPlacedProp, on: Block, lampBulbs: Block[]): void {
-  if (prop.prop_type === 'lamp') {
+function addFixtureStandIn(scene: WorldScene, fixture: WorldPlacedFixture, on: Block, lampBulbs: Block[]): void {
+  if (fixture.fixture_type === 'lamp') {
     scene.add('post', { on, at: [0, 1.6, 0], size: [0.16, 3.2, 0.16], colour: '#2d3138' })
     lampBulbs.push(scene.add('ball', { on, at: [0, 3.3, 0], size: [0.45, 0.45, 0.45], colour: '#ffd480', glow: 0.2 }))
-  } else if (prop.prop_type === 'tree') {
-    const s = prop.size_m[1] / 5.0
+  } else if (fixture.fixture_type === 'tree') {
+    const s = fixture.size_m[1] / 5.0
     scene.add('post', { on, at: [0, 1.0 * s, 0], size: [0.45 * s, 2.0 * s, 0.45 * s], colour: '#6b492b' })
     scene.add('ball', { on, at: [0, 2.8 * s, 0], size: [2.6 * s, 2.8 * s, 2.6 * s], colour: '#467a3e' })
-  } else if (prop.prop_type === 'bush') {
-    const s = prop.size_m[1] / 1.1
+  } else if (fixture.fixture_type === 'bush') {
+    const s = fixture.size_m[1] / 1.1
     scene.add('ball', { on, at: [0, 0.42 * s, 0], size: [1.5 * s, 0.9 * s, 1.4 * s], colour: '#3e7338' })
     scene.add('ball', { on, at: [0.35 * s, 0.36 * s, 0.25 * s], size: [0.85 * s, 0.7 * s, 0.85 * s], colour: '#4d8a44' })
-  } else if (prop.prop_type === 'bench') {
+  } else if (fixture.fixture_type === 'bench') {
     scene.add('box', { on, at: [0, 0.42, 0], size: [1.5, 0.12, 0.45], colour: '#7f5434' })
     scene.add('box', { on, at: [0, 0.72, -0.2], size: [1.5, 0.36, 0.08], colour: '#7f5434' })
-  } else if (prop.prop_type === 'fountain') {
+  } else if (fixture.fixture_type === 'fountain') {
     scene.add('post', { on, at: [0, 0.35, 0], size: [2.6, 0.7, 2.6], colour: '#b8b2a7' })
     scene.add('post', { on, at: [0, 0.48, 0], size: [2.1, 0.5, 2.1], colour: '#5aa2cc' })
     scene.add('post', { on, at: [0, 1.0, 0], size: [0.45, 1.4, 0.45], colour: '#c5bfb3' })
-  } else if (prop.prop_type === 'bollard') {
+  } else if (fixture.fixture_type === 'bollard') {
     scene.add('post', { on, at: [0, 0.46, 0], size: [0.24, 0.92, 0.24], colour: '#2d3138' })
-  } else if (prop.prop_type === 'hedgerow') {
+  } else if (fixture.fixture_type === 'hedgerow') {
     scene.add('box', { on, at: [0, 0.64, 0], size: [2.85, 1.28, 0.66], colour: '#3e6e36' })
   } else {
     scene.add('post', { on, at: [0, 0.75, 0], size: [0.48, 1.5, 0.48], colour: '#bc2828' })
@@ -282,31 +282,32 @@ export function buildTownExterior(scene: WorldScene, slice: WorldDistrictSlice):
   }
   registerTargets(0, 0)
 
-  for (const prop of slice.town.props) {
-    const hint = slice.prop_hints[prop.prop_type]!
-    const sizeScale = prop.prop_type === 'tree' ? prop.size_m[1] / 5.0 : prop.prop_type === 'bush' ? prop.size_m[1] / 1.1 : 1
-    const base = canonicalToEnginePos([prop.x, prop.y, prop.z])
+  for (const fixture of slice.town.fixtures) {
+    const hint = slice.fixture_hints[fixture.fixture_type]!
+    const sizeScale =
+      fixture.fixture_type === 'tree' ? fixture.size_m[1] / 5.0 : fixture.fixture_type === 'bush' ? fixture.size_m[1] / 1.1 : 1
+    const base = canonicalToEnginePos([fixture.x, fixture.y, fixture.z])
     lod.add({
-      on: chunkParent(prop.x, prop.z),
+      on: chunkParent(fixture.x, fixture.z),
       at: base,
-      turn: canonicalYawToEngineDeg(prop.yaw_deg),
+      turn: canonicalYawToEngineDeg(fixture.yaw_deg),
       scale: hint.model_scale * sizeScale,
       supportsLod: hint.supports_lod,
       urlFor: level =>
         etchModelUrl(
-          prop.asset!.etch_name!,
-          prop.asset!.variant,
+          fixture.asset!.etch_name!,
+          fixture.asset!.variant,
           level,
           '',
           '',
-          prop.asset!.part_colours,
-          prop.asset!.part_materials,
+          fixture.asset!.part_colours,
+          fixture.asset!.part_materials,
           etchGlbBudget(slice.complexity, level, weakGpu, 'exterior'),
         ),
       finest,
-      instead: on => addPropStandIn(scene, prop, on, lampBulbs),
+      instead: on => addFixtureStandIn(scene, fixture, on, lampBulbs),
     })
-    if (prop.prop_type === 'lamp') {
+    if (fixture.fixture_type === 'lamp') {
       const basePos: Vec3Tuple = [base[0], 3.3, base[2]]
       lamps.push({ lamp: scene.lamp({ at: basePos, colour: '#ffcf7a', strength: 0, reach: 14 }), base: basePos })
     }
@@ -404,7 +405,7 @@ function addItemShape(scene: WorldScene, item: WorldItemInstance, parent: Block 
   addFallbackItemShape(scene, item, parent, local)
 }
 
-function addFallbackFurniture(scene: WorldScene, f: WorldFurniture, group: Block): void {
+function addFallbackFixture(scene: WorldScene, f: WorldFixture, group: Block): void {
   if (f.kind === 'shelf') {
     for (const side of [-1, 1]) {
       scene.add('box', { on: group, at: [(side * f.width_m) / 2, 0, 0], size: [0.07, f.height_m, f.depth_m], colour: f.colour })
@@ -426,7 +427,7 @@ function addFallbackFurniture(scene: WorldScene, f: WorldFurniture, group: Block
 
 function buildArticulatedCabinet(
   scene: WorldScene,
-  f: WorldFurniture,
+  f: WorldFixture,
   childItems: readonly WorldItemInstance[],
   initialOpenness: number,
   glbBudget: EtchGlbOptions,
@@ -466,7 +467,7 @@ function buildArticulatedCabinet(
 
   scene.registerPickTarget({
     id: f.id,
-    kind: 'furniture',
+    kind: 'fixture',
     center: basePos,
     size: [w, h, d + joint.upper_limit],
   })
@@ -539,7 +540,7 @@ export function buildBuildingInterior(
     size: [1.2, 2.2, 0.4],
   })
 
-  for (const f of payload.furniture) {
+  for (const f of payload.fixtures) {
     if (f.joint && f.drawer_instance_id) {
       const childItems = payload.items.filter(item => item.parent_instance_id === f.drawer_instance_id)
       const setter = buildArticulatedCabinet(scene, f, childItems, openness[f.id] ?? f.joint.default_openness, glbBudget)
@@ -567,23 +568,23 @@ export function buildBuildingInterior(
           at: [0, -f.height_m * 0.5, 0],
           turn: canonicalYawToEngineDeg(f.asset_hint.yaw_deg),
           scale: f.asset_hint.model_scale,
-          instead: on => addFallbackFurniture(scene, f, on),
+          instead: on => addFallbackFixture(scene, f, on),
         },
       )
     } else {
-      addFallbackFurniture(scene, f, group)
+      addFallbackFixture(scene, f, group)
     }
     const onTopItems = payload.items.filter(item => item.parent_instance_id === f.instance_id)
     for (const item of onTopItems) addItemShape(scene, item, group, glbBudget)
-    scene.registerPickTarget({ id: f.id, kind: 'furniture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })
+    scene.registerPickTarget({ id: f.id, kind: 'fixture', center: pos, size: [f.width_m, f.height_m, f.depth_m] })
   }
 
   // Unparented items rest directly on the room floor.
   for (const item of payload.items.filter(one => one.parent_instance_id === null)) addItemShape(scene, item, undefined, glbBudget)
 
   return {
-    setOpenness: (furnitureId, openness01) => {
-      setters.get(furnitureId)?.(openness01)
+    setOpenness: (fixtureId, openness01) => {
+      setters.get(fixtureId)?.(openness01)
     },
   }
 }

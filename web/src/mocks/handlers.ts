@@ -418,7 +418,7 @@ function sliceMockTown(slice: Record<string, unknown> & { town: Record<string, u
   const buildings = (town.buildings as { id: string; x: number; z: number }[]).filter(b => inChunk(b.x, b.z))
   const byId = new Map(buildings.map(b => [b.id, b]))
   const keptIds = new Set(byId.keys())
-  const props = (town.props as { x: number; z: number }[]).filter(p => inChunk(p.x, p.z))
+  const fixtures = (town.fixtures as { x: number; z: number }[]).filter(p => inChunk(p.x, p.z))
   const metaAll = slice.buildings_meta as Record<string, unknown>
   const buildings_meta = Object.fromEntries(Object.entries(metaAll).filter(([id]) => keptIds.has(id)))
   const chunks = ((slice.chunks as { chunk_x: number; chunk_z: number }[] | undefined) ?? []).filter(c =>
@@ -446,7 +446,7 @@ function sliceMockTown(slice: Record<string, unknown> & { town: Record<string, u
     .filter((d): d is NonNullable<typeof d> => d !== null)
   return {
     ...slice,
-    town: { ...town, buildings, props },
+    town: { ...town, buildings, fixtures },
     buildings_meta,
     chunks,
     districts,

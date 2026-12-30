@@ -19,22 +19,22 @@ from typing import Literal
 
 from pydantic import Field
 from strata_python.contracts import ApiModel
-from strata_python.model3d.floorplan import FloorplanDocument, OpeningBox, PortalSpec, RoomSpec, rectangular_floorplan
+from strata_python.model3d.floorplan import DoorwaySpec, FloorplanDocument, OpeningBox, RoomSpec, rectangular_floorplan
 from strata_python.model3d.params import COMPLEXITY_NAMES, ComplexityTier, SeededRNG, parse_complexity
 from strata_python.model3d.town import (
     AssetRef,
     DistrictChunk,
-    NetworkEdge,
+    GroundPatch,
+    NetworkLink,
     NetworkNode,
     PlacedBuilding,
-    PlacedProp,
-    TerrainPatch,
+    PlacedFixture,
     TownDocument,
     TownEnvironment,
     TownGrid,
-    TownLot,
     TownNetwork,
     TownPlace,
+    TownPlot,
     ZoneKind,
 )
 
@@ -111,7 +111,7 @@ class WorldDistrictSlice(ApiModel):
     start_node_id: str = "n_sq_south"
     town: TownDocument
     buildings_meta: dict[str, WorldBuildingMeta]
-    prop_hints: dict[str, WorldAssetHint]
+    fixture_hints: dict[str, WorldAssetHint]
     chunks: list[DistrictChunk] = Field(default_factory=list[DistrictChunk])
     districts: list[WorldDistrictSummary] = Field(default_factory=list[WorldDistrictSummary])
 
@@ -180,8 +180,8 @@ class WorldItemInstance(ApiModel):
     asset_hint: WorldAssetHint = Field(default_factory=WorldAssetHint)
 
 
-class WorldFurniture(ApiModel):
-    """Interior furniture item or articulated container in building-local coordinates."""
+class WorldFixture(ApiModel):
+    """Interior fixture or articulated container in building-local coordinates."""
 
     id: str
     instance_id: str
@@ -225,11 +225,11 @@ class WorldInteriorPayload(ApiModel):
     spawn_yaw_deg: float = 0.0
     rooms: list[WorldRoom]
     walls: list[WorldWallSegment]
-    furniture: list[WorldFurniture]
+    fixtures: list[WorldFixture]
     items: list[WorldItemInstance]
     floorplan: FloorplanDocument | None = None
     openings: list[OpeningBox] = Field(default_factory=list[OpeningBox])
-    portals: list[PortalSpec] = Field(default_factory=list[PortalSpec])
+    doorways: list[DoorwaySpec] = Field(default_factory=list[DoorwaySpec])
     game_slug: str | None = None
     notes: str = ""
 
@@ -241,19 +241,19 @@ class WorldSliceBuildingStyle(ApiModel):
     roof_colour: str
 
 
-class WorldPropPlainFallback(ApiModel):
-    """Plain-shape fallback geometry for a game-slice prop when its Etch model is unavailable."""
+class WorldFixturePlainFallback(ApiModel):
+    """Plain-shape fallback geometry for a game-slice fixture when its Etch model is unavailable."""
 
     shape: Literal["box", "ball", "cone", "post"]
     colour: str
     size: Vec3
 
 
-class WorldSlicePropMeta(ApiModel):
-    """Scale and plain-shape fallback paired with a game-slice `PlacedProp`."""
+class WorldSliceFixtureMeta(ApiModel):
+    """Scale and plain-shape fallback paired with a game-slice `PlacedFixture`."""
 
     scale: float = Field(default=1.0, gt=0.0)
-    plain: WorldPropPlainFallback
+    plain: WorldFixturePlainFallback
 
 
 WORLD_ID = "market-town"
@@ -270,7 +270,7 @@ class WorldTurnTheDaySlice(ApiModel):
     frame: CoordinateFrame = Field(default_factory=CoordinateFrame)
     town: TownDocument
     building_styles: dict[str, WorldSliceBuildingStyle]
-    prop_meta: dict[str, WorldSlicePropMeta]
+    fixture_meta: dict[str, WorldSliceFixtureMeta]
 
 
 _DISTRICT_DEFS: tuple[tuple[str, str, str], ...] = (
@@ -279,8 +279,8 @@ _DISTRICT_DEFS: tuple[tuple[str, str, str], ...] = (
     ("riverside_park", "Riverside Park", "Across the stone bridge: bandstand hedge garden, cottage, and boathouse."),
 )
 
-# Textured Etch buildings/props return HTTP 400 on `?detail=low|medium|tiny|speck`; plain solid models opt into LODs.
-_PROP_HINTS: dict[str, WorldAssetHint] = {
+# Textured Etch buildings/fixtures return HTTP 400 on `?detail=low|medium|tiny|speck`; plain solid models opt into LODs.
+_FIXTURE_HINTS: dict[str, WorldAssetHint] = {
     "lamp": WorldAssetHint(model_scale=1.0, supports_lod=False),
     "tree": WorldAssetHint(model_scale=1.22, supports_lod=True),
     "bush": WorldAssetHint(model_scale=1.0, supports_lod=True),
@@ -291,7 +291,7 @@ _PROP_HINTS: dict[str, WorldAssetHint] = {
     "hedgerow": WorldAssetHint(model_scale=1.0, supports_lod=False),
 }
 
-_PROP_ASSET_DEFAULTS: dict[str, tuple[str, str]] = {
+_FIXTURE_ASSET_DEFAULTS: dict[str, tuple[str, str]] = {
     "lamp": ("street lamp", ""),
     "tree": ("deciduous tree", "oak"),
     "bush": ("bush", ""),
@@ -325,7 +325,7 @@ def _building_spec(
     district: str = "market_square",
     part_colours: dict[str, str] | None = None,
     part_materials: dict[str, str] | None = None,
-) -> tuple[TownLot, PlacedBuilding, TownPlace, WorldBuildingMeta]:
+) -> tuple[TownPlot, PlacedBuilding, TownPlace, WorldBuildingMeta]:
     width_m, height_m, depth_m = size_m
     (
         instance_id,
@@ -339,7 +339,7 @@ def _building_spec(
         summary,
         game_slug,
     ) = meta
-    lot_id = f"lot_{bldg_id}"
+    plot_id = f"plot_{bldg_id}"
     dx = door_world[0] - x
     dz = door_world[2] - z
     dlen = (dx * dx + dz * dz) ** 0.5 or 1.0
@@ -347,8 +347,8 @@ def _building_spec(
     stand_spot: Vec3 = (approach_node.x, 0.0, approach_node.z)
     camera_spot: Vec3 = (door_world[0] + nx * 10.0, 8.0, door_world[2] + nz * 10.0)
 
-    lot = TownLot(
-        id=lot_id,
+    plot = TownPlot(
+        id=plot_id,
         x=x,
         z=z,
         width_m=width_m,
@@ -362,7 +362,7 @@ def _building_spec(
         id=bldg_id,
         label=label,
         building_type=generator_type,
-        lot_id=lot_id,
+        plot_id=plot_id,
         x=x,
         y=0.0,
         z=z,
@@ -387,7 +387,7 @@ def _building_spec(
         id=bldg_id,
         label=label,
         target_id=bldg_id,
-        lot_id=lot_id,
+        plot_id=plot_id,
         approach_node_id=approach_node.id,
         stand_spots=(stand_spot,),
         camera_spot=camera_spot,
@@ -410,12 +410,12 @@ def _building_spec(
         game_slug=game_slug,
         asset_hint=WorldAssetHint(model_scale=model_scale, supports_lod=False),
     )
-    return lot, placed, place, bmeta
+    return plot, placed, place, bmeta
 
 
-def _prop(
-    prop_id: str,
-    prop_type: str,
+def _fixture(
+    fixture_id: str,
+    fixture_type: str,
     x: float,
     z: float,
     complexity: ComplexityTier,
@@ -424,7 +424,7 @@ def _prop(
     scale: float = 1.0,
     etch_name: str | None = None,
     variant: str | None = None,
-) -> PlacedProp:
+) -> PlacedFixture:
     size_by_type: dict[str, Vec3] = {
         "lamp": (0.45, 3.44, 0.45),
         "tree": (2.6 * scale, 5.0 * scale, 2.6 * scale),
@@ -435,21 +435,21 @@ def _prop(
         "bollard": (0.26, 0.92, 0.26),
         "hedgerow": (2.95, 1.29, 0.68),
     }
-    default_name, default_variant = _PROP_ASSET_DEFAULTS[prop_type]
-    return PlacedProp(
-        id=prop_id,
-        label=prop_type.capitalize(),
-        prop_type=prop_type,
+    default_name, default_variant = _FIXTURE_ASSET_DEFAULTS[fixture_type]
+    return PlacedFixture(
+        id=fixture_id,
+        label=fixture_type.capitalize(),
+        fixture_type=fixture_type,
         x=x,
         y=0.0,
         z=z,
         yaw_deg=yaw_deg,
-        size_m=size_by_type[prop_type],
+        size_m=size_by_type[fixture_type],
         asset=AssetRef(
             etch_name=default_name if etch_name is None else etch_name,
             variant=default_variant if variant is None else variant,
             generator_kind="street_prop",
-            generator_type=prop_type,
+            generator_type=fixture_type,
             params={"complexity": complexity},
         ),
     )
@@ -460,19 +460,19 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
     tier = parse_complexity(complexity)
     rng = SeededRNG(seed)
     bldg_rng = rng.fork("buildings")
-    prop_rng = rng.fork("props")
+    fixture_rng = rng.fork("props")
 
     # Split the grass plane around the river channel (z = 16.5..20.5) so opaque grass never covers the water.
     patches = [
-        TerrainPatch(name="ground_north", surface="grass", x=0.0, z=-11.75, width_m=112.0, depth_m=56.5, y=-0.02),
-        TerrainPatch(name="ground_south", surface="grass", x=0.0, z=30.25, width_m=112.0, depth_m=19.5, y=-0.02),
-        TerrainPatch(name="square", surface="cobble", x=0.0, z=-2.0, width_m=22.0, depth_m=13.0, y=0.0, zone="civic"),
-        TerrainPatch(
+        GroundPatch(name="ground_north", surface="grass", x=0.0, z=-11.75, width_m=112.0, depth_m=56.5, y=-0.02),
+        GroundPatch(name="ground_south", surface="grass", x=0.0, z=30.25, width_m=112.0, depth_m=19.5, y=-0.02),
+        GroundPatch(name="square", surface="cobble", x=0.0, z=-2.0, width_m=22.0, depth_m=13.0, y=0.0, zone="civic"),
+        GroundPatch(
             name="east_plaza", surface="plaza", x=39.0, z=-3.0, width_m=24.0, depth_m=13.0, y=0.0, zone="commercial"
         ),
-        TerrainPatch(name="main_street", surface="road", x=0.0, z=6.5, width_m=108.0, depth_m=4.0, y=0.01),
-        TerrainPatch(name="bridge_path", surface="cobble", x=0.0, z=16.5, width_m=6.0, depth_m=16.0, y=0.02),
-        TerrainPatch(
+        GroundPatch(name="main_street", surface="road", x=0.0, z=6.5, width_m=108.0, depth_m=4.0, y=0.01),
+        GroundPatch(name="bridge_path", surface="cobble", x=0.0, z=16.5, width_m=6.0, depth_m=16.0, y=0.02),
+        GroundPatch(
             name="river",
             surface="water",
             x=0.0,
@@ -482,10 +482,8 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
             y=-0.08,
             tags=("unwalkable",),
         ),
-        TerrainPatch(name="bridge", surface="bridge", x=0.0, z=18.5, width_m=6.4, depth_m=4.6, y=0.06),
-        TerrainPatch(
-            name="park_green", surface="park", x=0.0, z=29.25, width_m=106.0, depth_m=17.5, y=0.0, zone="park"
-        ),
+        GroundPatch(name="bridge", surface="bridge", x=0.0, z=18.5, width_m=6.4, depth_m=4.6, y=0.06),
+        GroundPatch(name="park_green", surface="park", x=0.0, z=29.25, width_m=106.0, depth_m=17.5, y=0.0, zone="park"),
     ]
 
     nodes = [
@@ -511,8 +509,8 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
         NetworkNode(id="n_h44", x=43.5, z=-6.2, kind="door"),
         NetworkNode(id="n_h45", x=49.0, z=-6.2, kind="door"),
         NetworkNode(id="n_depot", x=40.0, z=8.2, kind="door"),
-        NetworkNode(id="n_bridge_n", x=0.0, z=14.8, kind="crossing"),
-        NetworkNode(id="n_bridge_s", x=0.0, z=22.2, kind="crossing"),
+        NetworkNode(id="n_bridge_n", x=0.0, z=14.8, kind="junction"),
+        NetworkNode(id="n_bridge_s", x=0.0, z=22.2, kind="junction"),
         NetworkNode(id="n_cottage", x=10.5, z=21.6, kind="door"),
         NetworkNode(id="n_boathouse", x=30.5, z=21.4, kind="door"),
         NetworkNode(id="n_park_west", x=-12.0, z=23.0, kind="junction"),
@@ -520,38 +518,38 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
     ]
     node_by_id = {n.id: n for n in nodes}
 
-    edges = [
-        NetworkEdge(id="e_road_w", start="n_sq_west", end="n_sq_south", kind="road", width_m=4.0),
-        NetworkEdge(id="e_road_e", start="n_sq_south", end="n_sq_east", kind="road", width_m=4.0),
-        NetworkEdge(id="e_road_east_q", start="n_sq_east", end="n_east_road", kind="road", width_m=4.0),
-        NetworkEdge(id="e_road_east_end", start="n_east_road", end="n_east_end", kind="road", width_m=4.0),
-        NetworkEdge(id="e_sq_axis", start="n_sq_south", end="n_sq_center", kind="footpath"),
-        NetworkEdge(id="e_clock", start="n_sq_center", end="n_clock", kind="footpath"),
-        NetworkEdge(id="e_sq_nw", start="n_sq_center", end="n_sq_nw", kind="footpath"),
-        NetworkEdge(id="e_sq_ne", start="n_sq_center", end="n_sq_ne", kind="footpath"),
-        NetworkEdge(id="e_w_bakery", start="n_sq_nw", end="n_bakery", kind="footpath"),
-        NetworkEdge(id="e_bakery_road", start="n_bakery", end="n_sq_west", kind="footpath"),
-        NetworkEdge(id="e_h42_nw", start="n_sq_nw", end="n_h42", kind="footpath"),
-        NetworkEdge(id="e_h42_h43", start="n_h42", end="n_h43", kind="footpath"),
-        NetworkEdge(id="e_h43_nw", start="n_h43", end="n_sq_nw", kind="footpath"),
-        NetworkEdge(id="e_school_nw", start="n_sq_nw", end="n_school", kind="footpath"),
-        NetworkEdge(id="e_school_ne", start="n_sq_ne", end="n_school", kind="footpath"),
-        NetworkEdge(id="e_stall_ne", start="n_sq_ne", end="n_stall", kind="footpath"),
-        NetworkEdge(id="e_post_ne", start="n_sq_ne", end="n_post", kind="footpath"),
-        NetworkEdge(id="e_lib_ne", start="n_sq_ne", end="n_library", kind="footpath"),
-        NetworkEdge(id="e_lib_road", start="n_library", end="n_sq_east", kind="footpath"),
-        NetworkEdge(id="e_potion", start="n_sq_west", end="n_potion", kind="footpath"),
-        NetworkEdge(id="e_east_plaza", start="n_east_road", end="n_east_plaza", kind="footpath"),
-        NetworkEdge(id="e_theatre", start="n_east_plaza", end="n_theatre", kind="footpath"),
-        NetworkEdge(id="e_h44", start="n_east_plaza", end="n_h44", kind="footpath"),
-        NetworkEdge(id="e_h45", start="n_h44", end="n_h45", kind="footpath"),
-        NetworkEdge(id="e_depot", start="n_east_road", end="n_depot", kind="footpath"),
-        NetworkEdge(id="e_bridge_approach", start="n_sq_south", end="n_bridge_n", kind="footpath"),
-        NetworkEdge(id="e_bridge_span", start="n_bridge_n", end="n_bridge_s", kind="bridge", width_m=4.6),
-        NetworkEdge(id="e_cottage", start="n_bridge_s", end="n_cottage", kind="footpath"),
-        NetworkEdge(id="e_boathouse", start="n_cottage", end="n_boathouse", kind="footpath"),
-        NetworkEdge(id="e_park_west", start="n_bridge_s", end="n_park_west", kind="footpath"),
-        NetworkEdge(id="e_bandstand", start="n_park_west", end="n_bandstand", kind="footpath"),
+    links = [
+        NetworkLink(id="e_road_w", start="n_sq_west", end="n_sq_south", kind="road", width_m=4.0),
+        NetworkLink(id="e_road_e", start="n_sq_south", end="n_sq_east", kind="road", width_m=4.0),
+        NetworkLink(id="e_road_east_q", start="n_sq_east", end="n_east_road", kind="road", width_m=4.0),
+        NetworkLink(id="e_road_east_end", start="n_east_road", end="n_east_end", kind="road", width_m=4.0),
+        NetworkLink(id="e_sq_axis", start="n_sq_south", end="n_sq_center", kind="footpath"),
+        NetworkLink(id="e_clock", start="n_sq_center", end="n_clock", kind="footpath"),
+        NetworkLink(id="e_sq_nw", start="n_sq_center", end="n_sq_nw", kind="footpath"),
+        NetworkLink(id="e_sq_ne", start="n_sq_center", end="n_sq_ne", kind="footpath"),
+        NetworkLink(id="e_w_bakery", start="n_sq_nw", end="n_bakery", kind="footpath"),
+        NetworkLink(id="e_bakery_road", start="n_bakery", end="n_sq_west", kind="footpath"),
+        NetworkLink(id="e_h42_nw", start="n_sq_nw", end="n_h42", kind="footpath"),
+        NetworkLink(id="e_h42_h43", start="n_h42", end="n_h43", kind="footpath"),
+        NetworkLink(id="e_h43_nw", start="n_h43", end="n_sq_nw", kind="footpath"),
+        NetworkLink(id="e_school_nw", start="n_sq_nw", end="n_school", kind="footpath"),
+        NetworkLink(id="e_school_ne", start="n_sq_ne", end="n_school", kind="footpath"),
+        NetworkLink(id="e_stall_ne", start="n_sq_ne", end="n_stall", kind="footpath"),
+        NetworkLink(id="e_post_ne", start="n_sq_ne", end="n_post", kind="footpath"),
+        NetworkLink(id="e_lib_ne", start="n_sq_ne", end="n_library", kind="footpath"),
+        NetworkLink(id="e_lib_road", start="n_library", end="n_sq_east", kind="footpath"),
+        NetworkLink(id="e_potion", start="n_sq_west", end="n_potion", kind="footpath"),
+        NetworkLink(id="e_east_plaza", start="n_east_road", end="n_east_plaza", kind="footpath"),
+        NetworkLink(id="e_theatre", start="n_east_plaza", end="n_theatre", kind="footpath"),
+        NetworkLink(id="e_h44", start="n_east_plaza", end="n_h44", kind="footpath"),
+        NetworkLink(id="e_h45", start="n_h44", end="n_h45", kind="footpath"),
+        NetworkLink(id="e_depot", start="n_east_road", end="n_depot", kind="footpath"),
+        NetworkLink(id="e_bridge_approach", start="n_sq_south", end="n_bridge_n", kind="footpath"),
+        NetworkLink(id="e_bridge_span", start="n_bridge_n", end="n_bridge_s", kind="bridge", width_m=4.6),
+        NetworkLink(id="e_cottage", start="n_bridge_s", end="n_cottage", kind="footpath"),
+        NetworkLink(id="e_boathouse", start="n_cottage", end="n_boathouse", kind="footpath"),
+        NetworkLink(id="e_park_west", start="n_bridge_s", end="n_park_west", kind="footpath"),
+        NetworkLink(id="e_bandstand", start="n_park_west", end="n_bandstand", kind="footpath"),
     ]
 
     entries = [
@@ -1052,103 +1050,105 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
         ),
     ]
 
-    lots = [entry[0] for entry in entries]
+    plots = [entry[0] for entry in entries]
     buildings = [entry[1] for entry in entries]
     places = {entry[2].id: entry[2] for entry in entries}
     buildings_meta = {entry[1].id: entry[3] for entry in entries}
 
-    # Tier-gated streetscape props driven by `strata_python.model3d.params.ComplexityTier`.
-    props: list[PlacedProp] = [
-        _prop("lamp_sq_w", "lamp", -5.5, 2.2, tier),
-        _prop("lamp_sq_e", "lamp", 5.5, 2.2, tier),
-        _prop("fountain_sq", "fountain", 0.0, 2.0, tier),
-        _prop("postbox_1", "postbox", 10.8, -8.2, tier),
-        _prop("tree_nw", "tree", -24.5, -10.0, tier, scale=1.1, etch_name="deciduous tree", variant="oak"),
-        _prop("tree_ne", "tree", 25.0, -10.5, tier, scale=1.15, etch_name="deciduous tree", variant="birch"),
-        _prop("hedgerow_band_w", "hedgerow", -16.5, 31.0, tier, yaw_deg=90.0),
-        _prop("hedgerow_band_e", "hedgerow", -7.5, 31.0, tier, yaw_deg=90.0),
+    # Tier-gated streetscape fixtures driven by `strata_python.model3d.params.ComplexityTier`.
+    fixtures: list[PlacedFixture] = [
+        _fixture("lamp_sq_w", "lamp", -5.5, 2.2, tier),
+        _fixture("lamp_sq_e", "lamp", 5.5, 2.2, tier),
+        _fixture("fountain_sq", "fountain", 0.0, 2.0, tier),
+        _fixture("postbox_1", "postbox", 10.8, -8.2, tier),
+        _fixture("tree_nw", "tree", -24.5, -10.0, tier, scale=1.1, etch_name="deciduous tree", variant="oak"),
+        _fixture("tree_ne", "tree", 25.0, -10.5, tier, scale=1.15, etch_name="deciduous tree", variant="birch"),
+        _fixture("hedgerow_band_w", "hedgerow", -16.5, 31.0, tier, yaw_deg=90.0),
+        _fixture("hedgerow_band_e", "hedgerow", -7.5, 31.0, tier, yaw_deg=90.0),
     ]
     if tier >= 2:
-        props.extend(
+        fixtures.extend(
             [
-                _prop("lamp_h42", "lamp", -14.0, -5.5, tier),
-                _prop("lamp_road_w", "lamp", -10.0, 8.8, tier),
-                _prop("lamp_bridge", "lamp", -3.2, 15.8, tier),
-                _prop("lamp_park", "lamp", 4.0, 22.0, tier),
-                _prop("lamp_east_plaza", "lamp", 39.0, -4.5, tier),
-                _prop("lamp_depot", "lamp", 34.0, 9.2, tier),
-                _prop("tree_sw", "tree", -22.5, 12.0, tier, scale=1.15, etch_name="deciduous tree", variant="apple"),
-                _prop("tree_se", "tree", 16.5, 12.5, tier, scale=1.15, etch_name="evergreen tree", variant="spruce"),
-                _prop("bush_sq_w", "bush", -8.8, 3.6, tier, etch_name="bush", variant="flowering"),
-                _prop("bush_sq_e", "bush", 8.8, 3.6, tier, etch_name="bush", variant="berry"),
-                _prop("hedgerow_band_sw", "hedgerow", -14.0, 35.0, tier),
-                _prop("hedgerow_band_se", "hedgerow", -10.0, 35.0, tier),
+                _fixture("lamp_h42", "lamp", -14.0, -5.5, tier),
+                _fixture("lamp_road_w", "lamp", -10.0, 8.8, tier),
+                _fixture("lamp_bridge", "lamp", -3.2, 15.8, tier),
+                _fixture("lamp_park", "lamp", 4.0, 22.0, tier),
+                _fixture("lamp_east_plaza", "lamp", 39.0, -4.5, tier),
+                _fixture("lamp_depot", "lamp", 34.0, 9.2, tier),
+                _fixture("tree_sw", "tree", -22.5, 12.0, tier, scale=1.15, etch_name="deciduous tree", variant="apple"),
+                _fixture("tree_se", "tree", 16.5, 12.5, tier, scale=1.15, etch_name="evergreen tree", variant="spruce"),
+                _fixture("bush_sq_w", "bush", -8.8, 3.6, tier, etch_name="bush", variant="flowering"),
+                _fixture("bush_sq_e", "bush", 8.8, 3.6, tier, etch_name="bush", variant="berry"),
+                _fixture("hedgerow_band_sw", "hedgerow", -14.0, 35.0, tier),
+                _fixture("hedgerow_band_se", "hedgerow", -10.0, 35.0, tier),
             ]
         )
     if tier >= 3:
-        props.extend(
+        fixtures.extend(
             [
-                _prop("bench_sq_w", "bench", -6.2, -1.5, tier, yaw_deg=90.0),
-                _prop("bench_sq_e", "bench", 6.2, -1.5, tier, yaw_deg=-90.0),
-                _prop("bench_park", "bench", -6.0, 24.0, tier),
-                _prop("bench_east", "bench", 39.0, -0.5, tier),
-                _prop(
+                _fixture("bench_sq_w", "bench", -6.2, -1.5, tier, yaw_deg=90.0),
+                _fixture("bench_sq_e", "bench", 6.2, -1.5, tier, yaw_deg=-90.0),
+                _fixture("bench_park", "bench", -6.0, 24.0, tier),
+                _fixture("bench_east", "bench", 39.0, -0.5, tier),
+                _fixture(
                     "tree_park_w", "tree", -14.5, 25.5, tier, scale=1.15, etch_name="deciduous tree", variant="willow"
                 ),
-                _prop(
+                _fixture(
                     "tree_park_e", "tree", 22.0, 25.0, tier, scale=1.05, etch_name="deciduous tree", variant="poplar"
                 ),
-                _prop("tree_east_n", "tree", 28.0, -14.5, tier, scale=1.1, etch_name="deciduous tree", variant="oak"),
-                _prop("bush_cottage", "bush", 6.2, 23.6, tier, etch_name="bush", variant="flowering"),
-                _prop("bush_park", "bush", -10.5, 24.5, tier, etch_name="bush", variant=""),
+                _fixture(
+                    "tree_east_n", "tree", 28.0, -14.5, tier, scale=1.1, etch_name="deciduous tree", variant="oak"
+                ),
+                _fixture("bush_cottage", "bush", 6.2, 23.6, tier, etch_name="bush", variant="flowering"),
+                _fixture("bush_park", "bush", -10.5, 24.5, tier, etch_name="bush", variant=""),
             ]
         )
     if tier >= 4:
-        props.extend(
+        fixtures.extend(
             [
-                _prop("bollard_sq_nw", "bollard", -7.5, 4.2, tier),
-                _prop("bollard_sq_ne", "bollard", 7.5, 4.2, tier),
-                _prop("bollard_bridge_w", "bollard", -2.8, 15.6, tier),
-                _prop("bollard_bridge_e", "bollard", 2.8, 15.6, tier),
-                _prop("bench_park_e", "bench", 6.0, 24.0, tier),
-                _prop("bush_school_w", "bush", -4.8, -14.0, tier, etch_name="bush", variant="berry"),
+                _fixture("bollard_sq_nw", "bollard", -7.5, 4.2, tier),
+                _fixture("bollard_sq_ne", "bollard", 7.5, 4.2, tier),
+                _fixture("bollard_bridge_w", "bollard", -2.8, 15.6, tier),
+                _fixture("bollard_bridge_e", "bollard", 2.8, 15.6, tier),
+                _fixture("bench_park_e", "bench", 6.0, 24.0, tier),
+                _fixture("bush_school_w", "bush", -4.8, -14.0, tier, etch_name="bush", variant="berry"),
             ]
         )
     if tier >= 5:
-        props.extend(
+        fixtures.extend(
             [
-                _prop(
+                _fixture(
                     "tree_edge_w",
                     "tree",
-                    round(-24.0 + prop_rng.uniform(-0.4, 0.4), 2),
-                    round(24.5 + prop_rng.uniform(-0.4, 0.4), 2),
+                    round(-24.0 + fixture_rng.uniform(-0.4, 0.4), 2),
+                    round(24.5 + fixture_rng.uniform(-0.4, 0.4), 2),
                     tier,
                     scale=1.1,
                     etch_name="deciduous tree",
                     variant="oak",
                 ),
-                _prop(
+                _fixture(
                     "tree_edge_e",
                     "tree",
-                    round(24.0 + prop_rng.uniform(-0.4, 0.4), 2),
-                    round(24.5 + prop_rng.uniform(-0.4, 0.4), 2),
+                    round(24.0 + fixture_rng.uniform(-0.4, 0.4), 2),
+                    round(24.5 + fixture_rng.uniform(-0.4, 0.4), 2),
                     tier,
                     scale=1.1,
                     etch_name="evergreen tree",
                     variant="spruce",
                 ),
-                _prop(
+                _fixture(
                     "lamp_corner_nw",
                     "lamp",
-                    round(-24.0 + prop_rng.uniform(-0.4, 0.4), 2),
-                    round(-24.0 + prop_rng.uniform(-0.4, 0.4), 2),
+                    round(-24.0 + fixture_rng.uniform(-0.4, 0.4), 2),
+                    round(-24.0 + fixture_rng.uniform(-0.4, 0.4), 2),
                     tier,
                 ),
-                _prop(
+                _fixture(
                     "lamp_corner_ne",
                     "lamp",
-                    round(24.0 + prop_rng.uniform(-0.4, 0.4), 2),
-                    round(-24.0 + prop_rng.uniform(-0.4, 0.4), 2),
+                    round(24.0 + fixture_rng.uniform(-0.4, 0.4), 2),
+                    round(-24.0 + fixture_rng.uniform(-0.4, 0.4), 2),
                     tier,
                 ),
             ]
@@ -1160,10 +1160,10 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
         seed=seed,
         style_region="market_town",
         grid=TownGrid(tile_m=4.0, width_tiles=28, depth_tiles=20, chunk_size=8, patches=patches),
-        network=TownNetwork(nodes=nodes, edges=edges),
-        lots=lots,
+        network=TownNetwork(nodes=nodes, links=links),
+        plots=plots,
         buildings=buildings,
-        props=props,
+        fixtures=fixtures,
         places=places,
         environment=TownEnvironment(
             default_look="lamplit",
@@ -1185,7 +1185,7 @@ def build_district_slice(*, complexity: int | str = 3, seed: int = 0) -> WorldDi
         chunk_size_m=DEFAULT_CHUNK_SIZE_M,
         town=town,
         buildings_meta=buildings_meta,
-        prop_hints={k: v.model_copy(deep=True) for k, v in _PROP_HINTS.items()},
+        fixture_hints={k: v.model_copy(deep=True) for k, v in _FIXTURE_HINTS.items()},
         chunks=chunks,
         districts=_build_districts(town, buildings_meta, DEFAULT_CHUNK_SIZE_M),
     )
@@ -1218,7 +1218,7 @@ def _build_districts(
 
 def _interior_from_floorplan(
     fp: FloorplanDocument,
-) -> tuple[list[WorldRoom], list[WorldWallSegment], list[OpeningBox], list[PortalSpec]]:
+) -> tuple[list[WorldRoom], list[WorldWallSegment], list[OpeningBox], list[DoorwaySpec]]:
     rooms = [
         WorldRoom(
             id=r.id,
@@ -1248,7 +1248,7 @@ def _interior_from_floorplan(
         )
         for b in fp.wall_boxes()
     ]
-    return rooms, walls, fp.opening_boxes(), fp.portals()
+    return rooms, walls, fp.opening_boxes(), fp.doorways()
 
 
 class _Piece(ApiModel):
@@ -1267,7 +1267,7 @@ class _Piece(ApiModel):
         return WorldAssetHint(model_scale=self.scale, yaw_deg=self.turn, colour=colour, material=self.material)
 
 
-class _Fixture(_Piece):
+class _ShopFixture(_Piece):
     """A piece of a shared shop that stays put, standing on `at` (x, floor, z)."""
 
     id: str
@@ -1300,13 +1300,13 @@ class _ShopPlan(ApiModel):
     size: Vec3
     floor: str
     wall: str
-    fixtures: list[_Fixture]
+    fixtures: list[_ShopFixture]
     wares: list[_Ware]
 
 
-def _shop_furniture(fixtures: list[_Fixture], room_id: str) -> list[WorldFurniture]:
+def _shop_fixtures(pieces: list[_ShopFixture], room_id: str) -> list[WorldFixture]:
     return [
-        WorldFurniture(
+        WorldFixture(
             id=piece.id,
             instance_id=f"urn:strata:instance:{piece.instance}",
             concept_id=f"urn:strata:concept:{piece.concept}",
@@ -1325,12 +1325,12 @@ def _shop_furniture(fixtures: list[_Fixture], room_id: str) -> list[WorldFurnitu
             asset=piece.asset(),
             asset_hint=WorldAssetHint(model_scale=piece.scale, yaw_deg=piece.turn),
         )
-        for piece in fixtures
+        for piece in pieces
     ]
 
 
 def _shop_items(
-    wares: list[_Ware], fixtures: dict[str, _Fixture], room_id: str, default_shape: Literal["loaf", "bottle", "box"]
+    wares: list[_Ware], pieces: dict[str, _ShopFixture], room_id: str, default_shape: Literal["loaf", "bottle", "box"]
 ) -> list[WorldItemInstance]:
     items: list[WorldItemInstance] = []
     for ware in wares:
@@ -1344,7 +1344,7 @@ def _shop_items(
                 round(ware.at[2], 3),
             )
         else:
-            under = fixtures[ware.on]
+            under = pieces[ware.on]
             parent_id = f"urn:strata:instance:{under.instance}"
             local_pos = (
                 round(ware.at[0] - under.at[0], 3),
@@ -1374,9 +1374,9 @@ def _bakery_interior() -> WorldInteriorPayload:
     """The one bakery, from `bakery.json`, which Turn the Day and Cube Cakes draw from as well."""
     plan = _ShopPlan.model_validate_json((Path(__file__).parent / "bakery.json").read_text(encoding="utf-8"))
     width, height, depth = plan.size
-    fixtures = {piece.id: piece for piece in plan.fixtures}
-    furniture = _shop_furniture(plan.fixtures, "bakery_floor")
-    items = _shop_items(plan.wares, fixtures, "bakery_floor", "loaf")
+    pieces = {piece.id: piece for piece in plan.fixtures}
+    fixtures = _shop_fixtures(plan.fixtures, "bakery_floor")
+    items = _shop_items(plan.wares, pieces, "bakery_floor", "loaf")
     bakery_fp = rectangular_floorplan(
         plan_id="bakery",
         name=plan.name,
@@ -1401,7 +1401,7 @@ def _bakery_interior() -> WorldInteriorPayload:
         side_windows=(0.0,),
         spawn_pos=(0.0, 1.55, 2.3),
     )
-    rooms, walls, openings, portals = _interior_from_floorplan(bakery_fp)
+    rooms, walls, openings, doorways = _interior_from_floorplan(bakery_fp)
     return WorldInteriorPayload(
         world_id=WORLD_ID,
         world_revision=WORLD_REVISION,
@@ -1417,11 +1417,11 @@ def _bakery_interior() -> WorldInteriorPayload:
         spawn_yaw_deg=bakery_fp.spawn_yaw_deg,
         rooms=rooms,
         walls=walls,
-        furniture=furniture,
+        fixtures=fixtures,
         items=items,
         floorplan=bakery_fp,
         openings=openings,
-        portals=portals,
+        doorways=doorways,
         game_slug="cube-cakes",
         notes="Warm morning bakery across from the Clock Tower, shared with Turn the Day and Cube Cakes.",
     )
@@ -1431,9 +1431,9 @@ def _potion_shop_interior() -> WorldInteriorPayload:
     """The one Bramble's Potion Shop, from `potion_shop.json`, shared with Potion Shop and Turn the Day."""
     plan = _ShopPlan.model_validate_json((Path(__file__).parent / "potion_shop.json").read_text(encoding="utf-8"))
     width, height, depth = plan.size
-    fixtures = {piece.id: piece for piece in plan.fixtures}
-    furniture = _shop_furniture(plan.fixtures, "shop_floor")
-    items = _shop_items(plan.wares, fixtures, "shop_floor", "bottle")
+    pieces = {piece.id: piece for piece in plan.fixtures}
+    fixtures = _shop_fixtures(plan.fixtures, "shop_floor")
+    items = _shop_items(plan.wares, pieces, "shop_floor", "bottle")
     potion_fp = rectangular_floorplan(
         plan_id="potion_shop",
         name=plan.name,
@@ -1458,7 +1458,7 @@ def _potion_shop_interior() -> WorldInteriorPayload:
         side_windows=(0.0,),
         spawn_pos=(0.0, 1.55, 2.0),
     )
-    rooms, walls, openings, portals = _interior_from_floorplan(potion_fp)
+    rooms, walls, openings, doorways = _interior_from_floorplan(potion_fp)
     return WorldInteriorPayload(
         world_id=WORLD_ID,
         world_revision=WORLD_REVISION,
@@ -1476,8 +1476,8 @@ def _potion_shop_interior() -> WorldInteriorPayload:
         walls=walls,
         floorplan=potion_fp,
         openings=openings,
-        portals=portals,
-        furniture=furniture,
+        doorways=doorways,
+        fixtures=fixtures,
         items=items,
         game_slug="potion-shop",
         notes="Shared Potion Shop interior from potion_shop.json; launch Potion Shop for the full game.",
@@ -1538,7 +1538,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         side_windows=(-1.9, 1.9),
         spawn_pos=(0.0, 1.55, 2.7),
     )
-    h42_rooms, h42_walls, h42_openings, h42_portals = _interior_from_floorplan(h42_fp)
+    h42_rooms, h42_walls, h42_openings, h42_doorways = _interior_from_floorplan(h42_fp)
     house_42 = WorldInteriorPayload(
         world_id=WORLD_ID,
         world_revision=WORLD_REVISION,
@@ -1556,9 +1556,9 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         walls=h42_walls,
         floorplan=h42_fp,
         openings=h42_openings,
-        portals=h42_portals,
-        furniture=[
-            WorldFurniture(
+        doorways=h42_doorways,
+        fixtures=[
+            WorldFixture(
                 id="cabinet_4201",
                 instance_id="urn:strata:instance:cabinet-4201",
                 concept_id="urn:strata:concept:cabinet",
@@ -1586,7 +1586,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
                 usable_volume=WorldUsableVolume(center=(0.0, 0.24, 0.0), size=(0.76, 0.16, 0.46)),
                 contents_known=True,
             ),
-            WorldFurniture(
+            WorldFixture(
                 id="counter_4201",
                 instance_id="urn:strata:instance:counter-4201",
                 concept_id="urn:strata:concept:counter",
@@ -1602,7 +1602,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
                 colour="#7b8783",
                 trim_colour="#f0ebe2",
             ),
-            WorldFurniture(
+            WorldFixture(
                 id="table_4201",
                 instance_id="urn:strata:instance:table-4201",
                 concept_id="urn:strata:concept:table",
@@ -1678,7 +1678,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         side_windows=(-1.9, 1.9),
         spawn_pos=(0.0, 1.55, 2.7),
     )
-    h43_rooms, h43_walls, h43_openings, h43_portals = _interior_from_floorplan(h43_fp)
+    h43_rooms, h43_walls, h43_openings, h43_doorways = _interior_from_floorplan(h43_fp)
     house_43 = WorldInteriorPayload(
         world_id=WORLD_ID,
         world_revision=WORLD_REVISION,
@@ -1696,9 +1696,9 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         walls=h43_walls,
         floorplan=h43_fp,
         openings=h43_openings,
-        portals=h43_portals,
-        furniture=[
-            WorldFurniture(
+        doorways=h43_doorways,
+        fixtures=[
+            WorldFixture(
                 id="cabinet_4301",
                 instance_id="urn:strata:instance:cabinet-4301",
                 concept_id="urn:strata:concept:cabinet",
@@ -1773,7 +1773,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         window_sill_m=0.85,
         spawn_pos=(0.0, 1.55, 2.0),
     )
-    cottage_rooms, cottage_walls, cottage_openings, cottage_portals = _interior_from_floorplan(cottage_fp)
+    cottage_rooms, cottage_walls, cottage_openings, cottage_doorways = _interior_from_floorplan(cottage_fp)
     cottage_1 = WorldInteriorPayload(
         world_id=WORLD_ID,
         world_revision=WORLD_REVISION,
@@ -1791,8 +1791,8 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         walls=cottage_walls,
         floorplan=cottage_fp,
         openings=cottage_openings,
-        portals=cottage_portals,
-        furniture=[],
+        doorways=cottage_doorways,
+        fixtures=[],
         items=[],
         notes="Unpopulated building shell: contents are unknown (distinct from an empty room).",
     )
@@ -1833,7 +1833,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         side_windows=(-1.8, 1.8),
         spawn_pos=(0.0, 1.55, 2.6),
     )
-    theatre_rooms, theatre_walls, theatre_openings, theatre_portals = _interior_from_floorplan(theatre_fp)
+    theatre_rooms, theatre_walls, theatre_openings, theatre_doorways = _interior_from_floorplan(theatre_fp)
     theatre = WorldInteriorPayload(
         world_id=WORLD_ID,
         world_revision=WORLD_REVISION,
@@ -1851,9 +1851,9 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
         walls=theatre_walls,
         floorplan=theatre_fp,
         openings=theatre_openings,
-        portals=theatre_portals,
-        furniture=[
-            WorldFurniture(
+        doorways=theatre_doorways,
+        fixtures=[
+            WorldFixture(
                 id="theatre_stage",
                 instance_id="urn:strata:instance:stage-theatre-1",
                 concept_id="urn:strata:concept:stage",
@@ -1869,7 +1869,7 @@ def _build_interiors() -> dict[str, WorldInteriorPayload]:
                 colour="#8d5e3a",
                 trim_colour="#e2c98d",
             ),
-            WorldFurniture(
+            WorldFixture(
                 id="ticket_counter",
                 instance_id="urn:strata:instance:counter-theatre-1",
                 concept_id="urn:strata:concept:counter",
@@ -1927,15 +1927,17 @@ def _ttd_building(
     variant: str,
     unlock_level: int,
     yaw_deg: float = 0.0,
-) -> tuple[TownLot, PlacedBuilding, WorldSliceBuildingStyle]:
-    lot_id = f"lot_{bldg_id}"
-    lot = TownLot(id=lot_id, x=x, z=z, width_m=size_m[0], depth_m=size_m[2], yaw_deg=yaw_deg, unlock_level=unlock_level)
+) -> tuple[TownPlot, PlacedBuilding, WorldSliceBuildingStyle]:
+    plot_id = f"plot_{bldg_id}"
+    plot = TownPlot(
+        id=plot_id, x=x, z=z, width_m=size_m[0], depth_m=size_m[2], yaw_deg=yaw_deg, unlock_level=unlock_level
+    )
     door_z = z + size_m[2] * 0.5
     building = PlacedBuilding(
         id=bldg_id,
         label=label,
         building_type=building_type,
-        lot_id=lot_id,
+        plot_id=plot_id,
         x=x,
         y=0.0,
         z=z,
@@ -1948,11 +1950,11 @@ def _ttd_building(
         unlock_level=unlock_level,
     )
     style = WorldSliceBuildingStyle(wall_colour=wall_colour, roof_colour=roof_colour)
-    return lot, building, style
+    return plot, building, style
 
 
-def _ttd_prop(
-    prop_id: str,
+def _ttd_fixture(
+    fixture_id: str,
     etch_name: str,
     at: Vec3,
     yaw_deg: float,
@@ -1960,34 +1962,34 @@ def _ttd_prop(
     shape: Literal["box", "ball", "cone", "post"],
     colour: str,
     size: Vec3,
-) -> tuple[PlacedProp, WorldSlicePropMeta]:
-    prop_type = etch_name.replace(" ", "_")
-    placed = PlacedProp(
-        id=prop_id,
+) -> tuple[PlacedFixture, WorldSliceFixtureMeta]:
+    fixture_type = etch_name.replace(" ", "_")
+    placed = PlacedFixture(
+        id=fixture_id,
         label=etch_name.title(),
-        prop_type=prop_type,
+        fixture_type=fixture_type,
         x=at[0],
         y=at[1],
         z=at[2],
         yaw_deg=yaw_deg,
         size_m=size,
-        asset=AssetRef(etch_name=etch_name, variant="", generator_kind="street_prop", generator_type=prop_type),
+        asset=AssetRef(etch_name=etch_name, variant="", generator_kind="street_prop", generator_type=fixture_type),
     )
-    meta = WorldSlicePropMeta(scale=scale, plain=WorldPropPlainFallback(shape=shape, colour=colour, size=size))
+    meta = WorldSliceFixtureMeta(scale=scale, plain=WorldFixturePlainFallback(shape=shape, colour=colour, size=size))
     return placed, meta
 
 
 def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
     """Build the read-only *Turn the Day* slice (`turn_the_day`) in canonical RH Y-up metres (+X East, +Y Up, +Z South)."""
     patches = [
-        TerrainPatch(name="ground", surface="grass", x=0.0, z=0.0, width_m=64.0, depth_m=44.0, y=-0.05),
-        TerrainPatch(name="square", surface="cobble", x=0.0, z=2.0, width_m=18.0, depth_m=14.0, y=0.02, zone="civic"),
-        TerrainPatch(name="high_street", surface="road", x=0.0, z=-7.0, width_m=48.0, depth_m=4.0, y=0.03),
-        TerrainPatch(name="park", surface="park", x=20.0, z=2.0, width_m=14.0, depth_m=14.0, y=0.01, zone="park"),
-        TerrainPatch(name="pitch", surface="pitch", x=20.0, z=5.5, width_m=9.0, depth_m=5.5, y=0.02, zone="park"),
-        TerrainPatch(name="track", surface="road", x=-22.0, z=9.4, width_m=13.0, depth_m=1.8, y=0.02),
-        TerrainPatch(name="river", surface="water", x=0.0, z=16.0, width_m=64.0, depth_m=6.0, y=-0.04),
-        TerrainPatch(name="bridge", surface="bridge", x=0.0, z=16.0, width_m=4.5, depth_m=6.8, y=0.14),
+        GroundPatch(name="ground", surface="grass", x=0.0, z=0.0, width_m=64.0, depth_m=44.0, y=-0.05),
+        GroundPatch(name="square", surface="cobble", x=0.0, z=2.0, width_m=18.0, depth_m=14.0, y=0.02, zone="civic"),
+        GroundPatch(name="high_street", surface="road", x=0.0, z=-7.0, width_m=48.0, depth_m=4.0, y=0.03),
+        GroundPatch(name="park", surface="park", x=20.0, z=2.0, width_m=14.0, depth_m=14.0, y=0.01, zone="park"),
+        GroundPatch(name="pitch", surface="pitch", x=20.0, z=5.5, width_m=9.0, depth_m=5.5, y=0.02, zone="park"),
+        GroundPatch(name="track", surface="road", x=-22.0, z=9.4, width_m=13.0, depth_m=1.8, y=0.02),
+        GroundPatch(name="river", surface="water", x=0.0, z=16.0, width_m=64.0, depth_m=6.0, y=-0.04),
+        GroundPatch(name="bridge", surface="bridge", x=0.0, z=16.0, width_m=4.5, depth_m=6.8, y=0.14),
     ]
     nodes = [
         NetworkNode(id="sq_center", x=0.0, z=4.5, kind="junction"),
@@ -2013,28 +2015,28 @@ def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
         NetworkNode(id="door_station", x=-16.0, z=7.0, kind="door"),
         NetworkNode(id="landing", x=5.0, z=12.6, kind="landing"),
     ]
-    edges = [
-        NetworkEdge(id="e_sq_east", start="sq_center", end="sq_east", kind="footpath", width_m=2.5),
-        NetworkEdge(id="e_east_cross", start="sq_east", end="cross", kind="footpath", width_m=2.5),
-        NetworkEdge(id="e_hs_w", start="hs_w", end="cross", kind="road", width_m=4.0),
-        NetworkEdge(id="e_hs_e", start="cross", end="hs_e", kind="road", width_m=4.0),
-        NetworkEdge(id="e_hs_far_e", start="hs_e", end="hs_far_e", kind="road", width_m=4.0),
-        NetworkEdge(id="e_potion", start="hs_far_e", end="door_potion", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_bakery", start="hs_w", end="door_bakery", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_school", start="cross", end="door_school", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_post", start="hs_e", end="door_post", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_sq_lib", start="sq_center", end="door_library", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_sq_the", start="sq_center", end="door_theatre", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_lib_se", start="door_library", end="lib_south_e", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_lib_sw", start="lib_south_e", end="lib_south_w", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_lib_park", start="lib_south_w", end="park_entry", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_park_pond", start="park_entry", end="park_pond", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_park_pitch", start="park_entry", end="park_pitch", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_pitch_owl", start="park_pitch", end="owl_perch", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_the_sw", start="door_theatre", end="the_south_w", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_the_se", start="the_south_w", end="the_south_e", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_the_sta", start="the_south_e", end="door_station", kind="footpath", width_m=2.0),
-        NetworkEdge(id="e_sq_land", start="sq_center", end="landing", kind="footpath", width_m=2.0),
+    links = [
+        NetworkLink(id="e_sq_east", start="sq_center", end="sq_east", kind="footpath", width_m=2.5),
+        NetworkLink(id="e_east_cross", start="sq_east", end="cross", kind="footpath", width_m=2.5),
+        NetworkLink(id="e_hs_w", start="hs_w", end="cross", kind="road", width_m=4.0),
+        NetworkLink(id="e_hs_e", start="cross", end="hs_e", kind="road", width_m=4.0),
+        NetworkLink(id="e_hs_far_e", start="hs_e", end="hs_far_e", kind="road", width_m=4.0),
+        NetworkLink(id="e_potion", start="hs_far_e", end="door_potion", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_bakery", start="hs_w", end="door_bakery", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_school", start="cross", end="door_school", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_post", start="hs_e", end="door_post", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_sq_lib", start="sq_center", end="door_library", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_sq_the", start="sq_center", end="door_theatre", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_lib_se", start="door_library", end="lib_south_e", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_lib_sw", start="lib_south_e", end="lib_south_w", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_lib_park", start="lib_south_w", end="park_entry", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_park_pond", start="park_entry", end="park_pond", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_park_pitch", start="park_entry", end="park_pitch", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_pitch_owl", start="park_pitch", end="owl_perch", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_the_sw", start="door_theatre", end="the_south_w", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_the_se", start="the_south_w", end="the_south_e", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_the_sta", start="the_south_e", end="door_station", kind="footpath", width_m=2.0),
+        NetworkLink(id="e_sq_land", start="sq_center", end="landing", kind="footpath", width_m=2.0),
     ]
     building_entries = [
         _ttd_building(
@@ -2125,7 +2127,7 @@ def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
             "boathouse", "Boathouse", "boathouse", 10.0, 12.2, (4.4, 3.8, 3.4), "#9b6443", "#6b727a", "boathouse", "", 9
         ),
     ]
-    lots = [lot for lot, _, _ in building_entries]
+    plots = [plot for plot, _, _ in building_entries]
     buildings = [b for _, b, _ in building_entries]
     building_styles = {b.id: style for _, b, style in building_entries}
     building_ids = set(building_styles)
@@ -2136,25 +2138,29 @@ def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
         (6.5, 0.0, 7.5),
         (-6.5, 0.0, 7.5),
     )
-    props: list[PlacedProp] = [
-        PlacedProp(id=f"lamp_{i}", label=f"Lamp {i}", prop_type="lamp", x=lx, y=ly, z=lz, asset=None)
+    fixtures: list[PlacedFixture] = [
+        PlacedFixture(id=f"lamp_{i}", label=f"Lamp {i}", fixture_type="lamp", x=lx, y=ly, z=lz, asset=None)
         for i, (lx, ly, lz) in enumerate(lamp_coords, start=1)
     ]
-    prop_meta: dict[str, WorldSlicePropMeta] = {}
-    scene_props = [
-        _ttd_prop("duck_pond", "duck pond", (26.6, 0.0, -1.0), 0.0, 0.9, "box", "#4c80a8", (5.0, 0.2, 4.0)),
-        _ttd_prop("duck_1", "duck", (26.0, 0.12, -0.4), -70.0, 2.0, "ball", "#f0e6cf", (0.5, 0.6, 0.8)),
-        _ttd_prop("duck_2", "duck", (27.4, 0.12, -1.3), -130.0, 2.0, "ball", "#f0e6cf", (0.5, 0.6, 0.8)),
-        _ttd_prop("football_goal_w", "football goal", (24.3, 0.0, 5.5), -90.0, 1.1, "box", "#f4f1e8", (0.2, 2.0, 3.4)),
-        _ttd_prop("football_goal_e", "football goal", (15.7, 0.0, 5.5), 90.0, 1.1, "box", "#f4f1e8", (0.2, 2.0, 3.4)),
-        _ttd_prop("oak", "oak", (26.8, 0.0, 10.0), 0.0, 0.6, "cone", "#4d7a3a", (4.5, 6.0, 4.5)),
-        _ttd_prop("owl", "owl", (25.0, 1.8, 8.2), -180.0, 3.0, "ball", "#8a6b4a", (0.8, 1.2, 0.8)),
-        _ttd_prop("ferry", "ferry", (6.4, -0.1, 16.2), -90.0, 0.28, "box", "#c9543c", (7.0, 1.6, 2.6)),
-        _ttd_prop("steam_train", "steam train", (-20.8, 0.05, 9.4), -90.0, 0.8, "box", "#2f6a4e", (4.8, 2.6, 2.0)),
+    fixture_meta: dict[str, WorldSliceFixtureMeta] = {}
+    scene_fixtures = [
+        _ttd_fixture("duck_pond", "duck pond", (26.6, 0.0, -1.0), 0.0, 0.9, "box", "#4c80a8", (5.0, 0.2, 4.0)),
+        _ttd_fixture("duck_1", "duck", (26.0, 0.12, -0.4), -70.0, 2.0, "ball", "#f0e6cf", (0.5, 0.6, 0.8)),
+        _ttd_fixture("duck_2", "duck", (27.4, 0.12, -1.3), -130.0, 2.0, "ball", "#f0e6cf", (0.5, 0.6, 0.8)),
+        _ttd_fixture(
+            "football_goal_w", "football goal", (24.3, 0.0, 5.5), -90.0, 1.1, "box", "#f4f1e8", (0.2, 2.0, 3.4)
+        ),
+        _ttd_fixture(
+            "football_goal_e", "football goal", (15.7, 0.0, 5.5), 90.0, 1.1, "box", "#f4f1e8", (0.2, 2.0, 3.4)
+        ),
+        _ttd_fixture("oak", "oak", (26.8, 0.0, 10.0), 0.0, 0.6, "cone", "#4d7a3a", (4.5, 6.0, 4.5)),
+        _ttd_fixture("owl", "owl", (25.0, 1.8, 8.2), -180.0, 3.0, "ball", "#8a6b4a", (0.8, 1.2, 0.8)),
+        _ttd_fixture("ferry", "ferry", (6.4, -0.1, 16.2), -90.0, 0.28, "box", "#c9543c", (7.0, 1.6, 2.6)),
+        _ttd_fixture("steam_train", "steam train", (-20.8, 0.05, 9.4), -90.0, 0.8, "box", "#2f6a4e", (4.8, 2.6, 2.0)),
     ]
-    for placed_prop, meta in scene_props:
-        props.append(placed_prop)
-        prop_meta[placed_prop.id] = meta
+    for placed_fixture, meta in scene_fixtures:
+        fixtures.append(placed_fixture)
+        fixture_meta[placed_fixture.id] = meta
 
     def _place(
         place_id: str,
@@ -2171,7 +2177,7 @@ def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
             id=place_id,
             label=label,
             target_id=target_id,
-            lot_id=f"lot_{target_id}" if target_id in building_ids else None,
+            plot_id=f"plot_{target_id}" if target_id in building_ids else None,
             approach_node_id=approach_node_id,
             stand_spots=(stand_spot,),
             camera_spot=camera_spot,
@@ -2356,14 +2362,14 @@ def build_turn_the_day_slice() -> WorldTurnTheDaySlice:
         id="turn_the_day",
         name="Clock Tower Square",
         grid=TownGrid(tile_m=4.0, width_tiles=16, depth_tiles=11, patches=patches),
-        network=TownNetwork(nodes=nodes, edges=edges),
-        lots=lots,
+        network=TownNetwork(nodes=nodes, links=links),
+        plots=plots,
         buildings=buildings,
-        props=props,
+        fixtures=fixtures,
         places=places,
         environment=TownEnvironment(overview_camera_pos=(0.0, 12.5, -42.0), overview_camera_look_at=(0.0, 7.5, 4.0)),
     )
-    return WorldTurnTheDaySlice(town=town, building_styles=building_styles, prop_meta=prop_meta)
+    return WorldTurnTheDaySlice(town=town, building_styles=building_styles, fixture_meta=fixture_meta)
 
 
 _DEFAULT_DISTRICT = build_district_slice(complexity=3, seed=0)

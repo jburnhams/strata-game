@@ -915,7 +915,7 @@ export interface components {
         };
         /**
          * DistrictChunk
-         * @description One sparse square world chunk indexing the buildings, props, and terrain patches inside it.
+         * @description One sparse square world chunk indexing the buildings, fixtures, and ground patches inside it.
          */
         DistrictChunk: {
             /** Building Ids */
@@ -924,20 +924,58 @@ export interface components {
             chunk_x: number;
             /** Chunk Z */
             chunk_z: number;
+            /** Fixture Ids */
+            fixture_ids: string[];
             /** Origin X */
             origin_x: number;
             /** Origin Z */
             origin_z: number;
             /** Patch Names */
             patch_names: string[];
-            /** Prop Ids */
-            prop_ids: string[];
             /** Size M */
             size_m: number;
         };
         /**
+         * DoorwaySpec
+         * @description Doorway or open archway people can walk through, derived from a wall opening.
+         */
+        DoorwaySpec: {
+            /** Height M */
+            height_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "exterior_door" | "interior_door";
+            /** Local Pos */
+            local_pos: [
+                number,
+                number,
+                number
+            ];
+            /** Normal */
+            normal: [
+                number,
+                number,
+                number
+            ];
+            /** Opening Id */
+            opening_id: string;
+            /**
+             * Room Ids
+             * @default []
+             */
+            room_ids: string[];
+            /** Wall Id */
+            wall_id: string;
+            /** Width M */
+            width_m: number;
+        };
+        /**
          * FloorplanDocument
-         * @description Unified building-local floorplan driving exterior openings, interior walls, and portals.
+         * @description Unified building-local floorplan driving exterior openings, interior walls, and doorways.
          */
         FloorplanDocument: {
             /** Depth M */
@@ -1000,6 +1038,43 @@ export interface components {
         GameSettings: {
             /** Default Look */
             default_look: string;
+        };
+        /**
+         * GroundPatch
+         * @description Rectangular ground surface patch on layer 0.
+         */
+        GroundPatch: {
+            /** Depth M */
+            depth_m: number;
+            /** Name */
+            name: string;
+            /**
+             * Surface
+             * @enum {string}
+             */
+            surface: "grass" | "cobble" | "road" | "water" | "bridge" | "park" | "plaza" | "sand" | "cliff" | "pitch";
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /** Z */
+            z: number;
+            /**
+             * Zone
+             * @default none
+             * @enum {string}
+             */
+            zone: "none" | "residential" | "commercial" | "civic" | "industrial" | "park";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1169,10 +1244,10 @@ export interface components {
             zooms: number | null;
         };
         /**
-         * NetworkEdge
-         * @description One navigable or infrastructure edge connecting two `NetworkNode`s.
+         * NetworkLink
+         * @description One navigable or infrastructure link connecting two `NetworkNode`s.
          */
-        NetworkEdge: {
+        NetworkLink: {
             /**
              * Bidirectional
              * @default true
@@ -1388,8 +1463,8 @@ export interface components {
             id: string;
             /** Label */
             label: string;
-            /** Lot Id */
-            lot_id: string | null;
+            /** Plot Id */
+            plot_id: string | null;
             /** Size M */
             size_m: [
                 number,
@@ -1436,21 +1511,21 @@ export interface components {
             z: number;
         };
         /**
-         * PlacedProp
-         * @description Layer 3b: one street-furniture, signage, park, rail, or riverside prop.
+         * PlacedFixture
+         * @description Layer 3b: one street-furniture, signage, park, rail, or riverside fixture.
          */
-        PlacedProp: {
+        PlacedFixture: {
             asset: components["schemas"]["AssetRef"] | null;
-            /** Edge Id */
-            edge_id: string | null;
+            /** Fixture Type */
+            fixture_type: string;
             /** Id */
             id: string;
             /** Label */
             label: string;
-            /** Lot Id */
-            lot_id: string | null;
-            /** Prop Type */
-            prop_type: string;
+            /** Link Id */
+            link_id: string | null;
+            /** Plot Id */
+            plot_id: string | null;
             /**
              * Size M
              * @default [
@@ -1482,44 +1557,6 @@ export interface components {
             yaw_deg: number;
             /** Z */
             z: number;
-        };
-        /**
-         * PortalSpec
-         * @description Navigable doorway or archway portal derived from a wall opening.
-         */
-        PortalSpec: {
-            /** Height M */
-            height_m: number;
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "exterior_door" | "interior_door";
-            /** Local Pos */
-            local_pos: [
-                number,
-                number,
-                number
-            ];
-            /** Normal */
-            normal: [
-                number,
-                number,
-                number
-            ];
-            /** Opening Id */
-            opening_id: string;
-            /**
-             * Room Ids
-             * @default []
-             */
-            room_ids: string[];
-            /** Wall Id */
-            wall_id: string;
-            /** Width M */
-            width_m: number;
         };
         /** ProfileCreateIn */
         ProfileCreateIn: {
@@ -1859,43 +1896,6 @@ export interface components {
             [key: string]: unknown;
         };
         /**
-         * TerrainPatch
-         * @description Rectangular terrain surface patch on layer 0.
-         */
-        TerrainPatch: {
-            /** Depth M */
-            depth_m: number;
-            /** Name */
-            name: string;
-            /**
-             * Surface
-             * @enum {string}
-             */
-            surface: "grass" | "cobble" | "road" | "water" | "bridge" | "park" | "plaza" | "sand" | "cliff" | "pitch";
-            /**
-             * Tags
-             * @default []
-             */
-            tags: string[];
-            /** Width M */
-            width_m: number;
-            /** X */
-            x: number;
-            /**
-             * Y
-             * @default 0
-             */
-            y: number;
-            /** Z */
-            z: number;
-            /**
-             * Zone
-             * @default none
-             * @enum {string}
-             */
-            zone: "none" | "residential" | "commercial" | "civic" | "industrial" | "park";
-        };
-        /**
          * TheatreGoal
          * @description Declarative check for whether a performed sentence satisfies a request.
          */
@@ -1964,11 +1964,11 @@ export interface components {
             /** Buildings */
             buildings: components["schemas"]["PlacedBuilding"][];
             environment: components["schemas"]["TownEnvironment"];
+            /** Fixtures */
+            fixtures: components["schemas"]["PlacedFixture"][];
             grid: components["schemas"]["TownGrid"];
             /** Id */
             id: string;
-            /** Lots */
-            lots: components["schemas"]["TownLot"][];
             /** Name */
             name: string;
             network: components["schemas"]["TownNetwork"];
@@ -1976,8 +1976,8 @@ export interface components {
             places: {
                 [key: string]: components["schemas"]["TownPlace"];
             };
-            /** Props */
-            props: components["schemas"]["PlacedProp"][];
+            /** Plots */
+            plots: components["schemas"]["TownPlot"][];
             /**
              * Schema Version
              * @default 1
@@ -2053,7 +2053,7 @@ export interface components {
         };
         /**
          * TownGrid
-         * @description Layer 0: world tile grid, optional chunk size for large cities, and terrain patches.
+         * @description Layer 0: world tile grid, optional chunk size for large cities, and ground patches.
          */
         TownGrid: {
             /**
@@ -2067,7 +2067,7 @@ export interface components {
              */
             depth_tiles: number;
             /** Patches */
-            patches: components["schemas"]["TerrainPatch"][];
+            patches: components["schemas"]["GroundPatch"][];
             /**
              * Tile M
              * @default 4
@@ -2080,51 +2080,12 @@ export interface components {
             width_tiles: number;
         };
         /**
-         * TownLot
-         * @description Layer 2: buildable or assigned parcel on the town map.
-         */
-        TownLot: {
-            /** Approach Node Id */
-            approach_node_id: string | null;
-            /** Depth M */
-            depth_m: number;
-            /** Id */
-            id: string;
-            /**
-             * Tags
-             * @default []
-             */
-            tags: string[];
-            /**
-             * Unlock Level
-             * @default 1
-             */
-            unlock_level: number;
-            /** Width M */
-            width_m: number;
-            /** X */
-            x: number;
-            /**
-             * Yaw Deg
-             * @default 0
-             */
-            yaw_deg: number;
-            /** Z */
-            z: number;
-            /**
-             * Zone
-             * @default none
-             * @enum {string}
-             */
-            zone: "none" | "residential" | "commercial" | "civic" | "industrial" | "park";
-        };
-        /**
          * TownNetwork
          * @description Layer 1: graph of footpaths, roads, railway tracks, rivers, and bridges.
          */
         TownNetwork: {
-            /** Edges */
-            edges: components["schemas"]["NetworkEdge"][];
+            /** Links */
+            links: components["schemas"]["NetworkLink"][];
             /** Nodes */
             nodes: components["schemas"]["NetworkNode"][];
         };
@@ -2160,8 +2121,8 @@ export interface components {
             jobs: string[];
             /** Label */
             label: string;
-            /** Lot Id */
-            lot_id: string | null;
+            /** Plot Id */
+            plot_id: string | null;
             /**
              * Stand Spots
              * @default []
@@ -2173,6 +2134,45 @@ export interface components {
             ][];
             /** Target Id */
             target_id: string | null;
+        };
+        /**
+         * TownPlot
+         * @description Layer 2: buildable or assigned plot on the town map.
+         */
+        TownPlot: {
+            /** Approach Node Id */
+            approach_node_id: string | null;
+            /** Depth M */
+            depth_m: number;
+            /** Id */
+            id: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: string[];
+            /**
+             * Unlock Level
+             * @default 1
+             */
+            unlock_level: number;
+            /** Width M */
+            width_m: number;
+            /** X */
+            x: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
+            /** Z */
+            z: number;
+            /**
+             * Zone
+             * @default none
+             * @enum {string}
+             */
+            zone: "none" | "residential" | "commercial" | "civic" | "industrial" | "park";
         };
         /** ValidationError */
         ValidationError: {
@@ -2338,13 +2338,13 @@ export interface components {
             depth_m: number;
             /** Districts */
             districts: components["schemas"]["WorldDistrictSummary"][];
+            /** Fixture Hints */
+            fixture_hints: {
+                [key: string]: components["schemas"]["WorldAssetHint"];
+            };
             frame: components["schemas"]["CoordinateFrame"];
             /** Name */
             name: string;
-            /** Prop Hints */
-            prop_hints: {
-                [key: string]: components["schemas"]["WorldAssetHint"];
-            };
             /**
              * Seed
              * @default 0
@@ -2387,10 +2387,10 @@ export interface components {
             summary: string;
         };
         /**
-         * WorldFurniture
-         * @description Interior furniture item or articulated container in building-local coordinates.
+         * WorldFixture
+         * @description Interior fixture or articulated container in building-local coordinates.
          */
-        WorldFurniture: {
+        WorldFixture: {
             asset: components["schemas"]["AssetRef"] | null;
             asset_hint: components["schemas"]["WorldAssetHint"];
             /** Colour */
@@ -2439,6 +2439,25 @@ export interface components {
             z: number;
         };
         /**
+         * WorldFixturePlainFallback
+         * @description Plain-shape fallback geometry for a game-slice fixture when its Etch model is unavailable.
+         */
+        WorldFixturePlainFallback: {
+            /** Colour */
+            colour: string;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "box" | "ball" | "cone" | "post";
+            /** Size */
+            size: [
+                number,
+                number,
+                number
+            ];
+        };
+        /**
          * WorldInteriorPayload
          * @description Lazy-loaded building interior slice in building-local RH Y-up metres.
          */
@@ -2451,16 +2470,18 @@ export interface components {
             contents_known: boolean;
             /** Depth M */
             depth_m: number;
+            /** Doorways */
+            doorways: components["schemas"]["DoorwaySpec"][];
             /** Exit Door Pos */
             exit_door_pos: [
                 number,
                 number,
                 number
             ];
+            /** Fixtures */
+            fixtures: components["schemas"]["WorldFixture"][];
             floorplan: components["schemas"]["FloorplanDocument"] | null;
             frame: components["schemas"]["CoordinateFrame"];
-            /** Furniture */
-            furniture: components["schemas"]["WorldFurniture"][];
             /** Game Slug */
             game_slug: string | null;
             /** Height M */
@@ -2476,8 +2497,6 @@ export interface components {
             notes: string;
             /** Openings */
             openings: components["schemas"]["OpeningBox"][];
-            /** Portals */
-            portals: components["schemas"]["PortalSpec"][];
             /** Rooms */
             rooms: components["schemas"]["WorldRoom"][];
             /** Spawn Pos */
@@ -2568,25 +2587,6 @@ export interface components {
             upper_limit: number;
         };
         /**
-         * WorldPropPlainFallback
-         * @description Plain-shape fallback geometry for a game-slice prop when its Etch model is unavailable.
-         */
-        WorldPropPlainFallback: {
-            /** Colour */
-            colour: string;
-            /**
-             * Shape
-             * @enum {string}
-             */
-            shape: "box" | "ball" | "cone" | "post";
-            /** Size */
-            size: [
-                number,
-                number,
-                number
-            ];
-        };
-        /**
          * WorldRoom
          * @description One interior room footprint in building-local coordinates.
          */
@@ -2621,11 +2621,11 @@ export interface components {
             wall_colour: string;
         };
         /**
-         * WorldSlicePropMeta
-         * @description Scale and plain-shape fallback paired with a game-slice `PlacedProp`.
+         * WorldSliceFixtureMeta
+         * @description Scale and plain-shape fallback paired with a game-slice `PlacedFixture`.
          */
-        WorldSlicePropMeta: {
-            plain: components["schemas"]["WorldPropPlainFallback"];
+        WorldSliceFixtureMeta: {
+            plain: components["schemas"]["WorldFixturePlainFallback"];
             /**
              * Scale
              * @default 1
@@ -2641,16 +2641,16 @@ export interface components {
             building_styles: {
                 [key: string]: components["schemas"]["WorldSliceBuildingStyle"];
             };
+            /** Fixture Meta */
+            fixture_meta: {
+                [key: string]: components["schemas"]["WorldSliceFixtureMeta"];
+            };
             frame: components["schemas"]["CoordinateFrame"];
             /**
              * Game Slug
              * @default turn-the-day
              */
             game_slug: string;
-            /** Prop Meta */
-            prop_meta: {
-                [key: string]: components["schemas"]["WorldSlicePropMeta"];
-            };
             town: components["schemas"]["TownDocument"];
             /**
              * World Id

@@ -321,7 +321,7 @@
     "type": "object"
    },
    "DistrictChunk": {
-    "description": "One sparse square world chunk indexing the buildings, props, and terrain patches inside it.",
+    "description": "One sparse square world chunk indexing the buildings, fixtures, and ground patches inside it.",
     "properties": {
      "building_ids": {
       "items": {
@@ -338,6 +338,13 @@
       "title": "Chunk Z",
       "type": "integer"
      },
+     "fixture_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fixture Ids",
+      "type": "array"
+     },
      "origin_x": {
       "title": "Origin X",
       "type": "number"
@@ -353,13 +360,6 @@
       "title": "Patch Names",
       "type": "array"
      },
-     "prop_ids": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Prop Ids",
-      "type": "array"
-     },
      "size_m": {
       "exclusiveMinimum": 0.0,
       "title": "Size M",
@@ -373,14 +373,104 @@
      "origin_z",
      "size_m",
      "building_ids",
-     "prop_ids",
+     "fixture_ids",
      "patch_names"
     ],
     "title": "DistrictChunk",
     "type": "object"
    },
+   "DoorwaySpec": {
+    "description": "Doorway or open archway people can walk through, derived from a wall opening.",
+    "properties": {
+     "height_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "exterior_door",
+       "interior_door"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "local_pos": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Local Pos",
+      "type": "array"
+     },
+     "normal": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Normal",
+      "type": "array"
+     },
+     "opening_id": {
+      "title": "Opening Id",
+      "type": "string"
+     },
+     "room_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Room Ids",
+      "type": "array"
+     },
+     "wall_id": {
+      "title": "Wall Id",
+      "type": "string"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "wall_id",
+     "opening_id",
+     "kind",
+     "local_pos",
+     "normal",
+     "width_m",
+     "height_m",
+     "room_ids"
+    ],
+    "title": "DoorwaySpec",
+    "type": "object"
+   },
    "FloorplanDocument": {
-    "description": "Unified building-local floorplan driving exterior openings, interior walls, and portals.",
+    "description": "Unified building-local floorplan driving exterior openings, interior walls, and doorways.",
     "properties": {
      "depth_m": {
       "exclusiveMinimum": 0.0,
@@ -540,6 +630,88 @@
      "default_look"
     ],
     "title": "GameSettings",
+    "type": "object"
+   },
+   "GroundPatch": {
+    "description": "Rectangular ground surface patch on layer 0.",
+    "properties": {
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "surface": {
+      "enum": [
+       "grass",
+       "cobble",
+       "road",
+       "water",
+       "bridge",
+       "park",
+       "plaza",
+       "sand",
+       "cliff",
+       "pitch"
+      ],
+      "title": "Surface",
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "default": 0.0,
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     },
+     "zone": {
+      "default": "none",
+      "enum": [
+       "none",
+       "residential",
+       "commercial",
+       "civic",
+       "industrial",
+       "park"
+      ],
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "surface",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "y",
+     "zone",
+     "tags"
+    ],
+    "title": "GroundPatch",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -989,8 +1161,8 @@
     "title": "MazeOut",
     "type": "object"
    },
-   "NetworkEdge": {
-    "description": "One navigable or infrastructure edge connecting two `NetworkNode`s.",
+   "NetworkLink": {
+    "description": "One navigable or infrastructure link connecting two `NetworkNode`s.",
     "properties": {
      "bidirectional": {
       "default": true,
@@ -1050,7 +1222,7 @@
      "bidirectional",
      "tags"
     ],
-    "title": "NetworkEdge",
+    "title": "NetworkLink",
     "type": "object"
    },
    "NetworkNode": {
@@ -1495,7 +1667,7 @@
       "title": "Label",
       "type": "string"
      },
-     "lot_id": {
+     "plot_id": {
       "anyOf": [
        {
         "type": "string"
@@ -1504,7 +1676,7 @@
         "type": "null"
        }
       ],
-      "title": "Lot Id"
+      "title": "Plot Id"
      },
      "size_m": {
       "maxItems": 3,
@@ -1595,7 +1767,7 @@
      "id",
      "label",
      "building_type",
-     "lot_id",
+     "plot_id",
      "x",
      "y",
      "z",
@@ -1613,8 +1785,8 @@
     "title": "PlacedBuilding",
     "type": "object"
    },
-   "PlacedProp": {
-    "description": "Layer 3b: one street-furniture, signage, park, rail, or riverside prop.",
+   "PlacedFixture": {
+    "description": "Layer 3b: one street-furniture, signage, park, rail, or riverside fixture.",
     "properties": {
      "asset": {
       "anyOf": [
@@ -1626,16 +1798,9 @@
        }
       ]
      },
-     "edge_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Edge Id"
+     "fixture_type": {
+      "title": "Fixture Type",
+      "type": "string"
      },
      "id": {
       "title": "Id",
@@ -1645,7 +1810,7 @@
       "title": "Label",
       "type": "string"
      },
-     "lot_id": {
+     "link_id": {
       "anyOf": [
        {
         "type": "string"
@@ -1654,11 +1819,18 @@
         "type": "null"
        }
       ],
-      "title": "Lot Id"
+      "title": "Link Id"
      },
-     "prop_type": {
-      "title": "Prop Type",
-      "type": "string"
+     "plot_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plot Id"
      },
      "size_m": {
       "default": [
@@ -1709,9 +1881,9 @@
     "required": [
      "id",
      "label",
-     "prop_type",
-     "lot_id",
-     "edge_id",
+     "fixture_type",
+     "plot_id",
+     "link_id",
      "x",
      "y",
      "z",
@@ -1720,97 +1892,7 @@
      "asset",
      "state"
     ],
-    "title": "PlacedProp",
-    "type": "object"
-   },
-   "PortalSpec": {
-    "description": "Navigable doorway or archway portal derived from a wall opening.",
-    "properties": {
-     "height_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Height M",
-      "type": "number"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "exterior_door",
-       "interior_door"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "local_pos": {
-      "maxItems": 3,
-      "minItems": 3,
-      "prefixItems": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "number"
-       }
-      ],
-      "title": "Local Pos",
-      "type": "array"
-     },
-     "normal": {
-      "maxItems": 3,
-      "minItems": 3,
-      "prefixItems": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "number"
-       }
-      ],
-      "title": "Normal",
-      "type": "array"
-     },
-     "opening_id": {
-      "title": "Opening Id",
-      "type": "string"
-     },
-     "room_ids": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Room Ids",
-      "type": "array"
-     },
-     "wall_id": {
-      "title": "Wall Id",
-      "type": "string"
-     },
-     "width_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "wall_id",
-     "opening_id",
-     "kind",
-     "local_pos",
-     "normal",
-     "width_m",
-     "height_m",
-     "room_ids"
-    ],
-    "title": "PortalSpec",
+    "title": "PlacedFixture",
     "type": "object"
    },
    "ProfileCreateIn": {
@@ -2696,88 +2778,6 @@
     "title": "StrataGameSystemInfo",
     "type": "object"
    },
-   "TerrainPatch": {
-    "description": "Rectangular terrain surface patch on layer 0.",
-    "properties": {
-     "depth_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Depth M",
-      "type": "number"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "surface": {
-      "enum": [
-       "grass",
-       "cobble",
-       "road",
-       "water",
-       "bridge",
-       "park",
-       "plaza",
-       "sand",
-       "cliff",
-       "pitch"
-      ],
-      "title": "Surface",
-      "type": "string"
-     },
-     "tags": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Tags",
-      "type": "array"
-     },
-     "width_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "y": {
-      "default": 0.0,
-      "title": "Y",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
-     },
-     "zone": {
-      "default": "none",
-      "enum": [
-       "none",
-       "residential",
-       "commercial",
-       "civic",
-       "industrial",
-       "park"
-      ],
-      "title": "Zone",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "surface",
-     "x",
-     "z",
-     "width_m",
-     "depth_m",
-     "y",
-     "zone",
-     "tags"
-    ],
-    "title": "TerrainPatch",
-    "type": "object"
-   },
    "TheatreGoal": {
     "description": "Declarative check for whether a performed sentence satisfies a request.",
     "properties": {
@@ -2999,19 +2999,19 @@
      "environment": {
       "$ref": "#/components/schemas/TownEnvironment"
      },
+     "fixtures": {
+      "items": {
+       "$ref": "#/components/schemas/PlacedFixture"
+      },
+      "title": "Fixtures",
+      "type": "array"
+     },
      "grid": {
       "$ref": "#/components/schemas/TownGrid"
      },
      "id": {
       "title": "Id",
       "type": "string"
-     },
-     "lots": {
-      "items": {
-       "$ref": "#/components/schemas/TownLot"
-      },
-      "title": "Lots",
-      "type": "array"
      },
      "name": {
       "title": "Name",
@@ -3027,11 +3027,11 @@
       "title": "Places",
       "type": "object"
      },
-     "props": {
+     "plots": {
       "items": {
-       "$ref": "#/components/schemas/PlacedProp"
+       "$ref": "#/components/schemas/TownPlot"
       },
-      "title": "Props",
+      "title": "Plots",
       "type": "array"
      },
      "schema_version": {
@@ -3063,9 +3063,9 @@
      "style_region",
      "grid",
      "network",
-     "lots",
+     "plots",
      "buildings",
-     "props",
+     "fixtures",
      "places",
      "environment",
      "sim"
@@ -3160,7 +3160,7 @@
     "type": "object"
    },
    "TownGrid": {
-    "description": "Layer 0: world tile grid, optional chunk size for large cities, and terrain patches.",
+    "description": "Layer 0: world tile grid, optional chunk size for large cities, and ground patches.",
     "properties": {
      "chunk_size": {
       "default": 16,
@@ -3176,7 +3176,7 @@
      },
      "patches": {
       "items": {
-       "$ref": "#/components/schemas/TerrainPatch"
+       "$ref": "#/components/schemas/GroundPatch"
       },
       "title": "Patches",
       "type": "array"
@@ -3204,98 +3204,14 @@
     "title": "TownGrid",
     "type": "object"
    },
-   "TownLot": {
-    "description": "Layer 2: buildable or assigned parcel on the town map.",
-    "properties": {
-     "approach_node_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Approach Node Id"
-     },
-     "depth_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Depth M",
-      "type": "number"
-     },
-     "id": {
-      "title": "Id",
-      "type": "string"
-     },
-     "tags": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Tags",
-      "type": "array"
-     },
-     "unlock_level": {
-      "default": 1,
-      "minimum": 1.0,
-      "title": "Unlock Level",
-      "type": "integer"
-     },
-     "width_m": {
-      "exclusiveMinimum": 0.0,
-      "title": "Width M",
-      "type": "number"
-     },
-     "x": {
-      "title": "X",
-      "type": "number"
-     },
-     "yaw_deg": {
-      "default": 0.0,
-      "title": "Yaw Deg",
-      "type": "number"
-     },
-     "z": {
-      "title": "Z",
-      "type": "number"
-     },
-     "zone": {
-      "default": "none",
-      "enum": [
-       "none",
-       "residential",
-       "commercial",
-       "civic",
-       "industrial",
-       "park"
-      ],
-      "title": "Zone",
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "x",
-     "z",
-     "width_m",
-     "depth_m",
-     "yaw_deg",
-     "zone",
-     "approach_node_id",
-     "unlock_level",
-     "tags"
-    ],
-    "title": "TownLot",
-    "type": "object"
-   },
    "TownNetwork": {
     "description": "Layer 1: graph of footpaths, roads, railway tracks, rivers, and bridges.",
     "properties": {
-     "edges": {
+     "links": {
       "items": {
-       "$ref": "#/components/schemas/NetworkEdge"
+       "$ref": "#/components/schemas/NetworkLink"
       },
-      "title": "Edges",
+      "title": "Links",
       "type": "array"
      },
      "nodes": {
@@ -3308,7 +3224,7 @@
     },
     "required": [
      "nodes",
-     "edges"
+     "links"
     ],
     "title": "TownNetwork",
     "type": "object"
@@ -3413,7 +3329,7 @@
       "title": "Label",
       "type": "string"
      },
-     "lot_id": {
+     "plot_id": {
       "anyOf": [
        {
         "type": "string"
@@ -3422,7 +3338,7 @@
         "type": "null"
        }
       ],
-      "title": "Lot Id"
+      "title": "Plot Id"
      },
      "stand_spots": {
       "default": [],
@@ -3461,7 +3377,7 @@
      "id",
      "label",
      "target_id",
-     "lot_id",
+     "plot_id",
      "approach_node_id",
      "stand_spots",
      "camera_spot",
@@ -3471,6 +3387,90 @@
      "game"
     ],
     "title": "TownPlace",
+    "type": "object"
+   },
+   "TownPlot": {
+    "description": "Layer 2: buildable or assigned plot on the town map.",
+    "properties": {
+     "approach_node_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approach Node Id"
+     },
+     "depth_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Depth M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "tags": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     },
+     "unlock_level": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Unlock Level",
+      "type": "integer"
+     },
+     "width_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     },
+     "zone": {
+      "default": "none",
+      "enum": [
+       "none",
+       "residential",
+       "commercial",
+       "civic",
+       "industrial",
+       "park"
+      ],
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "x",
+     "z",
+     "width_m",
+     "depth_m",
+     "yaw_deg",
+     "zone",
+     "approach_node_id",
+     "unlock_level",
+     "tags"
+    ],
+    "title": "TownPlot",
     "type": "object"
    },
    "ValidationError": {
@@ -3803,19 +3803,19 @@
       "title": "Districts",
       "type": "array"
      },
+     "fixture_hints": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WorldAssetHint"
+      },
+      "title": "Fixture Hints",
+      "type": "object"
+     },
      "frame": {
       "$ref": "#/components/schemas/CoordinateFrame"
      },
      "name": {
       "title": "Name",
       "type": "string"
-     },
-     "prop_hints": {
-      "additionalProperties": {
-       "$ref": "#/components/schemas/WorldAssetHint"
-      },
-      "title": "Prop Hints",
-      "type": "object"
      },
      "seed": {
       "default": 0,
@@ -3858,7 +3858,7 @@
      "start_node_id",
      "town",
      "buildings_meta",
-     "prop_hints",
+     "fixture_hints",
      "chunks",
      "districts"
     ],
@@ -3925,8 +3925,8 @@
     "title": "WorldDistrictSummary",
     "type": "object"
    },
-   "WorldFurniture": {
-    "description": "Interior furniture item or articulated container in building-local coordinates.",
+   "WorldFixture": {
+    "description": "Interior fixture or articulated container in building-local coordinates.",
     "properties": {
      "asset": {
       "anyOf": [
@@ -4087,7 +4087,50 @@
      "asset",
      "asset_hint"
     ],
-    "title": "WorldFurniture",
+    "title": "WorldFixture",
+    "type": "object"
+   },
+   "WorldFixturePlainFallback": {
+    "description": "Plain-shape fallback geometry for a game-slice fixture when its Etch model is unavailable.",
+    "properties": {
+     "colour": {
+      "title": "Colour",
+      "type": "string"
+     },
+     "shape": {
+      "enum": [
+       "box",
+       "ball",
+       "cone",
+       "post"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "size": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Size",
+      "type": "array"
+     }
+    },
+    "required": [
+     "shape",
+     "colour",
+     "size"
+    ],
+    "title": "WorldFixturePlainFallback",
     "type": "object"
    },
    "WorldInteriorPayload": {
@@ -4110,6 +4153,13 @@
       "title": "Depth M",
       "type": "number"
      },
+     "doorways": {
+      "items": {
+       "$ref": "#/components/schemas/DoorwaySpec"
+      },
+      "title": "Doorways",
+      "type": "array"
+     },
      "exit_door_pos": {
       "maxItems": 3,
       "minItems": 3,
@@ -4127,6 +4177,13 @@
       "title": "Exit Door Pos",
       "type": "array"
      },
+     "fixtures": {
+      "items": {
+       "$ref": "#/components/schemas/WorldFixture"
+      },
+      "title": "Fixtures",
+      "type": "array"
+     },
      "floorplan": {
       "anyOf": [
        {
@@ -4139,13 +4196,6 @@
      },
      "frame": {
       "$ref": "#/components/schemas/CoordinateFrame"
-     },
-     "furniture": {
-      "items": {
-       "$ref": "#/components/schemas/WorldFurniture"
-      },
-      "title": "Furniture",
-      "type": "array"
      },
      "game_slug": {
       "anyOf": [
@@ -4184,13 +4234,6 @@
        "$ref": "#/components/schemas/OpeningBox"
       },
       "title": "Openings",
-      "type": "array"
-     },
-     "portals": {
-      "items": {
-       "$ref": "#/components/schemas/PortalSpec"
-      },
-      "title": "Portals",
       "type": "array"
      },
      "rooms": {
@@ -4259,11 +4302,11 @@
      "spawn_yaw_deg",
      "rooms",
      "walls",
-     "furniture",
+     "fixtures",
      "items",
      "floorplan",
      "openings",
-     "portals",
+     "doorways",
      "game_slug",
      "notes"
     ],
@@ -4446,49 +4489,6 @@
     "title": "WorldJointBinding",
     "type": "object"
    },
-   "WorldPropPlainFallback": {
-    "description": "Plain-shape fallback geometry for a game-slice prop when its Etch model is unavailable.",
-    "properties": {
-     "colour": {
-      "title": "Colour",
-      "type": "string"
-     },
-     "shape": {
-      "enum": [
-       "box",
-       "ball",
-       "cone",
-       "post"
-      ],
-      "title": "Shape",
-      "type": "string"
-     },
-     "size": {
-      "maxItems": 3,
-      "minItems": 3,
-      "prefixItems": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "number"
-       }
-      ],
-      "title": "Size",
-      "type": "array"
-     }
-    },
-    "required": [
-     "shape",
-     "colour",
-     "size"
-    ],
-    "title": "WorldPropPlainFallback",
-    "type": "object"
-   },
    "WorldRoom": {
     "description": "One interior room footprint in building-local coordinates.",
     "properties": {
@@ -4564,11 +4564,11 @@
     "title": "WorldSliceBuildingStyle",
     "type": "object"
    },
-   "WorldSlicePropMeta": {
-    "description": "Scale and plain-shape fallback paired with a game-slice `PlacedProp`.",
+   "WorldSliceFixtureMeta": {
+    "description": "Scale and plain-shape fallback paired with a game-slice `PlacedFixture`.",
     "properties": {
      "plain": {
-      "$ref": "#/components/schemas/WorldPropPlainFallback"
+      "$ref": "#/components/schemas/WorldFixturePlainFallback"
      },
      "scale": {
       "default": 1.0,
@@ -4581,7 +4581,7 @@
      "scale",
      "plain"
     ],
-    "title": "WorldSlicePropMeta",
+    "title": "WorldSliceFixtureMeta",
     "type": "object"
    },
    "WorldTurnTheDaySlice": {
@@ -4594,6 +4594,13 @@
       "title": "Building Styles",
       "type": "object"
      },
+     "fixture_meta": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WorldSliceFixtureMeta"
+      },
+      "title": "Fixture Meta",
+      "type": "object"
+     },
      "frame": {
       "$ref": "#/components/schemas/CoordinateFrame"
      },
@@ -4601,13 +4608,6 @@
       "default": "turn-the-day",
       "title": "Game Slug",
       "type": "string"
-     },
-     "prop_meta": {
-      "additionalProperties": {
-       "$ref": "#/components/schemas/WorldSlicePropMeta"
-      },
-      "title": "Prop Meta",
-      "type": "object"
      },
      "town": {
       "$ref": "#/components/schemas/TownDocument"
@@ -4630,7 +4630,7 @@
      "frame",
      "town",
      "building_styles",
-     "prop_meta"
+     "fixture_meta"
     ],
     "title": "WorldTurnTheDaySlice",
     "type": "object"

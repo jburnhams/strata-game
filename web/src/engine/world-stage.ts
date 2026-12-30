@@ -8,7 +8,7 @@ import { type Board, createScenery, type Lamp, type LampOptions } from './scener
 
 export type WorldPickTarget = {
   readonly id: string
-  readonly kind: 'building' | 'furniture' | 'item' | 'door'
+  readonly kind: 'building' | 'fixture' | 'item' | 'door'
   readonly center: Vec3Tuple
   readonly size: Vec3Tuple
 }

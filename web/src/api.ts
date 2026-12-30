@@ -23,13 +23,13 @@ export type WorldBuildingMeta = Schema<'WorldBuildingMeta'>
 export type WorldAssetHint = Schema<'WorldAssetHint'>
 export type WorldTownDocument = Schema<'TownDocument'>
 export type WorldPlacedBuilding = Schema<'PlacedBuilding'>
-export type WorldPlacedProp = Schema<'PlacedProp'>
-export type WorldTerrainPatch = Schema<'TerrainPatch'>
+export type WorldPlacedFixture = Schema<'PlacedFixture'>
+export type WorldGroundPatch = Schema<'GroundPatch'>
 export type WorldNetworkNode = Schema<'NetworkNode'>
-export type WorldNetworkEdge = Schema<'NetworkEdge'>
+export type WorldNetworkLink = Schema<'NetworkLink'>
 export type WorldInteriorPayload = Schema<'WorldInteriorPayload'>
 export type WorldRoom = Schema<'WorldRoom'>
-export type WorldFurniture = Schema<'WorldFurniture'>
+export type WorldFixture = Schema<'WorldFixture'>
 export type WorldItemInstance = Schema<'WorldItemInstance'>
 export type WorldTurnTheDaySlice = Schema<'WorldTurnTheDaySlice'>
 

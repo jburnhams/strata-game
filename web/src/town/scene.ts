@@ -166,7 +166,7 @@ function inTheWay({ x, z, size_m: [w, , d] }: PlacedBuilding, from: Vec3, to: Ve
 
 const WALKER = () => etchModelUrl('fox shopper', 'standing')
 
-/** Plain Etch props in Turn the Day that support distance-based LOD copies (`full`..`speck`). */
+/** Plain Etch fixtures in Turn the Day that support distance-based LOD copies (`full`..`speck`). */
 const LOD_PROPS = new Set(['duck', 'oak', 'owl', 'ferry'])
 const LOD_LEVELS: readonly DetailLevel[] = ['full', 'medium', 'low', 'tiny', 'speck']
 
@@ -175,7 +175,7 @@ export const townUrls = (town: TownDocument) => [
   ...town.buildings
     .filter(b => b.building_type !== 'bakery' && b.building_type !== 'potion_shop')
     .map(b => etchModelUrl(b.asset.etch_name, b.asset.variant)),
-  ...town.props.flatMap(({ etch_name }) =>
+  ...town.fixtures.flatMap(({ etch_name }) =>
     LOD_PROPS.has(etch_name) ? LOD_LEVELS.map(level => etchModelUrl(etch_name, '', level)) : [etchModelUrl(etch_name)],
   ),
   ...queueUrls(),
@@ -246,7 +246,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     }
   }
 
-  for (const { etch_name, at, turn, scale, plain } of town.props) {
+  for (const { etch_name, at, turn, scale, plain } of town.fixtures) {
     const instead = (on: Block) => room.add(plain.shape, { colour: plain.colour, at: [0, plain.size[1] / 2, 0], size: plain.size, on })
     if (LOD_PROPS.has(etch_name)) {
       lod.add({

@@ -7,10 +7,10 @@ import turnTheDaySlice from './turn-the-day-slice.json'
 export type GridSurface = 'grass' | 'cobble' | 'road' | 'water' | 'bridge' | 'park' | 'plaza' | 'sand' | 'cliff' | 'pitch'
 export type ZoneKind = 'none' | 'residential' | 'commercial' | 'civic' | 'industrial' | 'park'
 export type NetworkNodeKind = 'junction' | 'crossing' | 'stop' | 'door' | 'landing' | 'portal'
-export type NetworkEdgeKind = 'road' | 'footpath' | 'rail' | 'water' | 'bridge'
+export type NetworkLinkKind = 'road' | 'footpath' | 'rail' | 'water' | 'bridge'
 export type Vec3 = readonly [number, number, number]
 
-export type TerrainPatch = {
+export type GroundPatch = {
   readonly name: string
   readonly surface: GridSurface
   readonly x: number
@@ -29,18 +29,18 @@ export type NetworkNode = {
   readonly kind: NetworkNodeKind
 }
 
-export type NetworkEdge = {
+export type NetworkLink = {
   readonly id: string
   readonly start: string
   readonly end: string
-  readonly kind: NetworkEdgeKind
+  readonly kind: NetworkLinkKind
   readonly width_m: number
   readonly bidirectional: boolean
 }
 
 export type TownNetwork = {
   readonly nodes: readonly NetworkNode[]
-  readonly edges: readonly NetworkEdge[]
+  readonly links: readonly NetworkLink[]
 }
 
 export type AssetRef = {
@@ -79,7 +79,7 @@ export type TownPlace = {
 }
 
 /** Something that shows what a place is for where it has no building, or not only one. */
-export type TownProp = {
+export type TownFixture = {
   readonly etch_name: string
   readonly at: Vec3
   readonly turn: number
@@ -91,19 +91,19 @@ export type TownProp = {
 export type TownDocument = {
   readonly id: string
   readonly name: string
-  readonly patches: readonly TerrainPatch[]
+  readonly patches: readonly GroundPatch[]
   readonly network: TownNetwork
   readonly buildings: readonly PlacedBuilding[]
   readonly places: Readonly<Record<string, TownPlace>>
   readonly lamps: readonly Vec3[]
-  readonly props: readonly TownProp[]
+  readonly fixtures: readonly TownFixture[]
 }
 
 type PathNode = Pick<NetworkNode, 'id' | 'x' | 'y' | 'z'>
-type PathEdge = Pick<NetworkEdge, 'start' | 'end' | 'kind' | 'bidirectional'>
+type PathLink = Pick<NetworkLink, 'start' | 'end' | 'kind' | 'bidirectional'>
 type PathNetwork = {
   readonly nodes: readonly PathNode[]
-  readonly edges: readonly PathEdge[]
+  readonly links: readonly PathLink[]
 }
 
 /** Shortest sequence of node IDs from `startId` to `goalId` via A*, or `[]` if unreachable. */
@@ -111,7 +111,7 @@ export function findPath(
   network: PathNetwork,
   startId: string,
   goalId: string,
-  allowedKinds: readonly NetworkEdgeKind[] = ['footpath', 'road', 'bridge'],
+  allowedKinds: readonly NetworkLinkKind[] = ['footpath', 'road', 'bridge'],
 ): string[] {
   const byId = new Map(network.nodes.map(node => [node.id, node]))
   if (!byId.has(startId) || !byId.has(goalId)) return []
@@ -122,14 +122,14 @@ export function findPath(
   for (const node of network.nodes) adj.set(node.id, [])
   const dist = (a: PathNode, b: PathNode) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
-  for (const edge of network.edges) {
-    if (!allowed.has(edge.kind)) continue
-    const a = byId.get(edge.start)
-    const b = byId.get(edge.end)
+  for (const link of network.links) {
+    if (!allowed.has(link.kind)) continue
+    const a = byId.get(link.start)
+    const b = byId.get(link.end)
     if (!a || !b) continue
     const cost = dist(a, b)
-    adj.get(edge.start)!.push({ id: edge.end, cost })
-    if (edge.bidirectional) adj.get(edge.end)!.push({ id: edge.start, cost })
+    adj.get(link.start)!.push({ id: link.end, cost })
+    if (link.bidirectional) adj.get(link.end)!.push({ id: link.start, cost })
   }
 
   const goal = byId.get(goalId)!
@@ -207,13 +207,13 @@ export function sliceToTownDocument(slice: WorldTurnTheDaySlice): TownDocument {
         const [x, y, z] = toEngine([node.x, node.y, node.z])
         return { id: node.id, x, y, z, kind: node.kind }
       }),
-      edges: town.network.edges.map(edge => ({
-        id: edge.id,
-        start: edge.start,
-        end: edge.end,
-        kind: edge.kind,
-        width_m: edge.width_m,
-        bidirectional: edge.bidirectional,
+      links: town.network.links.map(link => ({
+        id: link.id,
+        start: link.start,
+        end: link.end,
+        kind: link.kind,
+        width_m: link.width_m,
+        bidirectional: link.bidirectional,
       })),
     },
     buildings: town.buildings.map(b => {
@@ -253,11 +253,11 @@ export function sliceToTownDocument(slice: WorldTurnTheDaySlice): TownDocument {
         },
       ]),
     ),
-    lamps: town.props.filter(p => p.prop_type === 'lamp').map(p => toEngine([p.x, p.y, p.z])),
-    props: town.props
-      .filter(p => p.prop_type !== 'lamp')
+    lamps: town.fixtures.filter(p => p.fixture_type === 'lamp').map(p => toEngine([p.x, p.y, p.z])),
+    fixtures: town.fixtures
+      .filter(p => p.fixture_type !== 'lamp')
       .map(p => {
-        const meta = slice.prop_meta[p.id]!
+        const meta = slice.fixture_meta[p.id]!
         return {
           etch_name: p.asset!.etch_name!,
           at: toEngine([p.x, p.y, p.z]),

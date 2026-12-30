@@ -27,7 +27,7 @@ import {
   lookStreet,
   nearbyEnterableDoor,
   orbitBirdsEye,
-  setFurnitureOpenness,
+  setFixtureOpenness,
   stepInteriorWalk,
   stepStreetWalk,
   streetCameraPose,
@@ -291,7 +291,7 @@ function WorldExplorerLoaded({
     }
   }, [validInitialBuildingId, enterBuilding])
 
-  // Rebuild exterior props/LODs cleanly when a new complexity slice arrives while outdoors.
+  // Rebuild exterior fixtures/LODs cleanly when a new complexity slice arrives while outdoors.
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene || modeRef.current === 'interior' || builtSliceRef.current === slice) return
@@ -461,9 +461,9 @@ function WorldExplorerLoaded({
     exteriorCtrlRef.current?.applySky(minutesRef.current, SKY_PRESETS[nextSeason])
   }
 
-  const handleDrawerChange = (furnitureId: string, openness01: number) => {
-    setInterior(prev => setFurnitureOpenness(prev!, furnitureId, openness01))
-    interiorCtrlRef.current?.setOpenness(furnitureId, openness01)
+  const handleDrawerChange = (fixtureId: string, openness01: number) => {
+    setInterior(prev => setFixtureOpenness(prev!, fixtureId, openness01))
+    interiorCtrlRef.current?.setOpenness(fixtureId, openness01)
   }
 
   const initialPose = useMemo(() => cameraPoseToEngine(birdsEyeCameraPose(initialBirdsEye())), [])
@@ -749,7 +749,7 @@ function WorldExplorerLoaded({
                 </p>
               )}
 
-              {interiorPayload.furniture.map(f => {
+              {interiorPayload.fixtures.map(f => {
                 const joint = f.joint
                 if (!joint) return null
                 const openVal = interior.openness[f.id]!
@@ -764,7 +764,7 @@ function WorldExplorerLoaded({
                       />
                     </div>
                     <Slider
-                      aria-label={`${f.name} drawer openness`}
+                      aria-label={`How far the ${f.name} drawer is open`}
                       hideValue
                       min={0}
                       max={100}
