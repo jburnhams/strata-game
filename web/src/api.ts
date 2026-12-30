@@ -147,6 +147,7 @@ export const etchModelMetaUrl = (name: string, variant = '') => {
 }
 /** A game's wide picture, for while it loads. */
 export const cardUrl = (slug: string) => (STATIC ? bundled(`cards/${slug}.jpg`) : api.url(`/api/cards/${slug}.jpg`))
+export const cardVideoUrl = (slug: string) => api.url(`/api/cards/${slug}.mp4`)
 /** One model or sound by its number in Etch, which always means the same bytes. The public site keeps each model in full
  * only, so `detail` changes nothing there. */
 export const etchInstanceUrl = (id: number, colour?: string, detail?: string, options: EtchGlbOptions = {}) => {

@@ -197,17 +197,28 @@ def create_app() -> FastAPI:
             spoken.path_of(clip), media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"}
         )
 
+    def card(slug: str, suffix: str, media_type: str) -> FileResponse:
+        # The same pictures and loops that `game export` takes. Kept beside the app, as no asset is in the repository.
+        file = Path(settings.SETTINGS.home()) / "cards" / f"{slug}.{suffix}"
+        if not re.fullmatch(r"[a-z0-9-]{1,60}", slug) or not file.is_file():
+            raise KeyError(f"There is no card {suffix} for {slug}.")
+        return FileResponse(file, media_type=media_type, headers={"Cache-Control": "public, max-age=3600"})
+
     @app.get(
         "/api/cards/{slug}.jpg",
         response_class=FileResponse,
         responses={200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}},
     )
     def get_card(slug: str) -> FileResponse:
-        # The same pictures that `game export` takes. They are kept beside the app, as no asset is kept in the repository.
-        card = Path(settings.SETTINGS.home()) / "cards" / f"{slug}.jpg"
-        if not re.fullmatch(r"[a-z0-9-]{1,60}", slug) or not card.is_file():
-            raise KeyError(f"There is no card picture for {slug}.")
-        return FileResponse(card, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+        return card(slug, "jpg", "image/jpeg")
+
+    @app.get(
+        "/api/cards/{slug}.mp4",
+        response_class=FileResponse,
+        responses={200: {"content": {"video/mp4": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def get_card_video(slug: str) -> FileResponse:
+        return card(slug, "mp4", "video/mp4")
 
     @app.get(
         "/api/etch/v1/canopy.png",

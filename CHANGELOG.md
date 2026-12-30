@@ -13,6 +13,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `tests/utils/market_world_document.py`, `tests/unit/test_market_world_document.py`: writes Market World's town as the JSON-LD document strata-taxonomy keeps. It goes when strata-game reads the town from there.
 - Left alone: `street_prop`, which is Etch's own name for a generator, and instance IDs, which never change. Turn the Day's ducks, owl, ferry and train are still in the list of fixtures; the glossary calls them beings and vehicles, and they are for that slice's own data to say.
 
+## 2026-12-29 (The home shelf looks like the public one)
+
+**The games page at home has the public site's picture cards, which grow and play the game under a mouse.** Asked: "share more of the public site with local one so can have similar landing page with nice images and mouseover animations for each game?"
+
+- **new** `web/src/screens/Shelf.tsx` (the card and grid, moved out of `web/src/static/ShelfCard.tsx`); `web/src/static/routes.tsx` and `web/src/screens/ShelfScreen.tsx` both draw with it.
+- `ShelfScreen.tsx` takes the public shelf's order, words and drafts from `static/shelf.ts`, then Physics Playground 3D and Market World under "Only at home". Players and family bests stay below.
+- `src/strata_game/server/app.py`: **new** `/api/cards/{slug}.mp4` beside the `.jpg`; `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `tests/unit/test_server.py`.
+
 ## 2026-12-29 (Words for a game world)
 
 **The world's words are agreed, and the plan says where a world is kept.** Asked: "get the world terms right first", with the layout and dimensions in strata-taxonomy and OpenUSD built here.
