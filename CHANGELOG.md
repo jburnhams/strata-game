@@ -2,6 +2,38 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Market World is read from strata-taxonomy)
+
+**The town is no longer written down here.** The owner decided on 2026-12-29 that a made-up world's layout and exact sizes
+are data in strata-taxonomy, and that this app builds what it draws from them. The server now plays the newest revision
+published there; the 1,650 lines that held the town, its rooms and what is in them are gone.
+
+- **new** `src/strata_game/world_things.py`: a published world's things, what holds each, and where each is in any frame.
+- **new** `src/strata_game/world_source.py`: which revision is played: strata-taxonomy's newest, looked for once a minute;
+  else the one last read, kept in the settings home; else the copy that ships with the app. A revision this version cannot
+  build is refused, and the one before is played on.
+- **new** `src/strata_game/market_world.py`: the town and its insides, built from the things.
+- **new** `src/strata_game/worlds/market-town.json`: revision 2 as published, never edited here.
+- `src/strata_game/world.py`: keeps the payload models and Turn the Day's slice only. `WorldDistrictSlice.seed` and
+  `WorldBuildingMeta.kind` are gone: nothing drew from either, and a published town is the same for everybody.
+- `src/strata_game/server/app.py`: `/api/world/town` and `/api/world/chunks/*` take no `seed`.
+- What a player can see: the Potion Shop's room is 7.0 m wide, as its building is (it was 7.4 m), and a visitor steps in
+  0.1 m nearer the door there and in the cottage. Everything else is where it was. A fixture's id now comes from its thing
+  (`potion_counter` is `counter_potion_1`).
+- The full games still draw their own rooms from `bakery.json` and `potion_shop.json`, so those two shops are described in
+  two places until the games read the town too.
+- **new** `tests/unit/test_market_world.py`, `tests/unit/test_world_source.py`; `tests/unit/test_world.py` keeps Turn the
+  Day's. `tests/utils/market_world_document.py` and its test, which wrote the town for the first import, are gone.
+- `pyproject.toml`, `uv.lock`: strata-python 1.11.3, for the client's `game_worlds`.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/{handlers.ts,worldFixtures.json}`,
+  `web/tests/integration/WorldExplorer.test.tsx`: follow. `README.md`, `AGENTS.md`, `docs/{overview,world-plan}.md` say
+  where the town is kept.
+- After review: whoever asks when a look is due waits for it and nobody else does; an answer that makes no sense, an older
+  revision, or a copy that cannot be saved never stops the town being served. `fixture_hints` is by the fixture's id, so two
+  things of a type can differ. A `WorldFixture` has its own `yaw_deg` and the browser turns it with what it holds
+  (`scene-builder.ts`); nothing indoors is turned yet, so nothing moved. `tests/conftest.py` gives every test the shipped town.
+- Eight Market World baselines change by the label "v1" becoming "v2" (4 to 7 pixels each).
+
 ## 2026-12-30 (Turn the Day reusable PlaceStage kit and polished Bakery & Potion Shop stages)
 
 **Added the reusable `PlaceStage` kit and brought Turn the Day's Corner Bakery and Bramble's Potion Shop stages up to the

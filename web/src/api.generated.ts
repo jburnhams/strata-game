@@ -2305,11 +2305,6 @@ export interface components {
             game_slug: string | null;
             /** Instance Id */
             instance_id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "landmark" | "terraced_house" | "shop" | "cottage" | "civic";
             /** Roof Colour */
             roof_colour: string;
             /**
@@ -2362,11 +2357,6 @@ export interface components {
             frame: components["schemas"]["CoordinateFrame"];
             /** Name */
             name: string;
-            /**
-             * Seed
-             * @default 0
-             */
-            seed: number;
             /**
              * Start Node Id
              * @default n_sq_south
@@ -2452,6 +2442,11 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg: number;
             /** Z */
             z: number;
         };
@@ -4280,7 +4275,6 @@ export interface operations {
         parameters: {
             query?: {
                 complexity?: string;
-                seed?: number;
             };
             header?: never;
             path: {
@@ -4335,7 +4329,6 @@ export interface operations {
         parameters: {
             query?: {
                 complexity?: string;
-                seed?: number;
                 chunks?: string | null;
             };
             header?: never;

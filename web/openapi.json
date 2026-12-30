@@ -3694,17 +3694,6 @@
       "title": "Instance Id",
       "type": "string"
      },
-     "kind": {
-      "enum": [
-       "landmark",
-       "terraced_house",
-       "shop",
-       "cottage",
-       "civic"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
      "roof_colour": {
       "title": "Roof Colour",
       "type": "string"
@@ -3735,7 +3724,6 @@
     "required": [
      "instance_id",
      "concept_id",
-     "kind",
      "district",
      "wall_colour",
      "roof_colour",
@@ -3817,11 +3805,6 @@
       "title": "Name",
       "type": "string"
      },
-     "seed": {
-      "default": 0,
-      "title": "Seed",
-      "type": "integer"
-     },
      "start_node_id": {
       "default": "n_sq_south",
       "title": "Start Node Id",
@@ -3848,7 +3831,6 @@
      "world_id",
      "world_revision",
      "name",
-     "seed",
      "complexity",
      "complexity_name",
      "frame",
@@ -4058,6 +4040,11 @@
       "title": "Y",
       "type": "number"
      },
+     "yaw_deg": {
+      "default": 0.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     },
      "z": {
       "title": "Z",
       "type": "number"
@@ -4073,6 +4060,7 @@
      "x",
      "y",
      "z",
+     "yaw_deg",
      "width_m",
      "height_m",
      "depth_m",
@@ -7304,18 +7292,6 @@
        "title": "Complexity",
        "type": "string"
       }
-     },
-     {
-      "in": "query",
-      "name": "seed",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "exclusiveMaximum": 2147483648,
-       "minimum": 0,
-       "title": "Seed",
-       "type": "integer"
-      }
      }
     ],
     "responses": {
@@ -7373,18 +7349,6 @@
        "default": "3",
        "title": "Complexity",
        "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "seed",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "exclusiveMaximum": 2147483648,
-       "minimum": 0,
-       "title": "Seed",
-       "type": "integer"
       }
      },
      {
