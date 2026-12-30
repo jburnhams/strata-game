@@ -45,9 +45,13 @@ export function openLens(app: App, metres: number): Lens {
     const picture = (source as unknown as { _tasks: (Task & { sourceTexture?: unknown })[] })._tasks.find(t => t.name === 'ignifx:present')
     // Its material code is loaded before the first draw, or that frame is empty.
     const ready = (depth as unknown as { _preload?: () => Promise<void> })._preload?.() ?? Promise.resolve()
-    void ready.then(() => {
-      loaded = true
-    })
+    void ready.then(
+      () => {
+        loaded = true
+      },
+      // The picture just stays sharp all over.
+      (error: unknown) => console.warn('The lens could not load', error),
+    )
     // Added from the first frame after that, as before then the engine has not made the picture to read.
     add = () => {
       if (!loaded || !picture) return

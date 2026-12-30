@@ -55,4 +55,15 @@ describe('the lens', () => {
     lens.focus(2)
     expect(lite.addTask).not.toHaveBeenCalled()
   })
+
+  it('leaves the picture sharp, and says so, when the distance pass will not load', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.mocked(lite.createGeometryRendererTask).mockReturnValue({ _preload: () => Promise.reject(new Error('no shader')) } as never)
+    const lens = openLens(app(engine), 2)
+    await settle()
+    lens.focus(3)
+    expect(lite.addTask).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledWith('The lens could not load', expect.any(Error))
+    warn.mockRestore()
+  })
 })
