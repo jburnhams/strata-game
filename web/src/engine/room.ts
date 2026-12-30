@@ -292,6 +292,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
 
   const backdrop = createBackdrop(app, scene, {
     furthest: FURTHEST,
+    panel: scenery.panel,
     brightness: () => [...lamps].reduce((sum, { intensity }) => sum + intensity, 0),
     stirring: () => {
       for (const [thing, { speed }] of loose) if (!(thing as { isDestroyed: boolean }).isDestroyed && speed() > STIRRING) return true

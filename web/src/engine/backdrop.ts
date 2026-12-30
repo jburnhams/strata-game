@@ -2,7 +2,7 @@ import { type Mesh, setSubtreeVisible } from '@babylonjs/lite'
 import { type App, Camera, type RenderTexture, type TextureAsset } from '@ignifx/core'
 import { bent, graded } from './blur'
 import type { BlockScene } from './block-scene'
-import { createScenery } from './scenery'
+import { createScenery, type Scenery } from './scenery'
 
 // Depth of field for any block scene: what is beyond a distance from the camera is shown out of focus, so that what is near,
 // which is what a player can touch, stands out. A game calls `tick` each step while its camera is still, and `clear` when the
@@ -38,6 +38,8 @@ export type Backdrop = {
 export type BackdropOptions = {
   /** How far the camera sees when nothing hangs before it. As far as it does when this is made, unless said. */
   readonly furthest?: number
+  /** The `panel` of the scenery the game already has, to hang the photograph with. It makes its own unless given. */
+  readonly panel?: Scenery['panel']
   /** Whether something is on the move that a photograph would leave behind. */
   readonly stirring?: () => boolean
   /** How brightly the lamps shine, all together, so that a change of light is seen. */
@@ -48,7 +50,7 @@ export function createBackdrop(app: App, scene: BlockScene, options: BackdropOpt
   const eye = scene.camera
   const camera = eye.getComponent(Camera)!
   const furthest = options.furthest ?? camera.far
-  const { panel } = createScenery(app, scene)
+  const panel = options.panel ?? createScenery(app, scene).panel
   let clock = 0
 
   // What is far off is photographed through a camera that sees nothing near, blurred, and hung behind what is near. So the edges
@@ -75,10 +77,9 @@ export function createBackdrop(app: App, scene: BlockScene, options: BackdropOpt
   let lit = 0 // how brightly the lamps shone for it
   app.world.onEntityCreated.connect(changed) // such as a model that has loaded
   app.world.onEntityDestroyed.connect(changed)
-  let brightest = 0
   const stirred = () => {
     if (options.stirring?.()) return true
-    brightest = options.brightness?.() ?? 0
+    const brightest = options.brightness?.() ?? 0
     return Math.abs(brightest - lit) > lit * 0.02 // a lamp that only flickers does not count
   }
   // While nothing stirs behind the photograph, all that is wholly behind it is taken out of the picture, and out of the shadows,
