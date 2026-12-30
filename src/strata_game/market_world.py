@@ -8,7 +8,7 @@ import math
 from functools import lru_cache
 from typing import Any, cast, get_args
 
-from strata_python.model3d.floorplan import FloorplanDocument, OpeningKind, OpeningSpec, RoomSpec, WallSpec
+from strata_python.model3d.floorplan import FloorplanDocument, OpeningKind, OpeningSpec, RoomSpec, WallBox, WallSpec
 from strata_python.model3d.params import COMPLEXITY_NAMES, ComplexityTier, parse_complexity
 from strata_python.model3d.town import (
     AssetRef,
@@ -388,6 +388,12 @@ def _floorplan(world: World, b: Thing) -> FloorplanDocument:
         exit_door_pos=(door.x, door.y, door.z),
         spawn_pos=(round(door.x + ix, 4), EYE_M, round(door.z + iz, 4)),
     )
+
+
+def wall_boxes(world: World, b: Thing) -> list[tuple[Thing, WallBox]]:
+    """The solid pieces of a building's walls, with the doors and windows left out, each with the wall it is part of."""
+    walls = {"wall_" + _inside(_building_id(b), w, "wall"): w for w in world.held(b.id, "wall")}
+    return [(walls[box.wall_id], box) for box in _floorplan(world, b).wall_boxes()]
 
 
 def _fixture(world: World, b: Thing, t: Thing, room: str) -> WorldFixture:
