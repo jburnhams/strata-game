@@ -57,12 +57,16 @@ export function lowSpec(): boolean {
 }
 
 /** The engine's rendering settings for this device. Phones would otherwise draw three or more pixels for each CSS pixel. A painted
- * picture gets no more than one and a half anywhere: the brush is wider than that, so finer ones cost and do not show. */
-export function rendering<Features extends { readonly shadows: boolean; readonly postProcessing?: boolean }>(features: Features) {
+ * picture gets no more than one and a half anywhere: the brush is wider than that, so finer ones cost and do not show. A
+ * finish that keeps every dot asks for it `fine`. */
+export function rendering<Features extends { readonly shadows: boolean; readonly postProcessing?: boolean }>(
+  features: Features,
+  fine = !features.postProcessing,
+) {
   const low = lowSpec()
   // The chosen height is of a picture that fills the screen. The window can grow while a game is open, as at full screen, and
   // the engine takes this once, so it is worked out from the screen.
-  const most = low || features.postProcessing ? 1.5 : 2
+  const most = low || !fine ? 1.5 : 2
   const { height } = pictureChoice()
   // Its shorter side, which is its height on a wide screen and stays the same when a tablet is turned.
   const tall = Math.min(globalThis.screen?.width || Infinity, globalThis.screen?.height || Infinity)

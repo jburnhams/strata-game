@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Freight Shift at dusk)
+
+**The Freight Shift depot is now a yard at dusk under electric light, drawn sharp.** Asked: the painted look was too
+stylised and fuzzy; make it a moody warehouse, at dusk with electric lighting if outside.
+
+- **new** `engine/dusk.post.wgsl`: a finish that keeps every dot, sharpens a little, cools the shade and warms what is lit.
+- `quality.ts`, `RoomStage.tsx`: a `dusk` room draws up to two dots a pixel.
+- `depot.ts`: blue sky light, a low orange sun, lamps on the wall and on two posts, painted yard lines, stacked crates and a
+  yard that reaches the edges of the picture.
+
 ## 2026-12-30 (Freight Shift starts much more gently)
 
 **Freight Shift now has eight chapters that get harder a step at a time.** Asked: the first chapter always has spare room

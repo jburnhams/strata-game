@@ -28,7 +28,10 @@ export function RoomStage({ label, room, first = [], loading, onOpen, onFrame, w
   frame.current = onFrame
   const extensions = useMemo(() => [physics()], [])
   const [share, setShare] = useState<number | null>(0)
-  const settings = useMemo(() => ({ rendering: rendering(ROOM_FEATURES), physics: { havokWasm: havokWasmUrl } }), [])
+  const settings = useMemo(
+    () => ({ rendering: rendering(ROOM_FEATURES, room.finish === 'dusk'), physics: { havokWasm: havokWasmUrl } }),
+    [room.finish],
+  )
   return (
     <IgnifxStage
       label={label}

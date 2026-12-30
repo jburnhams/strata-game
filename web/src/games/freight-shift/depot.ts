@@ -84,10 +84,20 @@ export function apron(job: Job): Packed {
 
 export const ROOM: RoomOptions = {
   view: { from: [0, 9, 8], at: [0, 0, 1.2], fov: 32 },
-  dusk: '#b7c6e0',
-  duskStrength: 0.8,
-  moon: { from: [-5, 4, 3], colour: '#ffc58f', strength: 2.4 },
+  finish: 'dusk',
+  // The last of the day: blue from the sky, a low orange sun, and the depot's own lamps.
+  dusk: '#6f86c8',
+  duskStrength: 0.75,
+  moon: { from: [-8, 3.5, 3], colour: '#ff9e66', strength: 0.9 },
 }
+
+/** The electric lamps: the two on the wall shine down on the van, and the two on posts over the yard. Across, up and out. */
+const LAMPS = [
+  { at: [-2.4, 2.3, -1.2], towards: [-0.8, 0, 0.3], strength: 55 },
+  { at: [2.4, 2.3, -1.2], towards: [0.8, 0, 0.3], strength: 55 },
+  { at: [-3.9, 2.6, 4.2], towards: [-0.5, 0, 2.6], strength: 100 },
+  { at: [3.9, 2.6, 4.2], towards: [0.5, 0, 2.6], strength: 100 },
+] as const
 
 /** What is to be drawn. */
 export type Scene = {
@@ -172,6 +182,7 @@ export function openDepot(room: Room): Depot {
     },
   })
   let move = { clip: 'idle', t: 0 }
+  for (const { at, towards, strength } of LAMPS) room.lamp({ at, colour: '#ffc27a', strength, reach: 11, cone: { degrees: 105, towards } })
 
   /** How near the viewer the load on the apron comes. */
   const reach = (job: Job) => Math.max(...job.pieces.flatMap(piece => squares(piece, waitingAt[piece.id]!).map(([, z]) => z + 1)))
@@ -237,11 +248,32 @@ export function openDepot(room: Room): Depot {
       body(truck, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
-    for (let x = -columns; x <= columns + 1; x += 2)
+    for (let x = -12; x <= 12; x += 2)
       kit(all, 'depot-wall', [x, 0, -(rows / 2 + 0.9)], 0, on => {
         shape('box', { on, colour: '#9c5a44', at: [0, 1.2, -0.1], size: [2, 3.6, 0.1] })
       })
-    shape('box', { on: all, colour: '#57565c', at: [0, ROAD - 0.05, 1], size: [columns + 9, 0.1, 14] })
+    shape('box', { on: all, colour: '#77757c', at: [0, ROAD - 0.05, 3], size: [44, 0.1, 30] })
+    // The yard's painted lines, what is stacked by the wall, and the lamps: a bulkhead on the wall and a post each side.
+    for (const side of [-1, 1]) {
+      shape('box', { on: all, colour: '#c99b2e', at: [side * (columns / 2 + 2.3), ROAD + 0.005, 3], size: [0.12, 0.02, 7] })
+      for (const [dx, y, dz] of [
+        [0, 0, 0],
+        [0.75, 0, 0.1],
+        [0.35, 0.6, 0],
+      ] as const)
+        room.model(thing('crate'), {
+          on: all,
+          at: [-side * (columns / 2 + 2.7 + dx), ROAD + y, -rows / 2 - 0.2 + dz],
+          instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.3, 0], size: [0.65, 0.6, 0.65] }),
+        })
+    }
+    for (const [n, { at }] of LAMPS.entries()) {
+      const [x, y, z] = at
+      const post = n > 1
+      if (post) shape('post', { on: all, colour: '#232a30', at: [x, (y + ROAD) / 2, z - 0.15], size: [0.12, y - ROAD, 0.12] })
+      shape('box', { on: all, colour: '#232a30', at: [x, y + 0.12, z - 0.1], size: [0.55, 0.14, 0.4] })
+      shape('ball', { on: all, colour: '#ffd9a0', at: [x, y, z], size: [0.3, 0.2, 0.3], glow: 1.6 })
+    }
     next.stops.forEach((place, at) =>
       kit(all, `sign-${place}`, [columns / 2 + 1.1, 0, rows / 2 + 1 + at * 0.9], 0, on => {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
