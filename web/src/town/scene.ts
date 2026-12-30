@@ -343,6 +343,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   let storyFocus = 'overview'
+  let viewingSquare = false
   let currentLocation: SkyLocation = SKY_PRESETS.spring
   let currentView: View = OVERVIEW
   let activeStage: { placeId: string; mode: StageMode; progress: number } | null = null
@@ -405,6 +406,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
   }
 
   const focusPlace = (placeId: string, seconds = 0.5) => {
+    viewingSquare = placeId === 'square'
     if (placeId === 'overview') {
       clearFor()
       lookAtView(OVERVIEW, seconds)
@@ -425,6 +427,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       focusPlace(preset, seconds)
       return
     }
+    viewingSquare = false
     clearFor()
     lookAtView(CAMERA_PRESETS[preset], seconds)
   }
@@ -454,7 +457,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     skyRig.update(currentLight, eye)
     room.finishLight(finishLightOf(currentLight))
     lod.update(eye)
-    if (storyFocus === 'square') {
+    if (viewingSquare) {
       const nextFov = squareFov()
       if (Math.abs(nextFov - currentView.fov) > 0.25) lookAtView({ ...currentView, fov: nextFov }, 0)
     }
@@ -503,6 +506,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     hideBeacons()
     clearFor()
     storyFocus = 'overview'
+    viewingSquare = false
     lookAtView(OVERVIEW, 0)
     for (const lamp of lamps) lamp.setGlow(currentLight.lampGlow)
     updateStages(0)
