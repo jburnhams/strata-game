@@ -1,7 +1,7 @@
 // A van floor in squares and the load on the apron. Pick a piece up, tap a square, turn it, and press Dispatch to find out
 // whether it all goes, and whether it can all get out again in order.
 import { RotateCw, Truck, Undo2 } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type MouseEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, useLoad } from 'strata-react'
 import { BookOverlay, PlayNotices, useBookPlay } from '../../chapters'
 import { type Act, createActs, type Room, RoomStage, SPOT, useSounds, useSpots } from '../../engine'
@@ -14,9 +14,10 @@ import type { GameComponentProps } from '../registry'
 import { loadWorldCatalog } from '../world'
 import { soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
-import { type Depot, openDepot, ROOM, type Scene } from './depot'
+import { type Depot, middle, openDepot, ROOM, type Scene } from './depot'
+import { aimed, floorUnder, onVan, parked, pieceAt, type Sight } from './handling'
 import { lesson, planFor } from './lesson'
-import { blocked, clashes, hint, type Job, occupied, type Packed, type Piece, type Pose, squares } from './rules'
+import { blocked, type Cell, clashes, hint, type Job, occupied, type Packed, type Piece, type Pose, squares } from './rules'
 import { LINES, PARTS } from './voice'
 import { harmOf } from './weights'
 import { asks, CALLED, goes, inTheWay, LOOK, NO_ROOM, phrases, PLACES, RIGHT, stuck, waiting } from './words'
@@ -90,10 +91,12 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   }, [depot, job, showing])
 
   const editable = playing && !testing && !sent
+  /** As it was before the last press of the picture, so that a second press can turn a piece instead of putting it down. */
+  const before = useRef<{ van: Scene; past: readonly Packed[] } | null>(null)
   /** A finished edit: the load as it was is kept to go back to. */
-  const edit = (packed: Packed) => {
+  const edit = (packed: Packed, waiting = van.waiting) => {
     setPast(before => [...before, van.packed])
-    setVan({ packed, held: null, marked: [] })
+    setVan({ packed, held: null, marked: [], waiting })
   }
   const endLesson = () => {
     setPlan(null)
@@ -102,7 +105,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   const lift = (piece: Piece) => {
     const at = van.packed[piece.id] ?? null
     sound('lift')
-    setVan({ packed: van.packed, held: { id: piece.id, pose: at, turn: at?.turn ?? piece.turn }, marked: [] })
+    const turn = at?.turn ?? van.waiting?.[piece.id]?.turn ?? piece.turn
+    setVan({ ...van, held: { id: piece.id, pose: at, turn }, marked: [], wrong: undefined })
   }
   const heldPiece = job?.pieces.find(piece => piece.id === van.held?.id) ?? null
   const tap = (x: number, z: number) => {
@@ -114,20 +118,95 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       return
     }
     if (!may(`square-${x}-${z}`)) return
-    const pose: Pose = { x, z, turn: van.held.turn }
-    if (clashes(job, heldPiece, pose, van.packed).length) {
+    put({ x, z, turn: van.held.turn })
+  }
+  const put = (pose: Pose) => {
+    if (clashes(job!, heldPiece!, pose, van.packed).length) {
       // It stays in the hand, over the square that was tried, so that what clashes can be seen.
       say(NO_ROOM)
-      return setVan({ ...van, held: { ...van.held, pose } })
+      return setVan({ ...van, held: { id: heldPiece!.id, turn: pose.turn, pose } })
     }
-    depot!.happen(heldPiece.id, 'dropped', () => sound('drop'))
-    edit({ ...van.packed, [heldPiece.id]: pose })
+    depot!.happen(heldPiece!.id, 'dropped', () => sound('drop'))
+    edit({ ...van.packed, [heldPiece!.id]: pose })
+  }
+  /** Where each piece waits on the apron: where it started, unless it has been put down elsewhere there. */
+  const homes = () => depot!.homes()
+  /** What is in the hand, over a point of the floor. */
+  const aim = (held: NonNullable<Scene['held']>, at: Cell): NonNullable<Scene['held']> => {
+    const piece = job!.pieces.find(one => one.id === held.id)!
+    // While Pip guides, the pointer's square is the one Pip means, as a press of its button is.
+    const square: Cell = [Math.round(at[0]), Math.round(at[1])]
+    const pose = plan
+      ? { x: square[0], z: square[1], turn: held.turn }
+      : onVan(job!, at)
+        ? aimed(job!, piece, held.turn, at)
+        : parked(job!, piece, held.turn, at, others(piece.id))
+    return { ...held, pose, over: at }
+  }
+  /** The squares of what else waits on the apron. */
+  const others = (id: string) =>
+    job!.pieces.filter(one => one.id !== id && !van.packed[one.id]).flatMap(one => squares(one, homes()[one.id]!))
+  const sightAt = ({ clientX, clientY, currentTarget }: MouseEvent): Sight | null => {
+    const { left, top, width, height } = currentTarget.getBoundingClientRect()
+    const seen = spotsRoom.current!.sight((clientX - left) / width, (clientY - top) / height)
+    if (!seen) return null
+    const [x0, z0] = middle(job!, [0, 0])
+    // The world counts x the other way.
+    return { from: [x0 - seen.from[0], seen.from[1], seen.from[2] - z0], way: [-seen.way[0], seen.way[1], seen.way[2]] }
+  }
+  const turnOf = (scene: Scene): Scene => {
+    const held = { ...scene.held!, turn: (scene.held!.turn + 1) % 4 }
+    const pose = held.over ? aim(held, held.over).pose : held.pose && { ...held.pose, turn: held.turn }
+    return { ...scene, held: { ...held, pose } }
   }
   const turn = () => {
     if (!editable || !van.held || !may('turn')) return
-    const next = (van.held.turn + 1) % 4
     sound('turn', 0.6)
-    setVan({ ...van, held: { ...van.held, turn: next, pose: van.held.pose && { ...van.held.pose, turn: next } } })
+    setVan(turnOf(van))
+  }
+  /** A press anywhere on the picture: picks up what is under it, puts down what is in the hand, and a second press straight
+   * after turns it. */
+  const press = (event: MouseEvent) => {
+    if (!job || !depot || !editable) return
+    const sight = sightAt(event)
+    const at = sight && floorUnder(sight)
+    if (!at) return
+    const last = before.current
+    if (event.detail > 1) {
+      // Every other press of a run of them turns.
+      if (event.detail % 2 || !last || !may('turn')) return
+      const from = last.van.held ? last.van : van
+      if (!from.held) return
+      sound('turn', 0.6)
+      setPast(last.van.held ? last.past : past)
+      const turned = turnOf(from)
+      before.current = { van: turned, past: last.van.held ? last.past : past }
+      return setVan(turned)
+    }
+    before.current = { van, past }
+    if (!van.held || !heldPiece) {
+      const stand = Object.fromEntries(job.pieces.map(one => [one.id, van.packed[one.id] ?? homes()[one.id]!]))
+      const piece = pieceAt(job, stand, sight)
+      if (piece && may(`piece-${piece.id}`)) lift(piece)
+      return
+    }
+    const held = aim(van.held, at)
+    // While Pip guides, only the square asked for takes it, wherever the press is.
+    if (plan || onVan(job, at)) {
+      if (may(`square-${held.pose!.x}-${held.pose!.z}`)) put(held.pose!)
+      return
+    }
+    // On the apron it finds room.
+    const waiting = { ...van.waiting, [heldPiece.id]: held.pose! }
+    depot.happen(heldPiece.id, 'dropped', () => sound('drop'))
+    if (van.packed[heldPiece.id]) edit(without(van.packed, heldPiece.id), waiting)
+    else setVan({ ...van, held: null, waiting })
+  }
+  const follow = (event: MouseEvent) => {
+    if (!job || !editable || !van.held) return
+    const sight = sightAt(event)
+    const at = sight && floorUnder(sight)
+    if (at) setVan({ ...van, held: aim(van.held, at), marked: [] })
   }
   const unpack = () => {
     // Its button is off unless something is held and can be moved.
@@ -140,9 +219,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
   const undo = () => {
     // Its button is off until something has been done.
     if (!may('undo')) return
-    const before = past.at(-1)!
     setPast(past.slice(0, -1))
-    setVan({ packed: before, held: null, marked: [] })
+    setVan({ packed: past.at(-1)!, held: null, marked: [], waiting: van.waiting })
   }
 
   const dispatch = () => {
@@ -159,8 +237,8 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     const packed = van.packed
     const fault = blocked(job, packed)
     setTesting(true)
-    setVan({ packed, held: null, marked: [] })
-    depot.show({ packed, held: null, marked: [] })
+    setVan({ packed, held: null, marked: [], waiting: van.waiting })
+    depot.show({ packed, held: null, marked: [], waiting: van.waiting })
     const by = (id: string) => job.pieces.find(piece => piece.id === id)!
     const acted: Act[] = [{ seconds: 0.4, start: () => depot.marlow('idle') }]
     // Stop by stop, what is due slides straight out of the doors.
@@ -183,7 +261,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
           end: () => {
             sound('bump')
             depot.happen(other, harmOf(world.status === 'ready' ? world.data : [], by(wanted).cargo, by(other).cargo))
-            depot.show({ packed, held: null, marked: [], wrong: squares(by(other), packed[other]!) })
+            depot.show({ packed, held: null, marked: [], waiting: van.waiting, wrong: squares(by(other), packed[other]!) })
             depot.marlow('measure')
             say(`${stuck(by(wanted).cargo, job.stops[stop - 1]!)} ${inTheWay(by(other).cargo)}`)
           },
@@ -207,7 +285,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
       depot.mend()
       setTesting(false)
       // A miss is mended from the load as it was, not packed again from nothing.
-      if (fault) return setVan({ packed, held: null, marked: [], wrong: squares(by(fault[2]), packed[fault[2]]!) })
+      if (fault) return setVan({ packed, held: null, marked: [], waiting: van.waiting, wrong: squares(by(fault[2]), packed[fault[2]]!) })
       setSent(true)
       if (play.next()) setSent(false)
     })
@@ -286,7 +364,15 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
           />
           {playing && (
             <div ref={page} className="contents">
-              <div data-teach="picture" className="pointer-events-none absolute inset-0" />
+              {/* The pointer is read from the picture itself, so the buttons over the cargo and floor are for keys and readers. */}
+              <div
+                data-teach="picture"
+                data-testid="picture"
+                role="presentation"
+                className={`absolute inset-0 touch-none ${van.held ? 'cursor-grabbing' : 'cursor-pointer'}`}
+                onClick={press}
+                onPointerMove={follow}
+              />
               <button
                 ref={spots.ref('marlow')}
                 type="button"
@@ -305,7 +391,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                     data-square={`${x}-${z}`}
                     data-teach={`square-${x}-${z}`}
                     aria-label={nameAt(x, z)}
-                    className={SPOT}
+                    className={`${SPOT} pointer-events-none`}
                     onClick={() => tap(x, z)}
                   />
                 )
@@ -319,7 +405,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
                   hidden={!!van.packed[piece.id]}
                   aria-label={`Pick up the ${CALLED[piece.cargo]}${tag(piece)}`}
                   aria-pressed={van.held?.id === piece.id}
-                  className={SPOT}
+                  className={`${SPOT} pointer-events-none`}
                   onClick={() => editable && may(`piece-${piece.id}`) && lift(piece)}
                 />
               ))}

@@ -118,6 +118,7 @@ describe('the depot with no models', () => {
     const room = openRoom(opened.app, dt => depot?.step(dt), ROOM)
     depot = openDepot(room)
     expect(depot.spots()).toEqual([])
+    expect(room.sight(0.5, 0.5)).toBeNull() // before there is a picture to point at
     const atOnce = standing()
     await opened.app.start()
     const job = LEVELS.find(level => level.stops.length === 3 && level.columns === 4) ?? LEVELS.at(-1)!
