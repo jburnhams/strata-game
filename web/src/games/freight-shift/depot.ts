@@ -8,6 +8,7 @@ import { type Block, type Room, type RoomOptions, type Spot } from '../../engine
 import { base, MARLOW, model, thing } from './assets'
 import { type Finish, finishOf, liveryOf } from './finishes'
 import { type Cell, inside, type Job, type Packed, type Piece, type Pose, squares, turned } from './rules'
+import type { Heft } from './weights'
 
 type Place = [x: number, y: number, z: number]
 
@@ -99,6 +100,8 @@ export type Scene = {
     /** The point of the floor the pointer is over, which what is in the hand follows. */
     readonly over?: Cell
   } | null
+  /** The van has driven off with what was packed. */
+  readonly gone?: boolean
   /** Where pieces that have been put down on the apron wait, if not where they started. */
   readonly waiting?: Packed
   /** Squares to point out, such as where a hint would have a piece go. */
@@ -120,12 +123,20 @@ export type Depot = {
   /** What was broken goes back together. */
   readonly mend: () => void
   readonly marlow: (move: string) => void
+  /** Marlow `t` of the way from where he stands to beside a piece that waits there. */
+  readonly stride: (pose: Pose, t: number) => void
+  /** A piece let go of where it cannot be, `t` of the way from hitting what is there to lying where it started. */
+  readonly fling: (id: string, from: Pose, to: Pose, heft: Heft, on: 'piece' | 'cab', t: number) => void
+  /** The van and its load `t` of the way out of the picture. */
+  readonly drive: (packed: Packed, t: number) => void
   readonly step: (dt: number) => void
   readonly spots: () => readonly Spot[]
   /** Where each piece on the apron waits. */
   readonly homes: () => Packed
 }
 
+/** A van: the whole depot it stands in, the part that drives, and its shutter. */
+type Van = { readonly all: Block; readonly truck: Block; readonly shutter: ReturnType<Room['model']> }
 /** A piece: all of it, its model, and the tag that floats over it with how high that is. */
 type Cargo = { readonly all: Block; readonly body: Pick<ReturnType<Room['model']>, 'pose'>; readonly lift: (y: number) => void }
 type Moving = { readonly move: Move; t: number; back: boolean; landed: (() => void) | undefined }
@@ -138,8 +149,8 @@ export function openDepot(room: Room): Depot {
   let steep = 1
   // A block cannot be thrown away, so what has been made is kept and shown again: a van for each floor and its stops, and a
   // block for each piece of cargo. The same room then holds no more however many jobs are played in it.
-  const vans = new Map<string, { readonly all: Block; readonly shutter: ReturnType<Room['model']> }>()
-  let van: { readonly all: Block; readonly shutter: ReturnType<Room['model']> } | null = null
+  const vans = new Map<string, Van>()
+  let van: Van | null = null
   const cargo = new Map<string, Cargo>()
   const pieces = new Map<string, Cargo>()
   /** Where each waits as things are now. */
@@ -189,6 +200,7 @@ export function openDepot(room: Room): Depot {
 
   const make = (next: Job, deep: number) => {
     const all = room.group()
+    const truck = room.group(all)
     const { columns, rows } = next
     const livery = liveryOf(next)
     /** A piece of the van, in this job's colours. */
@@ -197,15 +209,15 @@ export function openDepot(room: Room): Depot {
     const zs = Array.from({ length: rows }, (_, r) => r - (rows - 1) / 2)
     xs.forEach((x, c) => {
       zs.forEach((z, r) =>
-        kit(all, ['van-floor', 'van-floor-b', 'van-floor-c'][(c + 2 * r) % 3]!, [x, 0, z], 0, on => {
+        kit(truck, ['van-floor', 'van-floor-b', 'van-floor-c'][(c + 2 * r) % 3]!, [x, 0, z], 0, on => {
           shape('box', { on, colour: (c + r) % 2 ? '#c08a52' : '#b17a44', at: [0, -0.04, 0], size: [0.98, 0.08, 0.98] })
         }),
       )
       const arch = c === columns - 1 ? '-arch' : ''
-      body(all, `van-wall-far${arch || (c === 0 ? '-blanket' : '')}`, [x, 0, -rows / 2], 0, on => {
+      body(truck, `van-wall-far${arch || (c === 0 ? '-blanket' : '')}`, [x, 0, -rows / 2], 0, on => {
         shape('box', { on, colour: '#e9dcc0', at: [0, 0.75, -0.05], size: [1, 1.5, 0.1] })
       })
-      body(all, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
+      body(truck, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
         shape('box', { on, colour: '#24636a', at: [0, -0.2, 0.05], size: [1, 0.5, 0.08] })
       })
       for (let r = 0; r < deep; r += 1)
@@ -213,16 +225,16 @@ export function openDepot(room: Room): Depot {
           shape('box', { on, colour: '#a9a7a0', at: [0, -0.05, 0], size: [0.96, 0.08, 0.96] })
         })
     })
-    body(all, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
+    body(truck, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
       shape('box', { on, colour: '#24636a', at: [-0.75, 0.3, 0], size: [1.4, 1, rows + 0.2] })
       shape('box', { on, colour: '#e9dcc0', at: [-0.65, 0.95, 0], size: [1.2, 0.4, rows + 0.2] })
     })
-    const shutter = body(all, `van-shutter-${rows}`, [columns / 2, 0, 0], 0, on => {
+    const shutter = body(truck, `van-shutter-${rows}`, [columns / 2, 0, 0], 0, on => {
       for (const z of [-rows / 2 - 0.05, rows / 2 + 0.05])
         shape('box', { on, colour: '#e9dcc0', at: [0.1, 0.6, z], size: [0.12, 1.2, 0.1] })
     })
     for (const side of [1, -1])
-      body(all, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
+      body(truck, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
     for (let x = -columns; x <= columns + 1; x += 2)
@@ -235,7 +247,7 @@ export function openDepot(room: Room): Depot {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
       }),
     )
-    return { all, shutter }
+    return { all, truck, shutter }
   }
 
   const build = (next: Job) => {
@@ -246,7 +258,14 @@ export function openDepot(room: Room): Depot {
     van = vans.get(key) ?? make(next, deep)
     vans.set(key, van)
     van.all.visible(true)
-    marlow.place(next.columns / 2 + 0.4, ROAD, next.rows / 2 + 0.9)
+    van.truck.place(0, 0, 0)
+    home()
+  }
+
+  /** Where Marlow stands when nothing has him elsewhere. */
+  const post = (job: Job): Place => [job.columns / 2 + 1.3, ROAD, job.rows / 2 + 0.9]
+  const home = () => {
+    marlow.place(...post(job!))
     marlow.turn(-30)
   }
 
@@ -365,8 +384,10 @@ export function openDepot(room: Room): Depot {
           const off = (cell: Cell) => cell[1] < job!.rows && (!inside(job!, cell) || others.has(cell.join()))
           lit.push(...squares(piece, held.pose).map(cell => ({ cell, bad: off(cell) })))
         }
-      } else if (placed) stand(piece, placed, 0)
-      else stand(piece, home, 0)
+      } else if (placed) {
+        stand(piece, placed, 0)
+        if (scene.gone) pieces.get(piece.id)!.all.visible(false)
+      } else stand(piece, home, 0)
     }
     squaresLit.forEach(({ good, bad }, n) => {
       const one = lit[n]
@@ -413,6 +434,60 @@ export function openDepot(room: Room): Depot {
     marlow: clip => {
       move = { clip, t: 0 }
     },
+    stride: (pose, t) => {
+      const [x, y, z] = post(job!)
+      const [px, pz] = middle(job!, [pose.x, pose.z])
+      // Beside it, on the side he comes from.
+      const [tx, tz] = [px + 1, pz]
+      marlow.place(x + (tx - x) * t, y * (1 - t), z + (tz - z) * t)
+      marlow.turn(t < 1 ? (Math.atan2(tx - x, tz - z) * 180) / Math.PI : -90)
+      if (t === 0) home()
+    },
+    fling: (id, from, to, heft, on, t) => {
+      const piece = job!.pieces.find(one => one.id === id)!
+      const one = pieces.get(id)!
+      still(one)
+      const [start, end] = [stance(piece, from), stance(piece, to)]
+      const hit = on === 'cab' ? 1.15 : 0.55
+      // Down on to what is there, then off it and back to where it started.
+      const fall = Math.min(1, t / 0.25)
+      const u = Math.max(0, (t - 0.25) / 0.75)
+      // What is heavy lies where it crashed before it is dragged off; the rest is away at once.
+      const gone = heft === 'heavy' ? Math.max(0, (u - 0.45) / 0.55) : u
+      const [ax, az] = middle(job!, start.at)
+      const [bx, bz] = middle(job!, end.at)
+      const fade = 1 - u
+      let y = t < 0.25 ? HELD + (hit - HELD) * fall * fall : hit * (1 - gone)
+      let [spin, tilt, roll] = [-(start.turn + (end.turn - start.turn) * gone), 0, 0]
+      if (heft === 'light') {
+        y += 1.3 * Math.abs(Math.sin(u * 3 * Math.PI)) * fade
+        spin += 720 * u
+        tilt = 30 * Math.sin(u * 6 * Math.PI) * fade
+      } else if (heft === 'medium') {
+        roll = 360 * u
+        // It turns about its foot, so is lifted by as much as that would sink it.
+        y += 0.6 * Math.abs(Math.sin(u * 2 * Math.PI))
+      } else if (t >= 0.25) {
+        const shaking = Math.max(0, 1 - u / 0.45)
+        roll = 22 * (1 - gone) + 6 * Math.sin(u * 60) * shaking
+        tilt = -12 * (1 - gone)
+      }
+      one.all.place(ax + (bx - ax) * gone, t === 1 ? 0 : y, az + (bz - az) * gone)
+      one.all.turn(spin, t === 1 ? 0 : tilt, t === 1 ? 0 : roll)
+      one.all.visible(true)
+    },
+    drive: (packed, t) => {
+      // Off the way it faces, which in the world is +x.
+      const off = t * (job!.columns + 12)
+      van!.truck.place(off, 0, 0)
+      for (const piece of job!.pieces) {
+        const pose = packed[piece.id]
+        if (!pose) continue
+        stand(piece, pose, 0)
+        const [x, z] = middle(job!, stance(piece, pose).at)
+        pieces.get(piece.id)!.all.place(x + off, 0, z)
+      }
+    },
     step: dt => {
       const now = room.shape()
       if (job && now !== shaped) {
@@ -455,8 +530,8 @@ export function openDepot(room: Room): Depot {
         const deep = new Set(squares(piece, pose).map(c => c[1])).size
         out.push([`piece-${piece.id}`, [x, 0.2, z], [across - 0.1, (deep - 0.1) * steep]])
       }
-      const [mx, mz] = [job.columns / 2 + 0.4, job.rows / 2 + 0.9]
-      out.push(['marlow', [mx, 0.3, mz], [0.7, 1.2]])
+      const [mx, , mz] = post(job)
+      out.push(['marlow', [mx, 0.3, mz], [0.9, 1.4]])
       return out
     },
     homes: () => homesNow,

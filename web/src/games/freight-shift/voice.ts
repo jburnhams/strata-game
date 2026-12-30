@@ -2,7 +2,22 @@
 import { chapterLines } from '../../chapters'
 import { CHAPTERS } from './chapters'
 import { LESSON } from './lesson'
-import { ALL_IN, CALLED, firstStop, goes, inTheWay, LOOK, NO_ROOM, PLACES, phrases, RIGHT, stuck, waiting } from './words'
+import {
+  ALL_IN,
+  CALLED,
+  firstStop,
+  goes,
+  GRUMBLES,
+  inTheWay,
+  LOOK,
+  MISHAPS,
+  NO_ROOM,
+  PLACES,
+  phrases,
+  RIGHT,
+  stuck,
+  waiting,
+} from './words'
 
 const cargo = Object.keys(CALLED)
 const places = Object.keys(PLACES)
@@ -12,4 +27,13 @@ export const PARTS = [
   ...cargo.flatMap(one => [waiting(one), inTheWay(one), goes(one), ...places.map(place => stuck(one, place))]),
 ]
 
-export const LINES = [...chapterLines(CHAPTERS), ...Object.values(LESSON), ALL_IN, NO_ROOM, LOOK, ...RIGHT].flatMap(phrases)
+export const LINES = [
+  ...chapterLines(CHAPTERS),
+  ...Object.values(LESSON),
+  ALL_IN,
+  NO_ROOM,
+  LOOK,
+  ...RIGHT,
+  ...GRUMBLES,
+  ...MISHAPS,
+].flatMap(phrases)

@@ -51,7 +51,13 @@ function box(piece: Piece, turn: number) {
 }
 
 /** Whether a point of the floor is the van's, not the apron's. */
-export const onVan = (job: Job, [x, z]: Cell) => x > -1 && x < job.columns && z > -1 && z < job.rows - 0.5
+export const onVan = (job: Job, [x, z]: Cell) => x >= -0.7 && x < job.columns && z > -1 && z < job.rows - 0.5
+
+/** Whether a point is on the cab, which is no place for anything. */
+export const onCab = (job: Job, [x, z]: Cell) => x < -0.7 && x > -2.4 && z > -1 && z < job.rows - 0.5
+
+/** Where Marlow stands, which nothing is put down on. */
+export const marlowsSquare = (job: Job): Cell => [-1.8, job.rows + 0.4]
 
 const within = (value: number, low: number, high: number) => Math.min(Math.max(value, low), Math.max(low, high)) + 0 // no -0
 

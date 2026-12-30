@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Freight Shift reacts)
+
+**One big green Dispatch; bad drops bounce, roll or crash; the van drives off or Marlow complains.** Asked: only the one button, an animation for success or failure, funny physics by weight for what is dropped on another thing or the cab, and Marlow always in view to react and help.
+
+- `FreightShiftView.tsx`: Turn, To the apron and Undo are gone (double press, a press on the apron, and `r`, `a` for keys). A clash or the cab throws the thing off; Dispatch with something left brings Marlow over to complain.
+- `depot.ts`: `fling`, `drive`, `stride`; Marlow stands further off, where nothing is put down.
+- `weights.ts`: how a thing takes a fall. `words.ts`: what Marlow says. `lesson.ts`: Pip teaches the double press.
+
 ## 2026-12-30 (Freight Shift is handled by pointing)
 
 **A thing is picked up by pressing anywhere on it, follows the pointer and is put down with a press.** Asked: a lot easier to click, carried higher with where it would land lit, a drop animation, anywhere on the apron, double click to turn.
