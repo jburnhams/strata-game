@@ -640,6 +640,7 @@ describe('the island', () => {
   it('moves the sea and what is on it round the island, unless less motion is asked for', async () => {
     vi.stubGlobal('document', { baseURI: 'http://localhost/', querySelector: () => null })
     const app = await createApp({ headless: true, clock: createManualClock(), logLevel: 'error' })
+    vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('Etch is not reachable.'))
     const scene = openBlockScene(app, () => undefined)
     const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
     const where = () => app.world.findAllByName('group').map(group => group.transform.localPosition.x)
@@ -656,6 +657,7 @@ describe('the island', () => {
     clock.mockReturnValue(20_000)
     still.show(waiting(LEVELS[0]!))
     expect(where()).toEqual(rest)
+    await Promise.resolve()
     app.dispose()
     clock.mockRestore()
     vi.unstubAllGlobals()

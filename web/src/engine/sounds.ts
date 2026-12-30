@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { etchFetch } from './etch-fetch'
 
 export type PlaySound<Name extends string> = (name: Name, loud?: number, pitch?: number) => void
 export type SoundSource = string | (() => Promise<readonly string[]>)
@@ -17,7 +18,7 @@ export function openSounds<Name extends string>(urls: Readonly<Record<Name, Soun
   const loaded = new Map<string, AudioBuffer[]>()
   const last = new Map<string, number>()
   const loadOne = async (name: string, url: string) => {
-    const answer = await fetch(url)
+    const answer = await etchFetch(url)
     if (!answer.ok) return
     const buffer = await context.decodeAudioData(await answer.arrayBuffer())
     const list = loaded.get(name)

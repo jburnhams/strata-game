@@ -2,6 +2,7 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vite-plus/test'
 import '@testing-library/jest-dom/vitest'
 import { installLayoutShims } from 'strata-react/testing'
+import { resetEtchFetch } from '../../src/api'
 import { unlisted } from '../../src/speech/unlisted'
 import { resetMock, server } from './server'
 
@@ -35,6 +36,7 @@ afterEach(() => {
   cleanup()
   server.resetHandlers()
   resetMock()
+  resetEtchFetch()
   document.documentElement.classList.remove('dark')
   // Every line a game said here has its clip: one that has not is added to the game's `lines`.
   const missed = [...unlisted]

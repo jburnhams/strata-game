@@ -141,6 +141,25 @@
     "title": "Bell",
     "type": "object"
    },
+   "BundleRequest": {
+    "description": "Request body for bulk asset bundle endpoints.",
+    "properties": {
+     "paths": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "title": "Paths",
+      "type": "array"
+     }
+    },
+    "required": [
+     "paths"
+    ],
+    "title": "BundleRequest",
+    "type": "object"
+   },
    "CakeOrder": {
     "properties": {
      "begun": {
@@ -4818,6 +4837,45 @@
      }
     },
     "summary": "Get Card Video"
+   }
+  },
+  "/api/etch/v1/bundle": {
+   "post": {
+    "operationId": "proxy_etch_bundle_api_etch_v1_bundle_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BundleRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/x-strata-bundle": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Proxy Etch Bundle"
    }
   },
   "/api/etch/v1/canopy.png": {

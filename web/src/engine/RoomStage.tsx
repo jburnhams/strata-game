@@ -1,6 +1,7 @@
 import { physics } from '@ignifx/physics'
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { IgnifxStage } from 'strata-react/game'
+import { etchFetch } from './etch-fetch'
 import { havokWasmUrl } from './physics-3d'
 import { openRoom, type Room, type RoomOptions, roomRendering } from './room'
 
@@ -33,6 +34,7 @@ export function RoomStage({ label, room, first = [], loading, onOpen, onFrame, w
       label={label}
       extensions={extensions}
       settings={settings}
+      fetch={etchFetch}
       webgpuAvailable={webgpuAvailable}
       className={className}
       overlay={share !== null && loading?.(share)}
