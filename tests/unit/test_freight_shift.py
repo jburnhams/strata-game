@@ -75,16 +75,22 @@ def test_the_levels_made_by_hand_can_all_be_done_and_are_the_ones_the_game_has()
     assert list(freight_shift_levels.CHAPTERS) == list(freight_shift.CHAPTERS)
 
 
-# The first five chapters: the most things on the apron, and the fewest and most to be turned.
-GENTLE = {"both_in": (2, 0, 0), "fuller": (3, 0, 0), "turn": (2, 1, 1), "busy": (4, 1, 1), "spins": (4, 2, 4)}
+# The first five chapters: the fewest and most things on the apron, and the fewest and most to be turned.
+GENTLE = {
+    "both_in": (2, 2, 0, 0),
+    "fuller": (3, 3, 0, 0),
+    "turn": (2, 2, 1, 1),
+    "busy": (3, 4, 1, 1),
+    "spins": (2, 4, 2, 4),
+}
 
 
 def test_the_first_chapters_get_harder_a_step_at_a_time():
     assert list(CHAPTERS)[: len(GENTLE)] == list(GENTLE)
-    for chapter, (things, fewest, most) in GENTLE.items():
+    for chapter, (least, things, fewest, most) in GENTLE.items():
         made = [make(LADDER.index(recipe) + 1, seed) for recipe in CHAPTERS[chapter] for seed in SEEDS]
         for job in [*freight_shift_levels.CHAPTERS[chapter], *made]:
-            assert len(job.pieces) <= things, job
+            assert least <= len(job.pieces) <= things, job
             assert fewest <= (turns_needed(job) or 0) <= most, job
             if chapter == "both_in":  # always room to spare
                 assert sum(len(one.cells) for one in job.pieces) < job.columns * job.rows, job

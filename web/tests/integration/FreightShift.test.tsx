@@ -545,7 +545,7 @@ describe('Pip’s first van', () => {
 
   it('has the second piece turned where the job allows it, even in a first van with squares to spare', () => {
     const job = LEVELS[0]!
-    expect(planFor(job)![job.pieces[1]!.id]!.turn).not.toBe(job.pieces[1]!.turn)
+    expect(planFor(job)![job.pieces[1]!.id]!.turn % 2).not.toBe(job.pieces[1]!.turn % 2) // a half turn would look the same
   })
 
   it('asks for no turn where none is needed, and teaches nothing where the load cannot go in', () => {

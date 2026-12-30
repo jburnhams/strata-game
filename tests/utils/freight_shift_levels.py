@@ -45,7 +45,7 @@ CHAPTERS: dict[str, tuple[Job, ...]] = {
     ),
     "spins": (
         job("Both benches", (3, 2), ("long-bench", 1), ("bench", 1), ("crate", 0)),
-        job("Rug and two sofas", (4, 2), ("rolled-rug", 1), ("sofa", 1), ("wardrobe", 1), ("crate", 0)),
+        job("Rug, sofa and wardrobe", (4, 2), ("rolled-rug", 1), ("sofa", 1), ("wardrobe", 1), ("crate", 0)),
         job("Both of them", (3, 2), ("long-bench", 1), ("sofa", 1)),
         job("The canoe the wrong way", (4, 2), ("canoe", 1), ("long-bench", 1), ("harp", 0)),
     ),
