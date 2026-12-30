@@ -22,7 +22,8 @@ export type LampOptions = {
   readonly strength: number
   /** Metres to where its light ends. */
   readonly reach?: number
-  /** Shines in a cone this wide, in degrees, towards a point, and casts shadows. Without it the light goes everywhere. */
+  /** Shines in a cone this wide, in degrees, towards a point, and casts shadows unless told not to. Without it the
+   * light goes everywhere. */
   readonly cone?: { readonly degrees: number; readonly towards: Place; readonly shadows?: boolean }
 }
 
