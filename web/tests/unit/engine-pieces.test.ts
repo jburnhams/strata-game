@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createActs } from '../../src/engine/acts'
-import { blurred } from '../../src/engine/blur'
+import { bent, blurred, graded } from '../../src/engine/blur'
 
 describe('a blurred picture', () => {
   const picture = (width: number, height: number, at: (x: number, y: number) => number) =>
@@ -74,5 +74,57 @@ describe('acts', () => {
     acts.play([{ seconds: 0.1, end: () => acts.play([act('new', did)], () => undefined) }, act('old', did)], () => undefined)
     acts.step(0.2)
     expect(did).toEqual(['new starts'])
+  })
+})
+
+describe('a blur wider than the picture', () => {
+  it('goes on with the edges', () => {
+    expect([...blurred([9, 90, 200, 255], 1, 1, 3)].slice(0, 3)).toEqual([9, 90, 200])
+  })
+})
+
+describe('blur that grows with distance', () => {
+  const [width, height] = [16, 8]
+  /** Stripes of black and white, two dots wide, grey from column `from` on. */
+  const photo = (from: number) =>
+    Uint8Array.from({ length: width * height * 4 }, (_, i) => {
+      const x = Math.floor(i / 4) % width
+      return x >= from ? 120 : x % 4 < 2 ? 0 : 255
+    })
+
+  it('gives what the further lens sees past its own blur, and the rest the further one', () => {
+    const out = graded([photo(width), photo(8)], width, height, [0, 0])
+    expect(out[(4 * width + 2) * 4]).toBe(255) // the same to both
+    expect(out[(4 * width + 12) * 4]).toBe(0) // only the near lens saw these stripes
+    expect(out[(4 * width + 14) * 4]).toBe(255)
+  })
+
+  it('blurs the further away, and hides as much as it is told', () => {
+    const out = graded([photo(width), photo(8)], width, height, [0, 2], 0.5)
+    expect(out[3]).toBe(128)
+    expect(out[(4 * width + 2) * 4]).toBeLessThan(255)
+  })
+})
+
+describe('thick glass', () => {
+  const [width, height] = [41, 3]
+  const ramp = () => Uint8Array.from({ length: width * height * 4 }, (_, i) => (Math.floor(i / 4) % width) * 6)
+
+  it('draws what is behind it larger in the middle, squeezed at the sides, and leaves what is outside the box', () => {
+    const out = ramp()
+    bent(out, width, height, [10, 1, 30, 2])
+    const at = (x: number, y: number) => out[(y * width + x) * 4]!
+    expect(at(20, 1)).toBe(120) // the very middle stays
+    expect(at(24, 1)).toBeLessThan(144)
+    expect(at(24, 1)).toBeGreaterThan(120)
+    expect(at(29, 1)).toBeGreaterThan(29 * 6) // drawn in from further out
+    expect(at(9, 1)).toBe(54)
+    expect(at(24, 0)).toBe(144)
+  })
+
+  it('may run off the picture', () => {
+    const out = ramp()
+    bent(out, width, height, [-10, -10, 60, 20])
+    expect(out).toHaveLength(width * height * 4)
   })
 })

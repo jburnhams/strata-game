@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-30 (Freight Shift reacts)
 
+**Subtler, graded depth of field, and a thicker glass jug.** Asked: the blur far more subtle and realistic; picked "blur grows with distance" from samples; thicker walls and slightly more distorting glass for the jug.
+
+- `web/src/engine/blur.ts`: **new** `graded` (blur by depth band) and `bent` (thick glass); `blurred` looks its curves up, which makes it far quicker.
+- `web/src/engine/room.ts`: three photos of one moment at 480x270 in place of one at 384x216, each lens starting further back; **new** `pane`.
+- `web/src/games/potion-shop/shop.ts`: the jug has thick walls with a bright edge and a rim, and bends what is behind it.
+- `web/tests/`: updated and new tests for the above. `docs/overview.md`: how the blur works.
+
 **One big green Dispatch; bad drops bounce, roll or crash; the van drives off or Marlow complains.** Asked: only the one button, an animation for success or failure, funny physics by weight for what is dropped on another thing or the cab, and Marlow always in view to react and help.
 
 - `FreightShiftView.tsx`: Turn, To the apron and Undo are gone (double press, a press on the apron, and `r`, `a` for keys). A clash or the cab throws the thing off; Dispatch with something left brings Marlow over to complain.

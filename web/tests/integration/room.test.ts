@@ -115,9 +115,9 @@ describe('what is far off', () => {
   const SHARP: View = { ...NEAR, sharpTo: 5 }
   /** Has photographs come out grey, with one white dot in the middle. */
   const film = () => {
-    const [width, height] = [384, 216]
+    const [width, height] = [480, 270]
     const data = new Uint8Array(width * height * 4).fill(100)
-    data.fill(255, (108 * width + 192) * 4, (108 * width + 193) * 4)
+    data.fill(255, (135 * width + 240) * 4, (135 * width + 241) * 4)
     const dispose = vi.fn()
     const read = vi.fn(() => Promise.resolve({ width, height, data }))
     const { renderer } = app.app
@@ -150,7 +150,7 @@ describe('what is far off', () => {
     expect(shot.mock.calls[0]![0].near).toBeCloseTo(5.02) // it sees nothing near
     expect(hung(room)).toBe(5)
     const { x, y } = hanging(room).transform.localScale
-    expect(x / -y).toBeCloseTo(384 / 216)
+    expect(x / -y).toBeCloseTo(480 / 270)
     picture(app.app, 400, 400) // the window changes shape
     await step(0.3)
     expect(-hanging(room).transform.localScale.y).toBeLessThan(-y) // and there is no more to reach at the sides
@@ -160,8 +160,25 @@ describe('what is far off', () => {
     room.look({ ...SHARP })
     await step(0.3)
     expect(hung(room)).toBe(5)
-    expect(made).toHaveBeenCalledTimes(1)
+    expect(made).toHaveBeenCalledTimes(3) // one film for each depth, kept
     expect(dispose).not.toHaveBeenCalled()
+  })
+
+  it('takes each depth at the same moment, further back each time, and again when a pane of glass goes', async () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 16 })
+    const room = await open()
+    picture(app.app, 800, 400)
+    const { shot, read } = film()
+    const remove = room.pane([0, 0, 0], 1.5, 2)
+    room.look(SHARP)
+    await step(0.05)
+    expect(shot.mock.calls.map(([lens]) => lens.near)).toEqual([expect.closeTo(5.02), expect.closeTo(5.52), expect.closeTo(6.42)])
+    expect(read).toHaveBeenCalledTimes(3)
+    await step(1)
+    shot.mockClear()
+    remove()
+    await step(0.5)
+    expect(shot).toHaveBeenCalled() // so that what was behind it is straight again
   })
 
   it('is not drawn at all once its photograph hangs there, and is taken again only when something there has changed', async () => {
@@ -187,18 +204,18 @@ describe('what is far off', () => {
     lamp.shine(1.01) // a flicker
     expect(await more()).toBe(0)
     lamp.shine(0.5)
-    expect(await more()).toBe(2)
+    expect(await more()).toBe(6)
     thing.push([0, 4, 0])
-    expect(await more()).toBeGreaterThan(2)
+    expect(await more()).toBeGreaterThan(6)
     await step(1.5)
     expect(await more()).toBe(0)
     lamp.remove()
     expect(await more()).toBeGreaterThan(0)
     fakePen()
     const board = room.board([1, 1], [8, 8], on => on.fillText('one', 0, 0)) // something new
-    expect(await more()).toBe(2)
+    expect(await more()).toBe(6)
     board.redraw()
-    expect(await more()).toBe(2)
+    expect(await more()).toBe(6)
     room.look(FAR)
     expect(lens.far).toBe(200)
   }, 20_000) // some five hundred pictures and twenty photographs, one by one
@@ -240,11 +257,11 @@ describe('what is far off', () => {
     room.look(SHARP)
     await step(1)
     let develop!: (data: Uint8Array<ArrayBuffer>) => void
-    read.mockReturnValueOnce(new Promise(resolve => (develop = data => resolve({ width: 384, height: 216, data }))))
+    read.mockReturnValueOnce(new Promise(resolve => (develop = data => resolve({ width: 480, height: 270, data }))))
     room.look({ ...SHARP })
     await step(0.2)
     room.look(FAR) // before the photograph is ready
-    develop(new Uint8Array(384 * 216 * 4).fill(255))
+    develop(new Uint8Array(480 * 270 * 4).fill(255))
     await step(0.1)
     expect(hung(room)).toBe(-1)
   })
@@ -254,17 +271,17 @@ describe('what is far off', () => {
     const room = await open()
     picture(app.app, 800, 400)
     const { shot, read, made, dispose } = film()
-    read.mockResolvedValueOnce({ width: 384, height: 216, data: new Uint8Array(384 * 216 * 4) })
+    read.mockResolvedValueOnce({ width: 480, height: 270, data: new Uint8Array(480 * 270 * 4) })
     room.look(SHARP)
     await step(0.5)
-    expect(dispose).toHaveBeenCalledTimes(1)
-    expect(made).toHaveBeenCalledTimes(2)
+    expect(dispose).toHaveBeenCalledTimes(3)
+    expect(made).toHaveBeenCalledTimes(6)
     expect(hung(room)).toBe(5)
     shot.mockClear()
     shot.mockRejectedValue(new Error('no pictures here'))
     room.look({ ...SHARP })
     await step(2)
-    expect(shot).toHaveBeenCalledTimes(5)
+    expect(shot).toHaveBeenCalledTimes(15) // five tries
     expect(hung(room)).toBe(-1)
   })
 })
