@@ -1,11 +1,11 @@
-// What this game uses from Etch beside the shared bakery. It makes nothing of its own: the customers, the goat and the
-// sounds are the Potion Shop's, and a model or sound that is not approved there is left out.
+// What this game uses from Etch beside the shared bakery: its own cake pieces, shared customer models, and sounds from Potion
+// Shop, Bakery, and Badger cues. A model or sound that is not approved there is left out.
 import { etchBestSoundUrl, etchModelUrl } from '../../api'
 
-export const GOAT = etchModelUrl('goat shopper', 'standing')
+export const GOAT = etchModelUrl('goat', 'shopper')
 /** Who leads the mice in: the hedgehog, or with a box for the cake to fit, the penguin. */
-export const HEDGEHOG = etchModelUrl('hedgehog shopper', 'standing')
-export const PENGUIN = etchModelUrl('penguin shopper', 'standing')
+export const HEDGEHOG = etchModelUrl('hedgehog', 'shopper')
+export const PENGUIN = etchModelUrl('penguin', 'shopper')
 /** The game's own pieces (learning-research games/cube-cakes/bakery). They face +z, so the scene turns them to the viewer. */
 const OWN = 'cube cakes'
 const PIECES = ['mouse', 'lever-wide', 'lever-deep', 'handle', 'bread-shelf'] as const
@@ -43,11 +43,19 @@ export const shopUrls = () => [
   ]),
 ]
 
-const SOUNDS = { lever: 'ratchet', pop: 'bounce', bell: 'bell', thud: 'thud', tap: 'tap', gasp: 'gasp' } as const
+const SOUNDS = {
+  lever: ['potion shop', 'ratchet'],
+  pop: ['potion shop', 'bounce'],
+  bell: ['bakery', 'bell'],
+  thud: ['potion shop', 'thud'],
+  tap: ['potion shop', 'tap'],
+  gasp: ['potion shop', 'gasp'],
+  giggle: ['badger', 'giggle'],
+} as const satisfies Readonly<Record<string, readonly [concept: string, action: string]>>
 export type SoundName = keyof typeof SOUNDS
 
 export const soundUrls = () =>
-  Object.fromEntries(Object.entries(SOUNDS).map(([name, action]) => [name, etchBestSoundUrl('potion shop', action)])) as Record<
+  Object.fromEntries(Object.entries(SOUNDS).map(([name, [concept, action]]) => [name, etchBestSoundUrl(concept, action)])) as Record<
     SoundName,
     string
   >

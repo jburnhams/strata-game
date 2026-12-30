@@ -1288,6 +1288,7 @@ class _Ware(_Piece):
     id: str | None = None
     label: str | None = None
     concept: str = "bread"
+    kind: str = ""
     shape: Literal["fork", "mug", "bottle", "loaf", "box"] = "loaf"
     on: str
     at: Vec3
@@ -1364,7 +1365,7 @@ def _shop_items(
                 colour=ware.colour,
                 shape=ware.shape if "shape" in ware.model_fields_set else default_shape,
                 asset=ware.asset(),
-                asset_hint=ware.hint(colour=ware.colour),
+                asset_hint=ware.hint(colour=ware.colour if ware.kind in {"bottle", "book"} else ""),
             )
         )
     return items

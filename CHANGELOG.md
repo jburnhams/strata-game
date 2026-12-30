@@ -2,6 +2,28 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Polished shared Corner Bakery and Bramble's Potion Shop)
+
+**Upgraded shared animal rigs, props, and sound cues across Corner Bakery and Bramble's Potion Shop.** Every game sharing
+the two rooms (Cube Cakes, standalone Potion Shop, Turn the Day, and Market World) picks up the upgraded `variant=shopper`
+36-move cast, richer Bakery furnishings, and counter props.
+
+- `src/strata_game/bakery.json`, `web/src/bakery/index.ts`: add Etch `cube cakes:bread-shelf` to `bakery_shelf`, stock all
+  three tiers (`0.60`, `1.14`, `1.62`) including `shortcake` and `walnut cake`, add `flour sack`, `cooling rack`, and counter
+  `bell`, switch Batch to `etchModelUrl('badger', 'shopper')`, and add warm wainscoting/baseboard trim and a framed back
+  window (returning `{ windowPane }` for Turn the Day's pre-dawn glow).
+- `src/strata_game/potion_shop.json`, `web/src/potion-shop/index.ts`: add `jar` and `ladle` counter props (`kind: "prop"`),
+  switch `customerUrl(who)` to `etchModelUrl(who, 'shopper')`, and return hanging `lanterns` from `furnish()`.
+- `src/strata_game/world.py`, `web/src/mocks/worldFixtures.json`, `tests/unit/test_world.py`: only forward `colour` hints for
+  recolourable Potion Shop wares (`kind in {"bottle", "book"}`) so Bakery Etch models return HTTP 200 instead of HTTP 400 in
+  Market World; regenerate `worldFixtures.json` using the agreed `world` glossary names.
+- `web/src/games/cube-cakes/{assets.ts,CubeCakesView.tsx}`: switch `GOAT`/`HEDGEHOG`/`PENGUIN` to `variant=shopper`, wire
+  Batch's `knead`/`count_rows`/`nudge`/`cheer` moves and `bakery:bell`/`badger:giggle` sounds.
+- `web/src/games/potion-shop/{assets.ts,shop.ts,PotionShopView.tsx}`: skip `kind === 'prop'` in `stock()` so standalone
+  interactive jars/ladle are not duplicated, wire Bramble's `wave`/`stir` moves and `potion shop:stir`/`toad:giggle` cues.
+- `web/publish.json`, `web/tests/integration/TurnTheDay.test.tsx`: regenerate `publish.json` and update Turn the Day's
+  shopper URL spies for `variant=shopper`.
+
 ## 2026-12-29 (The agreed world words in the code)
 
 **Market World and Turn the Day use the `world` glossary's names.** Asked: "use the new names". Only names change: the world served is the same thing for thing, checked by renaming the old web fixtures and comparing.

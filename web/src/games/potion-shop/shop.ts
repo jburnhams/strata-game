@@ -209,6 +209,7 @@ export function stock(): { wares: readonly Ware[]; cactuses: readonly Place[] } 
   const placing = { at: [0, 0, 0] as const, turned: true }
   for (const ware of POTION_SHOP.wares) {
     const at = placeInShop(placing, ware.at)
+    if (ware.kind === 'prop') continue
     if (ware.kind === 'cactus') cactuses.push(at)
     else
       wares.push({
@@ -386,6 +387,8 @@ export function openShop(room: Room, sound: Sounds): Shop {
   const { group: bramble, toad } = buildBramble(room, WIDE.bramble)
   let talking = false
   let toadAt = 0
+  let toadClip: 'idle' | 'talk' | 'stir' | 'wave' = 'idle'
+  let toadLeft = 0
 
   let stove: StoveView | null = null
   let layout = WIDE
@@ -440,6 +443,9 @@ export function openShop(room: Room, sound: Sounds): Shop {
       })
       customer?.remove()
       customer = buildCustomer(room, order.customer)
+      toadClip = 'wave'
+      toadLeft = 1.6
+      toadAt = 0
     },
     look: (view, seconds = 0) => {
       looking = view
@@ -452,6 +458,9 @@ export function openShop(room: Room, sound: Sounds): Shop {
     breathe: who => stove?.breathe(who, puffs, layout[who]),
     dip: () => {
       dipping = 0
+      toadClip = 'stir'
+      toadLeft = 1.6
+      toadAt = 0
     },
     bramble: {
       talk: on => {
@@ -479,8 +488,13 @@ export function openShop(room: Room, sound: Sounds): Shop {
       clock += dt
       if (room.shape() !== shape) arrange()
       puffs.step(dt)
-      toadAt = (toadAt + dt / SECONDS[talking ? 'talk' : 'idle']) % 1
-      toad.pose(talking ? 'talk' : 'idle', toadAt)
+      if (toadLeft > 0) {
+        toadLeft = Math.max(0, toadLeft - dt)
+        if (toadLeft === 0) toadClip = 'idle'
+      }
+      const bramblePose = talking ? 'talk' : toadClip
+      toadAt = (toadAt + dt / (bramblePose === 'idle' ? 4 : bramblePose === 'talk' ? 2.5 : 1.6)) % 1
+      toad.pose(bramblePose, toadAt)
       dipping = Math.min(1, dipping + dt * 2.6)
       const dip = Math.sin(dipping * Math.PI)
       ladle.place(layout.ladle[0] + (JUG_AT[0] + 0.12 - layout.ladle[0]) * dip, layout.ladle[1] - 0.45 * dip, layout.ladle[2] + 0.08 * dip)

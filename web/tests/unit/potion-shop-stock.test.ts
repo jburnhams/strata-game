@@ -17,6 +17,11 @@ describe('what stands on the Potion Shop shelves', () => {
     }
   })
 
+  it('excludes decorative counter props from interactive wares', () => {
+    expect(wares).toHaveLength(22)
+    expect(wares.every(ware => ware.shape.startsWith('bottle-') || ware.shape.startsWith('book-'))).toBe(true)
+  })
+
   it('shows every colour and material', () => {
     const colours = new Set(wares.map(ware => ware.colour))
     const materials = new Set(wares.map(ware => ware.material))

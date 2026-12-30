@@ -479,8 +479,9 @@ describe('Turn the Day', () => {
         },
         model: (url: string, opts: Parameters<typeof room.model>[1]) => {
           const madeModel = room.model(url, opts)
-          if (url.includes('toad%20shopper')) return { ...madeModel, pose: toadPose }
-          if (url.includes('penguin%20shopper')) return { ...madeModel, visible: visitorVisible, pose: visitorPose }
+          if (url.includes('/toad/') && url.includes('variant=shopper')) return { ...madeModel, pose: toadPose }
+          if (url.includes('/penguin/') && url.includes('variant=shopper'))
+            return { ...madeModel, visible: visitorVisible, pose: visitorPose }
           return madeModel
         },
       }
