@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { type Chapter, type ChapterLevel, current, type Standing, standings } from './progress'
 import { useKept } from './useKept'
 
-/** The map of chapters, one's splash screen, or its levels from the one with this id, or from the first not yet done. */
+/** The map of chapters, one's splash screen, or its levels: from the one with this id, else from the first, or with `resume`,
+ * which is how the game opens, from the first not yet done. */
 export type Page =
   | { readonly on: 'map'; readonly praise?: number }
-  | { readonly on: 'splash' | 'levels'; readonly chapter: number; readonly level?: string }
+  | { readonly on: 'splash' | 'levels'; readonly chapter: number; readonly level?: string; readonly resume?: boolean }
 
 export type BookState<L extends ChapterLevel = ChapterLevel> = {
   readonly chapters: readonly Chapter[]
@@ -43,7 +44,7 @@ export function useBook<L extends ChapterLevel>({ slug, chapters, levels, player
   if (!kept) return null
   const standing = standings(chapters, levels, kept)
   // It opens at the chapter to go on with, and the page then stays until it is turned.
-  if (!turned) setTurned({ page: { on: 'splash', chapter: current(chapters, standing, kept) }, turn: 0 })
+  if (!turned) setTurned({ page: { on: 'splash', chapter: current(chapters, standing, kept), resume: true }, turn: 0 })
   const now = turned ?? { page: { on: 'map' } as const, turn: 0 }
   const goTo = (page: Page) => {
     if (page.on === 'levels') change(before => ({ ...before, last: chapters[page.chapter]!.id }))

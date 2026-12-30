@@ -143,13 +143,27 @@ describe('Potion Shop', () => {
     await user.click(button(`Level 2, ${first[1]!.name}, done`)) // once more, for fun
     play(2)
     press('Pull the lever') // an empty jug
-    serve(first[1]!)
+    // Every one from there, done before or not.
+    for (const order of first.slice(1)) serve(order)
     expect(screen.getByRole('heading', { name: CHAPTERS[1]!.title })).toBeInTheDocument()
+
+    await user.click(button('Chapters'))
+    play(2)
+    await user.click(button(`Chapter 1, ${CHAPTERS[0]!.title}`))
+    await user.click(button('Let’s go!'))
+    play(2)
+    for (const order of first.slice(0, 2)) serve(order)
+    expect(status()).toBe(aloud(first[2]!))
   })
 
   it('goes on from a wrong order, and skips back to one that was left', async () => {
     const { user } = await enter('?player=2')
     await user.click(button('Chapters'))
+    await user.click(button(`Level 2, ${LEVELS[1]!.name}`))
+    play(2)
+    serve(LEVELS[1]!)
+    await user.click(button('Chapters'))
+    play(2)
     await user.click(button(`Level 4, ${LEVELS[3]!.name}`))
     play(2)
     press('Pour Wobble')
@@ -161,6 +175,8 @@ describe('Potion Shop', () => {
     play(PAST)
     play(3)
     expect(status()).toBe(aloud(LEVELS[0]!))
+    serve(LEVELS[0]!) // and, back for what was left, the second is passed over
+    expect(status()).toBe(aloud(LEVELS[2]!))
   })
 
   it('has surprise orders of a chapter, which go back to the map, and lets anything be mixed', async () => {

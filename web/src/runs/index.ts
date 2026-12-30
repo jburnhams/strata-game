@@ -1,5 +1,6 @@
 export { useFromFlashtap } from './flashtap'
 export { type Go, Round, type Turn } from './Round'
 export { RunRound } from './RunRound'
+export { after } from './after'
 export { useRun } from './useRun'
 export { usePlay } from './usePlay'

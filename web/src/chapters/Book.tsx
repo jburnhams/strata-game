@@ -26,7 +26,12 @@ export function Book<L extends ChapterLevel>({ book, doneWord, draw, picture, on
   const { chapter } = page
   if (page.on === 'splash')
     return (
-      <ChapterSplash chapter={chapters[chapter]!} at={chapter} muted={muted} onGo={() => book.goTo({ on: 'levels', chapter })}>
+      <ChapterSplash
+        chapter={chapters[chapter]!}
+        at={chapter}
+        muted={muted}
+        onGo={() => book.goTo({ on: 'levels', chapter, resume: page.resume })}
+      >
         {picture(chapter)}
       </ChapterSplash>
     )
@@ -36,6 +41,7 @@ export function Book<L extends ChapterLevel>({ book, doneWord, draw, picture, on
       levels={standing[chapter]!}
       done={done}
       from={page.level}
+      resume={page.resume}
       doneWord={doneWord}
       draw={(level, number, onTry) => draw(level, number, onTry, chapter)}
       onDone={book.finish}
@@ -49,6 +55,8 @@ type LevelsProps<L extends ChapterLevel> = {
   done: readonly string[]
   /** The level to start at, by its id. */
   from?: string
+  /** Start at the first not yet done, in place of the first. */
+  resume?: boolean
   doneWord: string
   draw: (level: L, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
   onDone: (level: string) => void
@@ -56,12 +64,12 @@ type LevelsProps<L extends ChapterLevel> = {
 }
 
 /** The levels of one chapter in a row. */
-function Levels<L extends ChapterLevel>({ levels, done, from, doneWord, draw, onDone, onLeave }: LevelsProps<L>) {
+function Levels<L extends ChapterLevel>({ levels, done, from, resume, doneWord, draw, onDone, onLeave }: LevelsProps<L>) {
   const [turns] = useState(() => levelsFrom(levels, done, from).map(level => ({ puzzle: level, tries: 0, done: done.includes(level.id) })))
   return (
     <Round
       turns={turns}
-      from={from}
+      from={from ?? (resume ? undefined : turns[0]?.puzzle.id)}
       doneWord={doneWord}
       draw={draw}
       onGo={go => {

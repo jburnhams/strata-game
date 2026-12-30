@@ -2,7 +2,7 @@
 // says which page is open and which puzzle is played, whether it was made by hand or came in a run from the server.
 import type { StorageBackend } from '@ignifx/core'
 import { useRef, useState } from 'react'
-import { usePlay, useRun } from '../runs'
+import { after, usePlay, useRun } from '../runs'
 import { type Chapter, type ChapterLevel, levelsFrom } from './progress'
 import { type BookState, useBook } from './useBook'
 
@@ -19,6 +19,8 @@ type Going<L> = {
   readonly turn: number
   readonly levels: readonly L[]
   readonly position: number
+  /** Shown only what is not yet done. */
+  readonly catchingUp: boolean
   readonly record: readonly { readonly tries: number; readonly done: boolean }[]
 }
 
@@ -37,9 +39,9 @@ export function useBookPlay<P extends object, L extends P & ChapterLevel>({ slug
   if (page?.on === 'levels' && going?.turn !== book!.turn) {
     const own = levelsFrom(book!.standing[page.chapter]!, book!.done, page.level)
     const record = own.map(level => ({ tries: 0, done: book!.done.includes(level.id) }))
-    // Someone coming back goes on from the first they have not done.
-    const first = own.findIndex((level, at) => (page.level ? level.id === page.level : !record[at]!.done))
-    going = { turn: book!.turn, levels: own, position: Math.max(0, first), record }
+    // Someone coming back to the game goes on from the first they have not done. A chapter gone to is played from its start.
+    const first = own.findIndex((level, at) => (page.level ? level.id === page.level : !page.resume || !record[at]!.done))
+    going = { turn: book!.turn, levels: own, position: Math.max(0, first), record, catchingUp: !page.level && !!page.resume }
     setState(going)
   }
   // A game answers seconds after the press that led to it, so it works from what is so then.
@@ -76,7 +78,8 @@ export function useBookPlay<P extends object, L extends P & ChapterLevel>({ slug
     retry: played.retry,
     unsaved: played.unsaved,
     /** From the splash screen to the levels. */
-    begin: () => (id === null ? book!.goTo({ on: 'levels', chapter: chapter! }) : setOpened(true)),
+    begin: () =>
+      id === null ? book!.goTo({ on: 'levels', chapter: chapter!, resume: page?.on === 'splash' && page.resume }) : setOpened(true),
     toMap,
     /** Surprise levels of a chapter, by its id. */
     surprise: startChapter,
@@ -88,7 +91,7 @@ export function useBookPlay<P extends object, L extends P & ChapterLevel>({ slug
       set({ ...going, record: going.record.with(going.position, { tries: before.tries + 1, done }) })
       if (done) book!.finish(going.levels[going.position]!.id)
     },
-    /** On to the next level that is not done, or to the map after the last. Answers false when a run for Flashtap is over:
+    /** On to the level that follows, or out of the chapter after the last. Answers false when a run for Flashtap is over:
      * there is no map then. */
     next: () => {
       const { going, book } = latest.current
@@ -97,10 +100,10 @@ export function useBookPlay<P extends object, L extends P & ChapterLevel>({ slug
         if (!flashtap) toMap()
         return !flashtap
       }
-      const later = going.record.findIndex(({ done }, at) => at > going.position && !done)
-      const position = later < 0 ? going.record.findIndex(({ done }) => !done) : later
+      const position = after(going.record, going.position, going.catchingUp)
       if (position < 0) book!.leave(chapter!, true)
-      else set({ ...going, position })
+      // Round to the start again is for what was passed over.
+      else set({ ...going, position, catchingUp: going.catchingUp || position <= going.position })
       return true
     },
   }

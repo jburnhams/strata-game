@@ -238,6 +238,17 @@ describe('Post Island', () => {
     expect(button('Chapter 17, Hop or step?')).toBeDisabled()
   })
 
+  it('opens at what is left to do, but plays a chapter picked on the map from its start', async () => {
+    has({ done: mainOf('start').slice(0, 2), last: 'start' })
+    const { user } = openApp('/games/post-island')
+    await begin(user)
+    await stage('Delivery 3, Round the corner')
+    await user.click(button('Chapters'))
+    await user.click(screen.getByRole('button', { name: /^Chapter 1, / }))
+    await begin(user)
+    await stage(`Delivery 1, ${LEVELS.find(level => level.id === mainOf('start')[0])!.name}`)
+  })
+
   it.each([
     ['start', true],
     ['detective', false],
@@ -245,17 +256,19 @@ describe('Post Island', () => {
     const own = LEVELS.filter(({ chapter }) => chapter === id)
     has({ done: own.map(level => level.id), last: id })
     const { user } = openApp('/games/post-island')
-    await visit(user, own[0]!.id)
+    // Its last, the bonus ones being after the others.
+    const last = [...own.filter(level => !level.bonus), ...own.filter(level => level.bonus)].at(-1)!
+    await visit(user, last.id)
     // The first chapter opens on building, and the last on reading.
     if (goesOn) {
-      for (const card of solve(own[0]!)!) key({ up: 'ArrowUp', right: 'ArrowRight' }[card as 'up']!)
+      for (const card of solve(last)!) await user.click(button(WORDS[card]!))
       await user.click(button('Go'))
     } else {
-      const at = Number(answerTo(own[0]!))
+      const at = Number(answerTo(last))
       await user.click(within(screen.getByRole('list', { name: 'Cards in order' })).getAllByRole('button')[at]!)
     }
     play(16)
-    expect(screen.getByRole('status')).toHaveTextContent(goesOn ? 'Delivered!' : 'You read it right!')
+    expect(screen.getByRole('status')).toHaveTextContent(goesOn ? 'Delivered!' : /You (read it right|took out the right card)!/)
     // Straight to the next chapter's splash screen, with no map on the way; only after the very last is there one.
     if (goesOn) expect(await screen.findByRole('heading', { name: 'So many parcels' }, SLOW)).toBeInTheDocument()
     else expect(await screen.findByText(/the very last chapter/, undefined, SLOW)).toBeInTheDocument()

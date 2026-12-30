@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { Button } from 'strata-react'
 import { FLOATING } from '../screens/immersive'
+import { after as following } from './after'
 import { useUnlessPressed } from './useUnlessPressed'
 
 /** A puzzle, and how it has gone so far. */
@@ -20,7 +21,7 @@ type RoundProps<P> = {
   draw: (puzzle: P, number: number, onTry: (done: boolean, helped?: boolean) => void) => ReactNode
   /** Told after each go until the puzzle is done. Playing a done one again is for fun. */
   onGo?: (go: Go) => void
-  /** Told when it would go on to the next puzzle and every one is done. */
+  /** Told when there is nothing to go on to and every puzzle is done. */
   onEnd?: () => void
   /** Where Next goes from the last one. Without it there is no Next there. */
   onPast?: () => void
@@ -42,15 +43,18 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
       turns.findIndex(({ puzzle, done }) => (from ? puzzle.id === from : !done)),
     ),
   )
+  // Not for someone who asked for a puzzle by its id, or has pressed Back.
+  const [catchingUp, setCatchingUp] = useState(!from)
   const { puzzle } = turns[position]!
   const last = position === turns.length - 1
   const [leaving, setLeaving] = useState(false)
   const goOn = useEffectEvent(() => {
     setLeaving(false)
-    const later = record.findIndex(({ done }, at) => at > position && !done)
-    const next = later < 0 ? record.findIndex(({ done }) => !done) : later
-    if (next < 0) onEnd?.()
-    else setPosition(next)
+    const next = following(record, position, catchingUp)
+    if (next < 0) return onEnd?.()
+    // Round to the start again, for what was passed over.
+    if (next <= position) setCatchingUp(true)
+    setPosition(next)
   })
   useEffect(() => {
     if (!leaving) return
@@ -80,7 +84,15 @@ export function Round<P extends { readonly id: string }>({ turns, doneWord, draw
           </span>
           <span className="sr-only">{`${record.filter(({ done }) => done).length} of ${turns.length} ${doneWord}`}</span>
         </p>
-        <Button size="sm" variant="outline" disabled={position === 0} onClick={() => setPosition(position - 1)}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={position === 0}
+          onClick={() => {
+            setCatchingUp(false)
+            setPosition(position - 1)
+          }}
+        >
           <ChevronLeft aria-hidden />
           <span className="sr-only">Back</span>
         </Button>
