@@ -17,6 +17,10 @@ const SOUNDS = {
   rabbitYawn: ['rabbit', 'yawn'],
   goatCheer: ['goat', 'cheer'],
   goatYawn: ['goat', 'yawn'],
+  penguinCheer: ['penguin', 'cheer'],
+  frogGiggle: ['frog', 'giggle'],
+  dragonCheer: ['dragon', 'cheer'],
+  dragonYawn: ['dragon', 'yawn'],
 } as const satisfies Readonly<Record<string, readonly [concept: string, action: string]>>
 
 export type SoundName = keyof typeof SOUNDS

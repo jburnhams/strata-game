@@ -236,6 +236,63 @@ describe('Turn the Day rules parity with Python', () => {
     const clashMarket = tellDay({ ...d, bells: [marketBell.bells[0]!, d.bells[1]!] }, [485, 485], TURN_THE_DAY_TOWN)
     expect(clashMarket.sample(0).headline).toBe('The market opens: tumbling carrots everywhere!')
 
+    const bandBell: Day = {
+      ...d,
+      bells: [{ job: 'The band practises', says: 'b', answer: 660, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(bandBell, [660], TURN_THE_DAY_TOWN).sample(0).headline).toBe('The band practises: Percy leads a grand brass tune!')
+    expect(tellDay(bandBell, [660], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('penguinCheer')
+    expect(tellDay(bandBell, [540], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The band practises: too early — Percy yawns alone on the deck!',
+    )
+    expect(tellDay(bandBell, [780], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The band practises: Duck and Hedgehog are waiting while Percy naps!',
+    )
+    // Wrong half works in both AM->PM (+720) and PM->AM (-720) directions.
+    expect(tellDay(bandBell, [1380], TURN_THE_DAY_TOWN).sample(0).beat.stage).toMatchObject({ placeId: 'bandstand', mode: 'wrong_half' })
+    expect(tellDay(bandBell, [1380], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The band practises: wrong half of the day — everyone yawns in tempo!',
+    )
+    const pmBandBell: Day = {
+      ...d,
+      bells: [{ job: 'The band practises', says: 'b', answer: 870, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(pmBandBell, [150], TURN_THE_DAY_TOWN).sample(0).beat.stage).toMatchObject({ placeId: 'bandstand', mode: 'wrong_half' })
+    expect(tellDay(pmBandBell, [150], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('miss')
+    const clashBand = tellDay({ ...d, bells: [bandBell.bells[0]!, d.bells[1]!] }, [690, 690], TURN_THE_DAY_TOWN)
+    expect(clashBand.sample(0).headline).toBe('The band practises: Kip booted a football right through the band!')
+    expect(clashBand.cuesIn(0, 4.8)).toContain('frogGiggle')
+
+    const trainBell: Day = {
+      ...d,
+      bells: [{ job: 'The train goes', says: 't', answer: 840, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(trainBell, [840], TURN_THE_DAY_TOWN).sample(0).headline).toBe('The train goes: all aboard with Cinder right on time!')
+    expect(tellDay(trainBell, [840], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('dragonCheer')
+    expect(tellDay(trainBell, [600], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The train goes: the platform is empty, so Cinder lets out a smoky yawn!',
+    )
+    expect(tellDay(trainBell, [600], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('dragonYawn')
+    expect(tellDay(trainBell, [960], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The train goes: hurry, Rusty and Edd just missed the whistle!',
+    )
+    expect(tellDay(trainBell, [120], TURN_THE_DAY_TOWN).sample(0).beat.stage).toMatchObject({ placeId: 'station', mode: 'wrong_half' })
+    expect(tellDay(trainBell, [120], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The train goes: wrong half of the day — sleepy passengers on the platform!',
+    )
+    expect(tellDay(trainBell, [120], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('miss')
+    const earlyTrainBell: Day = {
+      ...d,
+      bells: [{ job: 'The train goes', says: 't', answer: 385, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(earlyTrainBell, [1105], TURN_THE_DAY_TOWN).sample(0).beat.stage).toMatchObject({
+      placeId: 'station',
+      mode: 'wrong_half',
+    })
+    const clashTrain = tellDay({ ...d, bells: [trainBell.bells[0]!, d.bells[1]!] }, [900, 900], TURN_THE_DAY_TOWN)
+    expect(clashTrain.sample(0).headline).toBe('The train goes: buffers banging — hold the signal!')
+    expect(clashTrain.cuesIn(0, 4.8)).toContain('miss')
+
     const freeStory = tellDay(d, [420, 420, 420, 420, 420], TURN_THE_DAY_TOWN, true)
     expect(freeStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
     expect(freeStory.sample(5.0).headline).toContain('ding dong!')
@@ -248,6 +305,10 @@ describe('Turn the Day rules parity with Python', () => {
     expect(soundUrls().lever).toContain('/api/etch/v1/sounds/best.wav')
     expect(soundUrls().rabbitCheer).toContain('name=rabbit&action=cheer')
     expect(soundUrls().goatYawn).toContain('name=goat&action=yawn')
+    expect(soundUrls().penguinCheer).toContain('name=penguin&action=cheer')
+    expect(soundUrls().frogGiggle).toContain('name=frog&action=giggle')
+    expect(soundUrls().dragonCheer).toContain('name=dragon&action=cheer')
+    expect(soundUrls().dragonYawn).toContain('name=dragon&action=yawn')
     playBellNote('C4', true)
     playBellNote('C4', false)
 
