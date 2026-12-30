@@ -17,10 +17,9 @@ describe('a room with a lens', () => {
     app.step(0.1)
     expect(lens.focus).toHaveBeenLastCalledWith(4)
     room.look({ from: [0, 0, -8], at: [0, 0, 0], fov: 40 }, 1)
-    app.step(0.5)
-    const [between] = lens.focus.mock.lastCall as [number]
-    expect(between).toBeGreaterThan(4)
-    expect(between).toBeLessThan(8)
+    // A quarter of the way in time is well under a quarter of the way there, as the camera eases off.
+    app.step(0.25)
+    expect(lens.focus.mock.lastCall?.[0]).toBeCloseTo(4.625, 2)
     app.step(1)
     expect(lens.focus).toHaveBeenLastCalledWith(8)
   })

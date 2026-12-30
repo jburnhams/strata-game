@@ -31,8 +31,8 @@ beforeEach(() => {
   graph = { _tasks: [{ name: 'scene' }, present] }
   vi.mocked(lite.getFrameGraph).mockReturnValue(graph as never)
   vi.mocked(lite.createRenderTarget).mockReturnValue({ _colorTexture: 'lensed', _width: 4, _height: 3 } as never)
-  vi.mocked(lite.createGeometryRendererTask).mockReturnValue({ _preload: () => Promise.resolve() } as never)
-  vi.mocked(lite.createDepthOfFieldPostProcessTask).mockReturnValue(dof as never)
+  vi.mocked(lite.createGeometryRendererTask).mockReturnValue({ name: 'depth', _preload: () => Promise.resolve() } as never)
+  vi.mocked(lite.createDepthOfFieldPostProcessTask).mockReturnValue(Object.assign(dof, { name: 'blur' }) as never)
 })
 
 describe('the lens', () => {
@@ -66,8 +66,8 @@ describe('the lens', () => {
     graph._tasks.push({ name: 'a finish' })
     expect(graph._tasks.map(task => (task as { name?: string }).name)).toEqual([
       'scene',
-      undefined,
-      undefined,
+      'depth',
+      'blur',
       'strata:lens-back',
       'ignifx:present',
       'a finish',
@@ -96,7 +96,10 @@ describe('the lens', () => {
 
   it('leaves the picture sharp, and says so, when the distance pass will not load', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    vi.mocked(lite.createGeometryRendererTask).mockReturnValue({ _preload: () => Promise.reject(new Error('no shader')) } as never)
+    vi.mocked(lite.createGeometryRendererTask).mockReturnValue({
+      name: 'depth',
+      _preload: () => Promise.reject(new Error('no shader')),
+    } as never)
     const lens = openLens(app(engine), 2)
     await settle()
     lens.focus(3)
