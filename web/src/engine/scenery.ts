@@ -23,7 +23,7 @@ export type LampOptions = {
   /** Metres to where its light ends. */
   readonly reach?: number
   /** Shines in a cone this wide, in degrees, towards a point, and casts shadows. Without it the light goes everywhere. */
-  readonly cone?: { readonly degrees: number; readonly towards: Place }
+  readonly cone?: { readonly degrees: number; readonly towards: Place; readonly shadows?: boolean }
 }
 
 export type Lamp = {
@@ -148,7 +148,7 @@ export function createScenery(app: App, scene: BlockScene, hooks: SceneryHooks =
       if (cone) {
         entity.transform.lookAt({ x: cone.towards[0], y: cone.towards[1], z: cone.towards[2] })
         light.spotAngle = cone.degrees
-        light.shadows.enabled = !lowSpec()
+        light.shadows.enabled = cone.shadows !== false && !lowSpec()
       }
       hooks.onLampAdd?.(light)
       return {

@@ -93,8 +93,8 @@ export const ROOM: RoomOptions = {
 
 /** The electric lamps: the two on the wall shine down on the van, and the two on posts over the yard. Across, up and out. */
 const LAMPS = [
-  { at: [-2.4, 2.3, -1.2], towards: [-0.8, 0, 0.3], strength: 55 },
-  { at: [2.4, 2.3, -1.2], towards: [0.8, 0, 0.3], strength: 55 },
+  { at: [-2.4, 1.9, -1.55], towards: [-0.8, 0, 0.3], strength: 55 },
+  { at: [2.4, 1.9, -1.55], towards: [0.8, 0, 0.3], strength: 55 },
   { at: [-3.9, 2.6, 4.2], towards: [-0.5, 0, 2.6], strength: 100 },
   { at: [3.9, 2.6, 4.2], towards: [0.5, 0, 2.6], strength: 100 },
 ] as const
@@ -182,7 +182,15 @@ export function openDepot(room: Room): Depot {
     },
   })
   let move = { clip: 'idle', t: 0 }
-  for (const { at, towards, strength } of LAMPS) room.lamp({ at, colour: '#ffc27a', strength, reach: 11, cone: { degrees: 105, towards } })
+  // Only those on the wall cast shadows: each shadow draws the yard again.
+  const lamps = LAMPS.map(({ at, towards, strength }, n) =>
+    room.lamp({ at, colour: '#ffc27a', strength, reach: 11, cone: { degrees: 105, towards, shadows: n < 2 } }),
+  )
+  /** Where lamp `n` hangs for a van this many squares across: those on the wall go back with it. */
+  const hung = (n: number, rows: number): Place => {
+    const [x, y, z] = LAMPS[n]!.at
+    return [x, y, n < 2 ? -(rows / 2 + 0.55) : z]
+  }
 
   /** How near the viewer the load on the apron comes. */
   const reach = (job: Job) => Math.max(...job.pieces.flatMap(piece => squares(piece, waitingAt[piece.id]!).map(([, z]) => z + 1)))
@@ -267,8 +275,8 @@ export function openDepot(room: Room): Depot {
           instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.3, 0], size: [0.65, 0.6, 0.65] }),
         })
     }
-    for (const [n, { at }] of LAMPS.entries()) {
-      const [x, y, z] = at
+    for (let n = 0; n < LAMPS.length; n += 1) {
+      const [x, y, z] = hung(n, rows)
       const post = n > 1
       if (post) shape('post', { on: all, colour: '#232a30', at: [x, (y + ROAD) / 2, z - 0.15], size: [0.12, y - ROAD, 0.12] })
       shape('box', { on: all, colour: '#232a30', at: [x, y + 0.12, z - 0.1], size: [0.55, 0.14, 0.4] })
@@ -291,6 +299,7 @@ export function openDepot(room: Room): Depot {
     vans.set(key, van)
     van.all.visible(true)
     van.truck.place(0, 0, 0)
+    lamps.forEach((lamp, n) => lamp.place(...hung(n, next.rows)))
     home()
   }
 
