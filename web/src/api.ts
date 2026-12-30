@@ -75,6 +75,15 @@ export const filed = (path: string) => {
 export const served = (path: string) => (STATIC ? bundled(filed(path)) : api.url(path))
 
 export const etchBaseUrl = () => api.url('/api/etch')
+let resetEtchFetchImpl: (() => void) | null = null
+/** Registers the bulk Etch fetcher's cache-clearing callback without importing `strata-react/game` eagerly. */
+export const registerEtchFetchReset = (fn: () => void): void => {
+  resetEtchFetchImpl = fn
+}
+/** Clears cached bulk Etch asset entries and fallback state (for tests and reloads). */
+export const resetEtchFetch = (): void => {
+  resetEtchFetchImpl?.()
+}
 // Unprefixed mount path for `createTaxonomyApi`; `taxonomyBaseUrl()` applies `appBase()` for raw `fetch`.
 export const TAXONOMY_MOUNT = '/api/taxonomy'
 export const taxonomyBaseUrl = () => api.url(TAXONOMY_MOUNT)

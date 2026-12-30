@@ -212,10 +212,19 @@ describe('Potion Shop', () => {
   it('shows its picture and how far it has got until the shop is there to be seen', async () => {
     let release!: () => void
     const held = new Promise<void>(resolve => (release = resolve))
+    const { BUNDLE_MEDIA_TYPE, packBundle } = await import('strata-react/game')
+    const { mockBundleEntry } = await import('../../src/mocks/handlers')
     server.use(
-      http.get('*/api/etch/v1/models/potion*', async () => {
-        await held
-        return new HttpResponse(null, { status: 404 })
+      http.post('*/api/etch/v1/bundle', async ({ request }) => {
+        const { paths = [] } = (await request.json()) as { paths?: string[] }
+        if (paths.some(p => p.includes('/models/potion'))) await held
+        const encoder = new TextEncoder()
+        const entries = paths.map(path =>
+          path.includes('/models/potion')
+            ? { path, status: 404, contentType: 'application/json', body: encoder.encode('{"detail":"missing"}') }
+            : mockBundleEntry(path),
+        )
+        return new HttpResponse(packBundle(entries), { headers: { 'Content-Type': BUNDLE_MEDIA_TYPE } })
       }),
     )
     const opened = openApp('/games/potion-shop')
@@ -225,7 +234,8 @@ describe('Potion Shop', () => {
     )
     const bar = () => Number(screen.getByRole('meter', { name: 'Loading' }).getAttribute('aria-valuenow'))
     await screen.findByRole('region', { name: 'Potion Shop' }, SLOW)
-    await waitFor(() => expect(bar()).toBeGreaterThan(5), SLOW) // the engine and the two animals, while the shop is held
+    // Bulk loading coalesces the initial models into one bundle POST, so while held only the engine step has completed.
+    await waitFor(() => expect(bar()).toBeGreaterThan(0), SLOW)
     expect(bar()).toBeLessThan(50)
     release()
     fireEvent.error(screen.getByRole('img', { name: 'Potion Shop' }))

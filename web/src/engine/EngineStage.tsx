@@ -1,6 +1,7 @@
 import { type BlockScene, type BlockSceneOptions, openBlockScene } from './block-scene'
 import { IgnifxStage } from 'strata-react/game'
 import { useRef, useState } from 'react'
+import { etchFetch } from './etch-fetch'
 import { rendering } from './quality'
 
 export type EngineStageProps = {
@@ -26,6 +27,7 @@ export function EngineStage({ label, onOpen, onFrame, sceneOptions, webgpuAvaila
     <IgnifxStage
       label={label}
       settings={settings}
+      fetch={etchFetch}
       webgpuAvailable={webgpuAvailable}
       // A cartoon's colours are a little richer than life.
       className={[className, sceneOptions?.cartoon && 'saturate-[1.25] contrast-[1.05]'].filter(Boolean).join(' ')}

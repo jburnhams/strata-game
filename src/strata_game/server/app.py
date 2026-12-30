@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from strata_python import web
+from strata_python.bundle import BUNDLE_MEDIA_TYPE, BundleRequest
 from strata_python.db.web import DbSession, add_database
 from strata_python.svg import strip_svg_background
 
@@ -346,6 +347,14 @@ def create_app() -> FastAPI:
     def proxy_etch_sound_actions(family: str = "") -> Response:
         params = [("family", family)] if family else []
         return etch_proxy.fetch_upstream("/api/v1/sound-actions", params)
+
+    @app.post(
+        "/api/etch/v1/bundle",
+        response_class=Response,
+        responses={200: {"content": {BUNDLE_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def proxy_etch_bundle(body: BundleRequest) -> Response:
+        return etch_proxy.post_upstream_bundle(body.paths)
 
     @app.get("/api/etch/v1/pictures")
     def proxy_etch_pictures(

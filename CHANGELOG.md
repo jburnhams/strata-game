@@ -2,6 +2,25 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Bulk Etch asset loading)
+
+**Coalesces concurrent read-only Etch asset requests into batched binary `POST /api/etch/v1/bundle` calls.** Cold scene
+loads previously blasted dozens of individual model/sound GETs at once, risking Etch DB pool exhaustion.
+
+- `pyproject.toml`, `uv.lock`, `web/package.json`, `web/package-lock.json`: bumped `strata-python[db]>=1.15.0,<2` and
+  `strata-react@^3.25.0`.
+- `src/strata_game/etch_proxy.py`, `src/strata_game/server/app.py`: added `validate_bundle_paths`,
+  `post_upstream_bundle` (normalizing legacy `.png` picture suffixes and default `look`/`format`/`background` with path
+  remapping only when rewritten), and `POST /api/etch/v1/bundle`.
+- `web/src/api.ts`, `web/src/engine/etch-fetch.ts` (**new**), `web/tests/utils/setup.ts`: exported shared `etchFetch`
+  (`createBulkEtchFetch` when not static, kept out of `api.ts` so test setup never imports `@ignifx/core` eagerly) and
+  `resetEtchFetch()` (called in `afterEach`).
+- `web/src/engine/{RoomStage,EngineStage,WorldStage,PhysicsStage3D}.tsx`, `web/src/engine/sounds.ts`,
+  `web/src/static/preload.ts`: wired bulk Etch loading across all stages, sound preloading, and asset preloading.
+- `web/src/mocks/handlers.ts`, `web/tests/integration/PotionShop.test.tsx`, `web/tests/unit/etch-fetch.test.ts`,
+  `tests/unit/test_bundle_proxy.py`: added bundle MSW mock, unit tests, and updated loading-bar interception;
+  regenerated `web/openapi.json` and `web/src/api.generated.ts`.
+
 ## 2026-12-30 (Turn the Day Bandstand and Station stages)
 
 **Rolled out the `PlaceStage` kit to Bandstand (Percy & Kip) and Station (Cinder).** Both places now act out all six
