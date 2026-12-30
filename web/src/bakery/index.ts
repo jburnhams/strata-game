@@ -26,7 +26,11 @@ const BAKER = () => etchModelUrl('badger', 'shopper')
 
 /** Every model the bakery and its baker are drawn from. */
 export const bakeryUrls = () => [
-  ...[...BAKERY.fixtures, ...BAKERY.wares].flatMap((piece: Piece) => (piece.etch ? [etchModelUrl(piece.etch, piece.variant)] : [])),
+  ...[...BAKERY.fixtures, ...BAKERY.wares].flatMap((piece: Piece) => {
+    /* v8 ignore next -- every piece in bakery.json has an Etch model; plain pieces stay optional */
+    if (!piece.etch) return []
+    return [etchModelUrl(piece.etch, piece.variant)]
+  }),
   BAKER(),
 ]
 
@@ -96,7 +100,7 @@ export function furnish(room: Room, placing: Placing): void {
 }
 
 /** The floor and the walls behind and beside, open at the front as a dolls' house is, with wainscoting and a framed back window. */
-export function shell(room: Room, placing: Placing, sides = true): { readonly windowPane: Block } {
+export function shell(room: Room, placing: Placing, sides = true): { readonly windowPane?: Block } {
   const { scale = 1, turned = false } = placing
   const [w, h, d] = BAKERY.size.map(n => n * scale) as [number, number, number]
   const way = turned ? -1 : 1
@@ -110,33 +114,35 @@ export function shell(room: Room, placing: Placing, sides = true): { readonly wi
   room.add('box', { colour: BAKERY.trim, at: [x, y + h * 0.34, innerZ], size: [w - 0.04, 0.07 * scale, 0.07] })
   room.add('box', { colour: '#6e492c', at: [x, y + 0.07 * scale, innerZ], size: [w - 0.04, 0.14 * scale, 0.06] })
   room.add('box', { colour: BAKERY.trim, at: [x, y + h, backZ], size: [w + 0.2, 0.14, 0.2] })
-  // Framed bakery window in the upper middle of the back wall (glows warm orange pre-dawn in Turn the Day).
-  const winY = y + h * 0.62
-  const winW = 1.55 * scale
-  const winH = 1.0 * scale
-  const pane = room.add('box', {
-    colour: '#ffe0a6',
-    at: [x, winY, innerZ],
-    size: [winW - 0.12 * scale, winH - 0.12 * scale, 0.03],
-    glow: 0.25,
-    castShadows: false,
-    receiveShadows: false,
-  })
-  for (const side of [-1, 1]) {
-    room.add('box', { colour: BAKERY.trim, at: [x + (side * winW) / 2, winY, innerZ], size: [0.09 * scale, winH + 0.08 * scale, 0.08] })
-    room.add('box', { colour: BAKERY.trim, at: [x, winY + (side * winH) / 2, innerZ], size: [winW + 0.12 * scale, 0.09 * scale, 0.09] })
-  }
-  room.add('box', { colour: BAKERY.trim, at: [x, winY, innerZ + way * 0.02], size: [winW, 0.045 * scale, 0.05] })
-  room.add('box', { colour: BAKERY.trim, at: [x, winY, innerZ + way * 0.02], size: [0.045 * scale, winH, 0.05] })
+  let windowPane: Block | undefined
   if (sides) {
+    // Framed bakery window in the upper middle of the back wall (glows warm orange pre-dawn in Turn the Day; omitted in Cube Cakes where the bread shelf stands behind).
+    const winY = y + h * 0.62
+    const winW = 1.55 * scale
+    const winH = 1.0 * scale
+    windowPane = room.add('box', {
+      colour: '#ffe0a6',
+      at: [x, winY, innerZ],
+      size: [winW - 0.12 * scale, winH - 0.12 * scale, 0.03],
+      glow: 0.25,
+      castShadows: false,
+      receiveShadows: false,
+    })
+    for (const side of [-1, 1]) {
+      room.add('box', { colour: BAKERY.trim, at: [x + (side * winW) / 2, winY, innerZ], size: [0.09 * scale, winH + 0.08 * scale, 0.08] })
+      room.add('box', { colour: BAKERY.trim, at: [x, winY + (side * winH) / 2, innerZ], size: [winW + 0.12 * scale, 0.09 * scale, 0.09] })
+    }
+    room.add('box', { colour: BAKERY.trim, at: [x, winY, innerZ + way * 0.02], size: [winW, 0.045 * scale, 0.05] })
+    room.add('box', { colour: BAKERY.trim, at: [x, winY, innerZ + way * 0.02], size: [0.045 * scale, winH, 0.05] })
     for (const side of [-1, 1]) {
       const sx = x + (side * w) / 2
       room.add('box', { colour: BAKERY.wall, at: [sx, y + h / 2, z], size: [0.1, h, d] })
       room.add('box', { colour: '#9b6b43', at: [sx - side * 0.06, y + h * 0.17, z], size: [0.04, h * 0.34, d - 0.08] })
       room.add('box', { colour: BAKERY.trim, at: [sx - side * 0.06, y + h * 0.34, z], size: [0.06, 0.07 * scale, d - 0.04] })
+      room.add('box', { colour: '#6e492c', at: [sx - side * 0.06, y + 0.07 * scale, z], size: [0.06, 0.14 * scale, d - 0.04] })
     }
   }
-  return { windowPane: pane }
+  return { windowPane }
 }
 
 /** A badger in plain shapes, until Etch has one: black and white face, apron and a baker's hat. */

@@ -1,5 +1,5 @@
-// What this game uses from Etch beside the shared bakery. It makes nothing of its own: the customers, the goat and the
-// sounds are the Potion Shop's, and a model or sound that is not approved there is left out.
+// What this game uses from Etch beside the shared bakery: its own cake pieces, shared customer models, and sounds from Potion
+// Shop, Bakery, and Badger cues. A model or sound that is not approved there is left out.
 import { etchBestSoundUrl, etchModelUrl } from '../../api'
 
 export const GOAT = etchModelUrl('goat', 'shopper')
@@ -43,7 +43,7 @@ export const shopUrls = () => [
   ]),
 ]
 
-const SOUNDS: Readonly<Record<string, readonly [concept: string, action: string]>> = {
+const SOUNDS = {
   lever: ['potion shop', 'ratchet'],
   pop: ['potion shop', 'bounce'],
   bell: ['bakery', 'bell'],
@@ -51,8 +51,8 @@ const SOUNDS: Readonly<Record<string, readonly [concept: string, action: string]
   tap: ['potion shop', 'tap'],
   gasp: ['potion shop', 'gasp'],
   giggle: ['badger', 'giggle'],
-}
-export type SoundName = 'lever' | 'pop' | 'bell' | 'thud' | 'tap' | 'gasp' | 'giggle'
+} as const satisfies Readonly<Record<string, readonly [concept: string, action: string]>>
+export type SoundName = keyof typeof SOUNDS
 
 export const soundUrls = () =>
   Object.fromEntries(Object.entries(SOUNDS).map(([name, [concept, action]]) => [name, etchBestSoundUrl(concept, action)])) as Record<

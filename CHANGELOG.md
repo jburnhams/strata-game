@@ -8,7 +8,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 the two rooms (Cube Cakes, standalone Potion Shop, Turn the Day, and Market World) picks up the upgraded `variant=shopper`
 36-move cast, richer Bakery furnishings, and counter props.
 
-- `src/strata_game/bakery.json`, `web/src/bakery/index.ts`: add Etch `cube cakes:bread shelf` to `bakery_shelf`, stock all
+- `src/strata_game/bakery.json`, `web/src/bakery/index.ts`: add Etch `cube cakes:bread-shelf` to `bakery_shelf`, stock all
   three tiers (`0.60`, `1.14`, `1.62`) including `shortcake` and `walnut cake`, add `flour sack`, `cooling rack`, and counter
   `bell`, switch Batch to `etchModelUrl('badger', 'shopper')`, and add warm wainscoting/baseboard trim and a framed back
   window (returning `{ windowPane }` for Turn the Day's pre-dawn glow).

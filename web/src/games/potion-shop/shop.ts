@@ -444,7 +444,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
       customer?.remove()
       customer = buildCustomer(room, order.customer)
       toadClip = 'wave'
-      toadLeft = 1.4
+      toadLeft = 1.6
       toadAt = 0
     },
     look: (view, seconds = 0) => {
@@ -459,7 +459,7 @@ export function openShop(room: Room, sound: Sounds): Shop {
     dip: () => {
       dipping = 0
       toadClip = 'stir'
-      toadLeft = 1.2
+      toadLeft = 1.6
       toadAt = 0
     },
     bramble: {
