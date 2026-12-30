@@ -111,7 +111,8 @@ describe('the camera', () => {
   })
 })
 
-describe('what is far off', () => {
+// Each photograph is three films, blurred in JavaScript, which is slow with coverage on a busy runner.
+describe('what is far off', { timeout: 60_000 }, () => {
   const SHARP: View = { ...NEAR, sharpTo: 5 }
   /** Has photographs come out grey, with one white dot in the middle. */
   const film = () => {
@@ -243,7 +244,7 @@ describe('what is far off', () => {
     expect(await more()).toBe(6)
     room.look(FAR)
     expect(lens.far).toBe(200)
-  }, 20_000) // some five hundred pictures and twenty photographs, one by one
+  }) // some five hundred pictures and twenty photographs, one by one
 
   it('is taken out of the picture and its shadows while nothing there stirs', async () => {
     const room = await open()
