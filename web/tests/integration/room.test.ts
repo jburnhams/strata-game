@@ -4,6 +4,7 @@ import { Camera, MeshRenderer, PostProcessStack, type RenderTexture } from '@ign
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { http, HttpResponse } from 'msw'
 import { openPuffs, openRoom, type Room, type View } from '../../src/engine'
+import { roomRendering } from '../../src/engine/room'
 import { fakePen, openPhysicsApp, picture } from '../utils/room'
 import { server } from '../utils/server'
 
@@ -326,6 +327,22 @@ describe('the picture', () => {
     server.use(http.get('*/paint.post.wgsl', () => HttpResponse.text(paint)))
     const room = await open()
     await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.enabled).toBe(true))
+  })
+
+  it('has its evening look at dusk, and is drawn finer for it unless the device is weak', async () => {
+    const dusk = readFileSync(join(import.meta.dirname, '../../src/engine/dusk.post.wgsl'), 'utf8')
+    server.use(http.get('*/dusk.post.wgsl', () => HttpResponse.text(dusk)))
+    app = await openPhysicsApp()
+    const room = openRoom(app.app, () => undefined, { view: NEAR, finish: 'dusk' })
+    await app.app.start()
+    await vi.waitFor(() => expect(room.camera.getComponent(PostProcessStack)?.bloom.kernel).toBe(64))
+    expect(room.camera.getComponent(PostProcessStack)!.custom).toHaveLength(1)
+    vi.stubGlobal('navigator', { hardwareConcurrency: 8 })
+    expect(roomRendering({ finish: 'dusk' }).maxDevicePixelRatio).toBe(2)
+    expect(roomRendering({}).maxDevicePixelRatio).toBe(1.5)
+    vi.stubGlobal('navigator', { hardwareConcurrency: 2 })
+    expect(roomRendering({ finish: 'dusk' }).maxDevicePixelRatio).toBe(1.5)
+    vi.unstubAllGlobals()
   })
 
   it('passes sun direction, warmth, and night uniforms to the luminous finish', async () => {

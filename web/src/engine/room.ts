@@ -21,6 +21,7 @@ import duskUrl from './dusk.post.wgsl?url&no-inline'
 import icingUrl from './icing.post.wgsl?url&no-inline'
 import luminousUrl from './luminous.post.wgsl?url&no-inline'
 import paintUrl from './paint.post.wgsl?url&no-inline'
+import { rendering } from './quality'
 import { type Board, createScenery, type Lamp, type LampOptions } from './scenery'
 
 export type { Board, Lamp, LampOptions }
@@ -157,6 +158,9 @@ export type FinishLight = {
 
 /** What the canvas has to be opened with, since it cannot be changed after. */
 export const ROOM_FEATURES = { shadows: true, postProcessing: true }
+
+/** How a room is drawn on this device. One at dusk keeps every dot, so it is drawn finer. */
+export const roomRendering = (room: Pick<RoomOptions, 'finish'>) => rendering(ROOM_FEATURES, room.finish === 'dusk')
 
 /** Which of the engine's layers holds what is there to stop things but not a finger. */
 const CLEAR = 1

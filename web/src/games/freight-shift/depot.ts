@@ -264,15 +264,16 @@ export function openDepot(room: Room): Depot {
     // The yard's painted lines, what is stacked by the wall, and the lamps: a bulkhead on the wall and a post each side.
     for (const side of [-1, 1]) {
       shape('box', { on: all, colour: '#c99b2e', at: [side * (columns / 2 + 2.3), ROAD + 0.005, 3], size: [0.12, 0.02, 7] })
+      // Two side by side and one on top: a crate is 0.86 across and 0.8 high.
       for (const [dx, y, dz] of [
         [0, 0, 0],
-        [0.75, 0, 0.1],
-        [0.35, 0.6, 0],
+        [0.92, 0, 0.1],
+        [0.46, 0.8, 0.05],
       ] as const)
         room.model(thing('crate'), {
           on: all,
           at: [-side * (columns / 2 + 2.7 + dx), ROAD + y, -rows / 2 - 0.2 + dz],
-          instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.3, 0], size: [0.65, 0.6, 0.65] }),
+          instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
         })
     }
     for (let n = 0; n < LAMPS.length; n += 1) {
