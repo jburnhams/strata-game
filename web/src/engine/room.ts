@@ -165,8 +165,8 @@ const REACHED = LayerMask.everything().without(CLEAR)
  * a sharp picture. */
 // SAMPLES ONLY. Each band is [metres behind the sharp distance, blur in dots of the photo].
 const SAMPLES = {
-  off: { wide: 960, tall: 540, bands: [[0, 10]], colour: 1, light: 1 },
-  now: { wide: 960, tall: 540, bands: [[0, 10]], colour: 1, light: 1 },
+  off: { wide: 384, tall: 216, bands: [[0, 4]], colour: 1, light: 1 },
+  now: { wide: 384, tall: 216, bands: [[0, 4]], colour: 1, light: 1 },
   gentle: { wide: 960, tall: 540, bands: [[0, 2]], colour: 1, light: 1 },
   graded: {
     wide: 960,
@@ -413,7 +413,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         for (let c = 0; c < 3; c += 1) pixels[i + c] = pixels[i + c]! * (1 - m) + near[i + c]! * m
       }
     }
-    for (let i = 0; i < pixels.length; i += 4) {
+    for (let i = 0; SAMPLE.colour !== 1 && i < pixels.length; i += 4) {
       const grey = 0.21 * pixels[i]! + 0.72 * pixels[i + 1]! + 0.07 * pixels[i + 2]!
       for (let c = 0; c < 3; c += 1) pixels[i + c] = (grey + (pixels[i + c]! - grey) * SAMPLE.colour) * SAMPLE.light
     }
