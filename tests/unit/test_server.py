@@ -274,6 +274,65 @@ def test_etch_proxy_forwards_reads_and_maps_errors(client: TestClient, monkeypat
     assert closed is True
 
 
+def test_etch_proxy_forwards_normalize_and_max_texture(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    seen: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "model/gltf-binary")
+            self.send_header("Cache-Control", "public, max-age=300")
+            self.end_headers()
+            self.wfile.write(b"glTF")
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        monkeypatch.setenv("GAME_ETCH_URL", f"http://127.0.0.1:{httpd.server_address[1]}")
+
+        by_name = client.get(
+            "/api/etch/v1/models/chair/model.glb",
+            params={"normalize": "true", "max_texture": 256},
+        )
+        assert (by_name.status_code, by_name.content, by_name.headers["cache-control"]) == (
+            200,
+            b"glTF",
+            "public, max-age=300",
+        )
+        assert seen[-1] == "/api/v1/models/chair/model.glb?normalize=true&max_texture=256"
+
+        by_id = client.get(
+            "/api/etch/v1/instances/7/model.glb",
+            params={"normalize": "true", "max_texture": 512},
+        )
+        assert (by_id.status_code, by_id.content, by_id.headers["cache-control"]) == (
+            200,
+            b"glTF",
+            "public, max-age=300",
+        )
+        assert seen[-1] == "/api/v1/instances/7/model.glb?normalize=true&max_texture=512"
+
+        plain_name = client.get("/api/etch/v1/models/chair/model.glb")
+        assert plain_name.status_code == 200
+        assert seen[-1] == "/api/v1/models/chair/model.glb"
+
+        plain_id = client.get("/api/etch/v1/instances/7/model.glb")
+        assert plain_id.status_code == 200
+        assert seen[-1] == "/api/v1/instances/7/model.glb"
+
+        for bad in (32, 4096):
+            assert client.get("/api/etch/v1/models/chair/model.glb", params={"max_texture": bad}).status_code == 422
+            assert client.get("/api/etch/v1/instances/7/model.glb", params={"max_texture": bad}).status_code == 422
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def test_etch_proxy_rejects_oversized_responses(monkeypatch: pytest.MonkeyPatch):
     import email.message
     import io
@@ -592,6 +651,10 @@ def test_a_card_picture_comes_from_the_apps_folder_and_nothing_else_does(client:
     cards.mkdir(parents=True)
     (cards / "post-island.jpg").write_bytes(b"picture")
     (cards.parent / "private.jpg").write_bytes(b"private")
+    (cards / "post-island.mp4").write_bytes(b"loop")
+    loop = client.get("/api/cards/post-island.mp4")
+    assert (loop.content, loop.headers["content-type"]) == (b"loop", "video/mp4")
+    assert client.get("/api/cards/potion-shop.mp4").status_code == 404
     card = client.get("/api/cards/post-island.jpg")
     assert (card.content, card.headers["content-type"]) == (b"picture", "image/jpeg")
     for slug in ("potion-shop", "..%2Fprivate", "Post%20Island", "a" * 300):

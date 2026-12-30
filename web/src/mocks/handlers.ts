@@ -17,6 +17,7 @@ import {
   THEATRE_MODEL_META_FIXTURES,
 } from './taxonomyFixtures'
 import worldFixtures from './worldFixtures.json'
+import turnTheDaySlice from '../town/turn-the-day-slice.json'
 
 type StoredRecord = { kind: 'json'; json: string; bytes_base64: null } | { kind: 'bytes'; json: null; bytes_base64: string }
 
@@ -62,6 +63,7 @@ export const paths = {
   speech: '/api/speech',
   speechClip: '/api/speech/:clip.wav',
   card: '/api/cards/:slug.jpg',
+  cardVideo: '/api/cards/:slug.mp4',
   etchPictureMeta: '/api/etch/v1/pictures/:name/meta',
   etchPicture: '/api/etch/v1/pictures/:name',
   etchPictures: '/api/etch/v1/pictures',
@@ -84,6 +86,7 @@ export const paths = {
   worldTown: '/api/world/town',
   worldChunk: '/api/world/chunks/:cx/:cz',
   worldInterior: '/api/world/buildings/:buildingId/interior',
+  worldTurnTheDaySlice: '/api/world/slices/turn-the-day',
 } as const
 
 /** A surprise run for each chapter, so that the one asked for is the one that comes. */
@@ -267,6 +270,9 @@ export const handlers = [
     return HttpResponse.json({ clips: Object.fromEntries(all.map((line, i) => [line, `/api/speech/${i}.wav`])), making: 0 })
   }),
   http.get(at(paths.speechClip), () => new HttpResponse(makeSilentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
+  // The client log's collector, which is the site's and not this app's.
+  http.post('*/_events', () => new HttpResponse(null, { status: 204 })),
+  http.get(at(paths.cardVideo), () => new HttpResponse(null, { headers: { 'Content-Type': 'video/mp4' } })),
   http.get(at(paths.card), () => new HttpResponse(PIXEL_PNG, { headers: { 'Content-Type': 'image/png' } })),
   http.get(at(paths.etchPictureMeta), ({ params }) =>
     HttpResponse.json({
@@ -378,6 +384,7 @@ export const handlers = [
     if (!(id in interiors)) return refused(`${building.label} has no enterable interior yet.`, 400)
     return HttpResponse.json(interiors[id])
   }),
+  http.get(at(paths.worldTurnTheDaySlice), () => HttpResponse.json(turnTheDaySlice)),
 ]
 
 const COMPLEXITY_BY_NAME: Readonly<Record<string, string>> = {
@@ -452,6 +459,7 @@ function sliceMockTown(slice: Record<string, unknown> & { town: Record<string, u
 
 export const worldTownError = http.get(at(paths.worldTown), down)
 export const worldInteriorError = http.get(at(paths.worldInterior), down)
+export const worldTurnTheDaySliceError = http.get(at(paths.worldTurnTheDaySlice), down)
 
 export const taxonomyConceptsLoading = http.get(at(paths.taxonomyConcepts), () => delay('infinite'))
 export const taxonomyConceptsError = http.get(at(paths.taxonomyConcepts), down)

@@ -2,6 +2,44 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-29 (The home shelf looks like the public one)
+
+**The games page at home has the public site's picture cards, which grow and play the game under a mouse.** Asked: "share more of the public site with local one so can have similar landing page with nice images and mouseover animations for each game?"
+
+- **new** `web/src/screens/Shelf.tsx` (the card and grid, moved out of `web/src/static/ShelfCard.tsx`); `web/src/static/routes.tsx` and `web/src/screens/ShelfScreen.tsx` both draw with it.
+- `ShelfScreen.tsx` takes the public shelf's order, words and drafts from `static/shelf.ts`, then Physics Playground 3D and Market World under "Only at home". Players and family bests stay below.
+- `src/strata_game/server/app.py`: **new** `/api/cards/{slug}.mp4` beside the `.jpg`; `web/src/api.ts`, `web/src/mocks/handlers.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `tests/unit/test_server.py`.
+
+## 2026-12-29 (Words for a game world)
+
+**The world's words are agreed, and the plan says where a world is kept.** Asked: "get the world terms right first", with the layout and dimensions in strata-taxonomy and OpenUSD built here.
+
+- `AGENTS.md`: use the `world` glossary's words, with the lookup script pinned to a reviewed revision. `docs/world-plan.md`: who keeps a world's data. No code changes.
+
+## 2026-12-29 (Market World: Etch texture budget and normalization wiring)
+
+**Forwards Etch's on-demand `?normalize=` and `?max_texture=` parameters through `strata-game` and wires texture budgets into Market World.**
+
+- `src/strata_game/server/app.py`, `web/openapi.json`, `web/src/api.generated.ts`: add optional `normalize: bool = False` and `max_texture: int | None` (`64..2048`) to `/api/etch/v1/models/{name}/model.glb` and `/api/etch/v1/instances/{model_id}/model.glb`, forwarding them only when requested so Etch's untransformed fast path stays intact.
+- `web/src/api.ts`: add optional `EtchGlbOptions` (`normalize`, `maxTexture`) to `etchModelUrl` and `etchInstanceUrl` (leaving static-edition instance URLs unchanged).
+- `web/src/games/world-explorer/scene-builder.ts`, `web/src/games/world-explorer/WorldExplorerView.tsx`: add `etchGlbBudget(complexity, level, isLowSpec, scope)` and apply it to exterior buildings/props and interior furniture/items by town detail tier, LOD level, and `lowSpec()`, without changing UI controls or visual baselines.
+- `tests/unit/test_server.py`, `web/tests/unit/world-explorer.test.ts`: cover proxy forwarding, `422` bounds, omitted-param fast path, every `etchGlbBudget` branch, URL builders, and tier 1/3/4 exterior and interior requests.
+
+## 2026-12-29 (Market World W4: Turn the Day read-only slice)
+
+**Moves *Turn the Day* off its hardcoded town constant onto a read-only Market World slice.**
+
+- `src/strata_game/world.py`, `src/strata_game/server/app.py`: add `WorldTurnTheDaySlice` (canonical RH Y-up `TownDocument`, 12 buildings, 15 places incl. Bramble's Potion Shop, 4 lamps + 9 scene props) and `GET /api/world/slices/turn-the-day`.
+- `tests/utils/turn_the_day_slice.py`, `web/src/town/turn-the-day-slice.json`: synced single-line snapshot for offline fallback and the static Pages edition, verified in `tests/unit/test_world.py`.
+- `web/src/town/layout.ts`, `web/src/town/index.ts`, `web/src/games/turn-the-day/TurnTheDayView.tsx`: replace the static `TURN_THE_DAY_TOWN` literal with `sliceToTownDocument` (normalising `-0`), `loadTurnTheDayTown` (4 s abort deadline), and a latched `townDoc` in `TurnTheDayView` with snapshot fallback on error and input gated while loading.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`, `web/src/mocks/handlers.ts`, `docs/world-plan.md`, tests: regenerated schema/types, added MSW handler and unit/integration/static tests, and marked Phase W4 complete.
+
+## 2026-12-29 (Picture settings on the public games)
+
+**The static games have a Picture settings page, linked under the shelf.** Asked: "add to public games site - ie perhaps it gets a reduced settings screen?"
+
+- **new** `web/src/screens/PictureSettings.tsx` (moved out of `SettingsScreen.tsx`); `web/src/static/routes.tsx`, `web/tests/integration/Static.test.tsx`.
+
 ## 2026-12-29 (Going back plays every level from there)
 
 **After going back to an earlier chapter or level, play runs through everything that follows, played before or not.** Asked: "if you back to a previous chapter or level then it should play all from there, not skip any already played". Opening the game still goes on from the first level not done in the chapter it opens at.

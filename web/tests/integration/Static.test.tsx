@@ -28,6 +28,17 @@ vi.setConfig({ testTimeout: 60_000 })
 describe('the static edition', () => {
   beforeEach(() => server.use(http.get('*/etch/*', () => new HttpResponse(new ArrayBuffer(0)))))
 
+  it('has its own picture settings, reached from the shelf', async () => {
+    const user = userEvent.setup()
+    renderRoutes(edition.routes, { route: '/' })
+    await user.click(screen.getByRole('link', { name: 'Picture settings' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Most detail' }), '720')
+    expect(JSON.parse(localStorage.getItem('strata-game.picture')!)).toEqual({ height: 720, fps: 0 })
+    localStorage.clear()
+    await user.click(screen.getByRole('link', { name: 'Back to the games' }))
+    expect(await screen.findByRole('heading', { name: 'Which game shall we play?' })).toBeInTheDocument()
+  })
+
   it('takes models and sounds from beside the page', () => {
     expect(api.etchInstanceUrl(5)).toMatch(/etch\/models\/5\.glb$/)
     expect(api.etchInstanceUrl(5, undefined, 'low')).toBe(api.etchInstanceUrl(5))
@@ -240,5 +251,18 @@ describe('the static edition', () => {
     await waitFor(() => expect(screen.queryByRole('meter', { name: 'Loading' })).not.toBeInTheDocument(), { timeout: 30_000 })
     expect(asked.some(url => url.endsWith(api.filed(there!)))).toBe(true)
     expect(asked.some(url => url.endsWith(api.filed(gone!)))).toBe(false)
+  })
+
+  it('uses the bundled Turn the Day slice snapshot without calling the server', async () => {
+    let called = false
+    server.use(
+      http.get('*/api/world/slices/turn-the-day', () => {
+        called = true
+        return new HttpResponse(null, { status: 500 })
+      }),
+    )
+    const { loadTurnTheDayTown, TURN_THE_DAY_TOWN } = await import('../../src/town')
+    expect(await loadTurnTheDayTown()).toBe(TURN_THE_DAY_TOWN)
+    expect(called).toBe(false)
   })
 })

@@ -197,17 +197,28 @@ def create_app() -> FastAPI:
             spoken.path_of(clip), media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"}
         )
 
+    def card(slug: str, suffix: str, media_type: str) -> FileResponse:
+        # The same pictures and loops that `game export` takes. Kept beside the app, as no asset is in the repository.
+        file = Path(settings.SETTINGS.home()) / "cards" / f"{slug}.{suffix}"
+        if not re.fullmatch(r"[a-z0-9-]{1,60}", slug) or not file.is_file():
+            raise KeyError(f"There is no card {suffix} for {slug}.")
+        return FileResponse(file, media_type=media_type, headers={"Cache-Control": "public, max-age=3600"})
+
     @app.get(
         "/api/cards/{slug}.jpg",
         response_class=FileResponse,
         responses={200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}},
     )
     def get_card(slug: str) -> FileResponse:
-        # The same pictures that `game export` takes. They are kept beside the app, as no asset is kept in the repository.
-        card = Path(settings.SETTINGS.home()) / "cards" / f"{slug}.jpg"
-        if not re.fullmatch(r"[a-z0-9-]{1,60}", slug) or not card.is_file():
-            raise KeyError(f"There is no card picture for {slug}.")
-        return FileResponse(card, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+        return card(slug, "jpg", "image/jpeg")
+
+    @app.get(
+        "/api/cards/{slug}.mp4",
+        response_class=FileResponse,
+        responses={200: {"content": {"video/mp4": {"schema": {"type": "string", "format": "binary"}}}}},
+    )
+    def get_card_video(slug: str) -> FileResponse:
+        return card(slug, "mp4", "video/mp4")
 
     @app.get(
         "/api/etch/v1/canopy.png",
@@ -381,7 +392,13 @@ def create_app() -> FastAPI:
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
     def proxy_etch_model_glb(
-        name: str, http: Request, variant: str = "", detail: str = "", colour: str | None = None
+        name: str,
+        http: Request,
+        variant: str = "",
+        detail: str = "",
+        colour: str | None = None,
+        normalize: bool = False,
+        max_texture: Annotated[int | None, Query(ge=64, le=2048)] = None,
     ) -> Response:
         clean = etch_proxy.validate_segment(name, "model name")
         params: list[tuple[str, str]] = []
@@ -390,6 +407,10 @@ def create_app() -> FastAPI:
         if detail:
             params.append(("detail", detail))
         params.extend(_colour_params(http, colour))
+        if normalize:
+            params.append(("normalize", "true"))
+        if max_texture is not None:
+            params.append(("max_texture", str(max_texture)))
         return etch_proxy.fetch_upstream(f"/api/v1/models/{urllib.parse.quote(clean, safe='')}/model.glb", params)
 
     # By number: the same bytes for good, so a finished game keeps the look it was tested with.
@@ -397,9 +418,20 @@ def create_app() -> FastAPI:
         "/api/etch/v1/instances/{model_id}/model.glb",
         responses={200: {"content": {"model/gltf-binary": {"schema": {"type": "string", "format": "binary"}}}}},
     )
-    def proxy_etch_instance_glb(model_id: int, http: Request, detail: str = "", colour: str | None = None) -> Response:
+    def proxy_etch_instance_glb(
+        model_id: int,
+        http: Request,
+        detail: str = "",
+        colour: str | None = None,
+        normalize: bool = False,
+        max_texture: Annotated[int | None, Query(ge=64, le=2048)] = None,
+    ) -> Response:
         params: list[tuple[str, str]] = [("detail", detail)] if detail else []
         params.extend(_colour_params(http, colour))
+        if normalize:
+            params.append(("normalize", "true"))
+        if max_texture is not None:
+            params.append(("max_texture", str(max_texture)))
         return etch_proxy.fetch_upstream(f"/api/v1/instances/{model_id}/model.glb", params)
 
     @app.get(
@@ -507,6 +539,10 @@ def create_app() -> FastAPI:
     @app.get("/api/world/buildings/{building_id}/interior")
     def get_world_interior(building_id: str) -> world.WorldInteriorPayload:
         return world.get_building_interior(building_id)
+
+    @app.get("/api/world/slices/turn-the-day")
+    def get_world_turn_the_day_slice() -> world.WorldTurnTheDaySlice:
+        return world.get_turn_the_day_slice()
 
     web.add_web(app, STATIC, LANDING)
     return app

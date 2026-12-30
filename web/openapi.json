@@ -4446,6 +4446,49 @@
     "title": "WorldJointBinding",
     "type": "object"
    },
+   "WorldPropPlainFallback": {
+    "description": "Plain-shape fallback geometry for a game-slice prop when its Etch model is unavailable.",
+    "properties": {
+     "colour": {
+      "title": "Colour",
+      "type": "string"
+     },
+     "shape": {
+      "enum": [
+       "box",
+       "ball",
+       "cone",
+       "post"
+      ],
+      "title": "Shape",
+      "type": "string"
+     },
+     "size": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Size",
+      "type": "array"
+     }
+    },
+    "required": [
+     "shape",
+     "colour",
+     "size"
+    ],
+    "title": "WorldPropPlainFallback",
+    "type": "object"
+   },
    "WorldRoom": {
     "description": "One interior room footprint in building-local coordinates.",
     "properties": {
@@ -4500,6 +4543,96 @@
      "wall_colour"
     ],
     "title": "WorldRoom",
+    "type": "object"
+   },
+   "WorldSliceBuildingStyle": {
+    "description": "Fallback exterior paint colours for a game-slice building.",
+    "properties": {
+     "roof_colour": {
+      "title": "Roof Colour",
+      "type": "string"
+     },
+     "wall_colour": {
+      "title": "Wall Colour",
+      "type": "string"
+     }
+    },
+    "required": [
+     "wall_colour",
+     "roof_colour"
+    ],
+    "title": "WorldSliceBuildingStyle",
+    "type": "object"
+   },
+   "WorldSlicePropMeta": {
+    "description": "Scale and plain-shape fallback paired with a game-slice `PlacedProp`.",
+    "properties": {
+     "plain": {
+      "$ref": "#/components/schemas/WorldPropPlainFallback"
+     },
+     "scale": {
+      "default": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Scale",
+      "type": "number"
+     }
+    },
+    "required": [
+     "scale",
+     "plain"
+    ],
+    "title": "WorldSlicePropMeta",
+    "type": "object"
+   },
+   "WorldTurnTheDaySlice": {
+    "description": "Read-only Market World slice backing *Turn the Day* in canonical RH Y-up metres.",
+    "properties": {
+     "building_styles": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WorldSliceBuildingStyle"
+      },
+      "title": "Building Styles",
+      "type": "object"
+     },
+     "frame": {
+      "$ref": "#/components/schemas/CoordinateFrame"
+     },
+     "game_slug": {
+      "default": "turn-the-day",
+      "title": "Game Slug",
+      "type": "string"
+     },
+     "prop_meta": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/WorldSlicePropMeta"
+      },
+      "title": "Prop Meta",
+      "type": "object"
+     },
+     "town": {
+      "$ref": "#/components/schemas/TownDocument"
+     },
+     "world_id": {
+      "default": "market-town",
+      "title": "World Id",
+      "type": "string"
+     },
+     "world_revision": {
+      "default": "v1",
+      "title": "World Revision",
+      "type": "string"
+     }
+    },
+    "required": [
+     "world_id",
+     "world_revision",
+     "game_slug",
+     "frame",
+     "town",
+     "building_styles",
+     "prop_meta"
+    ],
+    "title": "WorldTurnTheDaySlice",
     "type": "object"
    },
    "WorldUsableVolume": {
@@ -4659,6 +4792,46 @@
     "summary": "Get Card"
    }
   },
+  "/api/cards/{slug}.mp4": {
+   "get": {
+    "operationId": "get_card_video_api_cards__slug__mp4_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "video/mp4": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Card Video"
+   }
+  },
   "/api/etch/v1/canopy.png": {
    "get": {
     "description": "A foliage texture Etch heaps from leaf models; the first one asked for takes it some seconds.",
@@ -4764,6 +4937,34 @@
         }
        ],
        "title": "Colour"
+      }
+     },
+     {
+      "in": "query",
+      "name": "normalize",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Normalize",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_texture",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2048,
+         "minimum": 64,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Max Texture"
       }
      }
     ],
@@ -4976,6 +5177,34 @@
         }
        ],
        "title": "Colour"
+      }
+     },
+     {
+      "in": "query",
+      "name": "normalize",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Normalize",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_texture",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2048,
+         "minimum": 64,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Max Texture"
       }
      }
     ],
@@ -7112,6 +7341,24 @@
      }
     },
     "summary": "Get World Chunk"
+   }
+  },
+  "/api/world/slices/turn-the-day": {
+   "get": {
+    "operationId": "get_world_turn_the_day_slice_api_world_slices_turn_the_day_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorldTurnTheDaySlice"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get World Turn The Day Slice"
    }
   },
   "/api/world/town": {

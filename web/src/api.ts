@@ -31,6 +31,7 @@ export type WorldInteriorPayload = Schema<'WorldInteriorPayload'>
 export type WorldRoom = Schema<'WorldRoom'>
 export type WorldFurniture = Schema<'WorldFurniture'>
 export type WorldItemInstance = Schema<'WorldItemInstance'>
+export type WorldTurnTheDaySlice = Schema<'WorldTurnTheDaySlice'>
 
 export const api = createTypedApi<paths>()
 
@@ -42,6 +43,7 @@ export const keys = {
   run: (id: number) => ['run', id],
   progress: (profileId: number | null) => ['progress', profileId],
   worldTown: (complexity: number) => ['world', 'town', complexity] as const,
+  worldTurnTheDay: ['world', 'slices', 'turn-the-day'] as const,
 } as const
 
 export const profileLimits = { name: 40 } as const
@@ -96,6 +98,11 @@ export const taxonomyColouringUrl = (conceptIds: readonly number[]) => {
   for (const id of conceptIds) params.append('concept', String(id))
   return api.url(`/api/taxonomy/v1/colouring?${params.toString()}`)
 }
+export type EtchGlbOptions = {
+  readonly normalize?: boolean
+  readonly maxTexture?: number
+}
+
 export const etchModelUrl = (
   name: string,
   variant = '',
@@ -106,6 +113,7 @@ export const etchModelUrl = (
   partColours: Readonly<Record<string, string>> = {},
   /** A material for each named part. */
   partMaterials: Readonly<Record<string, string>> = {},
+  options: EtchGlbOptions = {},
 ) => {
   const params = new URLSearchParams()
   if (variant) params.set('variant', variant)
@@ -118,6 +126,8 @@ export const etchModelUrl = (
   for (const [part, mat] of Object.entries(partMaterials)) {
     if (mat) params.set(`material.${part}`, mat)
   }
+  if (options.normalize) params.set('normalize', 'true')
+  if (options.maxTexture !== undefined) params.set('max_texture', String(options.maxTexture))
   const qs = params.toString()
   return served(`/api/etch/v1/models/${encodeURIComponent(name)}/model.glb${qs ? `?${qs}` : ''}`)
 }
@@ -137,13 +147,16 @@ export const etchModelMetaUrl = (name: string, variant = '') => {
 }
 /** A game's wide picture, for while it loads. */
 export const cardUrl = (slug: string) => (STATIC ? bundled(`cards/${slug}.jpg`) : api.url(`/api/cards/${slug}.jpg`))
+export const cardVideoUrl = (slug: string) => api.url(`/api/cards/${slug}.mp4`)
 /** One model or sound by its number in Etch, which always means the same bytes. The public site keeps each model in full
  * only, so `detail` changes nothing there. */
-export const etchInstanceUrl = (id: number, colour?: string, detail?: string) => {
+export const etchInstanceUrl = (id: number, colour?: string, detail?: string, options: EtchGlbOptions = {}) => {
   if (STATIC) return bundled(`etch/models/${id}${colour ? `-${colour.slice(1)}` : ''}.glb`)
   const params = new URLSearchParams()
   if (colour) params.set('colour', colour)
   if (detail) params.set('detail', detail)
+  if (options.normalize) params.set('normalize', 'true')
+  if (options.maxTexture !== undefined) params.set('max_texture', String(options.maxTexture))
   const qs = params.toString()
   return api.url(`/api/etch/v1/instances/${id}/model.glb${qs ? `?${qs}` : ''}`)
 }

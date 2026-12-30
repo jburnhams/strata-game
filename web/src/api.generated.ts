@@ -20,6 +20,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{slug}.mp4": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Card Video */
+        get: operations["get_card_video_api_cards__slug__mp4_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/etch/v1/canopy.png": {
         parameters: {
             query?: never;
@@ -719,6 +736,23 @@ export interface paths {
         };
         /** Get World Chunk */
         get: operations["get_world_chunk_api_world_chunks__chunk_x___chunk_z__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/world/slices/turn-the-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get World Turn The Day Slice */
+        get: operations["get_world_turn_the_day_slice_api_world_slices_turn_the_day_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2551,6 +2585,25 @@ export interface components {
             upper_limit: number;
         };
         /**
+         * WorldPropPlainFallback
+         * @description Plain-shape fallback geometry for a game-slice prop when its Etch model is unavailable.
+         */
+        WorldPropPlainFallback: {
+            /** Colour */
+            colour: string;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "box" | "ball" | "cone" | "post";
+            /** Size */
+            size: [
+                number,
+                number,
+                number
+            ];
+        };
+        /**
          * WorldRoom
          * @description One interior room footprint in building-local coordinates.
          */
@@ -2573,6 +2626,59 @@ export interface components {
             x: number;
             /** Z */
             z: number;
+        };
+        /**
+         * WorldSliceBuildingStyle
+         * @description Fallback exterior paint colours for a game-slice building.
+         */
+        WorldSliceBuildingStyle: {
+            /** Roof Colour */
+            roof_colour: string;
+            /** Wall Colour */
+            wall_colour: string;
+        };
+        /**
+         * WorldSlicePropMeta
+         * @description Scale and plain-shape fallback paired with a game-slice `PlacedProp`.
+         */
+        WorldSlicePropMeta: {
+            plain: components["schemas"]["WorldPropPlainFallback"];
+            /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+        };
+        /**
+         * WorldTurnTheDaySlice
+         * @description Read-only Market World slice backing *Turn the Day* in canonical RH Y-up metres.
+         */
+        WorldTurnTheDaySlice: {
+            /** Building Styles */
+            building_styles: {
+                [key: string]: components["schemas"]["WorldSliceBuildingStyle"];
+            };
+            frame: components["schemas"]["CoordinateFrame"];
+            /**
+             * Game Slug
+             * @default turn-the-day
+             */
+            game_slug: string;
+            /** Prop Meta */
+            prop_meta: {
+                [key: string]: components["schemas"]["WorldSlicePropMeta"];
+            };
+            town: components["schemas"]["TownDocument"];
+            /**
+             * World Id
+             * @default market-town
+             */
+            world_id: string;
+            /**
+             * World Revision
+             * @default v1
+             */
+            world_revision: string;
         };
         /**
          * WorldUsableVolume
@@ -2664,6 +2770,37 @@ export interface operations {
             };
         };
     };
+    get_card_video_api_cards__slug__mp4_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "video/mp4": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     proxy_etch_canopy_api_etch_v1_canopy_png_get: {
         parameters: {
             query: {
@@ -2702,6 +2839,8 @@ export interface operations {
             query?: {
                 detail?: string;
                 colour?: string | null;
+                normalize?: boolean;
+                max_texture?: number | null;
             };
             header?: never;
             path: {
@@ -2806,6 +2945,8 @@ export interface operations {
                 variant?: string;
                 detail?: string;
                 colour?: string | null;
+                normalize?: boolean;
+                max_texture?: number | null;
             };
             header?: never;
             path: {
@@ -4166,6 +4307,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_world_turn_the_day_slice_api_world_slices_turn_the_day_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorldTurnTheDaySlice"];
                 };
             };
         };
