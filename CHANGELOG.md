@@ -9,7 +9,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - `src/strata_game/world.py`, `tests/unit/test_world.py`: plot (was lot), network link (edge), ground patch (terrain patch), fixture (prop outdoors, furniture indoors) and doorway (portal), following strata-python 1.11.2. The two ends of the stone bridge are now `junction` and not `crossing`, which means a place to walk over a road. The seed name `rng.fork("props")` stays, or every tree would move.
 - `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/worldFixtures.json`, `web/src/town/turn-the-day-slice.json`: written again from the server.
 - `web/src/api.ts`, `web/src/town/{layout,index,scene}.ts`, `web/src/engine/world-stage.ts`, `web/src/games/world-explorer/`, `web/src/mocks/handlers.ts` and their tests: the same names. The drawer slider is read out as "How far the ... drawer is open".
-- `pyproject.toml`, `uv.lock`: strata-python with the new names. `docs/world-plan.md`: the class names it lists.
+- `pyproject.toml`, `uv.lock`: strata-python with the new names. `docs/world-plan.md`, `docs/overview.md`: the names they list.
 - **new** `tests/utils/market_world_document.py`, `tests/unit/test_market_world_document.py`: writes Market World's town as the JSON-LD document strata-taxonomy keeps. It goes when strata-game reads the town from there.
 - Left alone: `street_prop`, which is Etch's own name for a generator, and instance IDs, which never change. Turn the Day's ducks, owl, ferry and train are still in the list of fixtures; the glossary calls them beings and vehicles, and they are for that slice's own data to say.
 
