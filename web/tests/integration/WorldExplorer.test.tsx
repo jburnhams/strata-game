@@ -121,7 +121,7 @@ describe('WorldExplorerView', () => {
     expect(within(inspector).getByText('(not (open urn:strata:instance:drawer-4201))')).toBeInTheDocument()
     await user.click(within(inspector).getByRole('button', { name: 'Open drawer' }))
     expect(within(inspector).getByText('(open urn:strata:instance:drawer-4201)')).toBeInTheDocument()
-    const drawerSlider = within(inspector).getByRole('slider', { name: 'Oak Cutlery Cabinet drawer openness' })
+    const drawerSlider = within(inspector).getByRole('slider', { name: 'How far the Oak Cutlery Cabinet drawer is open' })
     fireEvent.change(drawerSlider, { target: { value: '80' } })
     expect(within(inspector).getByText('(open urn:strata:instance:drawer-4201)')).toBeInTheDocument()
 
@@ -220,7 +220,7 @@ describe('WorldExplorerView', () => {
     const sameApp = lastApp
     const lamps = () => lastApp!.world.findAllByName('lamp').filter(lamp => !lamp.isDestroyed).length
     const lampsBefore = lamps()
-    expect(lampsBefore).toBe(worldFixtures.towns['3'].town.props.filter(p => p.prop_type === 'lamp').length)
+    expect(lampsBefore).toBe(worldFixtures.towns['3'].town.fixtures.filter(p => p.fixture_type === 'lamp').length)
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town detail' }), '1')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Town detail' })).toHaveValue('1'))
     await waitFor(() => expect(lamps()).toBeLessThan(lampsBefore)) // the simple town has fewer
@@ -346,7 +346,7 @@ describe('WorldExplorerView', () => {
     lastApp!.step(0.1)
     fireEvent.keyUp(window, { key: 'w' })
 
-    // Clicking a furniture pick target stays indoors; clicking exit door returns to Street View.
+    // Clicking a fixture pick target stays indoors; clicking exit door returns to Street View.
     const { Camera } = await import('@ignifx/core')
     const surfaceSpy = vi.spyOn(lastApp!.renderer, 'surface', 'get').mockReturnValue({ width: 800, height: 600 } as never)
     const cam = lastApp!.world.findByName('camera')!.getComponent(Camera)!
@@ -462,7 +462,7 @@ describe('WorldExplorerView', () => {
     server.resetHandlers()
     const simpleRes = await fetch('/api/world/town?complexity=simple')
     expect(simpleRes.status).toBe(200)
-    expect((await simpleRes.json()).town.props).toHaveLength(8)
+    expect((await simpleRes.json()).town.fixtures).toHaveLength(8)
     const chunkRes = await fetch('/api/world/town?chunks=1,-1')
     expect(chunkRes.status).toBe(200)
     expect((await chunkRes.json()).town.buildings.map((b: { id: string }) => b.id)).toContain('theatre')

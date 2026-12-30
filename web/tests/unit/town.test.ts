@@ -227,7 +227,7 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
     expect([library.x, library.yaw_deg]).toEqual([-10, 90])
     expect([theatre.x, theatre.yaw_deg]).toEqual([10, -90])
     expect(converted.lamps).toHaveLength(4)
-    expect(converted.props).toHaveLength(9)
+    expect(converted.fixtures).toHaveLength(9)
     expect(converted.places.bakery!.stand_spot).toEqual([-10, 0, -9.8])
   })
 
@@ -253,7 +253,7 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
     await caught
   })
 
-  it('keeps all footpath nodes and edges clear of rotated fallback building footprints', () => {
+  it('keeps all footpath nodes and links clear of rotated fallback building footprints', () => {
     const insideBuilding = (x: number, z: number) =>
       TURN_THE_DAY_TOWN.buildings.find(b => {
         const halfW = b.yaw_deg % 180 === 0 ? b.size_m[0] / 2 : b.size_m[2] / 2
@@ -264,12 +264,12 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
     for (const node of TURN_THE_DAY_TOWN.network.nodes) {
       expect(insideBuilding(node.x, node.z), `node ${node.id}`).toBeUndefined()
     }
-    for (const edge of TURN_THE_DAY_TOWN.network.edges) {
-      const a = byId.get(edge.start)!
-      const b = byId.get(edge.end)!
+    for (const link of TURN_THE_DAY_TOWN.network.links) {
+      const a = byId.get(link.start)!
+      const b = byId.get(link.end)!
       for (let i = 0; i <= 20; i += 1) {
         const t = i / 20
-        expect(insideBuilding(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t), `edge ${edge.id} t=${t}`).toBeUndefined()
+        expect(insideBuilding(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t), `link ${link.id} t=${t}`).toBeUndefined()
       }
     }
   })
@@ -294,14 +294,14 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
     expect(() => placeForJob(TURN_THE_DAY_TOWN, 'Unknown chore')).toThrow('no place for job')
   })
 
-  it('handles same-node, missing-node, disallowed-edge, dangling-edge, and unreachable paths', () => {
+  it('handles same-node, missing-node, disallowed-link, dangling-link, and unreachable paths', () => {
     const net = {
       nodes: [
         { id: 'a', x: 0, y: 0, z: 0, kind: 'junction' as const },
         { id: 'b', x: 3, y: 0, z: 0, kind: 'stop' as const },
         { id: 'c', x: 10, y: 0, z: 0, kind: 'stop' as const },
       ],
-      edges: [
+      links: [
         { id: 'e1', start: 'a', end: 'b', kind: 'water' as const, width_m: 4, bidirectional: false },
         { id: 'e2', start: 'a', end: 'missing', kind: 'footpath' as const, width_m: 2, bidirectional: true },
         { id: 'e3', start: 'missing2', end: 'b', kind: 'footpath' as const, width_m: 2, bidirectional: true },
@@ -322,7 +322,7 @@ describe('TURN_THE_DAY_TOWN and findPath', () => {
         { id: 'm2', x: 2, y: 0, z: 0, kind: 'junction' as const },
         { id: 'g', x: 4, y: 0, z: 0, kind: 'stop' as const },
       ],
-      edges: [
+      links: [
         { id: 'r1', start: 's', end: 'm1', kind: 'road' as const, width_m: 4, bidirectional: true },
         { id: 'r2', start: 'm1', end: 'g', kind: 'road' as const, width_m: 4, bidirectional: true },
         { id: 'r3', start: 's', end: 'm2', kind: 'road' as const, width_m: 4, bidirectional: true },

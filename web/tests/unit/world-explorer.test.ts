@@ -40,7 +40,7 @@ import {
   nearbyEnterableDoor,
   orbitBirdsEye,
   panBirdsEye,
-  setFurnitureOpenness,
+  setFixtureOpenness,
   stepInteriorWalk,
   stepStreetWalk,
   streetCameraPose,
@@ -278,7 +278,7 @@ describe('openWorldScene and scene-builder', () => {
       initialAt: [0, 0, 0],
     })
 
-    // First pass: every Etch GLB load fails so every building/prop/furniture/item stand-in branch runs (including bushes & bollards).
+    // First pass: every Etch GLB load fails so every building/fixture/item stand-in branch runs (including bushes & bollards).
     vi.stubGlobal('location', { search: '?quality=low' })
     const loadSpy = vi.spyOn(app.assets, 'loadAsync').mockRejectedValue(new Error('offline'))
     // Capture skyDome.block.place calls to verify recentering rebases the sky eye.
@@ -341,7 +341,7 @@ describe('openWorldScene and scene-builder', () => {
     const extOk = buildTownExterior(scene, slice)
     extOk.applySky(780, SKY_PRESETS.spring)
     await new Promise(resolve => setTimeout(resolve, 20))
-    // Buildings always request `detail=full`; far props request coarse levels and upgrade up close.
+    // Buildings always request `detail=full`; far fixtures request coarse levels and upgrade up close.
     const requestedUrls = () => loadOkSpy.mock.calls.map(([arg]) => (typeof arg === 'string' ? arg : ''))
     expect(
       requestedUrls().some(
@@ -430,7 +430,7 @@ describe('openWorldScene and scene-builder', () => {
     expect(scene.pickAt(0.5, 0.5)).toBeNull()
     raySpy.mockRestore()
 
-    // Interior build covers GLB fallback paths (furniture + items) and articulated drawers.
+    // Interior build covers GLB fallback paths (fixtures + items) and articulated drawers.
     loadOkSpy.mockRejectedValue(new Error('offline'))
     const h42Ctrl = buildBuildingInterior(scene, house42, { cabinet_4201: 0.4 })
     h42Ctrl.setOpenness('cabinet_4201', 1)
@@ -617,13 +617,13 @@ describe('navigation pure logic', () => {
     expect(currentRoomOf({ ...state, x: 99, z: 99 }, house42).id).toBe('hallway')
     expect(enterBuildingState({ ...house42, spawn_yaw_deg: 90 }).yawDeg).toBe(90)
 
-    const closed = setFurnitureOpenness(state, 'cabinet_4201', -1)
+    const closed = setFixtureOpenness(state, 'cabinet_4201', -1)
     expect(closed.openness.cabinet_4201).toBe(0)
     expect(formatMinutes(0)).toBe('00:00')
     expect(formatMinutes(660)).toBe('11:00')
     expect(formatMinutes(-15)).toBe('23:45')
 
-    const cab42 = house42.furniture.find(f => f.id === 'cabinet_4201')!
+    const cab42 = house42.fixtures.find(f => f.id === 'cabinet_4201')!
     const evOpen = evaluateContainerState(house42, cab42, 0.4)
     expect(evOpen.status).toBe('populated')
     expect(evOpen.travelM).toBeCloseTo(0.14)
@@ -635,7 +635,7 @@ describe('navigation pure logic', () => {
     const evClosed = evaluateContainerState(house42, cab42, 0)
     expect(evClosed.bddlPredicates[0]).toBe('(not (open urn:strata:instance:drawer-4201))')
 
-    const cab43 = house43.furniture.find(f => f.id === 'cabinet_4301')!
+    const cab43 = house43.fixtures.find(f => f.id === 'cabinet_4301')!
     const evEmpty = evaluateContainerState(house43, cab43, 0.4)
     expect(evEmpty.status).toBe('empty')
     expect(evEmpty.travelM).toBeCloseTo(0.112)

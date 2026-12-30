@@ -1,7 +1,7 @@
 import type {
   WorldDistrictSlice,
   WorldDistrictSummary,
-  WorldFurniture,
+  WorldFixture,
   WorldInteriorPayload,
   WorldItemInstance,
   WorldNetworkNode,
@@ -281,7 +281,7 @@ export function nearbyEnterableDoor(state: StreetState, slice: WorldDistrictSlic
 
 export function enterBuildingState(payload: WorldInteriorPayload): InteriorState {
   const openness: Record<string, number> = {}
-  for (const f of payload.furniture) {
+  for (const f of payload.fixtures) {
     if (f.joint) openness[f.id] = f.joint.default_openness
   }
   return {
@@ -338,10 +338,10 @@ export function stepInteriorWalk(state: InteriorState, input: WalkInput, dt: num
   return { ...state, x, z, yawDeg }
 }
 
-export function setFurnitureOpenness(state: InteriorState, furnitureId: string, openness01: number): InteriorState {
+export function setFixtureOpenness(state: InteriorState, fixtureId: string, openness01: number): InteriorState {
   return {
     ...state,
-    openness: { ...state.openness, [furnitureId]: clamp(openness01, 0, 1) },
+    openness: { ...state.openness, [fixtureId]: clamp(openness01, 0, 1) },
   }
 }
 
@@ -352,17 +352,17 @@ export function formatMinutes(rawMinutes: number): string {
   return `${hh}:${mm}`
 }
 
-/** Evaluates a furniture container's live openness, physical travel, contained instances, and BDDL predicates. */
-export function evaluateContainerState(payload: WorldInteriorPayload, furniture: WorldFurniture, openness01: number): ContainerEvaluation {
+/** Evaluates a fixture container's live openness, physical travel, contained instances, and BDDL predicates. */
+export function evaluateContainerState(payload: WorldInteriorPayload, fixture: WorldFixture, openness01: number): ContainerEvaluation {
   const openness = clamp(openness01, 0, 1)
-  const joint = furniture.joint!
+  const joint = fixture.joint!
   const travelM = joint.lower_limit + openness * (joint.upper_limit - joint.lower_limit)
   const isOpen = openness >= 0.25
-  if (!payload.contents_known || !furniture.contents_known) {
+  if (!payload.contents_known || !fixture.contents_known) {
     return { status: 'unknown', openness, travelM, isOpen, itemsInside: [], bddlPredicates: [] }
   }
-  const parentId = furniture.drawer_instance_id!
-  const volume = furniture.usable_volume!
+  const parentId = fixture.drawer_instance_id!
+  const volume = fixture.usable_volume!
   const itemsInside = payload.items.filter(item => item.parent_instance_id === parentId && isPointInsideVolume(item.local_pos, volume))
   const bddlPredicates = [
     ...(isOpen ? [`(open ${parentId})`] : [`(not (open ${parentId}))`]),

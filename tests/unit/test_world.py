@@ -31,9 +31,9 @@ def test_district_slice_structure_and_refs() -> None:
 
     node_ids = {n.id for n in town.network.nodes}
     assert district.start_node_id in node_ids
-    for edge in town.network.edges:
-        assert edge.start in node_ids
-        assert edge.end in node_ids
+    for link in town.network.links:
+        assert link.start in node_ids
+        assert link.end in node_ids
     path = town.network.find_path("n_h42", "n_cottage")
     assert path[0] == "n_h42"
     assert path[-1] == "n_cottage"
@@ -81,12 +81,12 @@ def test_district_slice_structure_and_refs() -> None:
         assert meta.asset_hint.supports_lod is False
         assert town.place(b.id).target_id == b.id
 
-    for prop in town.props:
-        assert prop.asset is not None
-        assert prop.asset.etch_name
-        assert prop.prop_type in district.prop_hints
+    for fixture in town.fixtures:
+        assert fixture.asset is not None
+        assert fixture.asset.etch_name
+        assert fixture.fixture_type in district.fixture_hints
 
-    by_id = {p.id: p for p in town.props}
+    by_id = {p.id: p for p in town.fixtures}
     assert by_id["tree_nw"].asset is not None
     assert (by_id["tree_nw"].asset.etch_name, by_id["tree_nw"].asset.variant) == ("deciduous tree", "oak")
     assert by_id["tree_se"].asset is not None
@@ -96,9 +96,9 @@ def test_district_slice_structure_and_refs() -> None:
     assert by_id["bench_sq_w"].asset is not None
     assert (by_id["bench_sq_w"].asset.etch_name, by_id["bench_sq_w"].asset.variant) == ("bench", "detailed")
     for ptype in ("tree", "bush", "bench", "fountain", "postbox"):
-        assert district.prop_hints[ptype].supports_lod is True
+        assert district.fixture_hints[ptype].supports_lod is True
     for ptype in ("lamp", "bollard", "hedgerow"):
-        assert district.prop_hints[ptype].supports_lod is False
+        assert district.fixture_hints[ptype].supports_lod is False
 
     river = next(p for p in town.grid.patches if p.name == "river")
     assert "unwalkable" in river.tags
@@ -112,18 +112,18 @@ def test_district_slice_structure_and_refs() -> None:
 
 
 def test_complexity_tiers_and_seed_determinism() -> None:
-    counts = [len(world.get_district_slice(complexity=tier).town.props) for tier in (1, 2, 3, 4, 5)]
+    counts = [len(world.get_district_slice(complexity=tier).town.fixtures) for tier in (1, 2, 3, 4, 5)]
     assert counts == [8, 20, 29, 35, 39]
     assert world.get_district_slice(complexity="simple").complexity == 1
     assert world.get_district_slice(complexity="showcase").complexity == 5
-    assert world.get_district_slice(complexity=3).town.props[0].asset is not None
+    assert world.get_district_slice(complexity=3).town.fixtures[0].asset is not None
 
     s0_a = world.get_district_slice(complexity=5, seed=0)
     s0_b = world.get_district_slice(complexity=5, seed=0)
     s42 = world.get_district_slice(complexity=5, seed=42)
     assert s0_a.town.to_json() == s0_b.town.to_json()
-    edge_a = next(p for p in s0_a.town.props if p.id == "tree_edge_w")
-    edge_42 = next(p for p in s42.town.props if p.id == "tree_edge_w")
+    edge_a = next(p for p in s0_a.town.fixtures if p.id == "tree_edge_w")
+    edge_42 = next(p for p in s42.town.fixtures if p.id == "tree_edge_w")
     assert (edge_a.x, edge_a.z) != (edge_42.x, edge_42.z)
 
     with pytest.raises(ValueError, match=r"Unknown complexity|between 1 and 5"):
@@ -136,7 +136,7 @@ def test_house_42_six_forks_inside_drawer_volume() -> None:
     assert interior.frame.up_axis == "Y"
     assert interior.frame.handedness == "right"
 
-    cabinet = next(f for f in interior.furniture if f.id == "cabinet_4201")
+    cabinet = next(f for f in interior.fixtures if f.id == "cabinet_4201")
     assert cabinet.drawer_instance_id == "urn:strata:instance:drawer-4201"
     assert cabinet.asset is None
     assert cabinet.joint is not None
@@ -144,7 +144,7 @@ def test_house_42_six_forks_inside_drawer_volume() -> None:
     assert cabinet.joint.upper_limit == pytest.approx(0.35)
     assert cabinet.usable_volume is not None
 
-    table = next(f for f in interior.furniture if f.id == "table_4201")
+    table = next(f for f in interior.fixtures if f.id == "table_4201")
     assert table.asset is not None
     assert table.asset.etch_name == "table"
 
@@ -171,13 +171,13 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     house_43 = world.get_building_interior("house_43")
     assert house_43.contents_known is True
     assert house_43.items == []
-    cab = next(f for f in house_43.furniture if f.id == "cabinet_4301")
+    cab = next(f for f in house_43.fixtures if f.id == "cabinet_4301")
     assert cab.joint is not None
     assert cab.joint.upper_limit == pytest.approx(0.28)
 
     cottage = world.get_building_interior("cottage_1")
     assert cottage.contents_known is False
-    assert cottage.furniture == []
+    assert cottage.fixtures == []
     assert cottage.items == []
 
     potion = world.get_building_interior("potion_shop")
@@ -185,10 +185,10 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert potion.floorplan is not None
     assert len(potion.items) == 27
     assert all(i.asset is not None and i.asset.etch_name == "potion shop" for i in potion.items)
-    potion_counter = next(f for f in potion.furniture if f.id == "potion_counter")
+    potion_counter = next(f for f in potion.fixtures if f.id == "potion_counter")
     assert potion_counter.asset is not None
     assert potion_counter.asset.variant == "counter"
-    potion_shelves = next(f for f in potion.furniture if f.id == "potion_shelves")
+    potion_shelves = next(f for f in potion.fixtures if f.id == "potion_shelves")
     assert potion_shelves.asset is None
     assert potion_shelves.tiers == [1.3, 2.02, 2.74]
     assert any(i.asset_hint.colour and i.asset_hint.material for i in potion.items)
@@ -198,14 +198,14 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert bakery.game_slug == "cube-cakes"
     assert bakery.floorplan is not None
     assert len(bakery.openings) >= 1
-    assert len(bakery.portals) >= 1
+    assert len(bakery.doorways) >= 1
     assert len(bakery.items) == 2
     assert [i.asset and i.asset.etch_name for i in bakery.items] == ["bread", "baguette bread"]
-    counter = next(f for f in bakery.furniture if f.id == "bakery_counter")
+    counter = next(f for f in bakery.fixtures if f.id == "bakery_counter")
     assert counter.asset is not None
     assert (counter.asset_hint.model_scale, counter.asset_hint.yaw_deg) == (0.82, 180.0)
-    assert next(f for f in bakery.furniture if f.id == "bakery_shelf").asset is None
-    assert next(f for f in bakery.furniture if f.id == "brick_oven").asset is not None
+    assert next(f for f in bakery.fixtures if f.id == "bakery_shelf").asset is None
+    assert next(f for f in bakery.fixtures if f.id == "brick_oven").asset is not None
 
     theatre = world.get_building_interior("theatre")
     assert theatre.game_slug == "silly-theatre"
@@ -227,13 +227,13 @@ def test_chunk_slicing_and_http_routes(client: TestClient) -> None:
     assert data["world_id"] == "market-town"
     assert data["complexity"] == 3
     assert len(data["town"]["buildings"]) == 16
-    assert len(data["town"]["props"]) == 29
+    assert len(data["town"]["fixtures"]) == 29
 
     res_simple = client.get("/api/world/town?complexity=simple&seed=7")
     assert res_simple.status_code == 200
     assert res_simple.json()["complexity"] == 1
     assert res_simple.json()["seed"] == 7
-    assert len(res_simple.json()["town"]["props"]) == 8
+    assert len(res_simple.json()["town"]["fixtures"]) == 8
 
     res_chunks = client.get("/api/world/town?chunks=1,-1")
     assert res_chunks.status_code == 200
@@ -280,11 +280,11 @@ def test_turn_the_day_slice_and_http_route(client: TestClient) -> None:
     assert slice_doc.frame.meters_per_unit == 1.0
     assert len(slice_doc.town.buildings) == 12
     assert len(slice_doc.town.places) == 15
-    lamps = [p for p in slice_doc.town.props if p.prop_type == "lamp"]
-    scene_props = [p for p in slice_doc.town.props if p.prop_type != "lamp"]
+    lamps = [p for p in slice_doc.town.fixtures if p.fixture_type == "lamp"]
+    scene_fixtures = [p for p in slice_doc.town.fixtures if p.fixture_type != "lamp"]
     assert len(lamps) == 4
-    assert len(scene_props) == 9
-    assert set(slice_doc.prop_meta) == {p.id for p in scene_props}
+    assert len(scene_fixtures) == 9
+    assert set(slice_doc.fixture_meta) == {p.id for p in scene_fixtures}
     assert set(slice_doc.building_styles) == {b.id for b in slice_doc.town.buildings}
 
     # Deep-copy isolation: mutating a returned slice never alters the cached copy.
