@@ -85,6 +85,7 @@ export function apron(job: Job): Packed {
 export const ROOM: RoomOptions = {
   view: { from: [0, 9, 8], at: [0, 0, 1.2], fov: 32 },
   finish: 'dusk',
+  lens: true,
   // The last of the day: blue from the sky, a low orange sun, and the depot's own lamps.
   dusk: '#6f86c8',
   duskStrength: 0.75,

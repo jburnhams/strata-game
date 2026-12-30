@@ -326,6 +326,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
     return {
       view: OVERVIEW,
       finish: 'luminous' as const,
+      lens: true,
       dusk: start.skyColour,
       duskStrength: start.skyIntensity,
       moon: { from: start.sunAt, colour: start.sunColour, strength: start.sunIntensity },

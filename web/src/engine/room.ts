@@ -13,6 +13,7 @@ import {
 } from '@ignifx/core'
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
 import { createBackdrop } from './backdrop'
+import { openLens } from './lens'
 import { type Block, type BlockScene, openBlockScene } from './block-scene'
 import duskUrl from './dusk.post.wgsl?url&no-inline'
 import icingUrl from './icing.post.wgsl?url&no-inline'
@@ -105,6 +106,8 @@ export type RoomOptions = {
   readonly duskStrength?: number
   /** How the whole picture is finished, so that each game has a look of its own. Painted unless said. */
   readonly finish?: Finish
+  /** Blur what is nearer or further than what each view looks at, every frame, instead of photographing what is beyond `sharpTo`. */
+  readonly lens?: boolean
   /** A light through the window: from where, and what colour. */
   readonly moon?: { readonly from: Place; readonly colour: string; readonly strength: number }
 }
@@ -211,9 +214,10 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   )
   const eye = scene.camera
   const camera = eye.getComponent(Camera)!
+  const lens = options.lens ? openLens(app, null) : null
   const moveCamera = (dt: number) => {
     clock += dt
-    if (taken >= over) backdrop.tick(dt, to.sharpTo)
+    if (!lens && taken >= over) backdrop.tick(dt, to.sharpTo)
     if (taken < over || shaking !== 0 || tipped !== 0 || !level) {
       level = tipped === 0
       taken = Math.min(over, taken + dt)
@@ -230,6 +234,12 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
         eye.transform.localRotation.set(rx * c + ry * s, ry * c - rx * s, rz * c + w * s, w * c - rz * s) // about the way it looks
       }
       camera.fov = from.fov + (to.fov - from.fov) * t
+    }
+    // Sharp as far off as what the camera looks at, on the way there too.
+    if (lens) {
+      const t = ease(Math.min(1, taken / over))
+      const [seen, stood] = [mix(from.at, to.at, t), mix(from.from, to.from, t)]
+      lens.focus(Math.hypot(...stood.map((n, i) => n - seen[i]!)))
     }
     tellFinish()
   }
