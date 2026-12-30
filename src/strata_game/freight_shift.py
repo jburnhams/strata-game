@@ -220,7 +220,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         ),
         Recipe(
             "Turn to fit",
-            ((4, 2), (3, 3)),
+            ((4, 2),),
             (("canoe", "long-bench"), ("canoe", "bench"), ("rolled-rug", "sofa")),
             turns=ONE_TURN,
         ),
@@ -238,7 +238,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         ),
         Recipe(
             "A tight load",
-            ((4, 2), (3, 3)),
+            ((4, 2),),
             (
                 ("long-bench", "bench", "sofa", "crate"),
                 ("rolled-rug", "wardrobe", "bench", "harp"),
@@ -250,7 +250,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
     "spins": (  # several to turn
         Recipe(
             "Turn and turn again",
-            ((3, 2), (4, 2)),
+            ((3, 2),),
             (
                 ("long-bench", "sofa"),
                 ("long-bench", "sofa", "crate"),
@@ -260,7 +260,7 @@ CHAPTERS: dict[str, tuple[Recipe, ...]] = {
         ),
         Recipe(
             "All turned about",
-            ((4, 2), (3, 3)),
+            ((4, 2),),
             (
                 ("canoe", "sofa", "bench"),
                 ("long-bench", "rolled-rug", "bench"),

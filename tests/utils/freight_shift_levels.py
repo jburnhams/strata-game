@@ -94,12 +94,16 @@ CHAPTERS: dict[str, tuple[Job, ...]] = {
 }
 
 
+# Chapters whose levels were made again. Their ids are new, so that what a player had done does not count for these.
+REMADE = ("both_in", "turn")
+
+
 def levels() -> list[dict[str, object]]:
     out: list[dict[str, object]] = []
     for chapter, jobs in CHAPTERS.items():
         for at, one in enumerate(jobs):
             bonus = at == len(jobs) - 1
-            key = f"{chapter}-{'bonus' if bonus else at + 1}"
+            key = f"{chapter}-{'bonus' if bonus else at + 1}{'-v2' if chapter in REMADE else ''}"
             out.append(
                 {
                     **one.model_dump(mode="json"),
