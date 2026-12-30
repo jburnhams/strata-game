@@ -99,7 +99,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
       return [
         {
           seconds: 1.6,
-          start: () => (into.act('batch', 'startled'), loud && sound('thud')),
+          start: () => (into.act('batch', 'nudge'), loud && sound('thud')),
           step: t => into.jam(set, t),
         },
       ]
@@ -118,8 +118,11 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
       acted.push({
         seconds: 1.2,
         start: () => {
-          if (loud) sound('bell')
-          into.act('batch', 'pleased')
+          if (loud) {
+            sound('bell')
+            sound('giggle', 0.45)
+          }
+          into.act('batch', 'cheer')
           into.act('customer', 'pleased')
         },
         step: t => into.cheer(t),
@@ -138,7 +141,7 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     setBaked(0)
     into.welcome(cake, first)
     into.look('tin', 0.5)
-    into.act('batch', 'idle')
+    into.act('batch', 'knead')
     into.act('goat', 'idle')
     setPhase('setting')
     // Pip's words are about three mice and one lever, which the first order of all is.
@@ -179,7 +182,13 @@ export function CubeCakesView({ onExit, playerId, storage, webgpuAvailable }: Ga
     acts.play(
       [
         ...baking(shop, order, what, true),
-        { seconds: 1.8, start: () => say(counted(order, what)) },
+        {
+          seconds: 1.8,
+          start: () => {
+            say(counted(order, what))
+            shop.act('batch', 'count_rows')
+          },
+        },
         ...sharing(shop, order, what, true),
         { seconds: 2.2, start: () => say(fault ? WRONG[fault] : watching ? LESSON.done : RIGHT[nth % RIGHT.length]!) },
       ],

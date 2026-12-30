@@ -222,6 +222,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
     if (!may(next)) return
     shop!.dip()
     change(next)
+    sound('stir', 0.45)
     sound('slop', 0.6)
   }
   const heat = (by: 1 | -1) => {
@@ -259,6 +260,7 @@ export function PotionShopView({ onExit, playerId, storage, webgpuAvailable }: G
       start: () => {
         say(right ? HAPPY[nth % HAPPY.length]! : grumble(wrong, nth))
         shop.customer().act(right ? 'pleased' : 'talk')
+        if (right) sound('toadGiggle', 0.35)
       },
     }
     const show = reaction(shop, served, sound)

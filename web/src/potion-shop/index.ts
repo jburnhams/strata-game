@@ -15,8 +15,8 @@ export const POTION_SHELVES = POTION_SHOP.fixtures.find(f => f.id === 'potion_sh
 /** Shared fallback display colour for unrecoloured wares (e.g. cacti) when a GLB fails to load. */
 export const DEFAULT_WARE_COLOUR = '#5f9a61'
 
-/** The customers as Etch names them: ten animals that stand up, with the same bones and the same moves. */
-export const customerUrl = (who: string) => etchModelUrl(`${who} shopper`, 'standing')
+/** The customers as Etch names them: standing animals on the full 30-bone carry rig with all 36 shared moves. */
+export const customerUrl = (who: string) => etchModelUrl(who, 'shopper')
 
 export const SHOP = ['room', 'counter', 'lantern', 'cactus', 'jar', 'lever', 'ladle'] as const
 
@@ -120,7 +120,7 @@ export function shell(room: Room, placing: Placing): Block {
 }
 
 /** Counter, hanging lanterns, and static wares for read-only shop displays such as Turn the Day. */
-export function furnish(room: Room, placing: Placing): void {
+export function furnish(room: Room, placing: Placing): { readonly lanterns: readonly ModelBlock[] } {
   const { scale = 1, turned = false, on } = placing
   const counter = POTION_COUNTER
   room.model(pieceUrl(counter.variant as Piece), {
@@ -133,21 +133,24 @@ export function furnish(room: Room, placing: Placing): void {
       room.add('box', { on: raw, colour: counter.colour, at: [0, h / 2, 0], size: [w, h, d] })
     },
   })
+  const lanterns: ModelBlock[] = []
   for (const lantern of POTION_SHOP.lanterns) {
-    room.model(pieceUrl('lantern'), {
-      on,
-      at: placed(placing, lantern.at),
-      scale,
-      turn: yawOf(turned),
-      instead: raw =>
-        room.add('ball', {
-          on: raw,
-          colour: '#ffb052',
-          glow: 2,
-          at: [0, -0.95 * scale, 0],
-          size: [0.22 * scale, 0.26 * scale, 0.22 * scale],
-        }),
-    })
+    lanterns.push(
+      room.model(pieceUrl('lantern'), {
+        on,
+        at: placed(placing, lantern.at),
+        scale,
+        turn: yawOf(turned),
+        instead: raw =>
+          room.add('ball', {
+            on: raw,
+            colour: '#ffb052',
+            glow: 2,
+            at: [0, -0.95 * scale, 0],
+            size: [0.22 * scale, 0.26 * scale, 0.22 * scale],
+          }),
+      }),
+    )
   }
   for (const ware of POTION_SHOP.wares) {
     const [sx, sy, sz] = ware.size.map(n => n * ware.scale * scale) as [number, number, number]
@@ -159,6 +162,7 @@ export function furnish(room: Room, placing: Placing): void {
       instead: raw => room.add('box', { on: raw, colour: ware.colour || DEFAULT_WARE_COLOUR, at: [0, sy / 2, 0], size: [sx, sy, sz] }),
     })
   }
+  return { lanterns }
 }
 
 /** Bramble the toad standing on her barrel behind the counter in every game that has her shop. */

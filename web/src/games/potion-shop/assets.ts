@@ -52,11 +52,12 @@ const SOUNDS = {
   freeze: 'crackle',
   puff: 'whoosh',
   fan: 'whir',
+  stir: 'stir',
 } as const
-export type SoundName = keyof typeof SOUNDS
+export type SoundName = keyof typeof SOUNDS | 'toadGiggle'
 
 export const soundUrls = () =>
-  Object.fromEntries(Object.entries(SOUNDS).map(([name, action]) => [name, etchBestSoundUrl('potion shop', action)])) as Record<
-    SoundName,
-    string
-  >
+  ({
+    ...Object.fromEntries(Object.entries(SOUNDS).map(([name, action]) => [name, etchBestSoundUrl('potion shop', action)])),
+    toadGiggle: etchBestSoundUrl('toad', 'giggle'),
+  }) as Record<SoundName, string>

@@ -738,6 +738,54 @@
       "material": "",
       "scale": 1.0,
       "turn": 0
+    },
+    {
+      "id": "jar-9006",
+      "label": "Brewing Jar",
+      "concept": "jar",
+      "shape": "bottle",
+      "kind": "prop",
+      "etch": "potion shop",
+      "variant": "jar",
+      "on": "potion_counter",
+      "at": [
+        0.35,
+        0.96,
+        -0.1
+      ],
+      "size": [
+        0.48,
+        0.46,
+        0.48
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
+    },
+    {
+      "id": "ladle-9007",
+      "label": "Brass Ladle",
+      "concept": "ladle",
+      "shape": "fork",
+      "kind": "prop",
+      "etch": "potion shop",
+      "variant": "ladle",
+      "on": "potion_counter",
+      "at": [
+        1.1,
+        0.96,
+        -0.15
+      ],
+      "size": [
+        0.21,
+        0.5,
+        0.21
+      ],
+      "colour": "",
+      "material": "",
+      "scale": 1.0,
+      "turn": 0
     }
   ]
 }

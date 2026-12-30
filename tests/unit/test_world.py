@@ -183,7 +183,7 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     potion = world.get_building_interior("potion_shop")
     assert potion.game_slug == "potion-shop"
     assert potion.floorplan is not None
-    assert len(potion.items) == 27
+    assert len(potion.items) == 29
     assert all(i.asset is not None and i.asset.etch_name == "potion shop" for i in potion.items)
     potion_counter = next(f for f in potion.fixtures if f.id == "potion_counter")
     assert potion_counter.asset is not None
@@ -199,12 +199,24 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert bakery.floorplan is not None
     assert len(bakery.openings) >= 1
     assert len(bakery.doorways) >= 1
-    assert len(bakery.items) == 2
-    assert [i.asset and i.asset.etch_name for i in bakery.items] == ["bread", "baguette bread"]
+    assert len(bakery.items) == 8
+    assert [i.asset and i.asset.etch_name for i in bakery.items] == [
+        "bread",
+        "baguette bread",
+        "bread",
+        "shortcake",
+        "walnut cake",
+        "cube cakes",
+        "cube cakes",
+        "cube cakes",
+    ]
     counter = next(f for f in bakery.fixtures if f.id == "bakery_counter")
     assert counter.asset is not None
     assert (counter.asset_hint.model_scale, counter.asset_hint.yaw_deg) == (0.82, 180.0)
-    assert next(f for f in bakery.fixtures if f.id == "bakery_shelf").asset is None
+    shelf = next(f for f in bakery.fixtures if f.id == "bakery_shelf")
+    assert shelf.asset is not None
+    assert (shelf.asset.etch_name, shelf.asset.variant) == ("cube cakes", "bread shelf")
+    assert shelf.tiers == [0.6, 1.14, 1.62]
     assert next(f for f in bakery.fixtures if f.id == "brick_oven").asset is not None
 
     theatre = world.get_building_interior("theatre")
