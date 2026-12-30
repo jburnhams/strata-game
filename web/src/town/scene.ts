@@ -399,6 +399,11 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     lod.update(eye)
   }
 
+  const squareFov = () => {
+    const halfTan = Math.max(Math.tan((40 * Math.PI) / 360), 7.5 / (13.0 * Math.max(0.4, room.aspect())))
+    return Math.min(85, (Math.atan(halfTan) * 360) / Math.PI)
+  }
+
   const focusPlace = (placeId: string, seconds = 0.5) => {
     if (placeId === 'overview') {
       clearFor()
@@ -411,8 +416,7 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
       lookAtView(OVERVIEW, seconds)
       return
     }
-    const halfTan = Math.max(Math.tan((40 * Math.PI) / 360), 7.5 / (13.0 * Math.max(0.4, room.aspect())))
-    const fov = placeId === 'square' ? Math.min(85, (Math.atan(halfTan) * 360) / Math.PI) : 40
+    const fov = placeId === 'square' ? squareFov() : 40
     lookAtView({ from: place.camera_spot, at: place.camera_look_at, fov }, seconds)
   }
 
@@ -450,6 +454,10 @@ export function openTown(room: Room, town: TownDocument, unlockedLevel = Infinit
     skyRig.update(currentLight, eye)
     room.finishLight(finishLightOf(currentLight))
     lod.update(eye)
+    if (storyFocus === 'square') {
+      const nextFov = squareFov()
+      if (Math.abs(nextFov - currentView.fov) > 0.25) lookAtView({ ...currentView, fov: nextFov }, 0)
+    }
     updateStages(dt)
   }
 

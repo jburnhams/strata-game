@@ -121,7 +121,7 @@ const cueFor = (o: BellOutcome): string => {
   }
   if (o.placeId === 'square') {
     if (o.kind === 'right') return 'rabbitCheer'
-    if (o.offBy < 0) return 'rabbitYawn'
+    if (o.kind !== 'wrong_half' && o.offBy < 0) return 'rabbitYawn'
   }
   if (o.placeId === 'market_stall') {
     if (o.kind === 'right') return 'goatCheer'

@@ -545,8 +545,26 @@ describe('Turn the Day', () => {
       customSign.setOpen(true)
       const lampGlow = vi.fn()
       const testLamps = TURN_THE_DAY_TOWN.lamps.map(pos => ({ pos, bulbPos: [pos[0], pos[1] + 3.35, pos[2]] as const, setGlow: lampGlow }))
+      const sparkVisCalls: boolean[] = []
+      const baseAdd = room.add.bind(room)
       const squareStage = createSquareStage(
-        room,
+        {
+          ...room,
+          add: (shape, opts) => {
+            const b = baseAdd(shape, opts)
+            if (shape === 'ball' && opts.colour === '#ffe28f') {
+              const origVis = b.visible
+              return {
+                ...b,
+                visible: v => {
+                  sparkVisCalls.push(v)
+                  origVis(v)
+                },
+              }
+            }
+            return b
+          },
+        },
         TURN_THE_DAY_TOWN.buildings.find(b => b.building_type === 'clock_tower')!,
         testLamps,
       )
@@ -555,9 +573,14 @@ describe('Turn the Day', () => {
       squareStage.update(1140, 'idle', 0, 3.0)
       for (const p of [0.05, 0.25, 0.5, 0.85]) squareStage.update(1140, 'on_time', p, 0.1)
       expect(lampGlow).toHaveBeenLastCalledWith(1)
-      // Rewinding within on_time resets ignition sparks and re-emits them as progress climbs again.
+      expect(sparkVisCalls.filter(Boolean).length).toBeGreaterThan(0)
+      // Rewinding within on_time expires active sparks (visible(false)) and re-emits them (visible(true)) as lamps relight.
+      sparkVisCalls.length = 0
       squareStage.update(1140, 'on_time', 0.1, 0.1)
+      expect(sparkVisCalls).toContain(false)
+      sparkVisCalls.length = 0
       squareStage.update(1140, 'on_time', 0.3, 0.1)
+      expect(sparkVisCalls).toContain(true)
       squareStage.update(960, 'too_early', 0.2, 0.1)
       squareStage.update(960, 'too_early', 0.8, 0.1)
       squareStage.update(1260, 'too_late', 0.1, 0.1)
@@ -588,7 +611,20 @@ describe('Turn the Day', () => {
       stage.setView('bakery', 0)
       stage.setView('square', 0)
       stage.setView('market_stall', 0)
-      // Ensure unlocked level >= 6 registers the market stage and open-fronted fallback stall/crates/Gideon (level 1 leaves it empty).
+      // Ensure unlocked level 1 omits Market stage props, while level >= 6 registers the market stage and open-fronted fallback stall/crates/Gideon.
+      const lockedModelSpy = vi.spyOn(room, 'model')
+      openTown(room, TURN_THE_DAY_TOWN, 1)
+      expect(lockedModelSpy.mock.calls.some(([url]) => url.includes('/carrot/'))).toBe(false)
+      lockedModelSpy.mockRestore()
+      const aspectSpy = vi.spyOn(room, 'aspect').mockReturnValue(0.6)
+      stage.poseBeat({ minutes: 1140, focus: 'square', stage: { placeId: 'square', mode: 'on_time', progress: 0.4 } }, true)
+      aspectSpy.mockReturnValue(1.8)
+      const fovLookSpy = vi.spyOn(room, 'look')
+      stage.step(0.1)
+      expect(fovLookSpy).toHaveBeenCalledWith(expect.objectContaining({ fov: 40 }), 0)
+      stage.step(0.1)
+      fovLookSpy.mockRestore()
+      aspectSpy.mockRestore()
       const marketAddSpy = vi.spyOn(room, 'add')
       const fullTown = openTown(room, TURN_THE_DAY_TOWN, 6)
       fullTown.poseBeat({ minutes: 480, focus: 'market_stall', stage: { placeId: 'market_stall', mode: 'on_time', progress: 0.5 } }, true)

@@ -210,6 +210,7 @@ describe('Turn the Day rules parity with Python', () => {
       'The street lamps come on: midday lamps? The moths are terribly confused!',
     )
     expect(tellDay(squareBell, [420], TURN_THE_DAY_TOWN).sample(0).beat.stage).toMatchObject({ placeId: 'square', mode: 'wrong_half' })
+    expect(tellDay(squareBell, [420], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('miss')
     const clashSquare = tellDay({ ...d, bells: [squareBell.bells[0]!, d.bells[1]!] }, [960, 960], TURN_THE_DAY_TOWN)
     expect(clashSquare.sample(0).headline).toBe('The street lamps come on: flickering wildly — one bell at a time!')
     expect(clashSquare.cuesIn(0, 4.8)).toContain('miss')
