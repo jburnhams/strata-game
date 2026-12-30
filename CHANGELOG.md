@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (No more black picture after a window changes size)
+
+**strata-react 3.24.8: the game canvas is sized by the engine alone.** Reported: black screens, with "Invalid CommandBuffer" in the console. A resize while a frame was held back left buffers of two sizes.
+
+- `web/package.json`, `web/package-lock.json`.
+
 ## 2026-12-30 (Houses in a row)
 
 **The OpenUSD files ask Etch for neighbouring houses whose roofs do not run into each other.** Etch cannot make them yet, so
