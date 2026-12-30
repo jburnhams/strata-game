@@ -269,7 +269,7 @@ class _Writer:
         """strata-etch's model of a thing, if there is one to use."""
         if self.models is None or any(p.joint for p in self.world.held(t.id, "part")):
             return False  # a model in one piece would hide a drawer and whatever is in it
-        made = self.models.file(t)
+        made = self.models.file(t, t.kind == "building" and self.world.in_a_row(t))
         if made is None:
             return False
         xform, hint = self.u.Geom.Xform.Define(self.stage, f"{under.GetPath()}/Model"), t.model.hint

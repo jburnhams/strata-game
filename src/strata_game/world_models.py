@@ -28,15 +28,18 @@ def address(t: Thing) -> str | None:
     return _path(t, "models", {})
 
 
-def measured_address(t: Thing) -> str | None:
+def measured_address(t: Thing, in_a_row: bool = False) -> str | None:
     """The path of a building made to its published size, which Etch makes to the centimetre. A model turned a quarter
-    round is asked for as wide as the building is deep; one turned part of the way cannot fit its walls."""
+    round is asked for as wide as the building is deep; one turned part of the way cannot fit its walls. One `in_a_row` is asked to keep between its side walls."""
     quarters, askew = divmod(t.model.hint.yaw_deg, 90)
     if t.kind != "building" or t.size is None or askew:
         return None
     width, depth = (t.size.depth, t.size.width) if quarters % 2 else (t.size.width, t.size.depth)
     sides = {"width": width, "depth": depth, "height": t.size.height}
-    return _path(t, "buildings", {side: f"{round(metres, 2):g}" for side, metres in sides.items()})
+    asked = {side: f"{round(metres, 2):g}" for side, metres in sides.items()}
+    if in_a_row and not quarters % 2:  # turned, its model's sides are the building's front and back
+        asked["joined"] = "true"
+    return _path(t, "buildings", asked)
 
 
 def _path(t: Thing, route: str, sides: dict[str, str]) -> str | None:
@@ -93,9 +96,9 @@ class Models:
         self.files: dict[str, str | None] = {}
         self.pictures: set[str] = set()
 
-    def file(self, t: Thing) -> Made | None:
+    def file(self, t: Thing, in_a_row: bool = False) -> Made | None:
         """The file with this thing's model, or None when it has none."""
-        path, measured = address(t), measured_address(t)
+        path, measured = address(t), measured_address(t, in_a_row)
         if path is None:
             return None
         # A 400 is a building of a fixed shape, or walls Etch cannot make that high; a 404, one nobody has approved.
