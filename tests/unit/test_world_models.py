@@ -16,7 +16,7 @@ from strata_python.http_server import ScriptedServer
 from strata_python.model3d import gltf
 
 from strata_game import cli, world_usd
-from strata_game.world_models import Models, address, painted
+from strata_game.world_models import Models, address, measured_address, painted
 from strata_game.world_source import SHIPPED
 from strata_game.world_things import World
 
@@ -61,9 +61,8 @@ def world() -> World:
     return World(json.loads(TOWN.read_text(encoding="utf-8")))
 
 
-@pytest.fixture
-def etch(http_server: ScriptedServer, world: World) -> ScriptedServer:
-    """An Etch with a bench, a tree, a house and a table, and nothing else the town names."""
+def _stock(http_server: ScriptedServer, world: World, to_size: dict[str, bytes]) -> ScriptedServer:
+    """An Etch with a bench, a tree, a house and a table, and nothing else the town names but the buildings `to_size`."""
     has = {
         "bench": _glb(1.8, 0.85, 0.6, picture=True),
         "deciduous tree": _glb(2, 5 / 1.22, 2),
@@ -74,7 +73,15 @@ def etch(http_server: ScriptedServer, world: World) -> ScriptedServer:
         name = urllib.parse.unquote(path.split("/")[4])
         # The answer to a name does not depend on the query here, so every colour of it is the same shape.
         http_server.route("GET", path, has.get(name, b""), status=200 if name in has else 404)
+    for path in {urllib.parse.urlsplit(a).path for t in world.things if (a := measured_address(t))}:
+        name = urllib.parse.unquote(path.split("/")[4])
+        http_server.route("GET", path, to_size.get(name, b""), status=200 if name in to_size else 400)
     return http_server
+
+
+@pytest.fixture
+def etch(http_server: ScriptedServer, world: World) -> ScriptedServer:
+    return _stock(http_server, world, {})
 
 
 def test_a_thing_is_drawn_as_its_model_and_bumped_into_as_its_boxes(
@@ -126,6 +133,31 @@ def test_a_model_that_is_not_the_size_published_is_named(etch: ScriptedServer, w
     assert f"{THING}bench-sq-e is 1.80 by 0.85 by 0.60 m and its model 1.70 by 0.85 by 1.70 m" in turned
     # The house's model is taller than its walls, as a roof is, and as wide and deep as published.
     assert not any("bench" in m or "bldg-house-42" in m for m in said)
+
+
+def test_a_building_is_drawn_at_its_published_size_when_etch_can_make_it(
+    http_server: ScriptedServer, world: World, tmp_path: Path
+) -> None:
+    house = next(t for t in world.things if t.slug == "bldg_house_42")
+    path, _, query = (measured_address(house) or "").partition("?")
+    assert path == "/api/v1/buildings/townhouse/model.glb"
+    asked = dict(urllib.parse.parse_qsl(query))
+    assert (asked["width"], asked["depth"], asked["height"]) == ("6.4", "7.6", "7.2")
+    assert asked["material.roof"] == "slate"
+    # Its eaves reach past its walls, which is not a wrong size.
+    etch = _stock(http_server, world, {"townhouse": _glb(7.1, 11, 8.9)})
+    made = world_usd.write(world, tmp_path, Models(tmp_path, etch.url))
+    stage = Usd.Stage.Open(made.root)
+    seen = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.render])
+    outside = stage.GetPrimAtPath("/World/bldg_house_42/Outside/Model")
+    size = seen.ComputeUntransformedBound(outside).ComputeAlignedRange().GetSize()
+    assert tuple(size) == pytest.approx((7.1, 11, 8.9), abs=1e-4)
+    assert (
+        UsdGeom.Xformable(outside).GetLocalTransformation().ExtractRotationMatrix().GetDeterminant() == 1
+    )  # not scaled
+    assert not any("bldg-house-42" in m for m in made.misfits)
+    assert not any("/buildings/" in m for m in made.missing)
+    assert measured_address(next(t for t in world.things if t.slug == "bench_sq_e")) is None
 
 
 def test_what_is_asked_for_is_what_the_web_app_asks_for(world: World) -> None:

@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (Buildings at their published size)
+
+**The town's buildings are as wide, deep and high in the OpenUSD files as the world says.** A trial with the real models found
+House 42 5.3 m wide around rooms made for 6.4 m, because a finished model was scaled whole.
+
+- `src/strata_game/world_models.py`: `measured_address`, Etch's `/api/v1/buildings/{name}/model.glb` with the published width,
+  depth and wall height. A shape Etch has fixed (clock tower, bandstand, market stall) is a 400, and comes as before.
+- `src/strata_game/world_usd.py`: a building made to size is not scaled, nor listed as the wrong size for its eaves and steps.
+- `tests/unit/test_world_models.py`, `docs/world-plan.md`: to match.
+
 ## 2026-12-30 (Etch's models in the OpenUSD world)
 
 **`game world-usd FOLDER --models` puts strata-etch's models in the files.** Asked: go from Market World's data to its

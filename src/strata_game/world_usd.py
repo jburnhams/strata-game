@@ -269,19 +269,20 @@ class _Writer:
         """strata-etch's model of a thing, if there is one to use."""
         if self.models is None or any(p.joint for p in self.world.held(t.id, "part")):
             return False  # a model in one piece would hide a drawer and whatever is in it
-        name = self.models.file(t)
-        if name is None:
+        made = self.models.file(t)
+        if made is None:
             return False
         xform, hint = self.u.Geom.Xform.Define(self.stage, f"{under.GetPath()}/Model"), t.model.hint
         made_high = MADE_HIGH_M.get(fixture_type(t)) if t.kind == "fixture" else None
-        scale = hint.model_scale * (t.box().height / made_high if made_high else 1.0)
+        scale = 1.0 if made.to_size else hint.model_scale * (t.box().height / made_high if made_high else 1.0)
         if hint.yaw_deg % 360:
             xform.AddRotateYOp().Set(hint.yaw_deg)
         xform.AddScaleOp().Set(self.u.Gf.Vec3f(scale, scale, scale))
         xform.CreatePurposeAttr(self.u.Geom.Tokens.render)
-        self.references[str(xform.GetPath())] = f"{'../' if self.frame else './'}models/{name}"
+        self.references[str(xform.GetPath())] = f"{'../' if self.frame else './'}models/{made.name}"
         self.modelled += 1
-        self._measure(t, self.models.folder / name, scale, hint.yaw_deg)
+        if not made.to_size:  # its eaves and steps reach past its walls, which are what was asked for
+            self._measure(t, self.models.folder / made.name, scale, hint.yaw_deg)
         return True
 
     def export(self, file: Path) -> None:
