@@ -16,8 +16,8 @@ const crate = { id: 'b', cargo: 'crate', turn: 0, stop: 0, cells: [[0, 0]] }
 const job = { id: 'j', name: 'j', columns: 3, rows: 2, stops: [], pieces: [bench, crate] } as unknown as Job
 const [long, small] = job.pieces
 /** Straight down on to a point of the floor. */
-const down = (x: number, z: number): Sight => ({ from: [x, 5, z], to: [0, -1, 0] })
-const slant = (x: number, z: number): Sight => ({ from: [x, 4, z + 4], to: [0, -0.7, -0.7] })
+const down = (x: number, z: number): Sight => ({ from: [x, 5, z], way: [0, -1, 0] })
+const slant = (x: number, z: number): Sight => ({ from: [x, 4, z + 4], way: [0, -0.7, -0.7] })
 
 describe('handling the cargo', () => {
   it('takes what is under the pointer anywhere on it, the nearer of two', () => {
@@ -31,7 +31,7 @@ describe('handling the cargo', () => {
 
   it('finds the floor under the line, unless it points at the sky', () => {
     expect(floorUnder(slant(1, 2))![1]).toBeCloseTo(2)
-    expect(floorUnder({ from: [0, 1, 0], to: [0, 1, 0] })).toBeNull()
+    expect(floorUnder({ from: [0, 1, 0], way: [0, 1, 0] })).toBeNull()
     expect(onVan(job, [1, 1])).toBe(true)
     expect(onVan(job, [1, 2])).toBe(false)
   })

@@ -128,7 +128,7 @@ export type Depot = {
 
 /** A piece: all of it, its model, and the tag that floats over it with how high that is. */
 type Cargo = { readonly all: Block; readonly body: Pick<ReturnType<Room['model']>, 'pose'>; readonly lift: (y: number) => void }
-type Moving = { readonly id: string; readonly move: Move; t: number; back: boolean; landed: (() => void) | undefined }
+type Moving = { readonly move: Move; t: number; back: boolean; landed: (() => void) | undefined }
 
 export function openDepot(room: Room): Depot {
   let job: Job | null = null
@@ -404,7 +404,7 @@ export function openDepot(room: Room): Depot {
     happen: (id, move, landed) => {
       const one = pieces.get(id)!
       still(one)
-      moving.set(one, { move, t: 0, back: false, landed, id })
+      moving.set(one, { move, t: 0, back: false, landed })
     },
     mend: () =>
       moving.forEach(now => {

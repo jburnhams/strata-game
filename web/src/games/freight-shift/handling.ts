@@ -6,17 +6,17 @@ import { type Cell, type Job, type Packed, type Piece, type Pose, squares } from
 const TALL = 0.8
 
 /** A line into the picture, in the floor's squares and metres of height. */
-export type Sight = { readonly from: readonly [x: number, y: number, z: number]; readonly to: readonly [x: number, y: number, z: number] }
+export type Sight = { readonly from: readonly [x: number, y: number, z: number]; readonly way: readonly [x: number, y: number, z: number] }
 
 /** Where the line meets the floor. */
-export function floorUnder({ from, to }: Sight): Cell | null {
-  if (to[1] >= 0) return null
-  const far = -from[1] / to[1]
-  return [from[0] + to[0] * far, from[2] + to[2] * far]
+export function floorUnder({ from, way }: Sight): Cell | null {
+  if (way[1] >= 0) return null
+  const far = -from[1] / way[1]
+  return [from[0] + way[0] * far, from[2] + way[2] * far]
 }
 
 /** How far along the line it enters the block over a square, if it does. */
-function meets({ from, to }: Sight, [x, z]: Cell): number | null {
+function meets({ from, way }: Sight, [x, z]: Cell): number | null {
   let [enters, leaves] = [0, Number.POSITIVE_INFINITY]
   const sides = [
     [x - 0.5, x + 0.5],
@@ -24,7 +24,7 @@ function meets({ from, to }: Sight, [x, z]: Cell): number | null {
     [z - 0.5, z + 0.5],
   ]
   for (const [axis, [low, high]] of sides.entries()) {
-    const [a, b] = [(low! - from[axis]!) / to[axis]!, (high! - from[axis]!) / to[axis]!]
+    const [a, b] = [(low! - from[axis]!) / way[axis]!, (high! - from[axis]!) / way[axis]!]
     // A line along a side, from between the two, divides to the two infinities, which leave the others to say.
     enters = Math.max(enters, Math.min(a, b))
     leaves = Math.min(leaves, Math.max(a, b))

@@ -91,7 +91,7 @@ export type Room = BlockScene & {
   /** The loose thing seen at a point of the picture, given in shares of its width and height. */
   readonly under: (left: number, top: number) => Loose | null
   /** The line into the room from a point of the picture, given the same way. */
-  readonly sight: (left: number, top: number) => { readonly from: Place; readonly to: Place } | null
+  readonly sight: (left: number, top: number) => { readonly from: Place; readonly way: Place } | null
   /** Tells the finish about the light, so a luminous one can glow round the sun and warm a sunset. */
   readonly finishLight: (light: FinishLight) => void
 }
@@ -486,7 +486,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       const canvas = app.renderer.surface
       if (!canvas || !camera.screenToRay(left * canvas.width, top * canvas.height, ray)) return null
       const { origin: o, direction: d } = ray
-      return { from: [o.x, o.y, o.z], to: [d.x, d.y, d.z] }
+      return { from: [o.x, o.y, o.z], way: [d.x, d.y, d.z] }
     },
     under: (left, top) => {
       const canvas = app.renderer.surface

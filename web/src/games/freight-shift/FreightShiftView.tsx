@@ -153,7 +153,7 @@ export function FreightShiftView({ onExit, playerId, storage, webgpuAvailable }:
     if (!seen) return null
     const [x0, z0] = middle(job!, [0, 0])
     // The world counts x the other way.
-    return { from: [x0 - seen.from[0], seen.from[1], seen.from[2] - z0], to: [-seen.to[0], seen.to[1], seen.to[2]] }
+    return { from: [x0 - seen.from[0], seen.from[1], seen.from[2] - z0], way: [-seen.way[0], seen.way[1], seen.way[2]] }
   }
   const turnOf = (scene: Scene): Scene => {
     const held = { ...scene.held!, turn: (scene.held!.turn + 1) % 4 }
