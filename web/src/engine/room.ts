@@ -1,4 +1,3 @@
-import { type Mesh, setSubtreeVisible } from '@babylonjs/lite'
 import {
   type App,
   Camera,
@@ -7,15 +6,13 @@ import {
   LayerMask,
   type Light,
   PostProcessStack,
-  type RenderTexture,
   Script,
   type ScriptCallbacks,
   SHADER_ASSET_TYPE,
   type ShaderAsset,
-  type TextureAsset,
 } from '@ignifx/core'
 import { BoxCollider, CylinderCollider, Rigidbody, SphereCollider } from '@ignifx/physics'
-import { bent, graded } from './blur'
+import { createBackdrop } from './backdrop'
 import { type Block, type BlockScene, openBlockScene } from './block-scene'
 import duskUrl from './dusk.post.wgsl?url&no-inline'
 import icingUrl from './icing.post.wgsl?url&no-inline'
@@ -169,18 +166,6 @@ export const roomRendering = (room: Pick<RoomOptions, 'finish'>) => rendering(RO
 const CLEAR = 1
 const REACHED = LayerMask.everything().without(CLEAR)
 
-/** A photo of what is out of focus is this many pixels wide and tall. It comes in over as many photos, this many seconds apart,
- * and more are taken only while something is changing. A device that has failed at as many tries is left with a sharp picture. */
-const PHOTO = { wide: 480, tall: 270, again: 0.12, over: 4, tries: 5 }
-
-/** Each photo is taken this many metres further back than where things stop being sharp, and what lies between it and the next is
- * blurred this far, in pixels of the photo: barely at first, and more the further off, as through a lens. */
-const BANDS = [
-  { behind: 0, blur: 0 },
-  { behind: 0.5, blur: 1 },
-  { behind: 1.4, blur: 2 },
-] as const
-
 /** How far the camera sees when nothing is in the way, and how fast a thing has to go to spoil a photo. */
 const FURTHEST = 200
 const STIRRING = 0.05
@@ -228,7 +213,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const camera = eye.getComponent(Camera)!
   const moveCamera = (dt: number) => {
     clock += dt
-    if (taken >= over) defocus()
+    if (taken >= over) backdrop.tick(dt, to.sharpTo)
     if (taken < over || shaking !== 0 || tipped !== 0 || !level) {
       level = tipped === 0
       taken = Math.min(over, taken + dt)
@@ -299,146 +284,27 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const loose = new Map<object | undefined, Loose>()
   const ray = createRay()
   const lamps = new Set<Light>()
-  const arrived = (): void => {
-    wanted = 2
-    show()
-  }
   const scenery = createScenery(app, scene, {
-    onBoardRedraw: arrived,
+    onBoardRedraw: () => backdrop.changed(),
     onLampAdd: light => lamps.add(light),
     onLampRemove: light => lamps.delete(light),
   })
 
-  // What is far off is photographed through a camera that sees nothing near, blurred, and hung behind what is near. So the edges
-  // of what is near stay crisp, which blurring the finished picture cannot do, and it is the same on any device. While it hangs
-  // there the camera sees no further, so all that is behind it costs nothing until something there moves or the light changes. There is one
-  // camera and one film for as long as the room is there, as the engine draws everything anew when things come and go, and one
-  // made or thrown away in the middle of that spoils the frame.
-  const second = app.world.createEntity('second eye', { parent: eye })
-  const lenses = BANDS.map((_, n) =>
-    (n === 0 ? second : app.world.createEntity(`further eye ${n}`, { parent: eye })).addComponent(Camera, { priority: -1 }),
-  )
-  const panes = new Set<{ readonly at: Place; readonly wide: number; readonly tall: number }>()
-  const hang = app.world.createEntity('backdrop', { parent: second })
-  const putAway = () => hang.transform.localPosition.set(0, 0, -1) // behind the camera, as to hide it would be a coming and going
-  let films: RenderTexture[] = []
-  let shown: TextureAsset | null = null
-  let looks = 0 // how many views there have been, to know a photo of one that is gone
-  let photos = 0 // how many there are of this one
-  let spoilt = 0 // and how many have come to nothing, one after another
-  let photographing = false
-  let photographed = Number.NEGATIVE_INFINITY
-  let wanted = 0 // more photos, as something has changed. A thing that has only just come may miss the first
-  let shapeThen = 0 // of the picture, for it
-  let lit = 0 // how brightly the lamps shone for it
-  app.world.onEntityCreated.connect(arrived) // such as a model that has loaded
-  app.world.onEntityDestroyed.connect(arrived)
-  const brightness = () => [...lamps].reduce((sum, { intensity }) => sum + intensity, 0)
-  const stirring = () => {
-    for (const [thing, { speed }] of loose) if (!(thing as { isDestroyed: boolean }).isDestroyed && speed() > STIRRING) return true
-    return Math.abs(brightness() - lit) > lit * 0.02 // a lamp that only flickers does not count
-  }
-  // While nothing stirs behind the photograph, all that is wholly behind it is taken out of the picture, and out of the shadows,
-  // which would draw it again for each lamp. The lamps are in front, so none of those shadows fall on what is near.
-  const hidden = new Set<Mesh>()
-  const hide = (far: number) => {
-    const { x, y, z } = eye.transform.position
-    const { x: fx, y: fy, z: fz } = eye.transform.forward
-    for (const mesh of app.lite.scene.meshes) {
-      const { boundMin: low, boundMax: high, worldMatrix: m } = mesh
-      if (!low || !high || mesh.skeleton || mesh.visible === false) continue // a body's bones may take it anywhere
-      // How far off the nearest corner of the box round it is, along the way the camera looks.
-      let near = -(x * fx + y * fy + z * fz) + m[12]! * fx + m[13]! * fy + m[14]! * fz
-      for (const side of [0, 1, 2] as const) {
-        const along = m[side * 4]! * fx + m[side * 4 + 1]! * fy + m[side * 4 + 2]! * fz
-        near += Math.min(along * low[side], along * high[side])
-      }
-      if (near <= far + 0.02) continue // the photograph itself is at just that distance
-      setSubtreeVisible(mesh, false)
-      hidden.add(mesh)
-    }
-  }
-  const show = () => {
-    for (const mesh of hidden) setSubtreeVisible(mesh, true)
-    hidden.clear()
-  }
-  /** Where a pane falls on the photo, in its pixels. `half` is the tangent of half the angle the photo takes in from top to bottom. */
-  const inPhoto = ({ at: [x, y, z], wide, tall }: { at: Place; wide: number; tall: number }, half: number) => {
-    const { position: from, forward: f, right: r, up: u } = eye.transform
-    const on = (px: number, py: number): [number, number] => {
-      const [dx, dy, dz] = [px - from.x, py - from.y, z - from.z]
-      const away = 2 * half * (dx * f.x + dy * f.y + dz * f.z)
-      return [
-        (0.5 + (dx * r.x + dy * r.y + dz * r.z) / away / (PHOTO.wide / PHOTO.tall)) * PHOTO.wide,
-        (0.5 - (dx * u.x + dy * u.y + dz * u.z) / away) * PHOTO.tall,
-      ]
-    }
-    const [a, b] = [on(x - wide / 2, y + tall), on(x + wide / 2, y)]
-    return [Math.min(a[0], b[0]), a[1], Math.max(a[0], b[0]), b[1]] as const
-  }
-  const photograph = async (canvas: { readonly width: number; readonly height: number }, far: number, look: number) => {
-    // The film is always the same size, so on a wider picture the lens takes in more above and below to reach the sides.
-    const shape = Math.max(1, (canvas.width * PHOTO.tall) / (canvas.height * PHOTO.wide))
-    const half = Math.tan((to.fov * Math.PI) / 360) * shape
-    while (films.length < lenses.length) films.push(app.renderer.createRenderTexture(PHOTO.wide, PHOTO.tall))
-    // All are asked for at once, so that they are of one moment: a thing that moved between them would be taken for depth.
-    const shots = lenses.map((lens, n) => {
-      lens.fov = (Math.atan(half) * 360) / Math.PI
-      lens.near = far + 0.02 + BANDS[n]!.behind
-      return app.renderer.renderToTexture(lens, films[n]!)
-    })
-    // All are waited for even when one fails, as the films are thrown away then, and none may still be being drawn on.
-    for (const shot of await Promise.allSettled(shots)) if (shot.status === 'rejected') throw shot.reason
-    const layers = (await Promise.all(films.map(film => film.readPixels()))).map(({ data }) => data)
-    if (layers[0]![3] === 0) throw new Error('Nothing was drawn on the film.')
-    spoilt = 0
-    if (look !== looks) return
-    photos += 1
-    const radii = BANDS.map(({ blur }) => blur)
-    const pixels = graded(layers, PHOTO.wide, PHOTO.tall, radii, Math.min(1, photos / PHOTO.over))
-    for (const pane of panes) bent(pixels, PHOTO.wide, PHOTO.tall, inPhoto(pane, half))
-    const tall = 2 * far * half
-    const size = [(tall * PHOTO.wide) / PHOTO.tall, tall] as const
-    if (shown) shown.update(pixels)
-    else shown = scenery.panel(hang, size, PHOTO.wide, PHOTO.tall, pixels)
-    hang.transform.localScale.set(size[0], -size[1], 1)
-    hang.transform.localPosition.set(0, 0, far) // a place given when it is made would be one in the room
-    if (photos < PHOTO.over) return
-    camera.far = far + 0.01 // nothing shows through it now
-    if (wanted === 0) hide(far)
-  }
-  const defocus = () => {
-    const canvas = app.renderer.surface
-    if (!canvas || to.sharpTo === undefined || photographing || spoilt === PHOTO.tries) return
-    if (stirring() || canvas.width / canvas.height !== shapeThen) arrived()
-    if (clock - photographed < PHOTO.again || (photos >= PHOTO.over && wanted === 0)) return
-    photographing = true
-    photographed = clock
-    wanted = Math.max(0, wanted - 1)
-    lit = brightness()
-    shapeThen = canvas.width / canvas.height
-    photograph(canvas, to.sharpTo, looks)
-      .catch(() => {
-        // This device cannot, or the film was made at a bad moment and spoils the whole frame: another is tried next time.
-        spoilt += 1
-        for (const film of films) film.dispose()
-        films = []
-      })
-      .finally(() => {
-        photographing = false
-      })
-  }
+  const backdrop = createBackdrop(app, scene, {
+    furthest: FURTHEST,
+    panel: scenery.panel,
+    brightness: () => [...lamps].reduce((sum, { intensity }) => sum + intensity, 0),
+    stirring: () => {
+      for (const [thing, { speed }] of loose) if (!(thing as { isDestroyed: boolean }).isDestroyed && speed() > STIRRING) return true
+      return false
+    },
+  })
 
   return {
     ...scene,
     look: (view, over_ = 0) => {
       const seconds = calm ? 0 : over_ // it cuts and does not slide
-      looks += 1
-      photos = 0
-      photographed = Number.NEGATIVE_INFINITY
-      putAway()
-      camera.far = FURTHEST
-      show()
+      backdrop.clear()
       from =
         taken >= over
           ? to
@@ -522,15 +388,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     finishLight: next => {
       light = next
     },
-    pane: (at, wide, tall) => {
-      const pane = { at, wide, tall }
-      panes.add(pane)
-      arrived()
-      return () => {
-        panes.delete(pane)
-        arrived()
-      }
-    },
+    pane: backdrop.pane,
     sight: (left, top) => {
       const canvas = app.renderer.surface
       if (!canvas || !camera.screenToRay(left * canvas.width, top * canvas.height, ray)) return null

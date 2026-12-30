@@ -18,6 +18,8 @@ export {
   openBlockScene,
   type SunState,
 } from './block-scene'
+export { type Lens, openLens } from './lens'
+export { type Backdrop, type BackdropOptions, createBackdrop } from './backdrop'
 export { EngineStage, type EngineStageProps } from './EngineStage'
 export { openSounds, type PlaySound, type Sounds, type SoundSource, useSounds } from './sounds'
 export {

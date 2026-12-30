@@ -2,6 +2,26 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (a live lens blur on Silly Theatre)
+
+**Depth of field that is worked out every frame, tried on Silly Theatre.** The owner found the still-photo blur too limiting and asked for a proper lens effect.
+
+- **New** `web/src/engine/lens.ts` (`openLens`): adds a distance pass and Babylon Lite's depth of field beneath the engine. It covers the whole picture, so it cannot yet be used with a `PostProcessStack` finish.
+- `web/src/engine/EngineStage.tsx`: a `postProcessing` prop, and `onOpen` also gets the app. `web/src/engine/index.ts` exports the lens.
+- `web/src/games/silly-theatre/TheatreStage3D.tsx`: sharp at the curtain, then where the actors stand.
+- **New** `web/vite-lite-skinning.ts`, used by `web/vite.config.ts`: fixes a fault already there, where Babylon Lite composed a skinned model without bone shading when the first models loaded had no bones. That was a graphics error on about half of loads, and a blank picture once the depth pass drew the same model.
+- **New** `web/tests/unit/lens.test.ts`, `web/tests/unit/lite-skinning.test.ts`.
+- Not measured: what the blur costs on a real graphics card (screenshots are from a software renderer).
+
+## 2026-12-30 (depth of field for any scene)
+
+**The blur behind what is near is now its own piece.** Asked: move it into shared code first, so games on the plain block
+scene can have it too. Rooms look and behave as before.
+
+- **new** `web/src/engine/backdrop.ts`: `createBackdrop(app, scene)` with `tick`, `changed`, `clear` and `pane`, taken out of
+  `room.ts`, which now uses it. `engine/index.ts` exports it.
+- `web/tests/integration/room.test.ts`: it works over a block scene. `docs/overview.md`: where it is.
+
 ## 2026-12-30 (Bulk Etch asset loading)
 
 **Coalesces concurrent read-only Etch asset requests into batched binary `POST /api/etch/v1/bundle` calls.** Cold scene

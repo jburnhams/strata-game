@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
+import { liteSkinning } from './vite-lite-skinning'
 
 // `npm run build` writes into the Python package, so `./game serve` serves the built app.
 // `npm run dev` runs the dev server with hot reload and proxies /api to a running `./game serve` (port 8381).
@@ -60,7 +61,9 @@ export default defineConfig(({ mode }) => ({
     },
   },
   base: mode === 'pages' ? PAGES_BASE : './', // relative asset paths, so the app works at the server's root and behind a reverse proxy at a path (the server's <base> tag and api.ts BASE do the same for routes and the API)
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), liteSkinning],
+  // The dev server pre-bundles dependencies without the plugins above, so the fix is given to that step too.
+  optimizeDeps: { rolldownOptions: { plugins: [liteSkinning] } },
   build: {
     outDir: mode === 'pages' ? 'dist-pages' : '../src/strata_game/server/static',
     emptyOutDir: true,

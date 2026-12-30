@@ -466,6 +466,11 @@ describe('SillyTheatre', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
+    // With the curtain up the lens comes off the curtain and onto the actors.
+    view.rerender(
+      <TheatreStage3D label="Stage fallback" pose={{ ...fallbackStagePose, curtain: 1 }} metaByName={THEATRE_MODEL_META_FIXTURES} />,
+    )
+    act(() => app!.step(1 / 60))
     const nodesSpy = vi.spyOn(Model.prototype, 'nodes', 'get').mockReturnValue(new Map([['head', {} as never]]))
     const attachSpy = vi.spyOn(Model.prototype, 'attachToNode').mockReturnValue(true)
     const boundPose = {
