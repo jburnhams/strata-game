@@ -60,7 +60,8 @@ export function openLens(app: App, metres: number | null): Lens {
       engine!,
       scene,
     )
-    // The engine's last step, which puts its picture on the screen; a finish's steps come after it in the list.
+    // The engine's last step, which puts its picture on the screen; a finish's steps come after it in the list, as the engine
+    // adds them at the end. Were it to add them elsewhere, they would be done to the sharp picture and the blur would be lost.
     const present = (graph as unknown as { _tasks: Recorded[] })._tasks.find(t => t.name === 'ignifx:present')
     // Its material code is loaded before the first draw, or that frame is empty.
     const ready = (depth as unknown as { _preload?: () => Promise<void> })._preload?.() ?? Promise.resolve()

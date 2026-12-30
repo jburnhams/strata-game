@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { openLens } from '../../src/engine/lens'
 
 // The passes need a graphics card, so Lite is stood in for: what is checked is where they are put and what they are told.
-vi.mock('@babylonjs/lite', () => ({
+vi.mock('@babylonjs/lite', async importOriginal => ({
   GeometryTextureType: { VIEW_DEPTH: 1 },
-  addTaskBefore: vi.fn(),
+  // Lite's own, as the order it leaves the passes in is what a finish depends on.
+  addTaskBefore: vi.fn((await importOriginal<typeof import('@babylonjs/lite')>()).addTaskBefore),
   buildFrameGraphTask: vi.fn(),
   createRenderTarget: vi.fn(),
   getFrameGraph: vi.fn(),
@@ -16,7 +17,8 @@ vi.mock('@babylonjs/lite', () => ({
 
 const copy = vi.fn()
 const engine = { _device: {}, _currentEncoder: { copyTextureToTexture: copy } }
-const app = (of: object | null) => ({ lite: { engine: of, scene: { camera: {} } } }) as unknown as App
+let graph: { _tasks: object[] }
+const app = (of: object | null) => ({ lite: { engine: of, scene: { camera: {}, _frameGraph: graph } } }) as unknown as App
 const settle = () => new Promise(done => setTimeout(done))
 const dof = { focusDistance: 0, updateUniforms: vi.fn(), executionEnabled: true }
 const picture = { _descriptor: { format: 'bgra8unorm', size: {} }, _colorTexture: 'picture' }
@@ -26,7 +28,8 @@ const added = () => vi.mocked(lite.addTaskBefore).mock.calls.map(([, task]) => t
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(lite.getFrameGraph).mockReturnValue({ _tasks: [present] } as never)
+  graph = { _tasks: [{ name: 'scene' }, present] }
+  vi.mocked(lite.getFrameGraph).mockReturnValue(graph as never)
   vi.mocked(lite.createRenderTarget).mockReturnValue({ _colorTexture: 'lensed', _width: 4, _height: 3 } as never)
   vi.mocked(lite.createGeometryRendererTask).mockReturnValue({ _preload: () => Promise.resolve() } as never)
   vi.mocked(lite.createDepthOfFieldPostProcessTask).mockReturnValue(dof as never)
@@ -56,6 +59,21 @@ describe('the lens', () => {
     expect(copy).toHaveBeenCalledWith({ texture: 'lensed' }, { texture: 'picture' }, [4, 3])
   })
 
+  it('leaves its passes between the scene and the last step, so that a finish added at the end is done to them', async () => {
+    const lens = openLens(app(engine), 2)
+    await settle()
+    lens.focus(2)
+    graph._tasks.push({ name: 'a finish' })
+    expect(graph._tasks.map(task => (task as { name?: string }).name)).toEqual([
+      'scene',
+      undefined,
+      undefined,
+      'strata:lens-back',
+      'ignifx:present',
+      'a finish',
+    ])
+  })
+
   it('follows the focus, and takes its passes out of the frame when all is to be sharp', async () => {
     const lens = openLens(app(engine), null)
     await settle()
@@ -68,7 +86,7 @@ describe('the lens', () => {
   })
 
   it('stays out of a picture it cannot find, and copes with nothing to load', async () => {
-    vi.mocked(lite.getFrameGraph).mockReturnValue({ _tasks: [] } as never)
+    graph._tasks.length = 0
     vi.mocked(lite.createGeometryRendererTask).mockReturnValue({} as never)
     const lens = openLens(app(engine), 2)
     await settle()

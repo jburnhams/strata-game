@@ -235,8 +235,12 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       }
       camera.fov = from.fov + (to.fov - from.fov) * t
     }
-    // Sharp as far off as what the view looks at.
-    lens?.focus(Math.hypot(...to.from.map((n, i) => n - to.at[i]!)))
+    // Sharp as far off as what the camera looks at, on the way there too.
+    if (lens) {
+      const t = ease(Math.min(1, taken / over))
+      const [seen, stood] = [mix(from.at, to.at, t), mix(from.from, to.from, t)]
+      lens.focus(Math.hypot(...stood.map((n, i) => n - seen[i]!)))
+    }
     tellFinish()
   }
 
