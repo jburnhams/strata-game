@@ -75,7 +75,9 @@ def _stock(http_server: ScriptedServer, world: World, to_size: dict[str, bytes])
         http_server.route("GET", path, has.get(name, b""), status=200 if name in has else 404)
     for path in {urllib.parse.urlsplit(a).path for t in world.things if (a := measured_address(t))}:
         name = urllib.parse.unquote(path.split("/")[4])
-        http_server.route("GET", path, to_size.get(name, b""), status=200 if name in to_size else 400)
+        # A shape that is fixed is refused; anything else an older Etch, or one nobody has approved it in, does not have.
+        refused = 400 if name in ("clock tower", "bandstand", "market stall") else 404
+        http_server.route("GET", path, to_size.get(name, b""), status=200 if name in to_size else refused)
     return http_server
 
 
@@ -147,6 +149,12 @@ def test_a_building_is_drawn_at_its_published_size_when_etch_can_make_it(
     # Its eaves reach past its walls, which is not a wrong size.
     etch = _stock(http_server, world, {"townhouse": _glb(7.1, 11, 8.9)})
     made = world_usd.write(world, tmp_path, Models(tmp_path, etch.url))
+    sent = [
+        {k: v[0] for k, v in r.query.items()}
+        for r in etch.requests
+        if r.path.startswith("/api/v1/buildings/townhouse/")
+    ]
+    assert sent == [asked]
     stage = Usd.Stage.Open(made.root)
     seen = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.render])
     outside = stage.GetPrimAtPath("/World/bldg_house_42/Outside/Model")
@@ -157,6 +165,12 @@ def test_a_building_is_drawn_at_its_published_size_when_etch_can_make_it(
     )  # not scaled
     assert not any("bldg-house-42" in m for m in made.misfits)
     assert not any("/buildings/" in m for m in made.missing)
+    # Turned a quarter round, its width is along the building's depth; turned less, no size would fit.
+    for yaw, width in ((90, "7.6"), (-180, "6.4"), (45, None)):
+        hint = house.model.hint.model_copy(update={"yaw_deg": yaw})
+        turned = house.model_copy(update={"model": house.model.model_copy(update={"hint": hint})})
+        path = measured_address(turned)
+        assert (path and dict(urllib.parse.parse_qsl(path.partition("?")[2]))["width"]) == width
     assert measured_address(next(t for t in world.things if t.slug == "bench_sq_e")) is None
 
 

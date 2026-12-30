@@ -29,11 +29,14 @@ def address(t: Thing) -> str | None:
 
 
 def measured_address(t: Thing) -> str | None:
-    """The path of a building made to its published size."""
-    if t.kind != "building" or t.size is None:
+    """The path of a building made to its published size, which Etch makes to the centimetre. A model turned a quarter
+    round is asked for as wide as the building is deep; one turned part of the way cannot fit its walls."""
+    quarters, askew = divmod(t.model.hint.yaw_deg, 90)
+    if t.kind != "building" or t.size is None or askew:
         return None
-    sides = {"width": t.size.width, "depth": t.size.depth, "height": t.size.height}
-    return _path(t, "buildings", {side: f"{metres:g}" for side, metres in sides.items()})
+    width, depth = (t.size.depth, t.size.width) if quarters % 2 else (t.size.width, t.size.depth)
+    sides = {"width": width, "depth": depth, "height": t.size.height}
+    return _path(t, "buildings", {side: f"{round(metres, 2):g}" for side, metres in sides.items()})
 
 
 def _path(t: Thing, route: str, sides: dict[str, str]) -> str | None:
