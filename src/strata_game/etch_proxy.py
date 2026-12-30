@@ -5,6 +5,7 @@ path segments so callers can never traverse outside allowed read-only `/api/v1/`
 
 import http.client
 import json
+import math
 import re
 import urllib.error
 import urllib.parse
@@ -145,16 +146,47 @@ def fetch_upstream(
         )
 
 
+def _validate_canopy_query(query: str) -> None:
+    """Enforce the same allowlist on `/api/v1/canopy.png` query parameters as `proxy_etch_canopy`."""
+    leaves: list[str] = []
+    seen_normals = False
+    seen_light = False
+    for key, value in urllib.parse.parse_qsl(query, keep_blank_values=True):
+        if key == "leaf":
+            leaves.append(validate_segment(value, "leaf name"))
+        elif key == "normals":
+            if seen_normals or value.lower() not in {"true", "false"}:
+                raise ValueError(f"Invalid canopy normals parameter: {value!r}")
+            seen_normals = True
+        elif key == "light":
+            if seen_light:
+                raise ValueError("Duplicate canopy light parameter.")
+            try:
+                light = float(value)
+            except ValueError as exc:
+                raise ValueError(f"Invalid canopy light parameter: {value!r}") from exc
+            if not math.isfinite(light) or not (0.25 <= light <= 4.0):
+                raise ValueError(f"Invalid canopy light parameter: {value!r}")
+            seen_light = True
+        else:
+            raise ValueError(f"Canopy query parameter is not allowed: {key!r}")
+    if not (1 <= len(leaves) <= 8):
+        raise ValueError("Canopy requests require between 1 and 8 leaf names.")
+
+
 def validate_bundle_paths(paths: Sequence[str]) -> list[str]:
     """Validate every bundle path against `validate_bundle_path` and the read-only binary `/api/v1/` allowlist."""
     validated: list[str] = []
     for raw in paths:
         clean = validate_bundle_path(raw)
-        pathname = urllib.parse.urlsplit(clean).path
+        parts = urllib.parse.urlsplit(clean)
+        pathname = parts.path
         if pathname.startswith("/api/v1/pictures/") and pathname.endswith("/meta"):
             raise ValueError(f"Bundle path is not allowed: {clean}")
         if not any(pattern.match(pathname) for pattern in _BUNDLEABLE_PATTERNS):
             raise ValueError(f"Bundle path is not allowed: {clean}")
+        if pathname == "/api/v1/canopy.png":
+            _validate_canopy_query(parts.query)
         validated.append(clean)
     return validated
 
@@ -218,7 +250,7 @@ def post_upstream_bundle(
                     if upstream.headers.get("Cache-Control")
                     else {}
                 )
-                if rewritten and upstream.status == 200 and media_type == BUNDLE_MEDIA_TYPE:
+                if upstream.status == 200 and media_type == BUNDLE_MEDIA_TYPE:
                     try:
                         items = unpack_bundle(body, max_bytes=MAX_BUNDLE_BYTES)
                     except ValueError:
@@ -227,19 +259,27 @@ def post_upstream_bundle(
                             status_code=502,
                             media_type="application/json",
                         )
-                    remapped: list[BundleEntry] = []
-                    for item in items:
-                        for orig in upstream_to_originals.get(item.path, [item.path]):
-                            remapped.append(
-                                BundleEntry(
-                                    path=orig,
-                                    status=item.status,
-                                    content_type=item.content_type,
-                                    body=item.body,
-                                    headers=item.headers,
+                    if rewritten:
+                        remapped: list[BundleEntry] = []
+                        for item in items:
+                            for orig in upstream_to_originals.get(item.path, [item.path]):
+                                remapped.append(
+                                    BundleEntry(
+                                        path=orig,
+                                        status=item.status,
+                                        content_type=item.content_type,
+                                        body=item.body,
+                                        headers=item.headers,
+                                    )
                                 )
+                        try:
+                            body = pack_bundle(remapped, max_bytes=MAX_BUNDLE_BYTES)
+                        except ValueError:
+                            return Response(
+                                content=b'{"detail":"Etch response exceeded size limit."}',
+                                status_code=502,
+                                media_type="application/json",
                             )
-                    body = pack_bundle(remapped)
                 return Response(content=body, status_code=upstream.status, media_type=media_type, headers=headers)
         except urllib.error.HTTPError as exc:
             with exc:

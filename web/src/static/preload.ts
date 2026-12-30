@@ -2,11 +2,10 @@
 import { useEffect, useState } from 'react'
 import manifest from '../../publish.json'
 import { etchInstanceUrl, etchSoundUrl, served } from '../api'
-import { etchFetch } from '../engine/etch-fetch'
 import { lowSpec } from '../engine/quality'
 import { RICH_IDS } from '../games/post-island/assets'
 import { findGame } from '../games/registry'
-import { bundled, STATIC } from '../publish'
+import { bundled } from '../publish'
 
 /** The game's code, models and sounds, counted off as each arrives. One that fails is counted too: the game has stand-ins. */
 export function usePreload(slug: string): { done: number; total: number } {
@@ -27,7 +26,7 @@ export function usePreload(slug: string): { done: number; total: number } {
     let gone = false
     const count = () => !gone && setDone(n => n + 1)
     findGame(slug)!.load().then(count, count)
-    const get = (file: string) => (STATIC ? fetch(file) : etchFetch(file)).then(answer => answer.arrayBuffer())
+    const get = (file: string) => fetch(file).then(answer => answer.arrayBuffer())
     for (const file of files) get(file).then(count, count)
     // Only those of `wants` that the bundle holds are fetched; its index says which.
     const kept = wanted.wants.length

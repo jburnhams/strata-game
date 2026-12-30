@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import email.message
+import io
 import json
 import threading
 import urllib.error
@@ -20,6 +22,7 @@ from strata_game import etch_proxy
 def test_validate_bundle_paths_enforces_allowlist() -> None:
     good = [
         "/api/v1/models/car/model.glb?variant=estate",
+        "/api/v1/models/cake/model.glb?colour.sponge=%23e8c48d&colour.icing=%23ff5500",
         "/api/v1/instances/42/model.glb",
         "/api/v1/concepts/7/still.png?size=64",
         "/api/v1/sounds/best.wav?name=car&action=idle",
@@ -27,6 +30,7 @@ def test_validate_bundle_paths_enforces_allowlist() -> None:
         "/api/v1/pictures/cat?format=svg",
         "/api/v1/picture?name=cat&format=png",
         "/api/v1/canopy.png?leaf=oak",
+        "/api/v1/canopy.png?leaf=oak&leaf=birch&normals=true&light=1.5",
     ]
     assert etch_proxy.validate_bundle_paths(good) == good
 
@@ -36,8 +40,21 @@ def test_validate_bundle_paths_enforces_allowlist() -> None:
         "/api/v1/models/../secret/model.glb",
         "/api/v1/models/car/meta",
         "/api/v1/sounds/nope.wav",
+        "/api/v1/canopy.png",
+        "/api/v1/canopy.png?leaf=oak&size=512",
+        "/api/v1/canopy.png?leaf=oak&across=8",
+        "/api/v1/canopy.png?leaf=oak&layers=4",
+        "/api/v1/canopy.png?leaf=oak&seed=7",
+        "/api/v1/canopy.png?leaf=../secret",
+        "/api/v1/canopy.png?" + "&".join(f"leaf=l{i}" for i in range(9)),
+        "/api/v1/canopy.png?leaf=oak&normals=yes",
+        "/api/v1/canopy.png?leaf=oak&normals=true&normals=false",
+        "/api/v1/canopy.png?leaf=oak&light=0.1",
+        "/api/v1/canopy.png?leaf=oak&light=99",
+        "/api/v1/canopy.png?leaf=oak&light=nan",
+        "/api/v1/canopy.png?leaf=oak&light=1&light=2",
     ):
-        with pytest.raises(ValueError, match=r"Bundle path|bundle path|Invalid"):
+        with pytest.raises(ValueError, match=r"Bundle path|bundle path|Invalid|Canopy|Duplicate"):
             etch_proxy.validate_bundle_paths([bad])
 
 
@@ -71,7 +88,7 @@ def test_bundle_proxy_forwards_raw_and_normalizes_picture_defaults(
                     path=p,
                     status=200,
                     content_type="image/png" if "pictures" in p else "model/gltf-binary",
-                    body=b"PNG" if "pictures" in p else b"glTF",
+                    body=(b"P" * 40) if "aliasbig" in p else (b"PNG" if "pictures" in p else b"glTF"),
                     headers={"Cache-Control": "public, max-age=300"},
                 )
                 for p in paths
@@ -93,14 +110,17 @@ def test_bundle_proxy_forwards_raw_and_normalizes_picture_defaults(
     try:
         monkeypatch.setenv("GAME_ETCH_URL", f"http://127.0.0.1:{httpd.server_address[1]}")
 
-        # 1. Pure model/sound paths pass through unchanged with zero unpack/repack.
-        raw_paths = ["/api/v1/models/car/model.glb", "/api/v1/models/car/model.glb"]
+        # 1. Pure model/sound paths (including encoded hex colours) pass through unchanged.
+        raw_paths = [
+            "/api/v1/models/cake/model.glb?colour.sponge=%23e8c48d&colour.icing=%23ff5500",
+            "/api/v1/models/car/model.glb",
+        ]
         resp = client.post("/api/etch/v1/bundle", json={"paths": raw_paths})
         assert resp.status_code == 200
         assert resp.headers["content-type"] == BUNDLE_MEDIA_TYPE
         assert resp.headers["cache-control"] == "private, no-store"
         assert seen_bodies[-1] == raw_paths
-        assert len(unpack_bundle(resp.content)) == 2
+        assert [e.path for e in unpack_bundle(resp.content)] == raw_paths
 
         # 2. Picture paths normalize legacy `.png` + missing/empty defaults and remap back to caller paths.
         mixed_paths = [
@@ -121,41 +141,88 @@ def test_bundle_proxy_forwards_raw_and_normalizes_picture_defaults(
         assert [e.path for e in unpacked] == mixed_paths
         assert all(e.body == b"PNG" for e in unpacked)
 
-        # 2b. Corrupt upstream bundle on a rewritten request maps to 502 instead of 400.
-        corrupt = client.post("/api/etch/v1/bundle", json={"paths": ["/api/v1/pictures/corrupt"]})
-        assert corrupt.status_code == 502
-        assert corrupt.json() == {"detail": "Etch returned an invalid bundle."}
+        # 2b. Corrupt upstream bundle maps to 502 on BOTH rewritten and unchanged paths.
+        for bad_bundle_path in ("/api/v1/pictures/corrupt", "/api/v1/models/corrupt/model.glb"):
+            corrupt = client.post("/api/etch/v1/bundle", json={"paths": [bad_bundle_path]})
+            assert corrupt.status_code == 502
+            assert corrupt.json() == {"detail": "Etch returned an invalid bundle."}
+
+        # 2c. Alias expansion crossing MAX_BUNDLE_BYTES maps to 502 instead of 400.
+        monkeypatch.setattr(etch_proxy, "MAX_BUNDLE_BYTES", 300)
+        aliased = client.post(
+            "/api/etch/v1/bundle",
+            json={"paths": ["/api/v1/pictures/aliasbig.png", "/api/v1/pictures/aliasbig"]},
+        )
+        assert aliased.status_code == 502
+        assert aliased.json() == {"detail": "Etch response exceeded size limit."}
+        monkeypatch.setattr(etch_proxy, "MAX_BUNDLE_BYTES", 128 * 1024 * 1024)
 
         # 3. Upstream HTTP error status and JSON detail are forwarded verbatim.
         err = client.post("/api/etch/v1/bundle", json={"paths": ["/api/v1/models/error/model.glb"]})
         assert err.status_code == 500
         assert err.json() == {"detail": "boom"}
 
-        # 4. Disallowed paths are rejected with 400 before contacting upstream.
+        # 4. Disallowed paths and canopy query params are rejected with 400 before contacting upstream.
         before = len(seen_bodies)
         assert client.post("/api/etch/v1/bundle", json={"paths": ["/api/v1/pictures/cat/meta"]}).status_code == 400
+        assert (
+            client.post("/api/etch/v1/bundle", json={"paths": ["/api/v1/canopy.png?leaf=oak&size=2048"]}).status_code
+            == 400
+        )
         assert len(seen_bodies) == before
     finally:
         httpd.shutdown()
         httpd.server_close()
 
 
-def test_bundle_proxy_maps_transport_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_too_large(*_args: Any, **_kwargs: Any) -> Any:
-        raise etch_proxy._UpstreamTooLargeError
+class _FakeUpstreamResponse(io.BytesIO):
+    def __init__(self, body: bytes, *, headers: dict[str, str], status: int = 200) -> None:
+        super().__init__(body)
+        self.status = status
+        msg = email.message.Message()
+        for k, v in headers.items():
+            msg[k] = v
+        self.headers = msg
 
-    def raise_incomplete(*_args: Any, **_kwargs: Any) -> Any:
-        raise etch_proxy._UpstreamIncompleteError
+    def __enter__(self) -> _FakeUpstreamResponse:
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        self.close()
+
+
+def test_bundle_proxy_maps_transport_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(etch_proxy, "MAX_BUNDLE_BYTES", 10)
+
+    def make_opener(body: bytes, headers: dict[str, str]) -> Any:
+        def opener(*_args: Any, **_kwargs: Any) -> _FakeUpstreamResponse:
+            return _FakeUpstreamResponse(body, headers=headers)
+
+        return opener
+
+    for opener, expected in (
+        (
+            make_opener(b"1234", {"Content-Type": BUNDLE_MEDIA_TYPE, "Content-Length": "11"}),
+            "size limit",
+        ),
+        (
+            make_opener(b"0123456789X", {"Content-Type": BUNDLE_MEDIA_TYPE, "Transfer-Encoding": "chunked"}),
+            "size limit",
+        ),
+        (
+            make_opener(b"1234", {"Content-Type": BUNDLE_MEDIA_TYPE, "Content-Length": "8"}),
+            "incomplete",
+        ),
+    ):
+        monkeypatch.setattr(urllib.request, "urlopen", opener)
+        resp = etch_proxy.post_upstream_bundle(["/api/v1/models/car/model.glb"], base_url="http://127.0.0.1:1")
+        assert resp.status_code == 502
+        assert expected in bytes(resp.body).decode("utf-8")
 
     def raise_url_error(*_args: Any, **_kwargs: Any) -> Any:
         raise urllib.error.URLError("down")
 
-    for fn, expected in (
-        (raise_too_large, "size limit"),
-        (raise_incomplete, "incomplete"),
-        (raise_url_error, "not reachable"),
-    ):
-        monkeypatch.setattr(urllib.request, "urlopen", fn)
-        resp = etch_proxy.post_upstream_bundle(["/api/v1/models/car/model.glb"], base_url="http://127.0.0.1:1")
-        assert resp.status_code == 502
-        assert expected in bytes(resp.body).decode("utf-8")
+    monkeypatch.setattr(urllib.request, "urlopen", raise_url_error)
+    resp = etch_proxy.post_upstream_bundle(["/api/v1/models/car/model.glb"], base_url="http://127.0.0.1:1")
+    assert resp.status_code == 502
+    assert "not reachable" in bytes(resp.body).decode("utf-8")
