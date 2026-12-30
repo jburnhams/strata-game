@@ -24,7 +24,7 @@ import {
   TURN_THE_DAY_TOWN,
 } from '../../town'
 import type { GameComponentProps } from '../registry'
-import { playBellNote, soundUrls } from './assets'
+import { playBellNote, type SoundName, soundUrls } from './assets'
 import { CHAPTERS, type Level, LEVELS } from './chapters'
 import { ClockDial } from './ClockDial'
 import { helpFor, type VisualHint } from './help'
@@ -37,11 +37,19 @@ const FREE_DAY: Day = {
   name: 'Free day',
   bells: [
     { job: 'The bakery opens', says: 'Ring the bakery whenever you like.', answer: 420, ask: 'at', ticket: '', to: null, gap: 0 },
+    { job: 'The market opens', says: 'Ring the market whenever you like.', answer: 480, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The potion shop opens', says: 'Ring the potion shop whenever you like.', answer: 540, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The band practises', says: 'Ring the band whenever you like.', answer: 660, ask: 'at', ticket: '', to: null, gap: 0 },
-    { job: 'The ferry sails', says: 'Ring the ferry whenever you like.', answer: 900, ask: 'at', ticket: '', to: null, gap: 0 },
     { job: 'The show starts', says: 'Ring the show whenever you like.', answer: 1080, ask: 'at', ticket: '', to: null, gap: 0 },
-    { job: 'The owl gets up', says: 'Ring the owl whenever you like.', answer: 1260, ask: 'at', ticket: '', to: null, gap: 0 },
+    {
+      job: 'The street lamps come on',
+      says: 'Ring the street lamps whenever you like.',
+      answer: 1140,
+      ask: 'at',
+      ticket: '',
+      to: null,
+      gap: 0,
+    },
   ],
   step: 30,
   halves: true,
@@ -249,7 +257,7 @@ export function TurnTheDayView({ onExit, playerId, storage, webgpuAvailable }: G
       const after = head.time
       for (const cue of story.cuesIn(lastCueTime.current, after)) {
         if (cue.startsWith('bell:')) playBellNote(cue.slice(5), muted)
-        else heard(cue as 'miss' | 'cheer' | 'retry' | 'bakeryBell' | 'bakerGiggle' | 'potionStir' | 'potionPop')
+        else heard(cue as SoundName)
       }
       lastCueTime.current = after
       const frame = story.sample(after)

@@ -191,6 +191,51 @@ describe('Turn the Day rules parity with Python', () => {
     const clashPotion = tellDay({ ...d, bells: [potionBell.bells[0]!, d.bells[1]!] }, [545, 545], TURN_THE_DAY_TOWN)
     expect(clashPotion.sample(0).headline).toBe('The potion shop opens: too many sparkles at once!')
 
+    const squareBell: Day = {
+      ...d,
+      bells: [{ job: 'The street lamps come on', says: 's', answer: 1140, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(squareBell, [1140], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The street lamps come on: Wick lights all four lamps right on the chime!',
+    )
+    expect(tellDay(squareBell, [1140], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('rabbitCheer')
+    expect(tellDay(squareBell, [960], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The street lamps come on: the sun is still up, so Wick yawns and saves the oil!',
+    )
+    expect(tellDay(squareBell, [960], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('rabbitYawn')
+    expect(tellDay(squareBell, [1260], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The street lamps come on: mind your toes in the dark — Wick lights them quick!',
+    )
+    expect(tellDay(squareBell, [420], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The street lamps come on: midday lamps? The moths are terribly confused!',
+    )
+    expect(tellDay(squareBell, [420], TURN_THE_DAY_TOWN).sample(0).beat.stage).toMatchObject({ placeId: 'square', mode: 'wrong_half' })
+    expect(tellDay(squareBell, [420], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('miss')
+    const clashSquare = tellDay({ ...d, bells: [squareBell.bells[0]!, d.bells[1]!] }, [960, 960], TURN_THE_DAY_TOWN)
+    expect(clashSquare.sample(0).headline).toBe('The street lamps come on: flickering wildly — one bell at a time!')
+    expect(clashSquare.cuesIn(0, 4.8)).toContain('miss')
+
+    const marketBell: Day = {
+      ...d,
+      bells: [{ job: 'The market opens', says: 'm', answer: 480, ask: 'at', ticket: '', to: null, gap: 0 }],
+    }
+    expect(tellDay(marketBell, [480], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The market opens: fresh crates and happy shoppers for Gideon!',
+    )
+    expect(tellDay(marketBell, [480], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('goatCheer')
+    expect(tellDay(marketBell, [300], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The market opens: empty crates and a big yawn from Gideon!',
+    )
+    expect(tellDay(marketBell, [300], TURN_THE_DAY_TOWN).cuesIn(0, 4.8)).toContain('goatYawn')
+    expect(tellDay(marketBell, [600], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The market opens: shoppers tapping their feet while Gideon dozes!',
+    )
+    expect(tellDay(marketBell, [1200], TURN_THE_DAY_TOWN).sample(0).headline).toBe(
+      'The market opens: late-night carrots under the stall lamp!',
+    )
+    const clashMarket = tellDay({ ...d, bells: [marketBell.bells[0]!, d.bells[1]!] }, [485, 485], TURN_THE_DAY_TOWN)
+    expect(clashMarket.sample(0).headline).toBe('The market opens: tumbling carrots everywhere!')
+
     const freeStory = tellDay(d, [420, 420, 420, 420, 420], TURN_THE_DAY_TOWN, true)
     expect(freeStory.sample(0).headline).toBe('The bakery opens: warm bread for everyone!')
     expect(freeStory.sample(5.0).headline).toContain('ding dong!')
@@ -201,6 +246,8 @@ describe('Turn the Day rules parity with Python', () => {
 
   it('builds sound URLs and plays notes gracefully with or without AudioContext', () => {
     expect(soundUrls().lever).toContain('/api/etch/v1/sounds/best.wav')
+    expect(soundUrls().rabbitCheer).toContain('name=rabbit&action=cheer')
+    expect(soundUrls().goatYawn).toContain('name=goat&action=yawn')
     playBellNote('C4', true)
     playBellNote('C4', false)
 
