@@ -140,6 +140,9 @@ def turned(x: float, z: float, degrees: float) -> tuple[float, float]:
     return x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)
 
 
+EAVES_M = 0.9  # two roofs' overhangs together
+
+
 class World:
     """The things of a world, found by id and by what holds them, and where each is."""
 
@@ -191,6 +194,26 @@ class World:
             x, y, z, yaw = x + outer.x, y + outer.y, z + outer.z, yaw + outer.yaw
             of = outer.of
         return Pose(of=frame, x=_tidy(x), y=_tidy(y), z=_tidy(z), yaw=yaw)
+
+    def in_a_row(self, building: Thing) -> bool:
+        """Whether another building stands so near its left or right side that eaves over both would meet."""
+        if building.pose is None or building.size is None:
+            return False
+        at, own = self.place(building), building.size
+        for other in self.of_kind("building"):
+            if other.id == building.id or other.pose is None or other.size is None:
+                continue
+            there = self.place(other)
+            quarters = (there.yaw - at.yaw) / 90
+            if abs(quarters - round(quarters)) > 0.01:  # at an angle no two walls meet
+                continue
+            across, along = (
+                (other.size.depth, other.size.width) if round(quarters) % 2 else (other.size.width, other.size.depth)
+            )
+            x, z = turned(there.x - at.x, there.z - at.z, -at.yaw)
+            if abs(x) - (own.width + across) / 2 < EAVES_M and abs(z) < (own.depth + along) / 2:
+                return True
+        return False
 
 
 def _tidy(value: float) -> float:
