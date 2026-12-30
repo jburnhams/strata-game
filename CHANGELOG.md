@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-30 (depth of field for any scene)
+
+**The blur behind what is near is now its own piece.** Asked: move it into shared code first, so games on the plain block
+scene can have it too. Rooms look and behave as before.
+
+- **new** `web/src/engine/backdrop.ts`: `createBackdrop(app, scene)` with `tick`, `changed`, `clear` and `pane`, taken out of
+  `room.ts`, which now uses it. `engine/index.ts` exports it.
+- `web/tests/integration/room.test.ts`: it works over a block scene. `docs/overview.md`: where it is.
+
 ## 2026-12-30 (Turn the Day Clock Tower Square and Market Stall stages)
 
 **Rolled out the `PlaceStage` kit to Clock Tower Square (Wick) and Market Stall (Gideon).** Both places now act out all

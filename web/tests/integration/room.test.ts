@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { Camera, Light, MeshRenderer, PostProcessStack, type RenderTexture, TextureAsset } from '@ignifx/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { http, HttpResponse } from 'msw'
-import { openPuffs, openRoom, type Room, type View } from '../../src/engine'
+import { createBackdrop, openBlockScene, openPuffs, openRoom, type Room, type View } from '../../src/engine'
 import { roomRendering } from '../../src/engine/room'
 import { fakePen, openPhysicsApp, picture } from '../utils/room'
 import { server } from '../utils/server'
@@ -164,6 +164,28 @@ describe('what is far off', { timeout: 60_000 }, () => {
     expect(hung(room)).toBe(5)
     expect(made).toHaveBeenCalledTimes(3) // one film for each depth, kept
     expect(dispose).not.toHaveBeenCalled()
+  })
+
+  it('works over a plain block scene too, and puts the camera back to seeing as far as it did', async () => {
+    app = await openPhysicsApp()
+    let sharp: number | undefined
+    const scene = openBlockScene(app.app, dt => backdrop.tick(dt, sharp), {
+      camera: { position: NEAR.from, lookAt: NEAR.at, fov: NEAR.fov },
+    })
+    const backdrop = createBackdrop(app.app, scene)
+    await app.app.start()
+    picture(app.app, 800, 400)
+    const { shot } = film()
+    const camera = scene.camera.getComponent(Camera)!
+    const { far } = camera
+    await step(0.3)
+    expect(shot).not.toHaveBeenCalled() // nothing is said to be far off
+    sharp = 5
+    await step(1)
+    expect(camera.far).toBeCloseTo(5.01) // nothing is drawn behind the photograph
+    sharp = undefined
+    backdrop.clear()
+    expect(camera.far).toBe(far)
   })
 
   it('takes each depth at the same moment, further back each time, and again when a pane of glass goes', async () => {
