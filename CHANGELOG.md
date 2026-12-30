@@ -4,7 +4,8 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-30 (Houses in a row)
 
-**Neighbouring houses' roofs no longer run into each other in the OpenUSD files.** Each had eaves about 40 cm past its side
+**The OpenUSD files ask Etch for neighbouring houses whose roofs do not run into each other.** Etch cannot make them yet, so
+they still look as they did; its half is a change of its own. Each house has eaves about 40 cm past its side
 walls, and numbers 42 and 43 stand wall to wall.
 
 - `src/strata_game/world_things.py`: `World.in_a_row`, a building with another within its eaves' reach of its left or right.

@@ -197,15 +197,19 @@ class World:
 
     def in_a_row(self, building: Thing) -> bool:
         """Whether another building stands so near its left or right side that eaves over both would meet."""
-        at, own = self.place(building), building.box()
+        if building.pose is None or building.size is None:
+            return False
+        at, own = self.place(building), building.size
         for other in self.of_kind("building"):
-            if other.id == building.id or other.size is None:
+            if other.id == building.id or other.pose is None or other.size is None:
                 continue
             there = self.place(other)
-            turn = (there.yaw - at.yaw) % 180
-            if turn % 90:  # at an angle no two walls meet
+            quarters = (there.yaw - at.yaw) / 90
+            if abs(quarters - round(quarters)) > 0.01:  # at an angle no two walls meet
                 continue
-            across, along = (other.size.depth, other.size.width) if turn else (other.size.width, other.size.depth)
+            across, along = (
+                (other.size.depth, other.size.width) if round(quarters) % 2 else (other.size.width, other.size.depth)
+            )
             x, z = turned(there.x - at.x, there.z - at.z, -at.yaw)
             if abs(x) - (own.width + across) / 2 < EAVES_M and abs(z) < (own.depth + along) / 2:
                 return True

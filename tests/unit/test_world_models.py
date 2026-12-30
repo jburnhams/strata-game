@@ -18,7 +18,7 @@ from strata_python.model3d import gltf
 from strata_game import cli, world_usd
 from strata_game.world_models import Models, address, measured_address, painted
 from strata_game.world_source import SHIPPED
-from strata_game.world_things import World
+from strata_game.world_things import World, turned
 
 # pyright: reportMissingTypeStubs=false
 
@@ -179,6 +179,19 @@ def test_a_building_is_drawn_at_its_published_size_when_etch_can_make_it(
 def test_only_buildings_side_by_side_are_in_a_row(world: World) -> None:
     rows = {t.slug for t in world.of_kind("building") if world.in_a_row(t)}
     assert rows == {"bldg_house_42", "bldg_house_43", "bldg_house_44", "bldg_house_45"}
+
+
+def test_a_row_is_a_row_whichever_way_it_faces() -> None:
+    def row(yaw: float, second: float) -> list[bool]:
+        x, z = turned(5, 0, yaw)
+        poses = [{"yaw": yaw}, {"x": x, "z": z, "yaw": (yaw + second) % 360}, None]
+        size = {"width": 5, "depth": 5, "height": 6}
+        things = [{"id": f"b{i}", "type": ["building"], "pose": p, "size": size} for i, p in enumerate(poses)]
+        world = World({"id": "w", "name": "W", "size": size, "things": things})
+        return [world.in_a_row(t) for t in world.things]
+
+    assert row(0, 180) == row(179.9, 180) == row(30, 90) == [True, True, False]  # the last is in no known place
+    assert row(0, 45) == [False, False, False]
 
 
 def test_what_is_asked_for_is_what_the_web_app_asks_for(world: World) -> None:
