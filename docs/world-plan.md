@@ -136,5 +136,7 @@ Evaluated locally outside all git repos using `usd-core 0.26.11` and `pyarrow`:
 - [x] `src/strata_game/world_usd.py` and `game world-usd FOLDER` (the `usd` extra) write Market Town revision 2: 290 things in 7 files, 47 rigid bodies and 2 joints, with every prim read back and checked against where it was published. OpenUSD's own validators find nothing wrong.
 - [x] A thing's prim sits beside its holder, not in it, and says what holds it by relationship. A fork keeps its path when it moves, and no rigid body is inside another, which UsdPhysics does not allow.
 - [x] Each building's inside is a payload; its `view` variant takes the outside away. A hollow holder is made of boards, so what is in it has room.
-- [ ] Etch's models: a prim names its model (`strata:asset`), and its shapes are plain boxes until the models are referenced.
+- [x] Etch's models: `--models` writes each under `models/` and references it as what is seen; the boxes stay as what is bumped into. The report lists models Etch lacks and models that are not the size published.
+- [ ] Buildings made to the published width and depth: Etch's are scaled whole, so some are narrower than their insides.
+- [ ] Pictures on those models: only their average colour is written, until strata-python's `glb_to_usd` writes pictures.
 - [ ] Draw Market World from this form, or from a slice of it, and compare the picture with today's.

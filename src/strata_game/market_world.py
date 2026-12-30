@@ -211,7 +211,7 @@ def _building(
     return plot, placed, place, meta
 
 
-def _fixture_type(t: Thing) -> str:
+def fixture_type(t: Thing) -> str:
     made = t.model.asset.generator_type if t.model.asset else None
     return made or t.concept.removeprefix(CONCEPT)
 
@@ -226,7 +226,7 @@ def _street_fixture(world: World, t: Thing, tier: ComplexityTier) -> PlacedFixtu
     return PlacedFixture(
         id=t.slug,
         label=t.name,
-        fixture_type=_fixture_type(t),
+        fixture_type=fixture_type(t),
         x=at.x,
         y=at.y,
         z=at.z,
