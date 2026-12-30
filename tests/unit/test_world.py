@@ -192,6 +192,9 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert potion_shelves.asset is None
     assert potion_shelves.tiers == [1.3, 2.02, 2.74]
     assert any(i.asset_hint.colour and i.asset_hint.material for i in potion.items)
+    props = [i for i in potion.items if i.instance_id.endswith((":jar-9006", ":ladle-9007"))]
+    assert len(props) == 2
+    assert all(p.asset_hint.colour == "" for p in props)
     assert any(i.parent_instance_id is None for i in potion.items)
 
     bakery = world.get_building_interior("bakery")
@@ -200,6 +203,7 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert len(bakery.openings) >= 1
     assert len(bakery.doorways) >= 1
     assert len(bakery.items) == 8
+    assert all(i.asset_hint.colour == "" for i in bakery.items)
     assert [i.asset and i.asset.etch_name for i in bakery.items] == [
         "bread",
         "baguette bread",
@@ -215,7 +219,7 @@ def test_house_43_empty_vs_cottage_unknown() -> None:
     assert (counter.asset_hint.model_scale, counter.asset_hint.yaw_deg) == (0.82, 180.0)
     shelf = next(f for f in bakery.fixtures if f.id == "bakery_shelf")
     assert shelf.asset is not None
-    assert (shelf.asset.etch_name, shelf.asset.variant) == ("cube cakes", "bread shelf")
+    assert (shelf.asset.etch_name, shelf.asset.variant) == ("cube cakes", "bread-shelf")
     assert shelf.tiers == [0.6, 1.14, 1.62]
     assert next(f for f in bakery.fixtures if f.id == "brick_oven").asset is not None
 

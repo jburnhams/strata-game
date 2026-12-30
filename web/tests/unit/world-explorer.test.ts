@@ -453,6 +453,11 @@ describe('openWorldScene and scene-builder', () => {
     expect(bakeryUrls.some(url => url.includes('bread') && url.includes('detail=full') && !url.includes('max_texture'))).toBe(true)
     const beforeSimpleBakery = loadOkSpy.mock.calls.length
     buildBuildingInterior(scene, bakery, {}, 1)
+    buildBuildingInterior(
+      scene,
+      { ...bakery, fixtures: bakery.fixtures.map(f => (f.kind === 'shelf' ? { ...f, asset: null, tiers: [] } : f)) },
+      {},
+    )
     await new Promise(resolve => setTimeout(resolve, 10))
     const simpleBakeryUrls = requestedUrls().slice(beforeSimpleBakery)
     expect(

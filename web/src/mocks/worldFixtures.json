@@ -25133,9 +25133,9 @@
           "parent_instance_id": "urn:strata:instance:counter-potion-1",
           "relation": "ontop",
           "local_pos": [
-            -1.2,
+            0.17,
             0.72,
-            -0.1
+            -0.02
           ],
           "size": [
             0.48,
@@ -25785,7 +25785,7 @@
           ],
           "asset": {
             "etch_name": "cube cakes",
-            "variant": "bread shelf",
+            "variant": "bread-shelf",
             "generator_kind": null,
             "generator_type": null,
             "seed": 0,
