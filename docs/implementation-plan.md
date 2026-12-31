@@ -2,7 +2,7 @@
 
 **In one line**: the plan of work for the games, from steadying what exists to every game being a place in one town you can walk through.
 
-**Status**: proposed 2026-12-31, awaiting the owner's decisions listed at the end. Nothing in it is built unless an item says so. Tick an item here in the pull request that finishes it.
+**Status**: agreed in outline 2026-12-31. The owner answered decisions 1, 2, 3, 5, 6, 8, 9, 11 and 13 that day; 4, 7, 10 and 12 are still open and are marked so at the end. Nothing in it is built unless an item says so. Tick an item here in the pull request that finishes it.
 
 Seven games are playable and few people have played them. The order is: steady the ground, build an agent that play tests a game, use it to finish the seven one at a time, join them into one town, then build new games through the same pipeline, and grow the town only once the walk has been played. Specs are in learning-research (`games/`), the world's design is in [`world-plan.md`](./world-plan.md), and what each change did is in [`CHANGELOG.md`](../CHANGELOG.md).
 
@@ -20,11 +20,11 @@ Seven games are playable and few people have played them. The order is: steady t
 | 1. Text play on Post Island | The play interface, the game review, the shared shell, a calibration set | The review finds the agreed share of seeded faults, and the owner reads one review and says it was worth the time | about 9 |
 | 2. Browser play and the page | The browser driver, screenshots, sittings, the reviews page, Potion Shop as second pilot | Calibrated again with picture faults, cost per game known, the shelf rule agreed | about 8 |
 | 3. Finish the seven | Each game reviewed, mended, played by the owner and taken off draft. The engine moved off ignifx. | Per game: no open blocker or major, and the owner's yes | 4 to 8 a game |
-| 4. One town, seven doors | Addresses and visits in Market Town, rooms drawn from the shared world, a walk between games | Move one sign in Taxonomy and see it in Cube Cakes, Turn the Day and the walk | about 12 |
+| 4. One town, seven doors | Addresses and visits in Market Town, rooms drawn from the shared world, a walk between games | Move one sign in Taxonomy and see it in Cube Cakes, Turn the Day and on the walk | about 12 |
 | 5. New games | Each new game taken from spec to shelf through the review, The Ferry first | The same shelf rule as phase 3 | 10 to 15 a game |
-| 6. Grow StrataVille | The district, the clock, residents, deeper facts | Each step is played before the next starts | open |
+| 6. Grow StrataVille | The district, the clock, residents, deeper facts | Each step is played before the next starts. The phase itself is not in question. | open |
 
-Three tracks can run beside the main line. Etch's model backlog (3.3, 3.4) can start now. The Taxonomy half of phase 4 (4.1 to 4.4) can start once decision 13 is made, since it changes no game. Phase 5's paper work (step 1 of each game) can start once phase 1's gate is passed.
+Three tracks can run beside the main line. Etch's model backlog (3.3, 3.4) can start now. The Taxonomy half of phase 4 (4.1 to 4.4) can start now, since it changes no game. The district layout (6.1) can start beside it once decision 12 is made. Phase 5's paper work (step 1 of each game) can start once phase 1's gate is passed.
 
 ## How an agent plays a game
 
@@ -38,7 +38,7 @@ Phases 1 and 2 build this, and every later phase relies on it.
 
 ## Phase 0: steady the ground
 
-Waits on no decision, apart from 0.2, which follows decision 6.
+Waits on nothing. Decision 6, which 0.2 needed, is made.
 
 | Item | Repository | Work | Done when | Needs |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Waits on no decision, apart from 0.2, which follows decision 6.
 
 ## Phase 1: text play on Post Island
 
-Waits on decisions 2, 3, 5 and 9. Post Island goes first because it is the only game off draft and its solver names the quickest plan.
+Decisions 2, 3, 5 and 9 are made, so this waits only on phase 0's items it names. Post Island goes first because it is the only game off draft and its solver names the quickest plan.
 
 | Item | Repository | Work | Done when | Needs |
 |---|---|---|---|---|
@@ -83,7 +83,7 @@ Waits on phase 1's gate.
 
 ## Phase 3: finish the seven
 
-Waits on decisions 1, 4 and 8. One game at a time, in this order: Post Island, Potion Shop, The Treasure Maze, Turn the Day, Cube Cakes, Freight Shift, The Silly Theatre. The Silly Theatre is last because free sentence building has many right answers and is the hardest for a reviewer to judge.
+Decisions 1 and 8 are made. Decision 4, the shelf rule, is still open. It is part of phase 2's gate, so it is needed before this phase starts. One game at a time, in this order: Post Island, Potion Shop, The Treasure Maze, Turn the Day, Cube Cakes, Freight Shift, The Silly Theatre. The Silly Theatre is last because free sentence building has many right answers and is the hardest for a reviewer to judge.
 
 For each game, as items 3.1.a to 3.1.e with the game's name:
 
@@ -106,7 +106,7 @@ Beside the games:
 
 ## Phase 4: one town, seven doors
 
-Items 4.1 to 4.4 change no game and wait only on decision 13, so they can start as soon as it is made. Items 4.5 onward wait on decisions 11 and 13, and start once Cube Cakes and Turn the Day are through phase 3.
+Decision 13 is made, so items 4.1 to 4.4, which change no game, can start now. Items 4.5 onward start once Cube Cakes and Turn the Day are through phase 3.
 
 Where this starts from: the bakery, the potion shop and the warehouse are each one shared module (`web/src/bakery/`, `web/src/potion-shop/`, `web/src/warehouse/`), drawn by their games and by the town. The bakery and potion shop modules still read this repository's own room files (`bakery.json`, `potion_shop.json`), not the world strata-taxonomy publishes, and the two can differ.
 
@@ -129,7 +129,7 @@ Where this starts from: the bakery, the potion shop and the warehouse are each o
 | 4.6 | strata-game | The same for the potion shop and warehouse modules, and for Turn the Day's saved slice of the town. | No game keeps its own copy of a place. | 4.5 |
 | 4.7 | strata-game | The games page shows the town as a map with seven doors, read from the visit records. | Each door opens its game. | 4.4 |
 | 4.8 | strata-game | Walking and driving between games on the one block: leave one game by its door, reach another, go in. A `go_to` tool on the play interface. | An agent travels from the depot to the bakery and starts Cube Cakes. | 4.6 |
-| 4.9 | all three | The proof: move one sign in Taxonomy, publish, and see it in Cube Cakes, in Turn the Day and on the walk. | The owner has walked it and says whether the walk is worth growing. | 4.8 |
+| 4.9 | all three | The first walk: move one sign in Taxonomy, publish, and see it in Cube Cakes, in Turn the Day and on the walk. | The owner has walked it. What was dull or confusing on the walk is written down and shapes phase 6; it does not decide whether phase 6 happens. | 4.8 |
 | 4.10 | strata-game | The same-place check: a test that fails if a game's scene differs from the published world in any fixed thing's model, size or position, or if a game file holds a place's measurement. Walk into the Potion Shop from the street as a customer, then start the game at the counter without the room reloading. | The check runs in CI for all seven games. A screenshot from the walk and one from the game, taken from the same spot, match. | 4.6, 4.8 |
 
 ## Phase 5: new games through the same pipeline
@@ -148,7 +148,7 @@ For each game, as items 5.1 to 5.7 with the game's name:
 
 ## Phase 6: grow StrataVille
 
-Waits on decision 12, and starts only if the walk in 4.9 was worth growing. Each item is played before the next begins.
+StrataVille is where the games are going: the owner decided on 2026-12-31 that it needs no proof first. Item 6.1 changes no game and can start beside phase 4, once decision 12 says how the new world relates to Market Town. The rest follow 4.9, so that what the first walk found can shape them. Each item is played before the next begins.
 
 | Item | Repository | Work | Done when |
 |---|---|---|---|
@@ -164,23 +164,23 @@ Turning the Flashtap link back on. The science experiment ideas. Two players in 
 
 ## Decisions
 
-Each is a question for the owner, with what this plan recommends.
+Each is a question for the owner, with what this plan recommended and the owner's answer. An empty answer is still open.
 
-| | Decision | Recommended |
-|---|---|---|
-| 1 | Finish the seven games before starting an eighth? | Yes. Phase 4 may run beside phase 3. |
-| 2 | Build the game review in strata-agent, beside the round review? | Yes. It reuses the runs, pages and model routing already there. |
-| 3 | A small, cheap model as the reviewer, with a cost limit on every run? | Yes, as for round reviews. The pilot reports what a game costs. |
-| 4 | A clean review plus the owner's yes as the rule for taking a draft mark off the shelf? | Yes. The review alone never takes it off. |
-| 5 | One MCP interface for playing any game, served here, that every new game implements from its first day? | Yes. It also lets the agent that builds a game play its own change. |
-| 6 | Record tries, help and time for each level under the nickname profile? | Yes at home. The public site keeps storing nothing on a server. |
-| 7 | The order of new games: The Ferry, Bridge Builder, Contraption, Aimathon? | Yes. |
-| 8 | Replace ignifx with our own layer on Babylon Lite? | Yes, after the one-day trial, and not before phase 2 gives a way to see a broken game. |
-| 9 | One shared shell and one `play.ts` for every game, with the seven moved onto it as they are finished? | Yes. It is the same work as decision 5. |
-| 10 | For new games, write the rules once in TypeScript and the maker with them? | Yes for new games. The seven keep both copies, checked against each other in CI. |
-| 11 | Prove the walk between games on Market Town's one block before laying out a district? | Yes. The walk is the part most likely to be dull, and one block is the cheap place to find out. |
-| 12 | StrataVille as a new world with Market Town as its first district? | Yes. Existing ids stay valid. |
-| 13 | Keep addresses, visit records, residents and links between concepts in strata-taxonomy's existing records, with no new store? | Yes. New words go through the world glossary first. |
+| | Decision | Recommended | Answer |
+|---|---|---|---|
+| 1 | Finish the seven games before starting an eighth? | Yes. Phase 4 may run beside phase 3. | Yes, 2026-12-31 |
+| 2 | Build the game review in strata-agent, beside the round review? | Yes. It reuses the runs, pages and model routing already there. | Yes, 2026-12-31 |
+| 3 | A small, cheap model as the reviewer, with a cost limit on every run? | Yes, as for round reviews. The pilot reports what a game costs. | Yes, 2026-12-31 |
+| 4 | A clean review plus the owner's yes as the rule for taking a draft mark off the shelf? | Yes. The review alone never takes it off. |  |
+| 5 | One MCP interface for playing any game, served here, that every new game implements from its first day? | Yes. It also lets the agent that builds a game play its own change. | Yes, 2026-12-31 |
+| 6 | Record tries, help and time for each level under the nickname profile? | Yes at home. The public site keeps storing nothing on a server. | Yes, 2026-12-31 |
+| 7 | The order of new games: The Ferry, Bridge Builder, Contraption, Aimathon? | Yes. |  |
+| 8 | Replace ignifx with our own layer on Babylon Lite? | Yes, after the one-day trial, and not before phase 2 gives a way to see a broken game. | Yes, 2026-12-31 |
+| 9 | One shared shell and one `play.ts` for every game, with the seven moved onto it as they are finished? | Yes. It is the same work as decision 5. | Yes, 2026-12-31 |
+| 10 | For new games, write the rules once in TypeScript and the maker with them? | Yes for new games. The seven keep both copies, checked against each other in CI. |  |
+| 11 | Prove the walk between games on Market Town's one block before laying out a district? | Yes. The walk is the part most likely to be dull, and one block is the cheap place to find out. | No, 2026-12-31. No proof is needed: StrataVille is the future. The first walk still comes first in the order of work, but nothing waits on its verdict. |
+| 12 | StrataVille as a new world with Market Town as its first district? | Yes. Existing ids stay valid. |  |
+| 13 | Keep addresses, visit records, residents and links between concepts in strata-taxonomy's existing records, with no new store? | Yes. New words go through the world glossary first. | Yes, 2026-12-31 |
 
 ## Risks
 
