@@ -288,6 +288,13 @@ describe('The Treasure Maze', () => {
     expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
     pass(2)
     expect(lens.focus).toHaveBeenLastCalledWith(null)
+    // A narrower window moves the overhead view much further off, and the blur stays out of it while the camera gets there.
+    lens.focus.mockClear()
+    const narrow = vi.spyOn(app!.renderer, 'surface', 'get').mockReturnValue({ width: 300, height: 600 } as never)
+    pass(1)
+    expect(lens.focus.mock.calls.length).toBeGreaterThan(0)
+    expect(lens.focus.mock.calls.every(([metres]) => metres === null)).toBe(true)
+    narrow.mockRestore()
     press('Come down')
     solve(LEVELS[number - 1]!)
     expect(said()).toBe(SAY.found)
