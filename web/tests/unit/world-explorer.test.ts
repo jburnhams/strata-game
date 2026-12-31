@@ -464,6 +464,18 @@ describe('openWorldScene and scene-builder', () => {
       simpleBakeryUrls.some(url => url.includes('bread') && url.includes('detail=full') && url.includes('normalize=true&max_texture=256')),
     ).toBe(true)
     buildBuildingInterior(scene, cottage1, {})
+
+    // The depot is the game's warehouse, with the floor raised to where a visitor walks, and dust that drifts.
+    const beforeDepot = loadOkSpy.mock.calls.length
+    const depot = { ...bakery, game_slug: 'freight-shift', fixtures: [], items: [] }
+    const depotCtrl = buildBuildingInterior(scene, depot, {})
+    depotCtrl.step!(0.1)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    expect(
+      requestedUrls()
+        .slice(beforeDepot)
+        .some(url => url.includes('works-crane')),
+    ).toBe(true)
     buildBuildingInterior(scene, theatre, {})
 
     scene.dispose()

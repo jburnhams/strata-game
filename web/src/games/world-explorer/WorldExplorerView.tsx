@@ -367,6 +367,7 @@ function WorldExplorerLoaded({
 
   const handleFrame = useCallback(
     (dt: number) => {
+      interiorCtrlRef.current?.step?.(dt)
       const shift = exteriorCtrlRef.current?.stepFrame(modeRef.current)
       if (shift?.shifted && modeRef.current === 'street') {
         setPose(sceneRef.current, streetCameraPose(streetRef.current), 0, shift.origin)

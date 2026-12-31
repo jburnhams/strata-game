@@ -2,6 +2,14 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-31 (The game rooms in Market World)
+
+**Asked:** have Market World use the warehouse, bakery and potion shop from their games.
+
+- The warehouse is now `web/src/warehouse/`, drawn by Freight Shift and by the town.
+- The Freight Depot can be walked into: Market Town revision 3 gives it a Loading Bay. It has the brick walls, windows, yard, crates and old machines of the game.
+- The potion shop has its game's walls, lanterns and Bramble, and the bakery its game's walls and Batch.
+
 ## 2026-12-31 (old machinery in the warehouse)
 
 **Machines along the far wall, crates by the door.** Asked: old machines and cranes along the right-hand wall, the crates on the left.

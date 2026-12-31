@@ -2,7 +2,7 @@
 // and how it and Bramble are drawn. Standalone Potion Shop looks in from the front (`turned: true`); Turn the Day faces the square.
 import plan from '../../../src/strata_game/potion_shop.json'
 import { etchModelUrl } from '../api'
-import type { Block, ModelBlock, Room } from '../engine'
+import type { Block, ModelBlock, Stage } from '../engine'
 
 type Place = readonly [x: number, y: number, z: number]
 
@@ -85,7 +85,7 @@ export function placed({ at, scale = 1, turned = false }: Placing, point: readon
 export const yawOf = (turned: boolean, canonicalTurn = 0) => (turned ? 180 - canonicalTurn : -canonicalTurn)
 
 /** The crooked room shell and shelf planks, as Etch's `potion shop:room` GLB with plain-box fallback. */
-export function shell(room: Room, placing: Placing): Block {
+export function shell(room: Stage, placing: Placing): Block {
   const { scale = 1, turned = false, on } = placing
   const shelves = POTION_SHELVES
   return room.model(pieceUrl('room'), {
@@ -119,8 +119,29 @@ export function shell(room: Room, placing: Placing): Block {
   })
 }
 
+/** The lanterns that hang over the shop. */
+export function hangLanterns(room: Stage, placing: Placing): readonly ModelBlock[] {
+  const { scale = 1, turned = false, on } = placing
+  return POTION_SHOP.lanterns.map(lantern =>
+    room.model(pieceUrl('lantern'), {
+      on,
+      at: placed(placing, lantern.at),
+      scale,
+      turn: yawOf(turned),
+      instead: raw =>
+        room.add('ball', {
+          on: raw,
+          colour: '#ffb052',
+          glow: 2,
+          at: [0, -0.95 * scale, 0],
+          size: [0.22 * scale, 0.26 * scale, 0.22 * scale],
+        }),
+    }),
+  )
+}
+
 /** Counter, hanging lanterns, and static wares for read-only shop displays such as Turn the Day. */
-export function furnish(room: Room, placing: Placing): { readonly lanterns: readonly ModelBlock[] } {
+export function furnish(room: Stage, placing: Placing): { readonly lanterns: readonly ModelBlock[] } {
   const { scale = 1, turned = false, on } = placing
   const counter = POTION_COUNTER
   room.model(pieceUrl(counter.variant as Piece), {
@@ -133,25 +154,7 @@ export function furnish(room: Room, placing: Placing): { readonly lanterns: read
       room.add('box', { on: raw, colour: counter.colour, at: [0, h / 2, 0], size: [w, h, d] })
     },
   })
-  const lanterns: ModelBlock[] = []
-  for (const lantern of POTION_SHOP.lanterns) {
-    lanterns.push(
-      room.model(pieceUrl('lantern'), {
-        on,
-        at: placed(placing, lantern.at),
-        scale,
-        turn: yawOf(turned),
-        instead: raw =>
-          room.add('ball', {
-            on: raw,
-            colour: '#ffb052',
-            glow: 2,
-            at: [0, -0.95 * scale, 0],
-            size: [0.22 * scale, 0.26 * scale, 0.22 * scale],
-          }),
-      }),
-    )
-  }
+  const lanterns = hangLanterns(room, placing)
   for (const ware of POTION_SHOP.wares) {
     const [sx, sy, sz] = ware.size.map(n => n * ware.scale * scale) as [number, number, number]
     room.model(pieceUrl(ware.variant as Piece, ware.colour, ware.material), {
@@ -166,7 +169,7 @@ export function furnish(room: Room, placing: Placing): { readonly lanterns: read
 }
 
 /** Bramble the toad standing on her barrel behind the counter in every game that has her shop. */
-export function bramble(room: Room, at: Place, turn = 180, scale = 1, on?: Block): { readonly group: Block; readonly toad: ModelBlock } {
+export function bramble(room: Stage, at: Place, turn = 180, scale = 1, on?: Block): { readonly group: Block; readonly toad: ModelBlock } {
   const group = room.group(on)
   group.place(...at)
   if (scale !== 1) group.scale(scale, scale, scale)

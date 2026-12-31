@@ -39,7 +39,7 @@ def town(tmp_path_factory: pytest.TempPathFactory) -> world_usd.UsdReport:
 
 def test_everything_is_there_and_where_it_was_published(town: world_usd.UsdReport) -> None:
     assert town.problems == []
-    assert (town.things, town.joints, len(town.files)) == (290, 2, 7)
+    assert (town.things, town.joints, len(town.files)) == (291, 2, 8)
     stage = Usd.Stage.Open(town.root)
     checks = UsdValidation.ValidationRegistry().GetOrLoadAllValidators()
     assert len(checks) > 10
@@ -165,7 +165,7 @@ def test_colours_are_linear() -> None:
 
 def test_world_usd_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["world-usd", str(tmp_path), "--document", str(TOWN)]) == 0
-    assert "revision 2, 290 things in 7 files, 47 that move, 2 joints" in capsys.readouterr().out
+    assert "revision 3, 291 things in 8 files, 47 that move, 2 joints" in capsys.readouterr().out
     bad = _document()
     next(t for t in bad["things"] if t["id"] == f"{THING}table-4201")["size"].pop("height")
     (tmp_path / "bad.json").write_text(json.dumps(bad), encoding="utf-8")

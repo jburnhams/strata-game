@@ -1,4 +1,4 @@
-"""Market World as the server builds it from the shipped copy of strata-taxonomy's revision 2."""
+"""Market World as the server builds it from the shipped copy of strata-taxonomy's revision 3."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from strata_game.world_things import World
 def test_district_slice_structure_and_refs() -> None:
     district = market_world.get_district_slice()
     assert district.world_id == "market-town"
-    assert district.world_revision == "v2"
+    assert district.world_revision == "v3"
     assert district.complexity == 3
     assert district.complexity_name == "detailed"
     assert district.frame.up_axis == "Y"
