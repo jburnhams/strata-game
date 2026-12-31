@@ -8,7 +8,8 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 - `docs/implementation-plan.md` is now the plan of work: seven phases with numbered items, each with its repository, a test that says it is done and what it needs first, then the decisions it waits on and the risks. It replaces the template's milestone list.
 - `docs/progress.md`, the template's log, is gone. This changelog is the log.
-- `AGENTS.md` and `NOTICE` say so.
+- `AGENTS.md` says so. `NOTICE` now states where the template's material came from itself, since the log that said so is gone.
+
 ## 2026-12-31 (Live lens blur in Potion Shop)
 
 **Asked:** put the live blur on Potion Shop too, keeping the jug's thick glass.

@@ -1,3 +1,6 @@
-Third-party material used or ported (see CHANGELOG.md for context):
+Third-party material used or ported:
 
-Structure, build configuration, test harness and conventions extracted from strata-360 and strata-stills.
+Structure, build configuration, test harness and conventions extracted from strata-360 and strata-stills into
+python-app-template on 2026-10-29, from which this repository was made: the cross-platform OS helpers, the settings
+file, the FastAPI server with its landing page, the React and Vite web app with its reverse-proxy paths, the pytest and
+Vitest suites with their coverage floors, and the GitHub Actions workflows.
