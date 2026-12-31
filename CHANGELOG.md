@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-31 (The plan's first decisions)
+
+**Asked:** the owner answered the plan's main questions.
+
+- `docs/implementation-plan.md`: decisions 1, 2, 3, 5, 6, 8, 9 and 13 are yes and 11 is no, each recorded in a new Answer column. Phases 0, 1 and 4 no longer wait on them. StrataVille needs no proof first, so item 4.9 is the first walk and not a test of whether to go on, and the district layout (6.1) can start beside phase 4.
+
 ## 2026-12-31 (A plan of work)
 
 **Asked:** put the way forward for the games into a clear phased plan ready for work.
