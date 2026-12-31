@@ -8,7 +8,7 @@ import { type Block, type Room, type RoomOptions, type Spot } from '../../engine
 import { base, MARLOW, model, thing } from './assets'
 import { type Finish, finishOf, liveryOf } from './finishes'
 import { type Cell, inside, type Job, type Packed, type Piece, type Pose, squares, turned } from './rules'
-import { openWarehouse, SUN } from './warehouse'
+import { bayHalf, openWarehouse, SUN, warehousePictures } from './warehouse'
 import type { Heft } from './weights'
 
 type Place = [x: number, y: number, z: number]
@@ -87,7 +87,7 @@ export const ROOM: RoomOptions = {
   view: { from: [0, 9, 8], at: [0, 0, 1.2], fov: 32 },
   finish: 'dusk',
   lens: true,
-  // The last of the day: blue from the sky, a low orange sun, and the depot's own lamps.
+  // By day: blue from the sky, and the sun in through the warehouse's windows.
   dusk: '#b4c0d8',
   duskStrength: 0.6,
   moon: { from: SUN, colour: '#ffe9c2', strength: 2.6 },
@@ -178,6 +178,7 @@ export function openDepot(room: Room): Depot {
   let move = { clip: 'idle', t: 0 }
   const warehouses = new Map<Van, ReturnType<typeof openWarehouse>>()
   let warehouse: ReturnType<typeof openWarehouse> | null = null
+  const pictures = warehousePictures()
   /** Daylight spilling in at the doorway. */
   const spill = room.lamp({ at: [0, 2.2, 0], colour: '#dfeaff', strength: 14, reach: 7 })
   /** How near the viewer the load on the apron comes. */
@@ -240,7 +241,7 @@ export function openDepot(room: Room): Depot {
       body(truck, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
-    const hall = openWarehouse(room, all, columns, rows, deep)
+    const hall = openWarehouse(room, all, columns, rows, deep, pictures)
     for (const [dx, y, dz] of [
       [0, 0, 0],
       [0.92, 0, 0.1],
@@ -252,7 +253,7 @@ export function openDepot(room: Room): Depot {
         instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
       })
     next.stops.forEach((place, at) =>
-      kit(all, `sign-${place}`, [columns / 2 + 1.1, ROAD, rows / 2 + 1 + at * 0.9], 0, on => {
+      kit(all, `sign-${place}`, [bayHalf(columns) + 0.4, ROAD, rows / 2 + 1 + at * 0.9], 0, on => {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
       }),
     )

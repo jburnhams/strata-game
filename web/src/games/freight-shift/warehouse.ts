@@ -73,12 +73,36 @@ async function picture(url: string): Promise<Picture> {
   return readPicture(await found.blob())
 }
 
-const skin = async (colour: string, relief: string): Promise<Skin> => ({
-  colour: await picture(colour),
-  relief: await picture(relief),
-})
+const skin = async (colour: Promise<Picture>, relief: Promise<Picture>): Promise<Skin> => {
+  const [one, other] = await Promise.all([colour, relief])
+  return { colour: one, relief: other }
+}
 
-export function openWarehouse(room: Room, on: Block, columns: number, rows: number, deep: number) {
+/** The warehouse's pictures, read once however many vans' depots are built: each is then held once by what draws it. */
+export function warehousePictures() {
+  let read: Record<'walls' | 'floor' | 'bay', Promise<Skin>> | null = null
+  return () => {
+    if (read) return read
+    const floorRelief = picture(floorNormalUrl)
+    return (read = {
+      walls: skin(picture(brickUrl), picture(brickNormalUrl)),
+      floor: skin(picture(floorUrl), floorRelief),
+      bay: skin(picture(bayUrl), floorRelief),
+    })
+  }
+}
+
+/** How far to each side of the middle the loading bay runs: whole squares out from the van's, to hold all that waits. */
+export const bayHalf = (columns: number) => columns / 2 + Math.ceil((Math.max(columns + 1, 4) - columns) / 2)
+
+export function openWarehouse(
+  room: Room,
+  on: Block,
+  columns: number,
+  rows: number,
+  deep: number,
+  pictures: ReturnType<typeof warehousePictures>,
+) {
   const box = (colour: string, at: Place, size: Place, more: Partial<Parameters<Room['add']>[1]> = {}) =>
     room.add('box', { on, colour, at, size, ...more })
   const back = -(rows / 2 + 0.9)
@@ -121,26 +145,27 @@ export function openWarehouse(room: Room, on: Block, columns: number, rows: numb
     slabs: Slab[],
     tile: number,
     plain: readonly [number, number, number],
-    pictures: Promise<Skin>,
+    skinned: Promise<Skin>,
     from?: readonly [number, number],
   ) => {
     const surface = room.surface(masonry(slabs, tile, plain, from))
     surfaces.push(surface)
     // Without its pictures it stays the plain colour of them.
-    pictures.then(
+    skinned.then(
       skin => !surface.entity.isDestroyed && surface.dress(masonry(slabs, tile, [1, 1, 1], from), skin),
       () => undefined,
     )
   }
-  lay(walls, 2.4, [0.26, 0.09, 0.05], skin(brickUrl, brickNormalUrl))
-  lay(floor, 5, [0.25, 0.22, 0.19], skin(floorUrl, floorNormalUrl))
+  const read = pictures()
+  lay(walls, 2.4, [0.26, 0.09, 0.05], read.walls)
+  lay(floor, 5, [0.25, 0.22, 0.19], read.floor)
   // The loading bay, a dock as high as the van's floor, its squares painted on: the picture has a line each metre, so it
   // starts on a corner of a square. It runs a line's width past the squares, for the outside lines to be whole.
   const bay: Slab = [
     [0, FLOOR / 2, (rows + 1 + deep) / 2],
-    [columns + 0.08, -FLOOR, deep + 0.04],
+    [2 * bayHalf(columns) + 0.08, -FLOOR, deep + 0.04],
   ]
-  lay([bay], 5, [0.27, 0.24, 0.2], skin(bayUrl, floorNormalUrl), [-columns / 2, rows / 2 + 0.5])
+  lay([bay], 5, [0.27, 0.24, 0.2], read.bay, [-columns / 2, rows / 2 + 0.5])
 
   for (const c of WINDOWS) {
     // The sky outside, then the frame: its bars throw their shadows on the floor.
@@ -161,6 +186,8 @@ export function openWarehouse(room: Room, on: Block, columns: number, rows: numb
   // Outside: a pale forecourt, the road with its dashes, and grass beyond, all brighter than anything indoors.
   const outside = (colour: string, x: number, wide: number) => box(colour, [door + x, FLOOR - 0.04, 3], [wide, 0.12, 30], { glow: 0.35 })
   outside('#e4ddcb', 1.3, 2.3)
+  // The threshold, through the thickness of the wall.
+  box('#e4ddcb', [door + 0.1, FLOOR - 0.04, (open + shut) / 2], [0.2, 0.12, shut - open], { glow: 0.35 })
   outside('#8d9098', 3.6, 2.3)
   outside('#8fb45e', 6.8, 4.1)
   for (let z = -5; z <= 10; z += 1.6) box('#ffffff', [door + 3.6, FLOOR + 0.03, z], [0.12, 0.01, 0.8], { glow: 0.5 })

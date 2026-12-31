@@ -54,12 +54,14 @@ async function built(pictures: 'served' | 'missing') {
   opened = await openPhysicsApp()
   const real = openRoom(opened.app, () => undefined, ROOM)
   const dressed = vi.fn()
+  /** Whether each surface is shown, in the order they were made: three for each depot. */
   const shown: boolean[] = []
   const room: Room = {
     ...real,
     surface: mesh => {
       const surface = real.surface(mesh)
-      return { ...surface, dress: dressed, visible: on => void shown.push(on) }
+      const n = shown.push(true) - 1
+      return { ...surface, dress: dressed, visible: on => void (shown[n] = on) }
     },
   }
   const depot = openDepot(room)
@@ -68,22 +70,24 @@ async function built(pictures: 'served' | 'missing') {
 }
 
 describe('the warehouse', () => {
-  it('dresses its walls, floor and loading bay in their pictures, and shows one van’s at a time', async () => {
-    const { depot, dressed, shown } = await built('served')
+  it('dresses its walls, floor and loading bay in pictures read once, and shows one van’s at a time', async () => {
+    const { depot, dressed, shown, asked } = await built('served')
     depot.welcome(LEVELS[0]!)
     await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(3))
     expect(dressed.mock.calls[0]![1]).toMatchObject({ colour: { width: 1 }, relief: { width: 1 } })
-    const other = LEVELS.find(level => level.columns !== LEVELS[0]!.columns)!
-    shown.length = 0
-    depot.welcome(other)
-    expect(shown).toContain(false)
-    expect(shown).toContain(true)
+    depot.welcome(LEVELS.find(level => level.columns !== LEVELS[0]!.columns)!)
+    expect(shown).toEqual([false, false, false, true, true, true])
+    await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(6))
+    expect(new Set(dressed.mock.calls.map(call => call[1])).size).toBe(3)
+    expect(asked()).toBe(5)
+    depot.welcome(LEVELS[0]!)
+    expect(shown).toEqual([true, true, true, false, false, false])
   })
 
   it('stays the plain colours when a picture cannot be had', async () => {
     const { depot, dressed, asked } = await built('missing')
     depot.welcome(LEVELS[0]!)
-    await vi.waitFor(() => expect(asked()).toBeGreaterThanOrEqual(5))
+    await vi.waitFor(() => expect(asked()).toBe(5))
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(dressed).not.toHaveBeenCalled()
   })
@@ -179,10 +183,11 @@ describe('the depot with no models', () => {
     depot = openDepot(room)
     expect(depot.spots()).toEqual([])
     expect(room.sight(0.5, 0.5)).toBeNull() // before there is a picture to point at
-    const atOnce = standing()
     await opened.app.start()
     const job = LEVELS.find(level => level.stops.length === 3 && level.columns === 4) ?? LEVELS.at(-1)!
     depot.welcome(job)
+    // What is built at once is not a stand-in: those come when Etch has said no.
+    const atOnce = standing()
     // Every piece asks Etch once and draws plain shapes when the answer is no: step until far more stands than at first.
     await vi.waitFor(
       () => {

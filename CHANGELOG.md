@@ -9,6 +9,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - **new** `web/src/games/freight-shift/warehouse.ts`: walls, windows, doorway and yard, shafts of light and dust, and the loading bay as a concrete dock with its squares painted on. It replaces the dusk yard and its lamps.
 - **new** `web/src/games/freight-shift/textures/`: CC0 brick and concrete from strata-etch's scans, the floor stained and painted here (`CREDITS.md`).
 - `depot.ts`: daylight from the windows' side, a lower camera. The `apron-tile` models are no longer drawn (`assets.ts`, `web/publish.json`).
+- `web/src/engine/block-scene.ts`: a skin, and each of its pictures, is held once however many surfaces wear it.
 - `web/tests/integration/freight-shift-room.test.ts`: the warehouse with and without its pictures.
 
 ## 2026-12-30 (live blur in the painted rooms)
