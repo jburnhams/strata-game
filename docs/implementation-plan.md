@@ -24,7 +24,7 @@ Seven games are playable and few people have played them. The order is: steady t
 | 5. New games | Each new game taken from spec to shelf through the review, The Ferry first | The same shelf rule as phase 3 | 10 to 15 a game |
 | 6. Grow StrataVille | The district, the clock, residents, deeper facts | Each step is played before the next starts. The phase itself is not in question. | open |
 
-Three tracks can run beside the main line. Etch's model backlog (3.3, 3.4) can start now. The Taxonomy half of phase 4 (4.1 to 4.4) and the district layout (6.1) can start now, since they change no game. Phase 5's paper work (step 1 of each game) can start once phase 1's gate is passed.
+Three tracks can run beside the main line. Etch's model backlog (3.3, 3.4) can start now. The Taxonomy half of phase 4 (4.1 to 4.4) can start now, since it changes no game. The district layout (6.1) can start beside it once decision 12 is made. Phase 5's paper work (step 1 of each game) can start once phase 1's gate is passed.
 
 ## How an agent plays a game
 
@@ -83,7 +83,7 @@ Waits on phase 1's gate.
 
 ## Phase 3: finish the seven
 
-Decisions 1 and 8 are made. Decision 4, the shelf rule, is still open and is needed before the first draft mark comes off. One game at a time, in this order: Post Island, Potion Shop, The Treasure Maze, Turn the Day, Cube Cakes, Freight Shift, The Silly Theatre. The Silly Theatre is last because free sentence building has many right answers and is the hardest for a reviewer to judge.
+Decisions 1 and 8 are made. Decision 4, the shelf rule, is still open. It is part of phase 2's gate, so it is needed before this phase starts. One game at a time, in this order: Post Island, Potion Shop, The Treasure Maze, Turn the Day, Cube Cakes, Freight Shift, The Silly Theatre. The Silly Theatre is last because free sentence building has many right answers and is the hardest for a reviewer to judge.
 
 For each game, as items 3.1.a to 3.1.e with the game's name:
 
@@ -148,7 +148,7 @@ For each game, as items 5.1 to 5.7 with the game's name:
 
 ## Phase 6: grow StrataVille
 
-StrataVille is where the games are going: the owner decided on 2026-12-31 that it needs no proof first. Item 6.1 changes no game and can start beside phase 4, once decision 12 says how the new world relates to Market Town. The rest follow 4.8, since they need the walk to exist. Each item is played before the next begins.
+StrataVille is where the games are going: the owner decided on 2026-12-31 that it needs no proof first. Item 6.1 changes no game and can start beside phase 4, once decision 12 says how the new world relates to Market Town. The rest follow 4.9, so that what the first walk found can shape them. Each item is played before the next begins.
 
 | Item | Repository | Work | Done when |
 |---|---|---|---|
