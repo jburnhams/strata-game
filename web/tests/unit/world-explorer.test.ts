@@ -468,7 +468,22 @@ describe('openWorldScene and scene-builder', () => {
     // The depot is the game's warehouse, with the floor raised to where a visitor walks, and dust that drifts.
     const beforeDepot = loadOkSpy.mock.calls.length
     const depot = { ...bakery, game_slug: 'freight-shift', fixtures: [], items: [] }
+    // Its walls and floors are lifted to the town's level, where a visitor walks.
+    const lifted: number[] = []
+    const laySurface = scene.surface
+    vi.spyOn(scene, 'surface').mockImplementation(mesh => {
+      const made = laySurface(mesh)
+      return {
+        ...made,
+        place: (x: number, y: number, z: number) => {
+          lifted.push(y)
+          made.place(x, y, z)
+        },
+      }
+    })
     const depotCtrl = buildBuildingInterior(scene, depot, {})
+    expect(lifted).toEqual(Array(lifted.length).fill(0.6))
+    expect(lifted.length).toBeGreaterThan(5)
     depotCtrl.step!(0.1)
     await new Promise(resolve => setTimeout(resolve, 10))
     expect(

@@ -503,6 +503,8 @@ const SHARED: Readonly<Record<string, SharedRoom>> = {
     draw: scene => {
       const placing = { at: [0, 0, 0] } as const
       potionShell(scene, placing)
+      // The room's floor stops short of the town's front door, and so do its stand-in boxes.
+      scene.add('box', { at: [0, -0.07, 0], size: [7, 0.08, 6], colour: POTION_SHOP.floor })
       hangLanterns(scene, placing)
       bramble(scene, placed(placing, POTION_SHOP.bramble.at), 0)
     },

@@ -304,3 +304,11 @@ def test_what_is_on_a_turned_table_is_told_in_the_tables_frame() -> None:
     assert now.asset_hint == was.asset_hint
     on = [[i.local_pos for i in p.items if i.parent_instance_id == table.id] for p in (straight, turned)]
     assert on[0] == on[1] != []
+
+
+def test_the_freight_depot_is_walked_into():
+    """The shipped world gives the depot a room and a front door, and its game, which draws the inside."""
+    depot = market_world.get_building_interior("freight_depot")
+    assert (depot.game_slug, depot.width_m, depot.depth_m) == ("freight-shift", 9.4, 6.0)
+    assert depot.exit_door_pos == (0.0, 0.0, 3.0)
+    assert depot.spawn_pos[2] < depot.exit_door_pos[2]
