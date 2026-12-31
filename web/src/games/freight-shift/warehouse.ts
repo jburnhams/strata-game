@@ -6,6 +6,11 @@ import brickNormalUrl from './textures/brick-normal.jpg?url'
 import brickUrl from './textures/brick.jpg?url'
 import floorNormalUrl from './textures/floor-normal.jpg?url'
 import floorUrl from './textures/floor.jpg?url'
+import grassUrl from './textures/grass.jpg?url'
+import pavingNormalUrl from './textures/paving-normal.jpg?url'
+import pavingUrl from './textures/paving.jpg?url'
+import roadNormalUrl from './textures/road-normal.jpg?url'
+import roadUrl from './textures/road.jpg?url'
 
 type Place = [x: number, y: number, z: number]
 
@@ -73,14 +78,14 @@ async function picture(url: string): Promise<Picture> {
   return readPicture(await found.blob())
 }
 
-const skin = async (colour: Promise<Picture>, relief: Promise<Picture>): Promise<Skin> => {
+const skin = async (colour: Promise<Picture>, relief?: Promise<Picture>): Promise<Skin> => {
   const [one, other] = await Promise.all([colour, relief])
   return { colour: one, relief: other }
 }
 
 /** The warehouse's pictures, read once however many vans' depots are built: each is then held once by what draws it. */
 export function warehousePictures() {
-  let read: Record<'walls' | 'floor' | 'bay', Promise<Skin>> | null = null
+  let read: Record<'walls' | 'floor' | 'bay' | 'paving' | 'road' | 'grass', Promise<Skin>> | null = null
   return () => {
     if (read) return read
     const floorRelief = picture(floorNormalUrl)
@@ -88,6 +93,9 @@ export function warehousePictures() {
       walls: skin(picture(brickUrl), picture(brickNormalUrl)),
       floor: skin(picture(floorUrl), floorRelief),
       bay: skin(picture(bayUrl), floorRelief),
+      paving: skin(picture(pavingUrl), picture(pavingNormalUrl)),
+      road: skin(picture(roadUrl), picture(roadNormalUrl)),
+      grass: skin(picture(grassUrl)),
     })
   }
 }
@@ -183,14 +191,21 @@ export function openWarehouse(
   // The doorway: its frame, the shutter rolled up over it, and the sunlit yard beyond.
   for (const z of [open, shut]) box('#c99b2e', [door + 0.02, 1.15, z], [0.36, 3.5, 0.18])
   room.add('post', { on, colour: '#8e9aa2', at: [door + 0.05, 3.1, (open + shut) / 2], size: [0.5, shut - open, 0.5] }).turn(0, 90)
-  // Outside: a pale forecourt, the road with its dashes, and grass beyond, all brighter than anything indoors.
-  const outside = (colour: string, x: number, wide: number) => box(colour, [door + x, FLOOR - 0.04, 3], [wide, 0.12, 30], { glow: 0.35 })
-  outside('#e4ddcb', 1.3, 2.3)
-  // The threshold, through the thickness of the wall.
-  box('#e4ddcb', [door + 0.1, FLOOR - 0.04, (open + shut) / 2], [0.2, 0.12, shut - open], { glow: 0.35 })
-  outside('#8d9098', 3.6, 2.3)
-  outside('#8fb45e', 6.8, 4.1)
-  for (let z = -5; z <= 10; z += 1.6) box('#ffffff', [door + 3.6, FLOOR + 0.03, z], [0.12, 0.01, 0.8], { glow: 0.5 })
+  // Outside: a pavement of setts, a kerb, the road with its worn dashes, and grass beyond.
+  const ground = (from: number, to: number, top: number): Slab => [
+    [door + (from + to) / 2, top - 0.06, 3],
+    [to - from, 0.12, 30],
+  ]
+  // The pavement starts past the wall; the threshold is through its thickness.
+  const threshold: Slab = [
+    [door + 0.075, FLOOR - 0.04, (open + shut) / 2],
+    [0.15, 0.12, shut - open],
+  ]
+  lay([threshold, ground(0.15, 2.45, FLOOR + 0.02)], 2, [0.3, 0.27, 0.23], read.paving)
+  // The road's picture has its dashes down its middle.
+  lay([ground(2.45, 4.75, FLOOR)], 3.2, [0.09, 0.09, 0.09], read.road, [door + 2, 0])
+  lay([ground(4.75, 8.85, FLOOR + 0.01)], 3, [0.08, 0.12, 0.04], read.grass)
+  for (const x of [2.45, 4.75]) box('#b7b0a2', [door + x, FLOOR - 0.01, 3], [0.14, 0.12, 30])
   for (const z of [open - 0.3, shut + 0.3])
     room.add('post', { on, colour: '#e0a92c', at: [door + 0.6, FLOOR + 0.35, z], size: [0.22, 0.7, 0.22] })
 
