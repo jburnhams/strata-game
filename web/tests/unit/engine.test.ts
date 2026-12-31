@@ -773,6 +773,12 @@ describe('scenery of a game’s own', () => {
     const picture = { data: new Uint8Array(4), width: 1, height: 1 }
     covered.dress({ ...triangle, uvs: new Float32Array(6) }, { colour: picture, relief: picture })
     scene.surface(triangle).dress(triangle, { colour: picture })
+    // The same skin again is the same material, and its pictures are not held twice.
+    const skin = { colour: picture, relief: picture }
+    const [one, other] = [scene.surface(triangle), scene.surface(triangle)]
+    one.dress(triangle, skin)
+    other.dress(triangle, skin)
+    expect(other.entity.getComponent(MeshRenderer)?.materials[0]).toBe(one.entity.getComponent(MeshRenderer)?.materials[0])
     expect(covered.entity.getComponent(MeshRenderer)?.materials).toHaveLength(1)
     const drawnOnce = vi.spyOn(app.assets, 'register')
     const release = vi.fn()

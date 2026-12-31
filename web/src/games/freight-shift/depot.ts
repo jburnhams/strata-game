@@ -8,6 +8,7 @@ import { type Block, type Room, type RoomOptions, type Spot } from '../../engine
 import { base, MARLOW, model, thing } from './assets'
 import { type Finish, finishOf, liveryOf } from './finishes'
 import { type Cell, inside, type Job, type Packed, type Piece, type Pose, squares, turned } from './rules'
+import { bayHalf, openWarehouse, SUN, warehousePictures } from './warehouse'
 import type { Heft } from './weights'
 
 type Place = [x: number, y: number, z: number]
@@ -86,19 +87,11 @@ export const ROOM: RoomOptions = {
   view: { from: [0, 9, 8], at: [0, 0, 1.2], fov: 32 },
   finish: 'dusk',
   lens: true,
-  // The last of the day: blue from the sky, a low orange sun, and the depot's own lamps.
-  dusk: '#6f86c8',
-  duskStrength: 0.75,
-  moon: { from: [-8, 3.5, 3], colour: '#ff9e66', strength: 0.9 },
+  // By day: blue from the sky, and the sun in through the warehouse's windows.
+  dusk: '#b4c0d8',
+  duskStrength: 0.6,
+  moon: { from: SUN, colour: '#ffe9c2', strength: 2.6 },
 }
-
-/** The electric lamps: the two on the wall shine down on the van, and the two on posts over the yard. Across, up and out. */
-const LAMPS = [
-  { at: [-2.4, 1.9, -1.55], towards: [-0.8, 0, 0.3], strength: 55 },
-  { at: [2.4, 1.9, -1.55], towards: [0.8, 0, 0.3], strength: 55 },
-  { at: [-3.9, 2.6, 4.2], towards: [-0.5, 0, 2.6], strength: 100 },
-  { at: [3.9, 2.6, 4.2], towards: [0.5, 0, 2.6], strength: 100 },
-] as const
 
 /** What is to be drawn. */
 export type Scene = {
@@ -183,16 +176,11 @@ export function openDepot(room: Room): Depot {
     },
   })
   let move = { clip: 'idle', t: 0 }
-  // Only those on the wall cast shadows: each shadow draws the yard again.
-  const lamps = LAMPS.map(({ at, towards, strength }, n) =>
-    room.lamp({ at, colour: '#ffc27a', strength, reach: 11, cone: { degrees: 105, towards, shadows: n < 2 } }),
-  )
-  /** Where lamp `n` hangs for a van this many squares across: those on the wall go back with it. */
-  const hung = (n: number, rows: number): Place => {
-    const [x, y, z] = LAMPS[n]!.at
-    return [x, y, n < 2 ? -(rows / 2 + 0.55) : z]
-  }
-
+  const warehouses = new Map<Van, ReturnType<typeof openWarehouse>>()
+  let warehouse: ReturnType<typeof openWarehouse> | null = null
+  const pictures = warehousePictures()
+  /** Daylight spilling in at the doorway. */
+  const spill = room.lamp({ at: [0, 2.2, 0], colour: '#dfeaff', strength: 14, reach: 7 })
   /** How near the viewer the load on the apron comes. */
   const reach = (job: Job) => Math.max(...job.pieces.flatMap(piece => squares(piece, waitingAt[piece.id]!).map(([, z]) => z + 1)))
   const look = (job: Job) => {
@@ -200,13 +188,13 @@ export function openDepot(room: Room): Depot {
     const nearest = Math.max(job.rows, ...poses.map(p => p.z + 2), reach(job))
     const wide = job.columns + 3.4
     const deep = nearest + 1
-    const at: Place = [0.3, 0, (nearest - job.rows) / 2]
+    const at: Place = [0.3, 0.3, (nearest - job.rows) / 2 - 0.5]
     const shape = room.shape()
     const upright = shape < 0.8
     // How far back along the line of sight the camera has to be for this many metres to be across the picture. The engine's
     // `fitted` measures along the floor only, which is wrong for a camera this far above what it looks at.
     const across = upright ? job.columns + 3.6 : wide
-    const [up, back] = upright ? [2.2 * deep + 3, 1.1 * deep] : [1.5 * deep + 3, deep]
+    const [up, back] = upright ? [2 * deep + 3, 1.2 * deep] : [1.2 * deep + 2.6, 1.1 * deep]
     // Less than at the middle of the picture, as the far side is seen lower; more would have two rows' buttons overlap.
     steep = (0.65 * up) / back
     const far = Math.max(1, across / (2 * Math.hypot(up, back) * Math.tan((32 * Math.PI) / 360) * shape))
@@ -240,10 +228,6 @@ export function openDepot(room: Room): Depot {
       body(truck, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
         shape('box', { on, colour: '#24636a', at: [0, -0.2, 0.05], size: [1, 0.5, 0.08] })
       })
-      for (let r = 0; r < deep; r += 1)
-        kit(all, ['apron-tile', 'apron-tile-b', 'apron-tile-c'][(c + r) % 3]!, [x, 0, rows / 2 + 1 + r], 0, on => {
-          shape('box', { on, colour: '#a9a7a0', at: [0, -0.05, 0], size: [0.96, 0.08, 0.96] })
-        })
     })
     body(truck, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
       shape('box', { on, colour: '#24636a', at: [-0.75, 0.3, 0], size: [1.4, 1, rows + 0.2] })
@@ -257,39 +241,25 @@ export function openDepot(room: Room): Depot {
       body(truck, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
-    for (let x = -12; x <= 12; x += 2)
-      kit(all, 'depot-wall', [x, 0, -(rows / 2 + 0.9)], 0, on => {
-        shape('box', { on, colour: '#9c5a44', at: [0, 1.2, -0.1], size: [2, 3.6, 0.1] })
+    const hall = openWarehouse(room, all, columns, rows, deep, pictures)
+    for (const [dx, y, dz] of [
+      [0, 0, 0],
+      [0.92, 0, 0.1],
+      [0.46, 0.8, 0.05],
+    ] as const)
+      room.model(thing('crate'), {
+        on: all,
+        at: [-(columns / 2 + 2.7 + dx), ROAD + y, -rows / 2 - 0.2 + dz],
+        instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
       })
-    shape('box', { on: all, colour: '#77757c', at: [0, ROAD - 0.05, 3], size: [44, 0.1, 30] })
-    // The yard's painted lines, what is stacked by the wall, and the lamps: a bulkhead on the wall and a post each side.
-    for (const side of [-1, 1]) {
-      shape('box', { on: all, colour: '#c99b2e', at: [side * (columns / 2 + 2.3), ROAD + 0.005, 3], size: [0.12, 0.02, 7] })
-      // Two side by side and one on top: a crate is 0.86 across and 0.8 high.
-      for (const [dx, y, dz] of [
-        [0, 0, 0],
-        [0.92, 0, 0.1],
-        [0.46, 0.8, 0.05],
-      ] as const)
-        room.model(thing('crate'), {
-          on: all,
-          at: [-side * (columns / 2 + 2.7 + dx), ROAD + y, -rows / 2 - 0.2 + dz],
-          instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
-        })
-    }
-    for (let n = 0; n < LAMPS.length; n += 1) {
-      const [x, y, z] = hung(n, rows)
-      const post = n > 1
-      if (post) shape('post', { on: all, colour: '#232a30', at: [x, (y + ROAD) / 2, z - 0.15], size: [0.12, y - ROAD, 0.12] })
-      shape('box', { on: all, colour: '#232a30', at: [x, y + 0.12, z - 0.1], size: [0.55, 0.14, 0.4] })
-      shape('ball', { on: all, colour: '#ffd9a0', at: [x, y, z], size: [0.3, 0.2, 0.3], glow: 1.6 })
-    }
     next.stops.forEach((place, at) =>
-      kit(all, `sign-${place}`, [columns / 2 + 1.1, 0, rows / 2 + 1 + at * 0.9], 0, on => {
+      kit(all, `sign-${place}`, [bayHalf(columns) + 0.4, ROAD, rows / 2 + 1 + at * 0.9], 0, on => {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
       }),
     )
-    return { all, truck, shutter }
+    const made = { all, truck, shutter }
+    warehouses.set(made, hall)
+    return made
   }
 
   const build = (next: Job) => {
@@ -300,8 +270,11 @@ export function openDepot(room: Room): Depot {
     van = vans.get(key) ?? make(next, deep)
     vans.set(key, van)
     van.all.visible(true)
+    warehouse?.visible(false)
+    warehouse = warehouses.get(van)!
+    warehouse.visible(true)
+    spill.place(next.columns / 2 + 3.8, 2.2, 0.8)
     van.truck.place(0, 0, 0)
-    lamps.forEach((lamp, n) => lamp.place(...hung(n, next.rows)))
     home()
   }
 
@@ -538,6 +511,7 @@ export function openDepot(room: Room): Depot {
         // Only the camera: what has driven off stays gone.
         look(job)
       }
+      warehouse?.drift(dt)
       move.t = (move.t + dt / 2.4) % 1
       marlow.pose(move.clip, move.t)
       for (const [one, now] of moving) {
