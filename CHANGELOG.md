@@ -2,6 +2,12 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-31 (Two more of the plan's decisions)
+
+**Asked:** the owner answered decisions 4 and 12.
+
+- `docs/implementation-plan.md`: the shelf rule (4) and StrataVille as a new world with Market Town as its first district (12) are both yes. Phase 3 and item 6.1 no longer wait on them. Decisions 7 and 10 stay open.
+
 ## 2026-12-31 (The plan's first decisions)
 
 **Asked:** the owner answered the plan's main questions.

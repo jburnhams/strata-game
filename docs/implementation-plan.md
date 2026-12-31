@@ -2,7 +2,7 @@
 
 **In one line**: the plan of work for the games, from steadying what exists to every game being a place in one town you can walk through.
 
-**Status**: agreed in outline 2026-12-31. The owner answered decisions 1, 2, 3, 5, 6, 8, 9, 11 and 13 that day; 4, 7, 10 and 12 are still open and are marked so at the end. Nothing in it is built unless an item says so. Tick an item here in the pull request that finishes it.
+**Status**: agreed in outline 2026-12-31. The owner answered decisions 1 to 6, 8, 9 and 11 to 13 that day; 7 and 10 are still open and are marked so at the end. Nothing in it is built unless an item says so. Tick an item here in the pull request that finishes it.
 
 Seven games are playable and few people have played them. The order is: steady the ground, build an agent that play tests a game, use it to finish the seven one at a time, join them into one town, then build new games through the same pipeline, and grow the town only once the walk has been played. Specs are in learning-research (`games/`), the world's design is in [`world-plan.md`](./world-plan.md), and what each change did is in [`CHANGELOG.md`](../CHANGELOG.md).
 
@@ -18,13 +18,13 @@ Seven games are playable and few people have played them. The order is: steady t
 |---|---|---|---|
 | 0. Steady the ground | Every go recorded, graphics faults fixed, machine checks in CI, engine trial | A few days of play shows per level, and no graphics fault is open | about 8 |
 | 1. Text play on Post Island | The play interface, the game review, the shared shell, a calibration set | The review finds the agreed share of seeded faults, and the owner reads one review and says it was worth the time | about 9 |
-| 2. Browser play and the page | The browser driver, screenshots, sittings, the reviews page, Potion Shop as second pilot | Calibrated again with picture faults, cost per game known, the shelf rule agreed | about 8 |
+| 2. Browser play and the page | The browser driver, screenshots, sittings, the reviews page, Potion Shop as second pilot | Calibrated again with picture faults, cost per game known | about 8 |
 | 3. Finish the seven | Each game reviewed, mended, played by the owner and taken off draft. The engine moved off ignifx. | Per game: no open blocker or major, and the owner's yes | 4 to 8 a game |
 | 4. One town, seven doors | Addresses and visits in Market Town, rooms drawn from the shared world, a walk between games | Move one sign in Taxonomy and see it in Cube Cakes, Turn the Day and on the walk | about 12 |
 | 5. New games | Each new game taken from spec to shelf through the review, The Ferry first | The same shelf rule as phase 3 | 10 to 15 a game |
 | 6. Grow StrataVille | The district, the clock, residents, deeper facts | Each step is played before the next starts. The phase itself is not in question. | open |
 
-Three tracks can run beside the main line. Etch's model backlog (3.3, 3.4) can start now. The Taxonomy half of phase 4 (4.1 to 4.4) can start now, since it changes no game. The district layout (6.1) can start beside it once decision 12 is made. Phase 5's paper work (step 1 of each game) can start once phase 1's gate is passed.
+Three tracks can run beside the main line. Etch's model backlog (3.3, 3.4) can start now. The Taxonomy half of phase 4 (4.1 to 4.4) can start now, since it changes no game. The district layout (6.1) can start beside it, now that decision 12 is made. Phase 5's paper work (step 1 of each game) can start once phase 1's gate is passed.
 
 ## How an agent plays a game
 
@@ -83,7 +83,7 @@ Waits on phase 1's gate.
 
 ## Phase 3: finish the seven
 
-Decisions 1 and 8 are made. Decision 4, the shelf rule, is still open. It is part of phase 2's gate, so it is needed before this phase starts. One game at a time, in this order: Post Island, Potion Shop, The Treasure Maze, Turn the Day, Cube Cakes, Freight Shift, The Silly Theatre. The Silly Theatre is last because free sentence building has many right answers and is the hardest for a reviewer to judge.
+Decisions 1 and 8 are made. Decision 4, the shelf rule, is made too: a game comes off draft on a clean review plus the owner's yes. One game at a time, in this order: Post Island, Potion Shop, The Treasure Maze, Turn the Day, Cube Cakes, Freight Shift, The Silly Theatre. The Silly Theatre is last because free sentence building has many right answers and is the hardest for a reviewer to judge.
 
 For each game, as items 3.1.a to 3.1.e with the game's name:
 
@@ -148,7 +148,7 @@ For each game, as items 5.1 to 5.7 with the game's name:
 
 ## Phase 6: grow StrataVille
 
-StrataVille is where the games are going: the owner decided on 2026-12-31 that it needs no proof first. Item 6.1 changes no game and can start beside phase 4, once decision 12 says how the new world relates to Market Town. The rest follow 4.9, so that what the first walk found can shape them. Each item is played before the next begins.
+StrataVille is where the games are going: the owner decided on 2026-12-31 that it needs no proof first. Item 6.1 changes no game and can start beside phase 4: decision 12 settled that StrataVille is a new world with Market Town as its first district. The rest follow 4.9, so that what the first walk found can shape them. Each item is played before the next begins.
 
 | Item | Repository | Work | Done when |
 |---|---|---|---|
@@ -171,7 +171,7 @@ Each is a question for the owner, with what this plan recommended and the owner'
 | 1 | Finish the seven games before starting an eighth? | Yes. Phase 4 may run beside phase 3. | Yes, 2026-12-31 |
 | 2 | Build the game review in strata-agent, beside the round review? | Yes. It reuses the runs, pages and model routing already there. | Yes, 2026-12-31 |
 | 3 | A small, cheap model as the reviewer, with a cost limit on every run? | Yes, as for round reviews. The pilot reports what a game costs. | Yes, 2026-12-31 |
-| 4 | A clean review plus the owner's yes as the rule for taking a draft mark off the shelf? | Yes. The review alone never takes it off. |  |
+| 4 | A clean review plus the owner's yes as the rule for taking a draft mark off the shelf? | Yes. The review alone never takes it off. | Yes, 2026-12-31 |
 | 5 | One MCP interface for playing any game, served here, that every new game implements from its first day? | Yes. It also lets the agent that builds a game play its own change. | Yes, 2026-12-31 |
 | 6 | Record tries, help and time for each level under the nickname profile? | Yes at home. The public site keeps storing nothing on a server. | Yes, 2026-12-31 |
 | 7 | The order of new games: The Ferry, Bridge Builder, Contraption, Aimathon? | Yes. |  |
@@ -179,7 +179,7 @@ Each is a question for the owner, with what this plan recommended and the owner'
 | 9 | One shared shell and one `play.ts` for every game, with the seven moved onto it as they are finished? | Yes. It is the same work as decision 5. | Yes, 2026-12-31 |
 | 10 | For new games, write the rules once in TypeScript and the maker with them? | Yes for new games. The seven keep both copies, checked against each other in CI. |  |
 | 11 | Prove the walk between games on Market Town's one block before laying out a district? | Yes. The walk is the part most likely to be dull, and one block is the cheap place to find out. | No, 2026-12-31. No proof is needed: StrataVille is the future. The first walk still comes first in the order of work, but nothing waits on its verdict. |
-| 12 | StrataVille as a new world with Market Town as its first district? | Yes. Existing ids stay valid. |  |
+| 12 | StrataVille as a new world with Market Town as its first district? | Yes. Existing ids stay valid. | Yes, 2026-12-31 |
 | 13 | Keep addresses, visit records, residents and links between concepts in strata-taxonomy's existing records, with no new store? | Yes. New words go through the world glossary first. | Yes, 2026-12-31 |
 
 ## Risks
