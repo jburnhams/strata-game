@@ -54,22 +54,32 @@ export function createGlass(device: GPUDevice, format: GPUTextureFormat) {
     fragment: { module, entryPoint: 'through', targets: [{ format }] },
   })
   const values = device.createBuffer({ size: 32, usage: UNIFORM })
+  // Made again only when the pictures are, as on a window resize: this draws every frame.
+  let bound: { from: GPUTexture; depth: GPUTexture; group: GPUBindGroup } | null = null
+  const bind = (from: GPUTexture, depth: GPUTexture) => {
+    if (bound?.from !== from || bound.depth !== depth)
+      bound = {
+        from,
+        depth,
+        group: device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: from.createView() },
+            { binding: 1, resource: depth.createView() },
+            { binding: 2, resource: { buffer: values } },
+          ],
+        }),
+      }
+    return bound.group
+  }
   return {
     /** Draws `from` onto `to` as seen through `pane`. */
     draw: (encoder: GPUCommandEncoder, from: GPUTexture, depth: GPUTexture, to: GPUTexture, pane: Pane) => {
       const { left, top, right, bottom, beyond } = pane
       device.queue.writeBuffer(values, 0, new Float32Array([left, top, right, bottom, beyond, 0, 0, 0]))
-      const bound = device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: from.createView() },
-          { binding: 1, resource: depth.createView() },
-          { binding: 2, resource: { buffer: values } },
-        ],
-      })
       const pass = encoder.beginRenderPass({ colorAttachments: [{ view: to.createView(), loadOp: 'clear', storeOp: 'store' }] })
       pass.setPipeline(pipeline)
-      pass.setBindGroup(0, bound)
+      pass.setBindGroup(0, bind(from, depth))
       pass.draw(3)
       pass.end()
     },

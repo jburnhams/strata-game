@@ -16,18 +16,21 @@ describe('a pane of glass', () => {
     const texture = (name: string) => ({ createView: () => name }) as unknown as GPUTexture
     const beginRenderPass = vi.fn(() => pass)
     const glass = createGlass(device as unknown as GPUDevice, 'bgra8unorm')
-    glass.draw({ beginRenderPass } as unknown as GPUCommandEncoder, texture('from'), texture('depth'), texture('to'), {
-      left: 0.25,
-      top: 0.25,
-      right: 0.5,
-      bottom: 0.75,
-      beyond: 4,
-    })
+    const [from, depth, to] = [texture('from'), texture('depth'), texture('to')]
+    const pane = { left: 0.25, top: 0.25, right: 0.5, bottom: 0.75, beyond: 4 }
+    const draw = (a = from, b = depth) => glass.draw({ beginRenderPass } as unknown as GPUCommandEncoder, a, b, to, pane)
+    draw()
     expect(writeBuffer).toHaveBeenCalledWith('values', 0, new Float32Array([0.25, 0.25, 0.5, 0.75, 4, 0, 0, 0]))
     expect(beginRenderPass).toHaveBeenCalledWith({
       colorAttachments: [{ view: 'to', loadOp: 'clear', storeOp: 'store' }],
     })
     expect(pass.draw).toHaveBeenCalledWith(3)
     expect(pass.end).toHaveBeenCalled()
+    draw()
+    expect(device.createBindGroup).toHaveBeenCalledTimes(1)
+    draw(texture('resized'))
+    draw(texture('resized again'), texture('its depth'))
+    draw(from, texture('other depth'))
+    expect(device.createBindGroup).toHaveBeenCalledTimes(4)
   })
 })
