@@ -538,10 +538,24 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
     ))
 
   const skins: (AssetHandle<TextureAsset> | AssetHandle<MaterialAsset>)[] = []
-  const covering = ({ colour, relief }: Skin) => {
+  // One skin, or one picture read the same way, is held once however much it covers.
+  const covered = new Map<Skin, AssetHandle<MaterialAsset>>()
+  const held = [new Map<Picture, AssetHandle<TextureAsset>>(), new Map<Picture, AssetHandle<TextureAsset>>()] as const
+  const covering = (skin: Skin) => {
+    const made = covered.get(skin)
+    if (made) return made
+    const { colour, relief } = skin
     const name = `skin ${skins.length}`
-    const texture = (slot: string, { data, width, height }: Picture, srgb: boolean) =>
-      TextureAsset.fromPixels(app, `${name} ${slot}`, data, width, height, { srgb, filter: 'linear', wrap: 'repeat' })
+    const texture = (slot: string, picture: Picture, srgb: boolean) => {
+      const kept = held[srgb ? 0 : 1]
+      const already = kept.get(picture)
+      if (already) return already
+      const { data, width, height } = picture
+      const one = TextureAsset.fromPixels(app, `${name} ${slot}`, data, width, height, { srgb, filter: 'linear', wrap: 'repeat' })
+      kept.set(picture, one)
+      skins.push(one)
+      return one
+    }
     const colours = texture('colour', colour, true)
     // In the order of the slots below, which is how the engine matches them up.
     const textures = relief ? [colours, texture('relief', relief, false)] : [colours]
@@ -556,7 +570,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       }),
       textures,
     )
-    skins.push(material, ...textures)
+    skins.push(material)
+    covered.set(skin, material)
     return material
   }
 
@@ -844,6 +859,8 @@ export function openBlockScene(app: App, onFrame: (dt: number) => void, options:
       built.clear()
       for (const each of skins) each.release()
       skins.length = 0
+      covered.clear()
+      for (const kept of held) kept.clear()
     },
   }
 }
