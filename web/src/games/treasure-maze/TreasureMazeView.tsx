@@ -89,6 +89,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
 
   const maze = useRef<Maze | null>(null)
   const lens = useRef<Lens | null>(null)
+  const soft = useRef<number | null>(null)
   const scene = useRef<BlockScene | null>(null)
   const walk = useRef<Going | null>(null)
   const trail = useRef<Spot[]>([level.start])
@@ -273,7 +274,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const goal = poseFor(mode, place, heading, side, open3d.aspect())
     pose.current = pose.current ? glide(pose.current, goal, dt) : goal
     open3d.aim(pose.current.from, pose.current.at)
-    lens.current!.focus(focusFor(pose.current, side, open3d.aspect()))
+    soft.current = focusFor(pose.current, side, open3d.aspect(), mode === 'whole' && soft.current === null)
+    lens.current!.focus(soft.current)
   }
 
   const steps = [

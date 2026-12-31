@@ -53,8 +53,12 @@ const apart = ({ from, at }: Pose) => Math.hypot(from[0] - at[0], from[1] - at[1
  * How far off the lens is sharp, or nothing for all of it. It goes by where the camera is, not where it is bound, so the
  * blur comes and goes once the camera is mostly there. From high over the maze all of it is the puzzle; the closest
  * view from above stands at 0.6 of that height and those from behind the hero nearer still.
+ *
+ * `clear` says the view is already clear over the maze and staying there. It then stays clear: a window made narrower
+ * moves the overhead view off, and the camera, still gliding out to it, would count as close for a moment.
  */
-export function focusFor(pose: Pose, side: number, aspect: number): number | null {
+export function focusFor(pose: Pose, side: number, aspect: number, clear = false): number | null {
+  if (clear) return null
   const away = apart(pose)
   return away < 0.8 * apart(poseFor('whole', [0, 0, 0], 'north', side, aspect)) ? away : null
 }

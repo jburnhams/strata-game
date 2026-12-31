@@ -242,6 +242,12 @@ describe('the lens over the maze', () => {
     expect(focusFor(poseFor('near', [0, 0, 0], 'north', 9, 1.5), 9, 1.5)).not.toBeNull()
   })
 
+  it('stays off over the maze when the window is made narrower, while the camera glides out', () => {
+    const now = glide(whole, poseFor('whole', [0, 0, 0], 'north', 9, 0.6), 1 / 60)
+    expect(focusFor(now, 9, 0.6)).not.toBeNull() // by distance alone it would count as close
+    expect(focusFor(now, 9, 0.6, true)).toBeNull()
+  })
+
   it('goes by where the camera is on the way, not where it is bound', () => {
     expect(focusFor(glide(behind, whole, 1 / 60), 9, 1.5)).not.toBeNull()
     expect(focusFor(glide(whole, behind, 1 / 60), 9, 1.5)).toBeNull()
