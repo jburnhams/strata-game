@@ -32,5 +32,7 @@ describe('a pane of glass', () => {
     draw(texture('resized again'), texture('its depth'))
     draw(from, texture('other depth'))
     expect(device.createBindGroup).toHaveBeenCalledTimes(4)
+    draw(from, texture('the distances alone made again'))
+    expect(device.createBindGroup).toHaveBeenCalledTimes(5)
   })
 })
