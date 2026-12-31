@@ -16,7 +16,7 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { ChapterShow } from './ChapterShow'
 import { CHAPTERS } from './chapters'
-import { glide, type Pose, poseFor, toWorld, type View } from './camera'
+import { focusFor, glide, type Pose, poseFor, toWorld, type View } from './camera'
 import { type Move, MOVES } from './cast'
 import { MiniMap } from './MiniMap'
 import {
@@ -273,9 +273,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const goal = poseFor(mode, place, heading, side, open3d.aspect())
     pose.current = pose.current ? glide(pose.current, goal, dt) : goal
     open3d.aim(pose.current.from, pose.current.at)
-    // From high over the maze all of it is the puzzle, so all of it is sharp; from nearer, the far hedges go soft.
-    const { from, at: seen } = pose.current
-    lens.current!.focus(mode === 'whole' ? null : Math.hypot(from[0] - seen[0], from[1] - seen[1], from[2] - seen[2]))
+    lens.current!.focus(focusFor(pose.current, side, open3d.aspect()))
   }
 
   const steps = [

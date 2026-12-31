@@ -46,3 +46,15 @@ export function glide(now: Pose, to: Pose, seconds: number): Pose {
   const share = 1 - Math.exp(-3 * seconds)
   return { from: mix(now.from, to.from, share), at: mix(now.at, to.at, share) }
 }
+
+const apart = ({ from, at }: Pose) => Math.hypot(from[0] - at[0], from[1] - at[1], from[2] - at[2])
+
+/**
+ * How far off the lens is sharp, or nothing for all of it. It goes by where the camera is, not where it is bound, so the
+ * blur comes and goes once the camera is mostly there. From high over the maze all of it is the puzzle; the closest
+ * view from above stands at 0.6 of that height and those from behind the hero nearer still.
+ */
+export function focusFor(pose: Pose, side: number, aspect: number): number | null {
+  const away = apart(pose)
+  return away < 0.8 * apart(poseFor('whole', [0, 0, 0], 'north', side, aspect)) ? away : null
+}

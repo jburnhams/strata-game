@@ -25,6 +25,10 @@ import { picture } from '../utils/room'
 import { server } from '../utils/server'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 
+// The lens needs a graphics card, so it is stood in for: what is checked is what the maze asks of it.
+const lens = vi.hoisted(() => ({ focus: vi.fn<(metres: number | null) => void>() }))
+vi.mock('../../src/engine/lens', () => ({ openLens: () => lens }))
+
 let app: import('@ignifx/core').App | null = null
 let clock: ReturnType<typeof import('@ignifx/core').createManualClock> | null = null
 
@@ -276,10 +280,14 @@ describe('The Treasure Maze', () => {
     // The map is there before setting off, and stays while looking from above.
     expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
     fireEvent.keyDown(document.body, { key: 'ArrowUp' }) // not before going
+    expect(lens.focus).toHaveBeenLastCalledWith(null)
     press('Go')
-    pass(1)
+    pass(2)
+    expect(lens.focus.mock.lastCall?.[0]).toBeGreaterThan(0)
     press('Look from above')
     expect(screen.getByRole('img', { name: 'Map' })).toBeInTheDocument()
+    pass(2)
+    expect(lens.focus).toHaveBeenLastCalledWith(null)
     press('Come down')
     solve(LEVELS[number - 1]!)
     expect(said()).toBe(SAY.found)
