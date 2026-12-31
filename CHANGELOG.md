@@ -7,6 +7,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **Machines along the far wall, crates by the door.** Asked: old machines and cranes along the right-hand wall, the crates on the left.
 
 - `web/src/games/freight-shift/depot.ts`, `assets.ts`: a boiler, jib crane, lathe, pillar drill and cogs (strata-etch's `freight` pack, `works-*`), with plain shapes until they are approved; the crates stand on the door's side. `web/publish.json` asks for them.
+- `warehouse.ts`: the yard outside is setts, a kerb, a road with worn dashes and grass, in place of flat colours.
 
 ## 2026-12-31 (Freight Shift in a brick warehouse)
 

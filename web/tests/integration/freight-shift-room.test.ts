@@ -54,7 +54,7 @@ async function built(pictures: 'served' | 'missing') {
   opened = await openPhysicsApp()
   const real = openRoom(opened.app, () => undefined, ROOM)
   const dressed = vi.fn()
-  /** Whether each surface is shown, in the order they were made: three for each depot. */
+  /** Whether each surface is shown, in the order they were made: six for each depot. */
   const shown: boolean[] = []
   const room: Room = {
     ...real,
@@ -70,24 +70,24 @@ async function built(pictures: 'served' | 'missing') {
 }
 
 describe('the warehouse', () => {
-  it('dresses its walls, floor and loading bay in pictures read once, and shows one van’s at a time', async () => {
+  it('dresses the warehouse and its yard in pictures read once, and shows one van’s at a time', async () => {
     const { depot, dressed, shown, asked } = await built('served')
     depot.welcome(LEVELS[0]!)
-    await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(3))
+    await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(6))
     expect(dressed.mock.calls[0]![1]).toMatchObject({ colour: { width: 1 }, relief: { width: 1 } })
     depot.welcome(LEVELS.find(level => level.columns !== LEVELS[0]!.columns)!)
-    expect(shown).toEqual([false, false, false, true, true, true])
-    await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(6))
-    expect(new Set(dressed.mock.calls.map(call => call[1])).size).toBe(3)
-    expect(asked()).toBe(5)
+    expect(shown).toEqual([...Array(6).fill(false), ...Array(6).fill(true)])
+    await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(12))
+    expect(new Set(dressed.mock.calls.map(call => call[1])).size).toBe(6)
+    expect(asked()).toBe(10)
     depot.welcome(LEVELS[0]!)
-    expect(shown).toEqual([true, true, true, false, false, false])
+    expect(shown).toEqual([...Array(6).fill(true), ...Array(6).fill(false)])
   })
 
   it('stays the plain colours when a picture cannot be had', async () => {
     const { depot, dressed, asked } = await built('missing')
     depot.welcome(LEVELS[0]!)
-    await vi.waitFor(() => expect(asked()).toBe(5))
+    await vi.waitFor(() => expect(asked()).toBe(10))
     await new Promise(resolve => setTimeout(resolve, 50))
     expect(dressed).not.toHaveBeenCalled()
   })
