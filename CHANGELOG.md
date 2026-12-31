@@ -10,6 +10,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 - The Freight Depot can be walked into: Market Town revision 3 gives it a Loading Bay. It has the brick walls, windows, yard, crates and old machines of the game.
 - The potion shop has its game's walls, lanterns and Bramble, and the bakery its game's walls and Batch.
 
+## 2026-12-31 (live blur in the Treasure Maze)
+
+**The live lens in the Treasure Maze.** The owner asked for the blur in the other games.
+
+- `web/src/games/treasure-maze/TreasureMazeView.tsx`: sharp where the camera looks when it is near or behind the hero, so hedges in the foreground go soft; all sharp from high over the maze, where the whole of it is the puzzle.
+- `web/src/games/treasure-maze/camera.ts`: `focusFor` goes by where the camera is, so the blur comes and goes once the view has glided mostly there.
+- Post Island was tried and left alone: its island is all about one distance from the camera, so the blur barely showed.
+
 ## 2026-12-31 (old machinery in the warehouse)
 
 **Machines along the far wall, crates by the door.** Asked: old machines and cranes along the right-hand wall, the crates on the left.

@@ -2,7 +2,7 @@ import { etchModelUrl } from '../../src/api'
 import { TREATS } from '../../src/games/treasure-maze/cast'
 import { describe, expect, it } from 'vite-plus/test'
 import { soundUrls } from '../../src/games/treasure-maze/assets'
-import { glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
+import { focusFor, glide, poseFor, toWorld } from '../../src/games/treasure-maze/camera'
 import {
   follow,
   headingOf,
@@ -229,5 +229,27 @@ describe('the camera', () => {
     expect(part.from[1]).toBeGreaterThan(0)
     expect(part.from[1]).toBeLessThan(10)
     expect(glide(from, to, 10).at[0]).toBeCloseTo(2)
+  })
+})
+
+describe('the lens over the maze', () => {
+  const whole = poseFor('whole', [0, 0, 0], 'north', 9, 1.5)
+  const behind = poseFor('behind', [0, 0, 0], 'north', 9, 1.5)
+
+  it('is off from high over it and on close by', () => {
+    expect(focusFor(whole, 9, 1.5)).toBeNull()
+    expect(focusFor(behind, 9, 1.5)).toBeCloseTo(Math.hypot(3.7, 4.6), 5)
+    expect(focusFor(poseFor('near', [0, 0, 0], 'north', 9, 1.5), 9, 1.5)).not.toBeNull()
+  })
+
+  it('stays off over the maze when the window is made narrower, while the camera glides out', () => {
+    const now = glide(whole, poseFor('whole', [0, 0, 0], 'north', 9, 0.6), 1 / 60)
+    expect(focusFor(now, 9, 0.6)).not.toBeNull() // by distance alone it would count as close
+    expect(focusFor(now, 9, 0.6, true)).toBeNull()
+  })
+
+  it('goes by where the camera is on the way, not where it is bound', () => {
+    expect(focusFor(glide(behind, whole, 1 / 60), 9, 1.5)).not.toBeNull()
+    expect(focusFor(glide(whole, behind, 1 / 60), 9, 1.5)).toBeNull()
   })
 })

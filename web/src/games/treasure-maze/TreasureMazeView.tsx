@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, ScanEye } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
-import { type BlockScene, EngineStage, useSounds } from '../../engine'
+import { type BlockScene, EngineStage, type Lens, openLens, useSounds } from '../../engine'
 import type { MazeOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
 import { STATIC } from '../../publish'
@@ -16,7 +16,7 @@ import type { GameComponentProps } from '../registry'
 import { type SoundName, soundUrls } from './assets'
 import { ChapterShow } from './ChapterShow'
 import { CHAPTERS } from './chapters'
-import { glide, type Pose, poseFor, toWorld, type View } from './camera'
+import { focusFor, glide, type Pose, poseFor, toWorld, type View } from './camera'
 import { type Move, MOVES } from './cast'
 import { MiniMap } from './MiniMap'
 import {
@@ -88,6 +88,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const [moved, setMoved] = useState(false)
 
   const maze = useRef<Maze | null>(null)
+  const lens = useRef<Lens | null>(null)
+  const soft = useRef<number | null>(null)
   const scene = useRef<BlockScene | null>(null)
   const walk = useRef<Going | null>(null)
   const trail = useRef<Spot[]>([level.start])
@@ -272,6 +274,8 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const goal = poseFor(mode, place, heading, side, open3d.aspect())
     pose.current = pose.current ? glide(pose.current, goal, dt) : goal
     open3d.aim(pose.current.from, pose.current.at)
+    soft.current = focusFor(pose.current, side, open3d.aspect(), mode === 'whole' && soft.current === null)
+    lens.current!.focus(soft.current)
   }
 
   const steps = [
@@ -319,8 +323,10 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
           webgpuAvailable={webgpuAvailable}
           className="absolute inset-0 min-h-0 rounded-none border-0"
           sceneOptions={{ sky: '#aee1f9', camera: { position: [0, 12, -3], lookAt: [0, 0, 0] } }}
-          onOpen={opened => {
+          postProcessing
+          onOpen={(opened, app) => {
             scene.current = opened
+            lens.current = openLens(app, null)
             maze.current = buildMaze(opened, level)
           }}
           onFrame={frame}
