@@ -2,7 +2,7 @@
 // its baker are drawn. Turn the Day looks in from the square; Cube Cakes stands inside.
 import plan from '../../../src/strata_game/bakery.json'
 import { etchModelUrl } from '../api'
-import type { Block, ModelBlock, Room } from '../engine'
+import type { Block, ModelBlock, Stage } from '../engine'
 
 type Place = readonly [x: number, y: number, z: number]
 
@@ -56,7 +56,7 @@ export function placed({ at, scale = 1, turned = false }: Placing, [x = 0, y = 0
 }
 
 /** Plain shapes for a piece Etch does not have. */
-function plain(room: Room, on: Block, { kind, size, colour, trim }: Piece, scale: number) {
+function plain(room: Stage, on: Block, { kind, size, colour, trim }: Piece, scale: number) {
   const [w, h, d] = size.map(n => n * scale) as [number, number, number]
   if (kind === 'shelf') {
     for (const side of [-1, 1]) room.add('box', { on, colour, at: [(side * w) / 2, h / 2, 0], size: [0.07 * scale, h, d] })
@@ -69,7 +69,7 @@ function plain(room: Room, on: Block, { kind, size, colour, trim }: Piece, scale
 }
 
 /** Every fixture and ware, as Etch's models where it has them. */
-export function furnish(room: Room, placing: Placing): void {
+export function furnish(room: Stage, placing: Placing): void {
   const { scale = 1, turned = false, clear = [], without = [], sunk = {} } = placing
   const pieces: readonly Piece[] = [...BAKERY.fixtures, ...BAKERY.wares]
   for (const piece of pieces) {
@@ -100,7 +100,7 @@ export function furnish(room: Room, placing: Placing): void {
 }
 
 /** The floor and the walls behind and beside, open at the front as a dolls' house is, with wainscoting and a framed back window. */
-export function shell(room: Room, placing: Placing, sides = true): { readonly windowPane?: Block } {
+export function shell(room: Stage, placing: Placing, sides = true): { readonly windowPane?: Block } {
   const { scale = 1, turned = false } = placing
   const [w, h, d] = BAKERY.size.map(n => n * scale) as [number, number, number]
   const way = turned ? -1 : 1
@@ -146,7 +146,7 @@ export function shell(room: Room, placing: Placing, sides = true): { readonly wi
 }
 
 /** A badger in plain shapes, until Etch has one: black and white face, apron and a baker's hat. */
-function badger(room: Room, on: Block) {
+function badger(room: Stage, on: Block) {
   room.add('post', { on, colour: '#8c8f96', at: [0, 0.5, 0], size: [0.5, 0.72, 0.38] })
   room.add('box', { on, colour: '#f3e9d2', at: [0, 0.42, 0.18], size: [0.34, 0.5, 0.06] })
   room.add('ball', { on, colour: '#f7f5ef', at: [0, 1.07, 0], size: [0.46, 0.42, 0.4] })
@@ -161,5 +161,5 @@ function badger(room: Room, on: Block) {
 }
 
 /** Batch, who runs the Corner Bakery in every game that has it. */
-export const batch = (room: Room, at: Place, turn = 0): ModelBlock =>
+export const batch = (room: Stage, at: Place, turn = 0): ModelBlock =>
   room.model(BAKER(), { at, turn, unique: true, instead: on => badger(room, on) })

@@ -8,7 +8,7 @@ import { type Block, type Room, type RoomOptions, type Spot } from '../../engine
 import { base, MARLOW, model, thing } from './assets'
 import { type Finish, finishOf, liveryOf } from './finishes'
 import { type Cell, inside, type Job, type Packed, type Piece, type Pose, squares, turned } from './rules'
-import { bayHalf, openWarehouse, SUN, warehousePictures } from './warehouse'
+import { bayHalf, openWarehouse, stockWarehouse, SUN, warehousePictures } from '../../warehouse'
 import type { Heft } from './weights'
 
 type Place = [x: number, y: number, z: number]
@@ -65,16 +65,6 @@ export function stance(piece: Piece, pose: Pose): { at: [number, number]; turn: 
   const [xs, zs] = [cells.map(c => c[0]), cells.map(c => c[1])]
   return { at: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], turn: pose.turn * 90 }
 }
-
-/** The machines along the far wall: how far out from it each stands, and how far along from the van's near side (the
- * boiler from its far side). The sizes are of the plain shapes that stand in. */
-const WORKS = [
-  { stem: 'works-boiler', out: 0.75, z: -0.1, colour: '#8a4b2d', size: [1.1, 2, 1.1] },
-  { stem: 'works-crane', out: 0.5, z: 0.4, colour: '#c79a2c', size: [0.3, 3.2, 0.3] },
-  { stem: 'works-lathe', out: 0.6, z: 2.2, colour: '#4f6b52', size: [0.6, 1.3, 2.1] },
-  { stem: 'works-drill', out: 0.55, z: 4, colour: '#3d4044', size: [0.7, 2, 0.6] },
-  { stem: 'works-gears', out: 0.8, z: 5.1, colour: '#8a4b2d', size: [0.9, 0.5, 0.9] },
-] as const
 
 /** Where each piece waits on the apron, unturned by nothing but how the job gives it: left to right, then a row nearer. */
 export function apron(job: Job): Packed {
@@ -252,23 +242,7 @@ export function openDepot(room: Room): Depot {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
     const hall = openWarehouse(room, all, columns, rows, deep, pictures)
-    // Crates on the door's side, clear of the doorway.
-    for (const [y, dz] of [
-      [0, 0],
-      [0, 0.92],
-      [0.8, 0.46],
-    ] as const)
-      room.model(thing('crate'), {
-        on: all,
-        at: [columns / 2 + 2.6, ROAD + y, rows / 2 + 3 + dz],
-        instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
-      })
-    // The old works' machines along the other wall, from the back corner forward.
-    const wall = columns / 2 + 4.4
-    for (const { stem, out, z, colour, size } of WORKS)
-      kit(all, stem, [wall - out, ROAD, rows / 2 + z - (stem === 'works-boiler' ? rows : 0)], 0, on => {
-        shape('box', { on, colour, at: [0, size[1] / 2, 0], size: [...size] })
-      })
+    stockWarehouse(room, all, columns, rows)
     next.stops.forEach((place, at) =>
       kit(all, `sign-${place}`, [bayHalf(columns) + 0.4, ROAD, rows / 2 + 1 + at * 0.9], 0, on => {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })

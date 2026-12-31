@@ -1,6 +1,7 @@
-// The depot as a brick warehouse by day: tall windows along the back with the sun coming through them, a great door open to
+// The Freight Depot, one place for Freight Shift and Market World: a brick warehouse by day: tall windows along the back with the sun coming through them, a great door open to
 // the yard on the side the van drives off to, and dust hanging in the light. World coordinates: +x is the screen's left.
-import { type Block, type MeshData, type Picture, readPicture, type Room, type Skin, type SurfaceBlock } from '../../engine'
+import { etchModelUrl } from '../api'
+import { type Block, type MeshData, type Picture, readPicture, type Skin, type Stage, type SurfaceBlock } from '../engine'
 import bayUrl from './textures/bay.jpg?url'
 import brickNormalUrl from './textures/brick-normal.jpg?url'
 import brickUrl from './textures/brick.jpg?url'
@@ -103,15 +104,18 @@ export function warehousePictures() {
 /** How far to each side of the middle the loading bay runs: whole squares out from the van's, to hold all that waits. */
 export const bayHalf = (columns: number) => columns / 2 + Math.ceil((Math.max(columns + 1, 4) - columns) / 2)
 
+/** How far under the van's floor the warehouse's own is. */
+export const WAREHOUSE_DROP = -FLOOR
+
 export function openWarehouse(
-  room: Room,
+  room: Stage,
   on: Block,
   columns: number,
   rows: number,
   deep: number,
   pictures: ReturnType<typeof warehousePictures>,
 ) {
-  const box = (colour: string, at: Place, size: Place, more: Partial<Parameters<Room['add']>[1]> = {}) =>
+  const box = (colour: string, at: Place, size: Place, more: Partial<Parameters<Stage['add']>[1]> = {}) =>
     room.add('box', { on, colour, at, size, ...more })
   const back = -(rows / 2 + 0.9)
   const door = columns / 2 + 3.2
@@ -278,5 +282,42 @@ export function openWarehouse(
     drift,
     /** The walls and floor are not on `on`, so are shown and hidden with it. */
     visible: (shown: boolean) => surfaces.forEach(surface => surface.visible(shown)),
+    /** Brings the floor up to 0, for one who walks on it. Whatever is on `on` is raised by raising that. */
+    raise: () => surfaces.forEach(surface => surface.place(0, -FLOOR, 0)),
   }
+}
+
+/** The machines along the far wall: how far out from it each stands, and how far along from the van's near side (the
+ * boiler from its far side). The sizes are of the plain shapes that stand in. */
+const WORKS = [
+  { stem: 'works-boiler', out: 0.75, z: -0.1, colour: '#8a4b2d', size: [1.1, 2, 1.1] },
+  { stem: 'works-crane', out: 0.5, z: 0.4, colour: '#c79a2c', size: [0.3, 3.2, 0.3] },
+  { stem: 'works-lathe', out: 0.6, z: 2.2, colour: '#4f6b52', size: [0.6, 1.3, 2.1] },
+  { stem: 'works-drill', out: 0.55, z: 4, colour: '#3d4044', size: [0.7, 2, 0.6] },
+  { stem: 'works-gears', out: 0.8, z: 5.1, colour: '#8a4b2d', size: [0.9, 0.5, 0.9] },
+] as const
+
+const machineUrl = (stem: string) => etchModelUrl('freight shift', stem, '', '', '', {})
+
+/** What stands about the warehouse: crates on the door's side, clear of the doorway, and the old works' machines along
+ * the other wall, from the back corner forward. */
+export function stockWarehouse(room: Stage, on: Block, columns: number, rows: number) {
+  for (const [y, dz] of [
+    [0, 0],
+    [0, 0.92],
+    [0.8, 0.46],
+  ] as const)
+    room.model(etchModelUrl('prop', '', '', '', '', {}), {
+      on,
+      at: [columns / 2 + 2.6, FLOOR + y, rows / 2 + 3 + dz],
+      instead: raw => void room.add('box', { on: raw, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
+    })
+  const wall = columns / 2 + 4.4
+  for (const { stem, out, z, colour, size } of WORKS)
+    room.model(machineUrl(stem), {
+      on,
+      at: [out - wall, FLOOR, rows / 2 + z - (stem === 'works-boiler' ? rows : 0)],
+      turn: 0,
+      instead: raw => void room.add('box', { on: raw, colour, at: [0, size[1] / 2, 0], size: [...size] }),
+    })
 }

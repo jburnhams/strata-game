@@ -63,6 +63,9 @@ export type Loose = {
   readonly tidy: () => void
 }
 
+/** What a place shared between games is drawn with: a game's room has it, and so has the town's scene. */
+export type Stage = Pick<BlockScene, 'add' | 'model' | 'group' | 'surface'> & Pick<Room, 'board'>
+
 export type Room = BlockScene & {
   /** Looks from here, at once or over some seconds. */
   readonly look: (view: View, seconds?: number) => void

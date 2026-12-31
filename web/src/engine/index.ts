@@ -50,6 +50,7 @@ export {
   type LooseOptions,
   openRoom,
   type Room,
+  type Stage,
   type RoomOptions,
   type View,
 } from './room'

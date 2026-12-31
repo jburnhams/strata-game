@@ -24,7 +24,9 @@ import {
   type Vec3Tuple,
   type WorldScene,
 } from '../../engine'
-import { DEFAULT_WARE_COLOUR } from '../../potion-shop'
+import { batch, shell as bakeryShell } from '../../bakery'
+import { bramble, DEFAULT_WARE_COLOUR, hangLanterns, placed, POTION_SHOP, shell as potionShell } from '../../potion-shop'
+import { openWarehouse, stockWarehouse, SUN, WAREHOUSE_DROP, warehousePictures } from '../../warehouse'
 import { createSkyRig, dayAt, type DayLight, type SkyLocation } from '../../town'
 import { activeChunkKeysForCamera, chunkKey, type ExplorerMode } from './navigation'
 
@@ -40,7 +42,9 @@ export type ExteriorSceneController = {
 }
 
 export type InteriorSceneController = {
-  readonly setOpenness: (fixtureId: string, openness01: number) => void
+  /** Moves what moves in the room, if anything does. */
+  readonly step?: ((dt: number) => void) | undefined
+  setOpenness: (fixtureId: string, openness01: number) => void
 }
 
 const SURFACE_COLOURS: Readonly<Record<string, string>> = {
@@ -482,6 +486,54 @@ function buildArticulatedCabinet(
   return applyOpenness
 }
 
+type SharedRoom = {
+  /** Which of the town's own walls still stand, with the doors and windows in them. */
+  readonly keeps: (at: { readonly z: number }, depth: number) => boolean
+  /** Draws the rest as the game does, and says what moves in it. */
+  readonly draw: (scene: WorldScene) => ((dt: number) => void) | void
+}
+
+const front = (at: { readonly z: number }, depth: number) => at.z > depth / 2 - 0.2
+const depotPictures = warehousePictures()
+
+/** The buildings whose inside is the room their game is played in, by the game. */
+const SHARED: Readonly<Record<string, SharedRoom>> = {
+  'potion-shop': {
+    keeps: front,
+    draw: scene => {
+      const placing = { at: [0, 0, 0] } as const
+      potionShell(scene, placing)
+      // The room's floor stops short of the town's front door, and so do its stand-in boxes.
+      scene.add('box', { at: [0, -0.07, 0], size: [7, 0.08, 6], colour: POTION_SHOP.floor })
+      hangLanterns(scene, placing)
+      bramble(scene, placed(placing, POTION_SHOP.bramble.at), 0)
+    },
+  },
+  'cube-cakes': {
+    keeps: front,
+    draw: scene => {
+      bakeryShell(scene, { at: [0, 0, 0] })
+      batch(scene, [0, 0, -1.6])
+    },
+  },
+  'freight-shift': {
+    keeps: () => false,
+    draw: scene => {
+      // By day, the sun in through the windows.
+      scene.setSky('#dcecff')
+      scene.setSun({ at: SUN, intensity: 2.6, colour: '#ffe9c2', skyColour: '#b4c0d8', skyIntensity: 0.9, groundColour: '#5a5047' })
+      // The town walks on level 0, and the game stands a dock above the floor.
+      const on = scene.group()
+      on.place(0, WAREHOUSE_DROP, 0)
+      const hall = openWarehouse(scene, on, 3, 4, 4, depotPictures)
+      stockWarehouse(scene, on, 3, 4)
+      hall.raise()
+      scene.lamp({ at: [5, 2.2, 0.8], colour: '#dfeaff', strength: 14, reach: 7 })
+      return hall.drift
+    },
+  },
+}
+
 export function buildBuildingInterior(
   scene: WorldScene,
   payload: WorldInteriorPayload,
@@ -502,7 +554,11 @@ export function buildBuildingInterior(
   })
   const setters = new Map<string, (openness01: number) => void>()
 
-  for (const room of payload.rooms) {
+  const shared = SHARED[payload.game_slug ?? '']
+  const step = shared?.draw(scene) || undefined
+  const stands = (at: { readonly z: number }) => !shared || shared.keeps(at, payload.depth_m)
+
+  for (const room of shared ? [] : payload.rooms) {
     scene.add('box', {
       at: canonicalToEnginePos([room.x, -0.04, room.z]),
       size: [room.width_m, 0.08, room.depth_m],
@@ -510,7 +566,7 @@ export function buildBuildingInterior(
     })
   }
 
-  for (const wall of payload.walls) {
+  for (const wall of payload.walls.filter(stands)) {
     scene.add('box', {
       at: canonicalToEnginePos([wall.x, wall.y, wall.z]),
       size: [wall.width_m, wall.height_m, wall.depth_m],
@@ -518,7 +574,7 @@ export function buildBuildingInterior(
     })
   }
 
-  for (const op of payload.openings) {
+  for (const op of payload.openings.filter(stands)) {
     if (op.kind === 'window') {
       const isX = op.width_m > op.depth_m
       scene.add('box', {
@@ -592,6 +648,7 @@ export function buildBuildingInterior(
   for (const item of payload.items.filter(one => one.parent_instance_id === null)) addItemShape(scene, item, undefined, glbBudget)
 
   return {
+    step,
     setOpenness: (fixtureId, openness01) => {
       setters.get(fixtureId)?.(openness01)
     },

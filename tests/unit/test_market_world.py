@@ -1,4 +1,4 @@
-"""Market World as the server builds it from the shipped copy of strata-taxonomy's revision 2."""
+"""Market World as the server builds it from the shipped copy of strata-taxonomy's revision 3."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from strata_game.world_things import World
 def test_district_slice_structure_and_refs() -> None:
     district = market_world.get_district_slice()
     assert district.world_id == "market-town"
-    assert district.world_revision == "v2"
+    assert district.world_revision == "v3"
     assert district.complexity == 3
     assert district.complexity_name == "detailed"
     assert district.frame.up_axis == "Y"
@@ -304,3 +304,11 @@ def test_what_is_on_a_turned_table_is_told_in_the_tables_frame() -> None:
     assert now.asset_hint == was.asset_hint
     on = [[i.local_pos for i in p.items if i.parent_instance_id == table.id] for p in (straight, turned)]
     assert on[0] == on[1] != []
+
+
+def test_the_freight_depot_is_walked_into():
+    """The shipped world gives the depot a room and a front door, and its game, which draws the inside."""
+    depot = market_world.get_building_interior("freight_depot")
+    assert (depot.game_slug, depot.width_m, depot.depth_m) == ("freight-shift", 9.4, 6.0)
+    assert depot.exit_door_pos == (0.0, 0.0, 3.0)
+    assert depot.spawn_pos[2] < depot.exit_door_pos[2]
