@@ -15,6 +15,7 @@ afterEach(() => {
   opened?.app.dispose()
   opened = null
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const missing = () => {
@@ -28,6 +29,65 @@ const missing = () => {
   return () => asked
 }
 const standing = () => ['box', 'ball', 'post', 'cone'].reduce((sum, name) => sum + opened!.app.world.findAllByName(name).length, 0)
+
+/** The depot's walls, floor and loading bay, and what each was dressed in. */
+async function built(pictures: 'served' | 'missing') {
+  fakePen()
+  missing()
+  let asked = 0
+  server.use(
+    http.get(/\.jpg/, () => {
+      asked += 1
+      return new HttpResponse('a picture', { status: pictures === 'served' ? 200 : 404 })
+    }),
+  )
+  vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 1, height: 1, close: () => undefined }))
+  vi.stubGlobal(
+    'OffscreenCanvas',
+    class {
+      getContext = () => ({
+        drawImage: () => undefined,
+        getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
+      })
+    },
+  )
+  opened = await openPhysicsApp()
+  const real = openRoom(opened.app, () => undefined, ROOM)
+  const dressed = vi.fn()
+  const shown: boolean[] = []
+  const room: Room = {
+    ...real,
+    surface: mesh => {
+      const surface = real.surface(mesh)
+      return { ...surface, dress: dressed, visible: on => void shown.push(on) }
+    },
+  }
+  const depot = openDepot(room)
+  await opened.app.start()
+  return { depot, dressed, shown, asked: () => asked }
+}
+
+describe('the warehouse', () => {
+  it('dresses its walls, floor and loading bay in their pictures, and shows one van’s at a time', async () => {
+    const { depot, dressed, shown } = await built('served')
+    depot.welcome(LEVELS[0]!)
+    await vi.waitFor(() => expect(dressed).toHaveBeenCalledTimes(3))
+    expect(dressed.mock.calls[0]![1]).toMatchObject({ colour: { width: 1 }, relief: { width: 1 } })
+    const other = LEVELS.find(level => level.columns !== LEVELS[0]!.columns)!
+    shown.length = 0
+    depot.welcome(other)
+    expect(shown).toContain(false)
+    expect(shown).toContain(true)
+  })
+
+  it('stays the plain colours when a picture cannot be had', async () => {
+    const { depot, dressed, asked } = await built('missing')
+    depot.welcome(LEVELS[0]!)
+    await vi.waitFor(() => expect(asked()).toBeGreaterThanOrEqual(5))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(dressed).not.toHaveBeenCalled()
+  })
+})
 
 describe('what happens to a piece', () => {
   it('falls when it is let go of, breaks and is mended, and is whole again whenever it is moved', async () => {
@@ -131,6 +191,17 @@ describe('the depot with no models', () => {
         expect(standing()).toBeGreaterThan(atOnce + 36)
       },
       { timeout: 50_000, interval: 20 },
+    )
+    // The rest of the noes come in, until nothing more has been stood for a while.
+    let [before, still] = [0, 0]
+    await vi.waitFor(
+      () => {
+        opened!.step(0.05)
+        const now = standing()
+        ;[before, still] = [now, now === before ? still + 1 : 0]
+        expect(still).toBeGreaterThan(10)
+      },
+      { timeout: 30_000, interval: 250 },
     )
     // Jobs played again are drawn with what was made for them the first time.
     depot.welcome(LEVELS[0]!)

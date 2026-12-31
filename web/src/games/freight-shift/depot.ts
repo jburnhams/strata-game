@@ -227,10 +227,6 @@ export function openDepot(room: Room): Depot {
       body(truck, `van-wall${arch}`, [x, 0, rows / 2], 0, on => {
         shape('box', { on, colour: '#24636a', at: [0, -0.2, 0.05], size: [1, 0.5, 0.08] })
       })
-      for (let r = 0; r < deep; r += 1)
-        kit(all, ['apron-tile', 'apron-tile-b', 'apron-tile-c'][(c + r) % 3]!, [x, 0, rows / 2 + 1 + r], 0, on => {
-          shape('box', { on, colour: '#a9a7a0', at: [0, -0.05, 0], size: [0.96, 0.08, 0.96] })
-        })
     })
     body(truck, `van-cab-${rows}`, [-columns / 2, 0, 0], 0, on => {
       shape('box', { on, colour: '#24636a', at: [-0.75, 0.3, 0], size: [1.4, 1, rows + 0.2] })
@@ -244,7 +240,7 @@ export function openDepot(room: Room): Depot {
       body(truck, 'van-wheel', [xs.at(-1)!, ROAD, side * (rows / 2 + 0.01)], side > 0 ? 0 : 180, on => {
         shape('ball', { on, colour: '#2b2b30', at: [0, 0.25, 0], size: [0.5, 0.5, 0.16] })
       })
-    const hall = openWarehouse(room, all, columns, rows)
+    const hall = openWarehouse(room, all, columns, rows, deep)
     for (const [dx, y, dz] of [
       [0, 0, 0],
       [0.92, 0, 0.1],
@@ -256,7 +252,7 @@ export function openDepot(room: Room): Depot {
         instead: on => void shape('box', { on, colour: '#8a6a44', at: [0, 0.4, 0], size: [0.86, 0.8, 0.86] }),
       })
     next.stops.forEach((place, at) =>
-      kit(all, `sign-${place}`, [columns / 2 + 1.1, 0, rows / 2 + 1 + at * 0.9], 0, on => {
+      kit(all, `sign-${place}`, [columns / 2 + 1.1, ROAD, rows / 2 + 1 + at * 0.9], 0, on => {
         shape('box', { on, colour: ['#9c2a49', '#d98a3a', '#3a7fb0'][at]!, at: [0, 0.35, 0], size: [0.6, 0.7, 0.1] })
       }),
     )

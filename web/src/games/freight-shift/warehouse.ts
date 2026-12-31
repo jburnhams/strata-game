@@ -1,6 +1,7 @@
 // The depot as a brick warehouse by day: tall windows along the back with the sun coming through them, a great door open to
 // the yard on the side the van drives off to, and dust hanging in the light. World coordinates: +x is the screen's left.
 import { type Block, type MeshData, type Picture, readPicture, type Room, type Skin, type SurfaceBlock } from '../../engine'
+import bayUrl from './textures/bay.jpg?url'
 import brickNormalUrl from './textures/brick-normal.jpg?url'
 import brickUrl from './textures/brick.jpg?url'
 import floorNormalUrl from './textures/floor-normal.jpg?url'
@@ -20,8 +21,14 @@ const MOTES = 90
 
 type Slab = readonly [at: Place, size: Place]
 
-/** Boxes as one mesh, a picture laid flat over each face: `tile` metres of the world to once across it. */
-function masonry(slabs: readonly Slab[], tile: number, colour: readonly [number, number, number]): MeshData {
+/** Boxes as one mesh, a picture laid flat over each face: `tile` metres of the world to once across it, a flat face's
+ * picture starting from `from`. */
+function masonry(
+  slabs: readonly Slab[],
+  tile: number,
+  colour: readonly [number, number, number],
+  [left, top]: readonly [number, number] = [0, 0],
+): MeshData {
   const positions: number[] = []
   const normals: number[] = []
   const uvs: number[] = []
@@ -46,7 +53,7 @@ function masonry(slabs: readonly Slab[], tile: number, colour: readonly [number,
           positions.push(...at)
           normals.push(...out)
           // Courses lie level on every upright face, and a floor's picture lies north up.
-          const [across, down] = axis === 0 ? [at[2], -at[1]] : axis === 1 ? [at[0], at[2]] : [at[0], -at[1]]
+          const [across, down] = axis === 0 ? [at[2], -at[1]] : axis === 1 ? [at[0] - left, at[2] - top] : [at[0], -at[1]]
           uvs.push(across / tile, down / tile)
         }
         indices.push(...(side > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map(n => from + n))
@@ -71,7 +78,7 @@ const skin = async (colour: string, relief: string): Promise<Skin> => ({
   relief: await picture(relief),
 })
 
-export function openWarehouse(room: Room, on: Block, columns: number, rows: number) {
+export function openWarehouse(room: Room, on: Block, columns: number, rows: number, deep: number) {
   const box = (colour: string, at: Place, size: Place, more: Partial<Parameters<Room['add']>[1]> = {}) =>
     room.add('box', { on, colour, at, size, ...more })
   const back = -(rows / 2 + 0.9)
@@ -110,17 +117,30 @@ export function openWarehouse(room: Room, on: Block, columns: number, rows: numb
     ],
   ]
   const surfaces: SurfaceBlock[] = []
-  const lay = (slabs: Slab[], tile: number, plain: readonly [number, number, number], pictures: Promise<Skin>) => {
-    const surface = room.surface(masonry(slabs, tile, plain))
+  const lay = (
+    slabs: Slab[],
+    tile: number,
+    plain: readonly [number, number, number],
+    pictures: Promise<Skin>,
+    from?: readonly [number, number],
+  ) => {
+    const surface = room.surface(masonry(slabs, tile, plain, from))
     surfaces.push(surface)
     // Without its pictures it stays the plain colour of them.
     pictures.then(
-      skin => !surface.entity.isDestroyed && surface.dress(masonry(slabs, tile, [1, 1, 1]), skin),
+      skin => !surface.entity.isDestroyed && surface.dress(masonry(slabs, tile, [1, 1, 1], from), skin),
       () => undefined,
     )
   }
   lay(walls, 2.4, [0.26, 0.09, 0.05], skin(brickUrl, brickNormalUrl))
   lay(floor, 5, [0.25, 0.22, 0.19], skin(floorUrl, floorNormalUrl))
+  // The loading bay, a dock as high as the van's floor, its squares painted on: the picture has a line each metre, so it
+  // starts on a corner of a square. It runs a line's width past the squares, for the outside lines to be whole.
+  const bay: Slab = [
+    [0, FLOOR / 2, (rows + 1 + deep) / 2],
+    [columns + 0.08, -FLOOR, deep + 0.04],
+  ]
+  lay([bay], 5, [0.27, 0.24, 0.2], skin(bayUrl, floorNormalUrl), [-columns / 2, rows / 2 + 0.5])
 
   for (const c of WINDOWS) {
     // The sky outside, then the frame: its bars throw their shadows on the floor.

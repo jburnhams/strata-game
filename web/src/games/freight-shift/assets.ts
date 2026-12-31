@@ -53,9 +53,6 @@ export function freightUrls() {
     'van-wall-far',
     'van-wall-far-arch',
     'van-wall-far-blanket',
-    'apron-tile',
-    'apron-tile-b',
-    'apron-tile-c',
     ...rows.flatMap(row => [`van-cab-${row}`, `van-shutter-${row}`]),
     ...places.flatMap(place => [`sign-${place}`, `tag-${place}`]),
   ]
