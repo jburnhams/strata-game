@@ -1,6 +1,7 @@
 import type { App } from '@ignifx/core'
 import * as lite from '@babylonjs/lite'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createGlass } from '../../src/engine/glass'
 import { openLens } from '../../src/engine/lens'
 
 // The passes need a graphics card, so Lite is stood in for: what is checked is where they are put and what they are told.
@@ -16,6 +17,8 @@ vi.mock('@babylonjs/lite', async importOriginal => ({
 }))
 
 const copy = vi.fn()
+const glaze = vi.fn()
+vi.mock('../../src/engine/glass', () => ({ createGlass: vi.fn(() => ({ draw: glaze })) }))
 const engine = { _device: {}, _currentEncoder: { copyTextureToTexture: copy } }
 let graph: { _tasks: object[] }
 const app = (of: object | null) => ({ lite: { engine: of, scene: { camera: {}, _frameGraph: graph } } }) as unknown as App
@@ -31,7 +34,11 @@ beforeEach(() => {
   graph = { _tasks: [{ name: 'scene' }, present] }
   vi.mocked(lite.getFrameGraph).mockReturnValue(graph as never)
   vi.mocked(lite.createRenderTarget).mockReturnValue({ _colorTexture: 'lensed', _width: 4, _height: 3 } as never)
-  vi.mocked(lite.createGeometryRendererTask).mockReturnValue({ name: 'depth', _preload: () => Promise.resolve() } as never)
+  vi.mocked(lite.createGeometryRendererTask).mockReturnValue({
+    name: 'depth',
+    _preload: () => Promise.resolve(),
+    geometryViewDepthTexture: { _colorTexture: 'far' },
+  } as never)
   vi.mocked(lite.createDepthOfFieldPostProcessTask).mockReturnValue(Object.assign(dof, { name: 'blur' }) as never)
 })
 
@@ -57,6 +64,23 @@ describe('the lens', () => {
     back.execute!()
     back.dispose()
     expect(copy).toHaveBeenCalledWith({ texture: 'lensed' }, { texture: 'picture' }, [4, 3])
+  })
+
+  it('draws through a pane of glass in place of copying, while there is one', async () => {
+    const lens = openLens(app(engine), 2)
+    await settle()
+    lens.focus(2)
+    const back = added()[2]!
+    const pane = { left: 0.2, top: 0.3, right: 0.4, bottom: 0.7, beyond: 5 }
+    lens.glass(pane)
+    back.execute!()
+    back.execute!()
+    expect(createGlass).toHaveBeenCalledTimes(1)
+    expect(glaze).toHaveBeenLastCalledWith(engine._currentEncoder, 'lensed', 'far', 'picture', pane)
+    expect(copy).not.toHaveBeenCalled()
+    lens.glass(null)
+    back.execute!()
+    expect(copy).toHaveBeenCalledTimes(1)
   })
 
   it('leaves its passes between the scene and the last step, so that a finish added at the end is done to them', async () => {

@@ -11,6 +11,7 @@ import {
   type Task,
 } from '@babylonjs/lite'
 import type { App } from '@ignifx/core'
+import { createGlass, type Pane } from './glass'
 
 // A lens over the picture, worked out for every pixel of every frame, so it copes with things and cameras that move.
 // The engine offers no depth of field and no depth to its own shaders, so this adds Lite's passes to the frame graph beneath it:
@@ -21,6 +22,8 @@ import type { App } from '@ignifx/core'
 export type Lens = {
   /** How many metres from the camera is sharp, or nothing for all of it. */
   readonly focus: (metres: number | null) => void
+  /** A pane of thick glass stands there on the picture, or none does. It bends only while some of the picture is soft. */
+  readonly glass: (pane: Pane | null) => void
 }
 
 /** A wider opening than any real camera's, as a stage a few metres deep has to read as out of focus. */
@@ -40,6 +43,8 @@ export function openLens(app: App, metres: number | null): Lens {
   let dof: DepthOfFieldPostProcessTask | null = null
   let passes: Recorded[] = []
   let loaded = false
+  let through: Pane | null = null
+  let thick: ReturnType<typeof createGlass> | null = null
   let add = () => undefined as void
   const { engine, scene } = app.lite
   const apply = () => {
@@ -103,10 +108,20 @@ export function openLens(app: App, metres: number | null): Lens {
         record: () => undefined,
         execute: () => {
           const encoder = (engine as unknown as { _currentEncoder: GPUCommandEncoder })._currentEncoder
-          encoder.copyTextureToTexture({ texture: lensed._colorTexture }, { texture: picture._colorTexture }, [
-            lensed._width,
-            lensed._height,
-          ])
+          if (through) {
+            thick ??= createGlass((engine as unknown as { _device: GPUDevice })._device, format as GPUTextureFormat)
+            thick.draw(
+              encoder,
+              lensed._colorTexture,
+              (depth.geometryViewDepthTexture as Sized)._colorTexture,
+              picture._colorTexture,
+              through,
+            )
+          } else
+            encoder.copyTextureToTexture({ texture: lensed._colorTexture }, { texture: picture._colorTexture }, [
+              lensed._width,
+              lensed._height,
+            ])
           return 0
         },
         dispose: () => undefined,
@@ -125,6 +140,9 @@ export function openLens(app: App, metres: number | null): Lens {
       if (next === focused) return
       focused = next
       apply()
+    },
+    glass: pane => {
+      through = pane
     },
   }
 }

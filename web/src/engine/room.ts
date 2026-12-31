@@ -92,7 +92,8 @@ export type Room = BlockScene & {
   /** An inward-facing equirectangular sky sphere: `u = az / 2π` (0 = North -Z, 0.25 = East -X, 0.5 = South +Z, 0.75 = West +X), `v = 0.5 - alt / π` (0 = Zenith, 1 = Nadir). */
   readonly skyDome: (radius: number, pixels: readonly [number, number], draw: (on: CanvasRenderingContext2D) => void) => Board
   /** A pane of thick glass, `wide` and `tall`, the middle of its foot at `at`, facing the viewer. What is out of focus behind it
-   * is bent as seen through it. Calling what comes back takes it away. */
+   * is bent as seen through it. With a lens all behind it is, so `at` is where the back of the glass thing stands and what it
+   * holds is left as it is. Calling what comes back takes it away. */
   readonly pane: (at: Place, wide: number, tall: number) => () => void
   /** The loose thing seen at a point of the picture, given in shares of its width and height. */
   readonly under: (left: number, top: number) => Loose | null
@@ -218,6 +219,23 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
   const eye = scene.camera
   const camera = eye.getComponent(Camera)!
   const lens = options.lens ? openLens(app, null) : null
+  type Glass = { readonly at: Place; readonly wide: number; readonly tall: number }
+  let glazing: Glass | null = null
+  /** Where the pane falls on the picture, for the lens. */
+  const through = ({ at: [x, y, z], wide, tall }: Glass) => {
+    const { position: stood, forward: f, right: r, up: u } = eye.transform
+    const half = Math.tan((camera.fov * Math.PI) / 360)
+    const surface = app.renderer.surface
+    const aspect = surface ? surface.width / surface.height : 16 / 9
+    const away = (px: number, py: number) => (px - stood.x) * f.x + (py - stood.y) * f.y + (z - stood.z) * f.z
+    const on = (px: number, py: number): [number, number] => {
+      const [dx, dy, dz] = [px - stood.x, py - stood.y, z - stood.z]
+      const across = 2 * half * away(px, py)
+      return [0.5 + (dx * r.x + dy * r.y + dz * r.z) / across / aspect, 0.5 - (dx * u.x + dy * u.y + dz * u.z) / across]
+    }
+    const [a, b] = [on(x - wide / 2, y + tall), on(x + wide / 2, y)]
+    return { left: Math.min(a[0], b[0]), top: a[1], right: Math.max(a[0], b[0]), bottom: b[1], beyond: away(x, y) - 0.03 }
+  }
   const moveCamera = (dt: number) => {
     clock += dt
     if (!lens && taken >= over) backdrop.tick(dt, to.sharpTo)
@@ -243,6 +261,7 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
       const t = ease(Math.min(1, taken / over))
       const [seen, stood] = [mix(from.at, to.at, t), mix(from.from, to.from, t)]
       lens.focus(Math.hypot(...stood.map((n, i) => n - seen[i]!)))
+      lens.glass(glazing && through(glazing))
     }
     tellFinish()
   }
@@ -401,7 +420,15 @@ export function openRoom(app: App, onFrame: (dt: number) => void, options: RoomO
     finishLight: next => {
       light = next
     },
-    pane: backdrop.pane,
+    pane: lens
+      ? (at, wide, tall) => {
+          const glass = { at, wide, tall }
+          glazing = glass
+          return () => {
+            if (glazing === glass) glazing = null
+          }
+        }
+      : backdrop.pane,
     sight: (left, top) => {
       const canvas = app.renderer.surface
       if (!canvas || !camera.screenToRay(left * canvas.width, top * canvas.height, ray)) return null

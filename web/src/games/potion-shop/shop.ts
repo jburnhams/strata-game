@@ -97,6 +97,7 @@ export const ROOM: RoomOptions = {
   dusk: '#6d6fa8',
   duskStrength: 0.75,
   moon: { from: [-5, 5.2, -3.2], colour: '#7fa4ff', strength: 1.1 },
+  lens: true,
 }
 
 export const THING_COLOURS: Record<Thing, string> = {
