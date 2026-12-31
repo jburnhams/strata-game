@@ -2,6 +2,16 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-31 (Live lens blur in Potion Shop)
+
+**Asked:** put the live blur on Potion Shop too, keeping the jug's thick glass.
+
+- **new** `web/src/engine/glass.ts`: the glass as a last step of the lens. Inside the jug's outline, what is further off than its back pane is magnified in the middle and squeezed at the sides, as before. The marks, the liquid and anything in front are told apart by distance and left alone. It bends moving things too, which the photograph could not.
+- `web/src/engine/lens.ts`: draws through the glass in place of copying, while a room has a pane up.
+- `web/src/engine/room.ts`: with a lens, `pane` works out each frame where the glass falls on the picture.
+- `web/src/games/potion-shop/shop.ts`: `lens: true`. No room takes the photographed backdrop now; `backdrop.ts` and `blur.ts` are left for a later change to remove.
+- Tests: **new** `web/tests/unit/glass.test.ts`, and additions to `lens.test.ts` and `room-lens.test.ts`.
+
 ## 2026-12-31 (The game rooms in Market World)
 
 **Asked:** have Market World use the warehouse, bakery and potion shop from their games.
