@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, ScanEye } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button, SayAgain, useSayOnShow } from 'strata-react'
-import { type BlockScene, EngineStage, useSounds } from '../../engine'
+import { type BlockScene, EngineStage, type Lens, openLens, useSounds } from '../../engine'
 import type { MazeOut } from '../../api'
 import { Book, ChapterSplash, useBook } from '../../chapters'
 import { STATIC } from '../../publish'
@@ -88,6 +88,7 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
   const [moved, setMoved] = useState(false)
 
   const maze = useRef<Maze | null>(null)
+  const lens = useRef<Lens | null>(null)
   const scene = useRef<BlockScene | null>(null)
   const walk = useRef<Going | null>(null)
   const trail = useRef<Spot[]>([level.start])
@@ -272,6 +273,9 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
     const goal = poseFor(mode, place, heading, side, open3d.aspect())
     pose.current = pose.current ? glide(pose.current, goal, dt) : goal
     open3d.aim(pose.current.from, pose.current.at)
+    // From high over the maze all of it is the puzzle, so all of it is sharp; from nearer, the far hedges go soft.
+    const { from, at: seen } = pose.current
+    lens.current!.focus(mode === 'whole' ? null : Math.hypot(from[0] - seen[0], from[1] - seen[1], from[2] - seen[2]))
   }
 
   const steps = [
@@ -319,8 +323,10 @@ function MazeGame({ level, number, onFound, muted, play, lesson, webgpuAvailable
           webgpuAvailable={webgpuAvailable}
           className="absolute inset-0 min-h-0 rounded-none border-0"
           sceneOptions={{ sky: '#aee1f9', camera: { position: [0, 12, -3], lookAt: [0, 0, 0] } }}
-          onOpen={opened => {
+          postProcessing
+          onOpen={(opened, app) => {
             scene.current = opened
+            lens.current = openLens(app, null)
             maze.current = buildMaze(opened, level)
           }}
           onFrame={frame}

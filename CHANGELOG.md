@@ -2,6 +2,13 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-31 (live blur in the Treasure Maze)
+
+**The live lens in the Treasure Maze.** The owner asked for the blur in the other games.
+
+- `web/src/games/treasure-maze/TreasureMazeView.tsx`: sharp where the camera looks when it is near or behind the hero, so hedges in the foreground go soft; all sharp from high over the maze, where the whole of it is the puzzle.
+- Post Island was tried and left alone: its island is all about one distance from the camera, so the blur barely showed.
+
 ## 2026-12-30 (live blur in the painted rooms)
 
 **The live lens in Cube Cakes, Freight Shift and Turn the Day.** The owner tried it on Silly Theatre and asked for it in the other games.
